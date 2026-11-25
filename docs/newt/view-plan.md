@@ -43,7 +43,8 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
   - **The daily prompt** (`DailyPromptCard`, `writing/daily-prompt.ts`): one question from the last week of notes, asked only of a **local** connection (the picked `writingConnection`, else the first loopback one). With none, nothing is sent and the card links to Settings → AI. Customize, Another and Hide for today are kept per day in `.newt/prompts.json`.
   - **Mark blue** is a solved theme role (`--mark-raw`, `--mark-text`), checked at 4.5:1 on every surface, fill and its own tint in every preset. Accept green will reuse the success role.
   - **The @ menu** (`at-menu.ts`, CodeMirror's autocomplete): the three days and the newest matching drafts, inserted as plain relative Markdown links. **Ask for help** joins it with the Margin in step 6.
-  - Still open from step 4: a Writing settings page to pick the writing model (until then it's the first local connection). I haven't run a real local model here either, since this container has none.
+  - **Settings → Writing** (25 Nov): the library folder (Choose…, Use default) and the writing model. Only local connections are listed; Automatic means the first one, and with none the page links to Settings → AI. `writing:getConnection` and `writing:setConnection` refuse anything that isn't localhost.
+  - I haven't run a real local model here, since this container has none.
 
 ## Steps
 

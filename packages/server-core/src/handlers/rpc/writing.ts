@@ -12,8 +12,8 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
-import type { DailyPromptResult } from '@craft-agent/shared/writing/types'
+import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
+import type { DailyPromptResult, WritingConnectionSetting } from '@craft-agent/shared/writing/types'
 import { buildBackendHostRuntimeContext } from '../utils'
 import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
@@ -29,6 +29,8 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.writing.TRASH,
   RPC_CHANNELS.writing.GET_ROOT,
   RPC_CHANNELS.writing.SET_ROOT,
+  RPC_CHANNELS.writing.GET_CONNECTION,
+  RPC_CHANNELS.writing.SET_CONNECTION,
   RPC_CHANNELS.writing.GET_DAILY_PROMPT,
   RPC_CHANNELS.writing.SET_DAILY_PROMPT,
 ] as const
@@ -194,6 +196,23 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
       return { state: 'error', day, message: err instanceof Error ? err.message : String(err) }
     }
   }
+
+  // The writing model (Settings → Writing). Only a local connection can be picked: the notes and
+  // drafts Newt sends never leave this machine.
+  server.handle(RPC_CHANNELS.writing.GET_CONNECTION, async (): Promise<WritingConnectionSetting> => ({
+    picked: getWritingConnection() ?? null,
+    effective: localWritingConnection()?.slug ?? null,
+  }))
+
+  server.handle(RPC_CHANNELS.writing.SET_CONNECTION, async (_ctx, slug: string | null): Promise<WritingConnectionSetting> => {
+    if (slug !== null) {
+      const connection = getLlmConnections().find(c => c.slug === slug)
+      if (!connection) throw new Error(`No connection named ${slug}`)
+      if (!isLocalConnection(connection)) throw new Error('The writing model has to run on this machine (a localhost connection)')
+    }
+    setWritingConnection(slug ?? undefined)
+    return { picked: slug, effective: localWritingConnection()?.slug ?? null }
+  })
 
   server.handle(RPC_CHANNELS.writing.GET_DAILY_PROMPT, async (_ctx, day: string, options?: { refresh?: boolean }) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) throw new Error('A day is yyyy-mm-dd')

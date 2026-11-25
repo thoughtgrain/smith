@@ -61,6 +61,14 @@ export interface WritingChangedEvent {
   paths?: string[]
 }
 
+/** Newt's writing model setting: what was picked, and what's used (always a local connection) */
+export interface WritingConnectionSetting {
+  /** The picked connection slug, or null for Automatic */
+  picked: string | null
+  /** The connection Newt uses now: the picked one if it's local, else the first local one */
+  effective: string | null
+}
+
 /** Today's daily prompt, as the card shows it */
 export type DailyPromptResult = (
   | { state: 'ready'; text: string; day: string; model: string }

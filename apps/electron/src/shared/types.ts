@@ -808,6 +808,10 @@ export interface ElectronAPI {
   getWritingRoot(): Promise<string>
   /** Picks the library folder (absolute), or null for the default ~/knowledge/writing */
   setWritingRoot(path: string | null): Promise<string>
+  /** Newt's writing model: what's picked (null = Automatic) and what's used */
+  getWritingConnection(): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
+  /** Picks the writing model (a local connection's slug), or null for Automatic */
+  setWritingConnection(slug: string | null): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
   /** Today's daily prompt; `refresh` asks the local model for another one */
   getDailyPrompt(day: string, options?: { refresh?: boolean }): Promise<import('@craft-agent/shared/writing/types').DailyPromptResult>
   /** Hide the day's prompt (or show it again), or set what prompts should be about */

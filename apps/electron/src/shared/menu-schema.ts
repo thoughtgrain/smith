@@ -382,6 +382,7 @@ const SETTINGS_ICONS: Record<SettingsSubpage, string> = {
   app: 'ToggleRight',
   ai: 'Sparkles',
   appearance: 'Palette',
+  writing: 'PenLine',
   input: 'Keyboard',
   workspace: 'Building2',
   permissions: 'ShieldCheck',

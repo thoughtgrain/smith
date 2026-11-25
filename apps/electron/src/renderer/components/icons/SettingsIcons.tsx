@@ -18,6 +18,7 @@ import {
   ToggleRight,
   UserCircle,
 } from '@craft-agent/ui/glyphs'
+import { glyphIcon } from '@craft-agent/ui'
 import type { SettingsSubpage } from '../../../shared/types'
 
 type IconProps = { className?: string }
@@ -25,6 +26,8 @@ type IconProps = { className?: string }
 export const AppSettingsIcon = ({ className }: IconProps) => <ToggleRight className={className} />
 export const AiSettingsIcon = ({ className }: IconProps) => <Sparkles className={className} />
 export const AppearanceIcon = ({ className }: IconProps) => <Palette className={className} />
+const NewtGlyph = glyphIcon('newt', 'NewtGlyph')
+export const WritingSettingsIcon = ({ className }: IconProps) => <NewtGlyph className={className} />
 export const InputIcon = ({ className }: IconProps) => <Keyboard className={className} />
 export const WorkspaceIcon = ({ className }: IconProps) => <Building2 className={className} />
 export const PermissionsIcon = ({ className }: IconProps) => <ShieldCheck className={className} />
@@ -42,6 +45,7 @@ export const SETTINGS_ICONS: Record<SettingsSubpage, React.ComponentType<IconPro
   app: AppSettingsIcon,
   ai: AiSettingsIcon,
   appearance: AppearanceIcon,
+  writing: WritingSettingsIcon,
   input: InputIcon,
   workspace: WorkspaceIcon,
   permissions: PermissionsIcon,
