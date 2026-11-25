@@ -417,3 +417,35 @@ export async function trashWritingFile(root: string, relPath: string, trashDir?:
   await setWritingFlags(root, relPath, { starred: false, pinned: false })
   return dest
 }
+
+/**
+ * Searches the library's Markdown for the Margin's `search` action: every word of the query must
+ * appear (case-insensitive); results are ranked by how often they do, with a snippet around the
+ * first hit. Daily notes and drafts alike; hidden folders and the excluded path are skipped.
+ */
+export async function searchWritingLibrary(
+  root: string,
+  query: string,
+  options: { limit?: number; exclude?: string } = {},
+): Promise<Array<{ path: string; title: string; snippet: string }>> {
+  const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 8)
+  if (words.length === 0) return []
+  const lib = await loadWritingLibrary(root)
+  const scored: Array<{ path: string; title: string; snippet: string; score: number }> = []
+  for (const entry of lib.entries) {
+    if (entry.path === options.exclude) continue
+    let content: string
+    try {
+      content = await readFile(resolveInLibrary(root, entry.path), 'utf8')
+    } catch {
+      continue
+    }
+    const lower = content.toLowerCase()
+    if (!words.every(w => lower.includes(w))) continue
+    const score = words.reduce((n, w) => n + lower.split(w).length - 1, 0)
+    const at = lower.indexOf(words[0]!)
+    const snippet = content.slice(Math.max(0, at - 120), at + 280).replace(/\s+/g, ' ').trim()
+    scored.push({ path: entry.path, title: entry.title, snippet, score })
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, options.limit ?? 5).map(({ score: _score, ...m }) => m)
+}

@@ -37,6 +37,7 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.writing.QUICK_ACTION,
   RPC_CHANNELS.writing.GET_SIDECAR,
   RPC_CHANNELS.writing.SAVE_SIDECAR,
+  RPC_CHANNELS.writing.MARGIN_TURN,
 ] as const
 
 const CHANGE_DEBOUNCE_MS = 250
@@ -262,6 +263,38 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   server.handle(RPC_CHANNELS.writing.SAVE_SIDECAR, async (_ctx, id: string, sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null) => {
     if (!sidecar || !Array.isArray(sidecar.threads) || !Array.isArray(sidecar.proposals)) throw new Error('Not a Margin sidecar')
     return withRoot(async root => (await lib()).writeSidecar(root, String(id), sidecar, baseHash ?? null))
+  })
+
+  // One Margin turn: Newt's own bounded loop on the local writing model (writing/margin.ts).
+  // The model can search the library (we run it) and then reply or propose; nothing can write.
+  server.handle(RPC_CHANNELS.writing.MARGIN_TURN, async (_ctx, req: import('@craft-agent/shared/writing/margin').MarginTurnRequest): Promise<import('@craft-agent/shared/writing/margin').MarginTurnResult> => {
+    const w = await lib()
+    if (!req || typeof req.document !== 'string' || !req.passage || !Array.isArray(req.messages) || req.messages.length === 0) {
+      throw new Error('A Margin turn needs the document, the passage and the thread')
+    }
+    if (!localWritingConnection()) return { ok: false, reason: 'noLocalModel' }
+    const root = await currentRoot()
+    const searches: Array<{ query: string; matches: Array<{ path: string; title: string; snippet: string }> }> = []
+    try {
+      for (let call = 1; call <= w.MARGIN_MAX_CALLS; call++) {
+        const finalCall = call === w.MARGIN_MAX_CALLS
+        const answer = await askLocalModel(w.buildMarginPrompt(req, searches, finalCall), `margin-${Date.now()}`)
+        if (!answer) return { ok: false, reason: 'noLocalModel' }
+        const action = w.parseMarginAction(answer.text, req.passage.text.length)
+        if (!action) return { ok: false, reason: 'error', message: 'The writing model answered, but not with something usable' }
+        if (action.action === 'search') {
+          if (finalCall) return { ok: false, reason: 'error', message: 'The writing model kept searching without answering' }
+          searches.push({ query: action.query, matches: await w.searchWritingLibrary(root, action.query, { exclude: req.path }) })
+          continue
+        }
+        if (action.action === 'propose') return { ok: true, action: 'propose', text: action.text, note: action.note, model: answer.model }
+        return { ok: true, action: 'reply', text: action.text, model: answer.model }
+      }
+      return { ok: false, reason: 'error', message: 'No answer' }
+    } catch (err) {
+      log?.warn?.('[writing] margin turn failed:', err)
+      return { ok: false, reason: 'error', message: err instanceof Error ? err.message : String(err) }
+    }
   })
 
   // Hide for today, show again, or set what prompts should be about (Customize)

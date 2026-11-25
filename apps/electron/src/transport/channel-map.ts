@@ -466,6 +466,7 @@ export const CHANNEL_MAP = {
   runQuickAction: invoke(RPC_CHANNELS.writing.QUICK_ACTION),
   getWritingSidecar: invoke(RPC_CHANNELS.writing.GET_SIDECAR),
   saveWritingSidecar: invoke(RPC_CHANNELS.writing.SAVE_SIDECAR),
+  runMarginTurn: invoke(RPC_CHANNELS.writing.MARGIN_TURN),
   onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
 
   // Automations

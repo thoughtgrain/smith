@@ -491,6 +491,7 @@ export const RPC_CHANNELS = {
     QUICK_ACTION: 'writing:quickAction',
     GET_SIDECAR: 'writing:getSidecar',
     SAVE_SIDECAR: 'writing:saveSidecar',
+    MARGIN_TURN: 'writing:marginTurn',
     CHANGED: 'writing:changed',
   },
   messaging: {

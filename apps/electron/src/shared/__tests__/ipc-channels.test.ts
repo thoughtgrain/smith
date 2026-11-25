@@ -401,6 +401,7 @@ const EXPECTED_CHANNELS: string[] = [
   'writing:getLibrary',
   'writing:getRoot',
   'writing:getSidecar',
+  'writing:marginTurn',
   'writing:move',
   'writing:quickAction',
   'writing:read',
