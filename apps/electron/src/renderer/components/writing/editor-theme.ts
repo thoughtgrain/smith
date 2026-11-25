@@ -54,6 +54,28 @@ export const writingTheme: Extension = EditorView.theme({
   },
   '.cm-newt-proposal-text': { color: 'var(--text)', whiteSpace: 'pre-wrap' },
 
+  // Front matter: quiet, monospaced, never read as a heading (Markdown would make `id: …` over
+  // its closing `---` a level-two heading)
+  '.cm-newt-frontmatter, .cm-newt-frontmatter *': {
+    fontFamily: `${MONO} !important`, fontSize: '13px !important', fontWeight: '400 !important',
+    fontStyle: 'normal !important', lineHeight: '1.5 !important', color: 'var(--text-tertiary) !important', textDecoration: 'none !important',
+  },
+
+  // Margin passages (threads.ts): a dotted mark-blue underline and a numbered pin
+  '.cm-newt-anchor': {
+    textDecoration: 'underline dotted', textDecorationColor: 'var(--mark-text)', textDecorationThickness: '2px', textUnderlineOffset: '4px',
+  },
+  '.cm-newt-anchor-active': { background: 'color-mix(in srgb, var(--mark-raw) 12%, transparent)', borderRadius: '3px' },
+  '.cm-newt-pin': {
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', verticalAlign: '0.35em',
+    minWidth: '16px', height: '16px', padding: '0 4px', margin: '0 2px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+    font: `700 10px/16px ${PROSE}`, color: 'var(--mark-text)',
+    background: 'color-mix(in srgb, var(--mark-raw) 14%, transparent)',
+    boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--mark-raw) 50%, transparent)',
+  },
+  '.cm-newt-pin-active': { background: 'var(--mark-text)', color: 'var(--surface-paper)', boxShadow: 'none' },
+  '.cm-newt-pin:focus-visible': { outline: '2px solid var(--focus-ring)', outlineOffset: '1px' },
+
   // The @ menu: a popover (popover-styled supplies the surface, glass where it's on)
   // CodeMirror's own tooltip colours win over .popover-styled on specificity, so the surface is
   // set here: the popover fill, or the glass fill in a glass window (base.css sets the variable)
@@ -130,5 +152,31 @@ export const focusMode: Extension = ViewPlugin.fromClass(class {
   }
   update(update: ViewUpdate) {
     if (update.docChanged || update.selectionSet || update.viewportChanged) this.decorations = focusDecorations(update.view)
+  }
+}, { decorations: v => v.decorations })
+
+const frontMatterLine = Decoration.line({ class: 'cm-newt-frontmatter' })
+const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
+
+function frontMatterDecorations(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>()
+  const doc = view.state.doc
+  const head = doc.sliceString(0, Math.min(doc.length, 4000))
+  const match = FRONT_MATTER.exec(head)
+  if (match) {
+    const end = doc.lineAt(Math.max(0, match[0].replace(/\r?\n$/, '').length)).number
+    for (let n = 1; n <= end; n++) builder.add(doc.line(n).from, doc.line(n).from, frontMatterLine)
+  }
+  return builder.finish()
+}
+
+/** Styles the `---` block at the top as quiet metadata */
+export const frontMatter: Extension = ViewPlugin.fromClass(class {
+  decorations: DecorationSet
+  constructor(view: EditorView) {
+    this.decorations = frontMatterDecorations(view)
+  }
+  update(update: ViewUpdate) {
+    if (update.docChanged) this.decorations = frontMatterDecorations(update.view)
   }
 }, { decorations: v => v.decorations })

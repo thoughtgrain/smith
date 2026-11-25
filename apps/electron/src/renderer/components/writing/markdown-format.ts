@@ -210,3 +210,15 @@ export function titleTarget(text: string): { from: number; to: number; prefix: s
   }
   return { from: 0, to: 0, prefix: '# ', suffix: '\n\n' }
 }
+
+/**
+ * The edit that gives a draft its `id` (front-matter.ts ensureFrontMatterId), as one insertion
+ * that keeps the selection on the same text: the Margin's first comment on a draft.
+ */
+export function idInsertion(text: string, next: string, sel: Selection): FormatEdit {
+  let at = 0
+  while (at < text.length && text[at] === next[at]) at++
+  const insert = next.slice(at, at + (next.length - text.length))
+  const shift = (pos: number) => (pos >= at ? pos + insert.length : pos)
+  return { changes: [{ from: at, to: at, insert }], selection: { from: shift(sel.from), to: shift(sel.to) } }
+}

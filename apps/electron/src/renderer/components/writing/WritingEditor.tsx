@@ -12,9 +12,10 @@ import { Annotation, EditorState, Compartment } from '@codemirror/state'
 import { EditorView, keymap, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
-import { writingTheme, writingHighlight, focusMode } from './editor-theme'
+import { writingTheme, writingHighlight, focusMode, frontMatter } from './editor-theme'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
 import { atMenu, type AtMenuContext } from './at-menu'
+import { threads, threadField, setThreads as setThreadsEffect, setActiveThread as setActiveThreadEffect, type ThreadRange, type ThreadConfig } from './threads'
 import { overlapsProposal, proposalField, proposals, propose as addProposalTo, acceptProposal, discardProposal, moveToProposal, type Proposal, type ProposalConfig } from './proposals'
 
 /** Marks the reload of an outside change, so it isn't reported back as an edit */
@@ -38,6 +39,14 @@ export interface WritingEditorHandle {
   moveToProposal(direction: 1 | -1): boolean
   /** Screen rectangle of a proposal's frame, for placing its card */
   proposalRect(id: string): DOMRect | null
+  /** The Margin's passages: set them, read where they are now, mark the open one */
+  setThreads(list: ThreadRange[]): void
+  threadRanges(): ThreadRange[]
+  setActiveThread(id: string | null): void
+  /** Scrolls a passage into view and puts the cursor at its start */
+  revealRange(from: number, to: number): void
+  /** The current text (the parent's copy can lag a keystroke) */
+  docText(): string
 }
 
 export interface WritingEditorProps {
@@ -56,10 +65,14 @@ export interface WritingEditorProps {
   proposalConfig?: ProposalConfig
   /** Called with the pending proposals whenever they change */
   onProposals?(list: readonly Proposal[]): void
+  /** Pins in the text: what a click on one does, and its accessible name */
+  threadConfig?: ThreadConfig
+  /** Called when the Margin's passages move (an edit around them) */
+  onThreadsMoved?(list: readonly ThreadRange[]): void
 }
 
 export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditorProps>(function WritingEditor(
-  { docKey, value, onChange, onSelection, focus = false, label, className, atContext, proposalConfig, onProposals },
+  { docKey, value, onChange, onSelection, focus = false, label, className, atContext, proposalConfig, onProposals, threadConfig, onThreadsMoved },
   ref,
 ) {
   const host = React.useRef<HTMLDivElement>(null)
@@ -75,6 +88,10 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
   proposalConfigRef.current = proposalConfig
   const onProposalsRef = React.useRef(onProposals)
   onProposalsRef.current = onProposals
+  const threadConfigRef = React.useRef(threadConfig)
+  threadConfigRef.current = threadConfig
+  const onThreadsMovedRef = React.useRef(onThreadsMoved)
+  onThreadsMovedRef.current = onThreadsMoved
 
   const apply = React.useCallback((make: (text: string, sel: Selection) => FormatEdit) => {
     const v = view.current
@@ -119,6 +136,15 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
     acceptProposal: id => !!view.current && acceptProposal(view.current, id),
     discardProposal: id => !!view.current && discardProposal(view.current, id),
     moveToProposal: direction => !!view.current && moveToProposal(view.current, direction),
+    setThreads: list => view.current?.dispatch({ effects: setThreadsEffect.of(list) }),
+    threadRanges: () => view.current?.state.field(threadField).list ?? [],
+    setActiveThread: id => view.current?.dispatch({ effects: setActiveThreadEffect.of(id) }),
+    revealRange: (from, to) => {
+      const v = view.current
+      if (!v) return
+      v.dispatch({ selection: { anchor: Math.min(from, v.state.doc.length) }, effects: EditorView.scrollIntoView(Math.min(to, v.state.doc.length), { y: 'center' }) })
+    },
+    docText: () => view.current?.state.doc.toString() ?? '',
     proposalRect: id => {
       const frames = view.current?.dom.querySelectorAll<HTMLElement>(`[data-proposal="${CSS.escape(id)}"]`)
       if (!frames || frames.length === 0) return null
@@ -149,6 +175,10 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           keymap.of([...defaultKeymap, ...historyKeymap]),
           formatKeys,
           atMenu(() => atContextRef.current ?? null),
+          threads({
+            onPin: id => threadConfigRef.current?.onPin(id),
+            pinLabel: n => threadConfigRef.current?.pinLabel(n) ?? `Comment ${n}`,
+          }),
           proposals({
             strings: {
               position: (i, n) => proposalConfigRef.current?.strings.position(i, n) ?? `Proposal ${i} of ${n}`,
@@ -165,10 +195,14 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true', autocapitalize: 'sentences' }),
           writingTheme,
           writingHighlight,
+          frontMatter,
           focusSlot.current.of(focus ? focusMode : []),
           EditorView.updateListener.of(update => {
             if (update.docChanged && !update.transactions.some(tr => tr.annotation(outsideChange))) {
               onChangeRef.current(update.state.doc.toString())
+            }
+            if (update.docChanged && update.state.field(threadField).list.length > 0) {
+              onThreadsMovedRef.current?.(update.state.field(threadField).list)
             }
             if (update.startState.field(proposalField) !== update.state.field(proposalField)) {
               onProposalsRef.current?.(update.state.field(proposalField))

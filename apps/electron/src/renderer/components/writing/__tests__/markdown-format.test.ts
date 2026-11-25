@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { applyEdit, blockStyleAt, insertBlock, insertLink, libraryLink, relativeLibraryPath, titleTarget, setBlockStyle, toggleInlineMark, type FormatEdit } from '../markdown-format'
+import { applyEdit, blockStyleAt, insertBlock, insertLink, idInsertion, libraryLink, relativeLibraryPath, titleTarget, setBlockStyle, toggleInlineMark, type FormatEdit } from '../markdown-format'
 
 const run = (text: string, edit: FormatEdit) => ({ text: applyEdit(text, edit), sel: edit.selection })
 
@@ -98,5 +98,23 @@ describe('titleTarget', () => {
     const t = titleTarget(text)
     expect(text.slice(t.from, t.to)).toBe('Old title')
     expect(titleTarget('No heading here.')).toEqual({ from: 0, to: 0, prefix: '# ', suffix: '\n\n' })
+  })
+})
+
+describe('idInsertion', () => {
+  it('adds a block at the top and keeps the selection on its text', () => {
+    const text = 'Hello world'
+    const next = '---\nid: abc123\n---\nHello world'
+    const edit = idInsertion(text, next, { from: 6, to: 11 })
+    expect(applyEdit(text, edit)).toBe(next)
+    expect(next.slice(edit.selection.from, edit.selection.to)).toBe('world')
+  })
+
+  it('adds the line inside an existing block', () => {
+    const text = '---\ntitle: A\n---\nBody'
+    const next = '---\nid: abc123\ntitle: A\n---\nBody'
+    const edit = idInsertion(text, next, { from: 17, to: 21 })
+    expect(applyEdit(text, edit)).toBe(next)
+    expect(next.slice(edit.selection.from, edit.selection.to)).toBe('Body')
   })
 })

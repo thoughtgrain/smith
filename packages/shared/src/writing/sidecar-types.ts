@@ -19,8 +19,14 @@ export interface MarginMessage {
   at: number
   /** The model that wrote it */
   model?: string
-  /** A request answered with a proposal: the proposal's id */
+  /** A request answered with a proposal: the proposal's id while it's in the text */
   proposalId?: string
+  /** The proposed text, kept with the message so it can be shown in the text again later */
+  proposal?: string
+  /** What the proposal changed, in a sentence */
+  note?: string
+  /** Settled: accepted or discarded */
+  settled?: 'accepted' | 'discarded'
 }
 
 export interface MarginThread {

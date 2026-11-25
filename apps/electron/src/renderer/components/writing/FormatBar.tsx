@@ -48,6 +48,8 @@ export interface FormatBarProps {
   onQuickAction?(action: QuickAction, tone?: QuickTone): void
   /** A quick action is running, so the menu waits */
   quickActionBusy?: boolean
+  /** Comment on the selection in the Margin; omitted, the button isn't shown */
+  onComment?(): void
 }
 
 const REWRITES: Array<{ action: Exclude<QuickAction, 'tone' | 'title'>; glyph: GlyphName; key: string }> = [
@@ -94,7 +96,7 @@ const BAR_HEIGHT = 38
 const GAP = 10
 
 export const FormatBar = React.forwardRef<HTMLDivElement, FormatBarProps>(function FormatBar(
-  { anchor, text, selection, apply, onEscape, onFocusWithin, onQuickAction, quickActionBusy = false },
+  { anchor, text, selection, apply, onEscape, onFocusWithin, onQuickAction, quickActionBusy = false, onComment },
   ref,
 ) {
   const { t } = useTranslation()
@@ -183,6 +185,20 @@ export const FormatBar = React.forwardRef<HTMLDivElement, FormatBarProps>(functi
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {onComment && (
+        <>
+          <span aria-hidden="true" className="mx-1 h-[18px] w-px bg-border" />
+          <button
+            type="button"
+            onMouseDown={e => e.preventDefault()}
+            onClick={onComment}
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-md bg-transparent px-2.5 text-label text-foreground state-overlay"
+          >
+            <Glyph name="comment" size={16} />
+            {t('writing.margin.comment')}
+          </button>
+        </>
+      )}
       {onQuickAction && (
         <>
           <span aria-hidden="true" className="mx-1 h-[18px] w-px bg-border" />

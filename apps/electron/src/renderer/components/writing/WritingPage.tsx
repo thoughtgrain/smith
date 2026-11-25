@@ -17,6 +17,10 @@ import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
 import { DailyPromptCard } from './DailyPromptCard'
 import { ProposalCard } from './ProposalCard'
+import { Margin, useMargin, type MarginIO } from './Margin'
+import { ensureFrontMatterId, parseFrontMatter } from '@craft-agent/shared/writing/front-matter'
+import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
+import type { MarginTurnRequest } from '@craft-agent/shared/writing/margin'
 import type { AtMenuContext } from './at-menu'
 import { pickProposal, type Proposal, type ProposalConfig } from './proposals'
 import type { QuickAction, QuickActionRequest, QuickActionResult, QuickTone } from '@craft-agent/shared/writing/quick-actions'
@@ -26,7 +30,7 @@ import { routes } from '../../../shared/routes'
 import { dayTitle, useDraft, useWritingLibrary } from './useWriting'
 import type { Selection } from './markdown-format'
 import { localDayString } from './sections'
-import { titleTarget } from './markdown-format'
+import { idInsertion, titleTarget } from './markdown-format'
 
 export interface WritingPageProps {
   navState: WritingNavigationState
@@ -71,6 +75,8 @@ export interface WritingSurfaceProps {
   atContext?: AtMenuContext | null
   /** Runs a quick action (the local writing model); the playground passes a fake */
   runQuickAction?(req: QuickActionRequest): Promise<QuickActionResult>
+  /** The Margin's storage and model; without it there's no Margin */
+  margin?: Omit<MarginIO, 'docId'>
 }
 
 const BUSY_KEYS: Record<QuickAction, string> = {
@@ -94,7 +100,7 @@ const LABEL_KEYS: Record<QuickAction, string> = {
  * The writing column with its header and format bar, without loading or saving: WritingPage
  * gives it a draft, the playground gives it local text.
  */
-export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext, runQuickAction }: WritingSurfaceProps) {
+export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext, runQuickAction, margin: marginBase }: WritingSurfaceProps) {
   const { t } = useTranslation()
   const editor = React.useRef<WritingEditorHandle>(null)
   const bar = React.useRef<HTMLDivElement>(null)
@@ -104,6 +110,33 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
   const [pendingList, setPendingList] = React.useState<readonly Proposal[]>([])
   const pending = pendingList.length
   const [cardRect, setCardRect] = React.useState<{ left: number; top: number; bottom: number } | null>(null)
+
+  // The Margin: the draft's id comes from its front matter, added on the first comment
+  const marginIO = React.useMemo<MarginIO | undefined>(() => marginBase && {
+    ...marginBase,
+    docId: create => {
+      const ed = editor.current
+      if (!ed) return null
+      const current = ed.docText()
+      const existing = parseFrontMatter(current).data.id
+      if (existing || !create) return existing ?? null
+      const { text: next, id } = ensureFrontMatterId(current, () => crypto.randomUUID().replace(/-/g, '').slice(0, 16))
+      ed.apply((tx, sel) => idInsertion(tx, next, sel))
+      return id
+    },
+  }, [marginBase])
+  const margin = useMargin(editor, marginIO, docKey)
+  const [showMargin, setShowMargin] = React.useState(false)
+  React.useEffect(() => { if (margin.threads.some(th => !th.resolved && th.messages.length > 0)) setShowMargin(true) }, [docKey, margin.threads.length > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  const threadConfig = React.useMemo(() => ({
+    onPin: (id: string) => { setShowMargin(true); margin.open(id) },
+    pinLabel: (n: number) => t('writing.margin.pin', { n }),
+  }), [margin.open, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  const comment = React.useCallback(() => {
+    setShowMargin(true)
+    margin.startComment()
+    setBarFocus(false)
+  }, [margin.startComment]) // eslint-disable-line react-hooks/exhaustive-deps
   const [spoken, setSpoken] = React.useState('')
 
   const proposalConfig = React.useMemo<ProposalConfig>(() => ({
@@ -262,6 +295,17 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
           <Glyph name="focus" size={14} />
           {t('writing.focus')}
         </button>
+        {margin.enabled && (
+          <button
+            type="button"
+            aria-pressed={showMargin}
+            onClick={() => setShowMargin(m => !m)}
+            className={cn('inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay', showMargin && 'bg-foreground/[0.06]')}
+          >
+            <Glyph name="comment" size={14} />
+            {t('writing.margin.title')}
+          </button>
+        )}
       </header>
 
       {conflict && (
@@ -282,6 +326,7 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
 
       {before && !focusMode && <div className="mx-auto w-full max-w-[calc(64ch+48px)] px-6 pb-1">{before}</div>}
 
+      <div className="flex min-h-0 flex-1">
       <WritingEditor
         ref={editor}
         docKey={docKey}
@@ -292,9 +337,15 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         label={t('writing.editorLabel', { title })}
         atContext={atContext}
         proposalConfig={proposalConfig}
-        onProposals={setPendingList}
-        className="min-h-0 flex-1"
+        onProposals={list => { setPendingList(list); margin.onProposals(list) }}
+        threadConfig={threadConfig}
+        onThreadsMoved={margin.onThreadsMoved}
+        className="min-h-0 min-w-0 flex-1"
       />
+      {margin.enabled && showMargin && !focusMode && (
+        <Margin margin={margin} onBackToText={() => editor.current?.focus()} />
+      )}
+      </div>
 
       {active && cardRect && !showBar && (
         <ProposalCard
@@ -319,6 +370,7 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
           onEscape={() => { setBarFocus(false); editor.current?.focus() }}
           onFocusWithin={setBarFocus}
           onQuickAction={runQuickAction ? (action, tone) => void quickAction(action, tone) : undefined}
+          onComment={margin.enabled ? comment : undefined}
           quickActionBusy={!!busy}
         />
       )}
@@ -331,6 +383,12 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
   const draft = useDraft(path, () => (day ? `# ${dayTitle(day, i18n.resolvedLanguage)}\n\n` : ''))
   const { library } = useWritingLibrary()
   const entry = library?.entries.find(e => e.path === path)
+  const marginBase = React.useMemo(() => ({
+    path,
+    load: (id: string) => window.electronAPI.getWritingSidecar(id),
+    save: (id: string, sidecar: MarginSidecar, baseHash: string | null) => window.electronAPI.saveWritingSidecar(id, sidecar, baseHash),
+    runTurn: (req: MarginTurnRequest) => window.electronAPI.runMarginTurn(req),
+  }), [path])
   const atContext = React.useMemo<AtMenuContext | null>(() => library ? {
     docPath: path,
     drafts: library.entries.filter(e => !e.day).map(e => ({ path: e.path, title: e.title, modifiedAt: e.modifiedAt })),
@@ -368,6 +426,7 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
       before={day ? <DailyPromptCard day={day} /> : undefined}
       atContext={atContext}
       runQuickAction={req => window.electronAPI.runQuickAction(req)}
+      margin={marginBase}
     />
   )
 }

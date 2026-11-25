@@ -9,6 +9,8 @@ import { WritingSurface } from '@/components/writing/WritingPage'
 import { WritingCalendar } from '@/components/writing/WritingCalendar'
 import { DailyPromptCard } from '@/components/writing/DailyPromptCard'
 import type { DailyPromptResult } from '@craft-agent/shared/writing/types'
+import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
+import type { MarginTurnRequest, MarginTurnResult } from '@craft-agent/shared/writing/margin'
 import WritingSettingsPage from '@/pages/settings/WritingSettingsPage'
 
 const SAMPLE = `# A lighter Today
@@ -25,6 +27,28 @@ Writing is the part of the app I use every day, and it's the part the Bench plan
 
 Select some text to see the format bar, press \`⇧⌘F\` for Focus, or type @ to link a day or a draft.
 `
+
+// The Margin in the playground: storage in memory, and a stand-in for the model that answers a
+// question with words and a request with a proposal
+const playgroundSidecars = new Map<string, { sidecar: MarginSidecar; hash: string }>()
+const playgroundMargin = {
+  path: 'Essays/A lighter Today.md',
+  load: async (id: string) => playgroundSidecars.get(id) ?? { sidecar: { version: 1 as const, threads: [], proposals: [] }, hash: null },
+  save: async (id: string, sidecar: MarginSidecar) => {
+    const hash = String(Date.now())
+    playgroundSidecars.set(id, { sidecar, hash })
+    return { ok: true as const, hash }
+  },
+  runTurn: async (req: MarginTurnRequest): Promise<MarginTurnResult> => {
+    await new Promise(r => setTimeout(r, 900))
+    const last = req.messages[req.messages.length - 1]?.text ?? ''
+    if (last.trim().endsWith('?')) {
+      return { ok: true, action: 'reply', model: 'qwen3-8b', text: 'A mark is enough if VoiceOver reads the words with it, so the day says "wrote 812 words" as well.' }
+    }
+    const first = req.passage.text.split(/(?<=[.!?])\s+/)[0] ?? req.passage.text
+    return { ok: true, action: 'propose', model: 'qwen3-8b', text: first, note: 'Kept the first sentence and cut the rest.' }
+  },
+}
 
 function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }: { conflict?: boolean; focus?: boolean; starred?: boolean }) {
   const [text, setText] = React.useState(SAMPLE)
@@ -57,6 +81,7 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
           }
           return { ok: true, text: canned[req.action] ?? req.text, model: 'qwen3-8b' }
         }}
+        margin={playgroundMargin}
         atContext={{
           docPath: 'daily/2026-11-25.md',
           drafts: [
