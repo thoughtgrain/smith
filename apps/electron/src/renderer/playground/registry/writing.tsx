@@ -44,6 +44,19 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
         onToggleStar={() => setStar(s => !s)}
         conflict={inConflict ? { onKeepMine: () => setInConflict(false), onUseTheirs: () => setInConflict(false) } : null}
         defaultFocusMode={focus}
+        runQuickAction={async req => {
+          // The playground's stand-in for the local model: a fixed, plausible rewrite after a beat
+          await new Promise(r => setTimeout(r, 600))
+          const canned: Record<string, string> = {
+            shorten: req.text.split(/(?<=[.!?])\s+/)[0] ?? req.text,
+            simplify: 'Writing is what I use most, so Newt becomes a writing app.',
+            fixGrammar: req.text,
+            tone: 'Writing is my favourite part of the app, so Newt leans into it.',
+            summary: 'Newt keeps the launcher and Settings and makes the editor the main window.',
+            title: 'Newt, a lighter writing app',
+          }
+          return { ok: true, text: canned[req.action] ?? req.text, model: 'qwen3-8b' }
+        }}
         atContext={{
           docPath: 'daily/2026-11-25.md',
           drafts: [

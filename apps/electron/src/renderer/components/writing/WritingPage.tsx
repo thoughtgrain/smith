@@ -17,9 +17,15 @@ import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
 import { DailyPromptCard } from './DailyPromptCard'
 import type { AtMenuContext } from './at-menu'
+import type { ProposalConfig } from './proposals'
+import type { QuickAction, QuickActionRequest, QuickActionResult, QuickTone } from '@craft-agent/shared/writing/quick-actions'
+import { toast } from 'sonner'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { routes } from '../../../shared/routes'
 import { dayTitle, useDraft, useWritingLibrary } from './useWriting'
 import type { Selection } from './markdown-format'
 import { localDayString } from './sections'
+import { titleTarget } from './markdown-format'
 
 export interface WritingPageProps {
   navState: WritingNavigationState
@@ -62,17 +68,94 @@ export interface WritingSurfaceProps {
   before?: React.ReactNode
   /** What the @ menu offers */
   atContext?: AtMenuContext | null
+  /** Runs a quick action (the local writing model); the playground passes a fake */
+  runQuickAction?(req: QuickActionRequest): Promise<QuickActionResult>
+}
+
+const BUSY_KEYS: Record<QuickAction, string> = {
+  shorten: 'writing.quick.busy.shorten',
+  simplify: 'writing.quick.busy.simplify',
+  fixGrammar: 'writing.quick.busy.fixGrammar',
+  tone: 'writing.quick.busy.tone',
+  summary: 'writing.quick.busy.summary',
+  title: 'writing.quick.busy.title',
+}
+const LABEL_KEYS: Record<QuickAction, string> = {
+  shorten: 'writing.quick.shorten',
+  simplify: 'writing.quick.simplify',
+  fixGrammar: 'writing.quick.fixGrammar',
+  tone: 'writing.quick.changeTone',
+  summary: 'writing.quick.summary',
+  title: 'writing.quick.title',
 }
 
 /**
  * The writing column with its header and format bar, without loading or saving: WritingPage
  * gives it a draft, the playground gives it local text.
  */
-export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext }: WritingSurfaceProps) {
+export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext, runQuickAction }: WritingSurfaceProps) {
   const { t } = useTranslation()
   const editor = React.useRef<WritingEditorHandle>(null)
   const bar = React.useRef<HTMLDivElement>(null)
   const [focusMode, setFocusMode] = React.useState(defaultFocusMode)
+  const { navigate } = useNavigation()
+  const [busy, setBusy] = React.useState<QuickAction | null>(null)
+  const [pending, setPending] = React.useState(0)
+  const [spoken, setSpoken] = React.useState('')
+
+  const proposalConfig = React.useMemo<ProposalConfig>(() => ({
+    strings: {
+      position: (index, count) => t('writing.proposal.position', { index, count }),
+      accept: t('writing.proposal.accept'),
+      discard: t('writing.proposal.discard'),
+      announce: (index, count, label, proposed) => t('writing.proposal.announce', { index, count, label, text: proposed }),
+      accepted: t('writing.proposal.accepted'),
+      discarded: t('writing.proposal.discarded'),
+    },
+    // Clear first so the same words twice are still read out
+    announce: words => { setSpoken(''); requestAnimationFrame(() => setSpoken(words)) },
+  }), [t])
+
+  const quickAction = React.useCallback(async (action: QuickAction, tone?: QuickTone) => {
+    const ed = editor.current
+    if (!ed || !runQuickAction || busy) return
+    const ctx = ed.selectionContext()
+    const whole = action === 'title'
+    if (!whole && !ctx.text.trim()) return
+    const target = whole ? titleTarget(text)
+      : action === 'summary' ? { from: ctx.to, to: ctx.to, prefix: '\n\n', suffix: '' }
+      : { from: ctx.from, to: ctx.to, prefix: '', suffix: '' }
+    if (ed.hasProposalAt(target.from, target.to)) {
+      proposalConfig.announce(t('writing.quick.alreadyProposed'))
+      return
+    }
+    setBusy(action)
+    try {
+      const result = await runQuickAction(whole
+        ? { action, text }
+        : { action, tone, text: ctx.text, before: ctx.before, after: ctx.after })
+      if (!result.ok) {
+        if (result.reason === 'noLocalModel') {
+          toast.error(t('writing.quick.noLocalModel'), { action: { label: t('settings.writing.title'), onClick: () => navigate(routes.view.settings('writing')) } })
+        } else {
+          toast.error(t('writing.quick.failed'), { description: result.message })
+        }
+        return
+      }
+      const label = action === 'tone' && tone ? t(`writing.quick.tone.${tone}`) : t(LABEL_KEYS[action])
+      const placed = ed.propose({
+        id: `${action}-${Date.now()}`,
+        from: target.from,
+        to: target.to,
+        text: target.prefix + result.text + target.suffix,
+        label,
+        model: result.model,
+      })
+      if (!placed) proposalConfig.announce(t('writing.quick.alreadyProposed'))
+    } finally {
+      setBusy(null)
+    }
+  }, [busy, navigate, proposalConfig, runQuickAction, t, text])
   const [selection, setSelection] = React.useState<{ sel: Selection; hasFocus: boolean }>({ sel: { from: 0, to: 0 }, hasFocus: false })
   const [anchor, setAnchor] = React.useState<{ left: number; right: number; top: number } | null>(null)
   // Whether focus is in the bar (or one of its menus): state so the bar re-renders, mirrored in a
@@ -113,8 +196,23 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
       <header className="flex items-center justify-end gap-3 px-4 py-2 text-caption text-tertiary">
         {/* Save state in words, announced politely when it changes */}
         <span role="status" aria-live="polite" className="tabular-nums">
+          {busy ? `${t(BUSY_KEYS[busy])} · ` : ''}
+          {pending > 0 ? `${t('writing.proposal.pending', { count: pending })} · ` : ''}
           {status}{status ? ' · ' : ''}{t('writing.words', { count: words })}
         </span>
+        {/* Proposals and their keys, read out (proposals.ts) */}
+        <span aria-live="polite" className="sr-only">{spoken}</span>
+        {runQuickAction && (
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => void quickAction('title')}
+            className="inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay disabled:opacity-50"
+          >
+            <Glyph name="spark" size={14} />
+            {t('writing.quick.suggestTitle')}
+          </button>
+        )}
         {onToggleStar && (
           <button
             type="button"
@@ -166,6 +264,8 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         focus={focusMode}
         label={t('writing.editorLabel', { title })}
         atContext={atContext}
+        proposalConfig={proposalConfig}
+        onProposals={list => setPending(list.length)}
         className="min-h-0 flex-1"
       />
 
@@ -178,6 +278,8 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
           apply={make => editor.current?.apply(make)}
           onEscape={() => { setBarFocus(false); editor.current?.focus() }}
           onFocusWithin={setBarFocus}
+          onQuickAction={runQuickAction ? (action, tone) => void quickAction(action, tone) : undefined}
+          quickActionBusy={!!busy}
         />
       )}
     </div>
@@ -225,6 +327,7 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
       conflict={draft.status === 'conflict' ? { onKeepMine: () => void draft.keepMine(), onUseTheirs: () => void draft.useTheirs() } : null}
       before={day ? <DailyPromptCard day={day} /> : undefined}
       atContext={atContext}
+      runQuickAction={req => window.electronAPI.runQuickAction(req)}
     />
   )
 }

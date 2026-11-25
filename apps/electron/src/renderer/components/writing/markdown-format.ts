@@ -200,3 +200,13 @@ export function libraryLink(label: string, fromDoc: string, toPath: string): str
   const dest = relativeLibraryPath(fromDoc, toPath).replace(/[<>]/g, encodeURIComponent)
   return `[${text}](<${dest}>)`
 }
+
+/** Where a title goes: over the first `# ` heading's text, else in a new heading at the top */
+export function titleTarget(text: string): { from: number; to: number; prefix: string; suffix: string } {
+  const match = /^# +(.*)$/m.exec(text)
+  if (match) {
+    const from = match.index + match[0].length - match[1]!.length
+    return { from, to: from + match[1]!.length, prefix: '', suffix: '' }
+  }
+  return { from: 0, to: 0, prefix: '# ', suffix: '\n\n' }
+}

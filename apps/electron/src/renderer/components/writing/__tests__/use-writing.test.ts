@@ -14,3 +14,4 @@ describe('writing hooks helpers', () => {
     expect(dayTitle('2026-01-01', 'en-US')).toBe('Thursday, January 1, 2026')
   })
 })
+

@@ -45,6 +45,7 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
   - **The @ menu** (`at-menu.ts`, CodeMirror's autocomplete): the three days and the newest matching drafts, inserted as plain relative Markdown links. **Ask for help** joins it with the Margin in step 6.
   - **Settings → Writing** (25 Nov): the library folder (Choose…, Use default) and the writing model. Only local connections are listed; Automatic means the first one, and with none the page links to Settings → AI. `writing:getConnection` and `writing:setConnection` refuse anything that isn't localhost.
   - I haven't run a real local model here, since this container has none.
+- **Step 5, quick actions:** done 25 Nov (0a05f36, 3bee4ca and the UI commit after them), as planned below. The playground's writing column fakes the model so the whole flow can be tried there.
 
 ## Steps
 

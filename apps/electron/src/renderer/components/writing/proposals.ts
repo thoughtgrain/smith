@@ -16,7 +16,7 @@
  * (view plan, step 5, decision 2).
  */
 
-import { Facet, StateEffect, StateField, type ChangeDesc, type EditorState, type Extension } from '@codemirror/state'
+import { Facet, Prec, StateEffect, StateField, type ChangeDesc, type EditorState, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view'
 
 export interface Proposal {
@@ -223,13 +223,15 @@ export function propose(view: EditorView, proposal: Proposal): void {
   if (s) announce(view, s.announce(index + 1, list.length, proposal.label, proposal.text))
 }
 
-const proposalKeys = keymap.of([
+// Above the default keymap, which binds ⌘↩ (new line) and ⌘⌫ (delete to line start); both fall
+// through to those when there's no proposal
+const proposalKeys = Prec.high(keymap.of([
   { key: 'Mod-Enter', run: view => acceptProposal(view) },
   // Only while there are proposals; otherwise ⌘⌫ keeps its usual meaning
   { key: 'Mod-Backspace', run: view => view.state.field(proposalField).length > 0 && discardProposal(view) },
   { key: 'Mod-Alt-ArrowDown', run: view => move(view, 1) },
   { key: 'Mod-Alt-ArrowUp', run: view => move(view, -1) },
-])
+]))
 
 /** The extension: state, decorations and keys. `config` gives the words and the live region. */
 export function proposals(config: ProposalConfig): Extension {

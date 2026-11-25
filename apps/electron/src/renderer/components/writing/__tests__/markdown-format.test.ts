@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { applyEdit, blockStyleAt, insertBlock, insertLink, libraryLink, relativeLibraryPath, setBlockStyle, toggleInlineMark, type FormatEdit } from '../markdown-format'
+import { applyEdit, blockStyleAt, insertBlock, insertLink, libraryLink, relativeLibraryPath, titleTarget, setBlockStyle, toggleInlineMark, type FormatEdit } from '../markdown-format'
 
 const run = (text: string, edit: FormatEdit) => ({ text: applyEdit(text, edit), sel: edit.selection })
 
@@ -89,5 +89,14 @@ describe('library links', () => {
   it('writes a plain Markdown link with brackets escaped and spaces kept', () => {
     expect(libraryLink('A [draft]', 'daily/2026-11-25.md', 'Essays/A lighter Today.md'))
       .toBe('[A \\[draft\\]](<../Essays/A lighter Today.md>)')
+  })
+})
+
+describe('titleTarget', () => {
+  it("replaces the first heading's text, or adds a heading at the top", () => {
+    const text = 'intro\n# Old title\n\nBody'
+    const t = titleTarget(text)
+    expect(text.slice(t.from, t.to)).toBe('Old title')
+    expect(titleTarget('No heading here.')).toEqual({ from: 0, to: 0, prefix: '# ', suffix: '\n\n' })
   })
 })
