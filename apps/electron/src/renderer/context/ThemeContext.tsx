@@ -283,6 +283,12 @@ export function ThemeProvider({
   // Native window material (macOS vibrancy, Windows 11 22H2+ Mica); null on web hosts
   const [windowVibrancy] = useState(() => window.electronAPI?.getWindowVibrancy?.() ?? null)
 
+  // macOS display settings our own glass surfaces follow (main/window-glass.ts); null on web hosts,
+  // which read the same settings from prefers-reduced-transparency / prefers-contrast in CSS
+  const [windowAppearance, setWindowAppearance] = useState(() => window.electronAPI?.getWindowAppearance?.() ?? null)
+  useEffect(() => window.electronAPI?.onWindowAppearanceChange?.(setWindowAppearance), [])
+  const reduceTransparency = windowAppearance?.reduceTransparency ?? false
+
   // Shiki theme configuration
   const shikiConfig = useMemo(() => {
     return presetTheme?.shikiTheme || DEFAULT_SHIKI_THEME
@@ -344,7 +350,8 @@ export function ThemeProvider({
     const supportedModes = presetTheme?.supportedModes
     const currentMode = isDarkFromMode ? 'dark' : 'light'
     const themeModeUnsupported = supportedModes && supportedModes.length > 0 && !supportedModes.includes(currentMode)
-    const translucent = !!windowVibrancy && !isScenic && !themeModeUnsupported && resolvedMode === systemPreference
+    // Reduce Transparency paints it solid too: the native material goes opaque, and so do we.
+    const translucent = !!windowVibrancy && !reduceTransparency && !isScenic && !themeModeUnsupported && resolvedMode === systemPreference
     if (translucent) {
       root.dataset.vibrancy = windowVibrancy
     } else {
@@ -362,7 +369,21 @@ export function ThemeProvider({
       root.style.removeProperty('--background-image')
     }
 
-  }, [presetTheme, resolvedMode, systemPreference, isScenic, resolvedTheme, isDarkFromMode, windowVibrancy])
+  }, [presetTheme, resolvedMode, systemPreference, isScenic, resolvedTheme, isDarkFromMode, windowVibrancy, reduceTransparency])
+
+  // Liquid Glass: data-glass turns on the glass surfaces in base.css (menus, popovers, floating
+  // controls) only in a glass window, so Windows, Linux, older macOS and the web look as before.
+  // Reduce Transparency and Increase Contrast make those surfaces solid and outlined.
+  useEffect(() => {
+    const root = document.documentElement
+    const toggle = (key: string, value: string | null) => {
+      if (value === null) delete root.dataset[key]
+      else root.dataset[key] = value
+    }
+    toggle('glass', windowVibrancy === 'glass' ? '' : null)
+    toggle('reduceTransparency', reduceTransparency ? '' : null)
+    toggle('contrast', windowAppearance?.increaseContrast ? 'more' : null)
+  }, [windowVibrancy, windowAppearance, reduceTransparency])
 
   // Inject CSS variables
   useEffect(() => {

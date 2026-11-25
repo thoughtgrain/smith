@@ -47,7 +47,7 @@ import {
 import type { ConfirmDialogSpec, FileDialogSpec, BrowserCapabilityRequest } from '@craft-agent/server-core/transport'
 import type { RpcClient } from '@craft-agent/server-core/transport'
 import type { RemoteServerConfig } from '@craft-agent/core/types'
-import type { ElectronAPI } from '../shared/types'
+import type { ElectronAPI, WindowAppearance } from '../shared/types'
 import type { CraftyApi, CraftyTargetState } from '../shared/crafty'
 
 // ---------------------------------------------------------------------------
@@ -503,7 +503,24 @@ const crafty: CraftyApi = {
 const WINDOW_VIBRANCY_ARG = '--craft-window-vibrancy='
 ;(api as ElectronAPI).getWindowVibrancy = () => {
   const value = process.argv.find(arg => arg.startsWith(WINDOW_VIBRANCY_ARG))?.slice(WINDOW_VIBRANCY_ARG.length)
-  return value === 'under-window' || value === 'mica' ? value : null
+  return value === 'glass' || value === 'under-window' || value === 'mica' ? value : null
+}
+
+// macOS display settings for the renderer's glass surfaces (main/window-glass.ts): a launch argument
+// for the first paint, then a push on every change. The strings mirror window-glass.ts; the
+// preload can't import main-process modules.
+const WINDOW_APPEARANCE_ARG = '--craft-window-appearance='
+const WINDOW_APPEARANCE_CHANNEL = 'window:appearance'
+;(api as ElectronAPI).getWindowAppearance = () => {
+  const value = process.argv.find(arg => arg.startsWith(WINDOW_APPEARANCE_ARG))?.slice(WINDOW_APPEARANCE_ARG.length)
+  if (value === undefined) return null
+  const [reduceTransparency, increaseContrast] = value.split(',')
+  return { reduceTransparency: reduceTransparency === '1', increaseContrast: increaseContrast === '1' }
+}
+;(api as ElectronAPI).onWindowAppearanceChange = (callback) => {
+  const handler = (_event: unknown, appearance: WindowAppearance) => callback(appearance)
+  ipcRenderer.on(WINDOW_APPEARANCE_CHANNEL, handler)
+  return () => { ipcRenderer.removeListener(WINDOW_APPEARANCE_CHANNEL, handler) }
 }
 
 // i18n: sync language changes to main process (for native menus/dialogs)

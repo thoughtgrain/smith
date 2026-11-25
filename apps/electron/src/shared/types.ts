@@ -238,8 +238,22 @@ import type {
   StopBackgroundTaskResult,
 } from '@craft-agent/shared/protocol'
 
-/** Native window material the renderer may paint translucently over (see ThemeContext data-vibrancy). */
-export type WindowVibrancy = 'under-window' | 'mica'
+/**
+ * Native window material the renderer may paint translucently over (see ThemeContext data-vibrancy).
+ * 'glass' is Liquid Glass (NSGlassEffectView, macOS 26+), 'under-window' is NSVisualEffectView vibrancy.
+ */
+export type WindowVibrancy = 'glass' | 'under-window' | 'mica'
+
+/**
+ * macOS display settings that the renderer's own glass surfaces follow (main/window-glass.ts).
+ * The native window glass follows them on its own.
+ */
+export interface WindowAppearance {
+  /** Accessibility › Display › Reduce transparency */
+  reduceTransparency: boolean
+  /** Accessibility › Display › Increase contrast */
+  increaseContrast: boolean
+}
 
 export interface ElectronAPI {
   // Session management
@@ -417,6 +431,10 @@ export interface ElectronAPI {
 
   /** Native material behind this window (macOS vibrancy, Windows 11 22H2+ Mica); null when the window is opaque. */
   getWindowVibrancy(): WindowVibrancy | null
+  /** Reduce Transparency and Increase Contrast at launch (macOS; null elsewhere). */
+  getWindowAppearance(): WindowAppearance | null
+  /** Fires when any of those change. Returns unsubscribe. */
+  onWindowAppearanceChange(callback: (appearance: WindowAppearance) => void): () => void
 
   // Shell operations
   openUrl(url: string): Promise<void>

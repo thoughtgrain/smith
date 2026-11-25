@@ -537,3 +537,98 @@ html[data-font="inter"] {
 :root[data-motion="reduced"] [data-vaul-drawer][data-state="closed"] {
   animation-name: ca-fade-out !important;
 }
+
+/* =============================================================================
+   LIQUID GLASS (macOS 26+, Electron only)
+
+   Where glass goes, per Apple's Liquid Glass guidance: the navigation layer floats on glass,
+   content stays solid. So:
+   - The window canvas (sidebar, top bar, the gaps between panels) is the real thing:
+     NSGlassEffectView behind the web contents (apps/electron/src/main/window-glass.ts). The
+     system draws it, so it follows Clear/Tinted, Reduce Transparency and Increase Contrast.
+   - Menus, popovers, selects and floating controls (.popover-styled, .glass-control,
+     .glass-primary) sit above the content inside the page, where the native view can't reach,
+     so they're drawn here.
+   - Content cards, transcripts, dialogs and toasts stay solid.
+
+   Everything is gated on html[data-glass], which ThemeContext sets only in a glass window, so
+   Windows, Linux, macOS before 26 and the web look exactly as before.
+
+   Contrast: macOS doesn't tell apps whether Clear or Tinted is chosen, so the fill is the one
+   that keeps every text role at 4.5:1 over a solid black or white backdrop (light 90%:
+   tertiary 5.0:1, accent text 5.2:1; dark 92%: tertiary 4.9:1, accent text 5.7:1). The blur
+   only averages what's behind, so real backdrops do better than that worst case.
+   ============================================================================= */
+
+:root {
+  --glass-fill: color-mix(in srgb, var(--surface-floating) 90%, transparent);
+  --glass-filter: blur(30px) saturate(180%);
+  /* The specular edge: a lit hairline along the top, a quiet one around the rest */
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.35);
+}
+.dark {
+  --glass-fill: color-mix(in srgb, var(--surface-floating) 92%, transparent);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+
+/* The canvas keeps the 72% fill it has over vibrancy (html[data-vibrancy], @layer base): the
+   sidebar and top bar text sits on it, and its contrast over Clear glass needs checking on a Mac
+   before it goes any thinner. */
+
+/* Menus, popovers, selects, zoom controls */
+html[data-glass] .popover-styled,
+html[data-glass] .glass-control {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-edge), var(--elev-2);
+}
+html[data-glass] .glass-control {
+  border-color: transparent;
+}
+
+/* The floating main action: glass with an accent glyph instead of a solid accent fill, so the
+   one main action reads as a control on the glass layer rather than a block of colour. */
+html[data-glass] .glass-primary {
+  background: var(--glass-fill);
+  color: var(--accent-text);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-edge), var(--elev-2);
+}
+
+/* Reduce Transparency: every glass surface goes solid (the canvas too: ThemeContext drops
+   data-vibrancy, and the system makes the native glass opaque). Electron reports the setting
+   (data-reduce-transparency); the media query covers it too in case the attribute lags. */
+html[data-glass][data-reduce-transparency] :is(.popover-styled, .glass-control, .glass-primary) {
+  background: var(--surface-floating);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass][data-vibrancy] {
+    background: var(--surface-navigator);
+  }
+  html[data-glass] :is(.popover-styled, .glass-control, .glass-primary) {
+    background: var(--surface-floating);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Increase Contrast: solid fills and a 3:1 outline, so a surface's edge never depends on what's
+   behind it. Same rule from the media query. */
+html[data-glass][data-contrast="more"] :is(.popover-styled, .glass-control, .glass-primary) {
+  background: var(--surface-floating);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 0 0 1px var(--border-control), var(--elev-2);
+}
+@media (prefers-contrast: more) {
+  html[data-glass] :is(.popover-styled, .glass-control, .glass-primary) {
+    background: var(--surface-floating);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--border-control), var(--elev-2);
+  }
+}

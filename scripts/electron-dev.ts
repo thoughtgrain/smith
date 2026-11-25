@@ -9,6 +9,7 @@ import { join, basename } from "path";
 import * as esbuild from "esbuild";
 import { downloadUv, type Platform, type Arch } from "./build/common";
 import { compileCraftyInput } from "./build/crafty-input";
+import { compileWindowGlass } from "./build/window-glass";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
 
 const ROOT_DIR = join(import.meta.dir, "..");
@@ -491,6 +492,14 @@ async function main(): Promise<void> {
       await compileCraftyInput(ROOT_DIR);
     } catch (err) {
       console.warn("⚠️  Crafty native input addon build failed (no double-tap trigger; ⌃⌥Space still works):", err instanceof Error ? err.message : err);
+    }
+  }
+  // Liquid Glass behind the window; without it windows keep their vibrancy
+  if (process.platform === "darwin") {
+    try {
+      await compileWindowGlass(ROOT_DIR);
+    } catch (err) {
+      console.warn("⚠️  Liquid Glass window addon build failed (windows keep vibrancy):", err instanceof Error ? err.message : err);
     }
   }
 

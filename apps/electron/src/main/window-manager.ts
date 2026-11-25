@@ -11,6 +11,7 @@ import { getWorkspaceByNameOrId } from '@craft-agent/shared/config'
 import { classifyExternalUrl, formatBlockedUrlError } from '@craft-agent/shared/utils/url-safety'
 import { RPC_CHANNELS, type WindowCloseRequestSource } from '../shared/types'
 import type { SavedWindow } from './window-state'
+import { attachWindowGlass, isWindowGlassAvailable, watchWindowAppearance, windowAppearanceArg } from './window-glass'
 
 // Vite dev server URL for hot reload
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
@@ -225,7 +226,9 @@ export class WindowManager {
     const isMac = process.platform === 'darwin'
     const isWindows = process.platform === 'win32'
     const windowsBackgroundMaterial = getWindowsBackgroundMaterial()
-    const windowVibrancy = isMac ? 'under-window' : windowsBackgroundMaterial
+    // macOS 26+: Liquid Glass in place of the vibrancy view (window-glass.ts); older macOS: vibrancy
+    const useGlass = isMac && isWindowGlassAvailable()
+    const windowVibrancy = isMac ? (useGlass ? 'glass' : 'under-window') : windowsBackgroundMaterial
 
     const window = new BrowserWindow({
       width: windowWidth,
@@ -239,6 +242,8 @@ export class WindowManager {
       ...(isMac && {
         titleBarStyle: 'hiddenInset',
         trafficLightPosition: { x: 18, y: 16 },
+        // Also with Liquid Glass: vibrancy makes the web contents see-through and keeps the native
+        // frame; the glass then takes the vibrancy view's place (window-glass.ts)
         vibrancy: 'under-window',
         visualEffectState: 'active',
       }),
@@ -263,9 +268,19 @@ export class WindowManager {
         sandbox: false,
         webviewTag: false, // Browser integration uses WebContentsView, not <webview>
         // Tell the renderer which native material sits behind the window (ThemeContext data-vibrancy)
-        additionalArguments: windowVibrancy ? [`--craft-window-vibrancy=${windowVibrancy}`] : [],
+        // and the display settings its glass surfaces follow (window-glass.ts)
+        additionalArguments: [
+          ...(windowVibrancy ? [`--craft-window-vibrancy=${windowVibrancy}`] : []),
+          ...(isMac ? [windowAppearanceArg()] : []),
+        ],
       }
     })
+
+    // The glass goes in before the first paint; if it can't, the vibrancy view simply stays
+    if (useGlass && !attachWindowGlass(window)) {
+      windowLog.warn('Liquid Glass attach failed; keeping vibrancy')
+    }
+    const stopWatchingAppearance = isMac ? watchWindowAppearance(window) : () => {}
 
     // Show window when first paint is ready (faster perceived startup)
     window.once('ready-to-show', () => {
@@ -510,6 +525,7 @@ export class WindowManager {
       this.keyboardCloseIntents.delete(webContentsId)
 
       nativeTheme.removeListener('updated', themeHandler)
+      stopWatchingAppearance()
       this.windows.delete(webContentsId)
       this.focusedModeWindows.delete(webContentsId)
       // Re-apply window-title policy — surviving windows revert from workspace

@@ -7,6 +7,7 @@ import { spawn } from "bun";
 import { existsSync, readFileSync, statSync, mkdirSync } from "fs";
 import { join } from "path";
 import { compileCraftyInput } from "./build/crafty-input";
+import { compileWindowGlass } from "./build/window-glass";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
 
 const ROOT_DIR = join(import.meta.dir, "..");
@@ -292,6 +293,20 @@ async function buildCraftyInput(): Promise<void> {
   console.log("✅ Crafty native input addon built successfully");
 }
 
+// Liquid Glass behind the window (macOS 26+). The app falls back to vibrancy without it, but a Mac
+// build fails rather than quietly ship without the glass, like the Crafty addon above.
+async function buildWindowGlass(): Promise<void> {
+  if (process.platform !== "darwin") return;
+  console.log("⌘  Building Liquid Glass window addon...");
+  try {
+    await compileWindowGlass(ROOT_DIR);
+  } catch (error) {
+    console.error("❌ Liquid Glass window addon build failed:", error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+  console.log("✅ Liquid Glass window addon built successfully");
+}
+
 async function main(): Promise<void> {
   loadEnvFile();
 
@@ -315,6 +330,7 @@ async function main(): Promise<void> {
   // Build Crafty's native host (utility process with the selection-hook module)
   await buildCraftyNative();
   await buildCraftyInput();
+  await buildWindowGlass();
 
   const buildDefines = getBuildDefines();
 

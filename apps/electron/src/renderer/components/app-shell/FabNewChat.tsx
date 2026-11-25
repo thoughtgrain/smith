@@ -31,6 +31,8 @@ export function FabNewChat({ onClick, className }: FabNewChatProps) {
         "fixed right-4 z-30 size-14 rounded-full",
         // The one primary treatment (spec D5): solid accent with its solved label color, floating elevation
         "state-overlay motion-press bg-accent-solid text-on-accent shadow-elev-2",
+        // In a Liquid Glass window: glass with an accent glyph (base.css)
+        "glass-primary",
         "flex items-center justify-center",
         "bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)]",
         className,
