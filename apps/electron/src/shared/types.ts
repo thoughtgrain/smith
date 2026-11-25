@@ -790,6 +790,24 @@ export interface ElectronAPI {
   regeneratePageThumbnail(workspaceId: string, pageSlug: string): Promise<boolean>
   onPagesChanged(callback: (workspaceId: string, pages: import('@craft-agent/shared/pages/types').LoadedPage[]) => void): () => void
 
+  // Writing (Newt) — the library is one folder on this machine; paths are library-relative
+  getWritingLibrary(): Promise<import('@craft-agent/shared/writing/types').WritingLibrary>
+  readWritingFile(path: string): Promise<import('@craft-agent/shared/writing/types').WritingFile | null>
+  /** Saves against the hash the edit started from (null for a new file); refused on a disk change */
+  writeWritingFile(path: string, content: string, baseHash: string | null): Promise<import('@craft-agent/shared/writing/types').WriteResult>
+  /** Creates a draft titled `title` in `folder` (library root by default); returns its path */
+  createWritingDraft(title: string, folder?: string): Promise<string>
+  createWritingFolder(folder: string): Promise<void>
+  /** Moves or renames a draft, keeping its flags; returns the new path */
+  moveWritingFile(fromPath: string, toPath: string): Promise<string>
+  setWritingFlags(path: string, flags: import('@craft-agent/shared/writing/types').WritingFlags): Promise<void>
+  /** Moves a draft to the Trash; returns where it went */
+  trashWritingFile(path: string): Promise<string>
+  getWritingRoot(): Promise<string>
+  /** Picks the library folder (absolute), or null for the default ~/knowledge/writing */
+  setWritingRoot(path: string | null): Promise<string>
+  onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void
+
   // Automations
   getAutomations(workspaceId: string): Promise<unknown>
 

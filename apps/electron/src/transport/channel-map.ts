@@ -447,6 +447,19 @@ export const CHANNEL_MAP = {
   regeneratePageThumbnail: invoke(RPC_CHANNELS.pages.REGENERATE_THUMBNAIL),
   onPagesChanged: listener(RPC_CHANNELS.pages.CHANGED),
 
+  // Writing (Newt): the library folder on this machine
+  getWritingLibrary: invoke(RPC_CHANNELS.writing.GET_LIBRARY),
+  readWritingFile: invoke(RPC_CHANNELS.writing.READ),
+  writeWritingFile: invoke(RPC_CHANNELS.writing.WRITE),
+  createWritingDraft: invoke(RPC_CHANNELS.writing.CREATE),
+  createWritingFolder: invoke(RPC_CHANNELS.writing.CREATE_FOLDER),
+  moveWritingFile: invoke(RPC_CHANNELS.writing.MOVE),
+  setWritingFlags: invoke(RPC_CHANNELS.writing.SET_FLAGS),
+  trashWritingFile: invoke(RPC_CHANNELS.writing.TRASH),
+  getWritingRoot: invoke(RPC_CHANNELS.writing.GET_ROOT),
+  setWritingRoot: invoke(RPC_CHANNELS.writing.SET_ROOT),
+  onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
+
   // Automations
   getAutomations: invoke(RPC_CHANNELS.automations.GET),
   testAutomation: invoke(RPC_CHANNELS.automations.TEST),

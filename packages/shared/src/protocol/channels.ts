@@ -468,6 +468,20 @@ export const RPC_CHANNELS = {
     REGENERATE_THUMBNAIL: 'pages:regenerateThumbnail',
     CHANGED: 'pages:changed',
   },
+  // Newt's writing library: one folder on this machine (writing/library.ts), not per workspace
+  writing: {
+    GET_LIBRARY: 'writing:getLibrary',
+    READ: 'writing:read',
+    WRITE: 'writing:write',
+    CREATE: 'writing:create',
+    CREATE_FOLDER: 'writing:createFolder',
+    MOVE: 'writing:move',
+    SET_FLAGS: 'writing:setFlags',
+    TRASH: 'writing:trash',
+    GET_ROOT: 'writing:getRoot',
+    SET_ROOT: 'writing:setRoot',
+    CHANGED: 'writing:changed',
+  },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)
     WA_REGISTER: 'messaging:wa:register',

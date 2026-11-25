@@ -98,6 +98,8 @@ export interface StoredConfig {
   networkProxy?: import('./types.ts').NetworkProxySettings;
   // Windows: path to Git Bash (bash.exe) for the SDK subprocess
   gitBashPath?: string;
+  // Newt: the writing library's folder (absolute). Unset = ~/knowledge/writing
+  writingLibraryPath?: string;
   // User chose "Setup later" during onboarding — skip showing onboarding on next launch
   setupDeferred?: boolean;
   // Server mode — embedded remote server settings
@@ -688,6 +690,27 @@ export function setDecisionLayerSettings(patch: Partial<Record<keyof DecisionLay
  * Get persisted Git Bash path (Windows only).
  * Used to set CLAUDE_CODE_GIT_BASH_PATH for the SDK subprocess.
  */
+/**
+ * Newt's writing library folder, if one was picked (absolute). Unset means the default,
+ * ~/knowledge/writing (writing/library.ts DEFAULT_WRITING_LIBRARY).
+ */
+export function getWritingLibraryPath(): string | undefined {
+  return loadStoredConfig()?.writingLibraryPath;
+}
+
+/** Picks Newt's writing library folder (absolute), or clears it back to the default. */
+export function setWritingLibraryPath(path: string | undefined): boolean {
+  const config = loadStoredConfig();
+  if (!config) {
+    console.warn('[storage] Failed to persist writing library path: config could not be loaded');
+    return false;
+  }
+  if (path) config.writingLibraryPath = path;
+  else delete config.writingLibraryPath;
+  saveConfig(config);
+  return true;
+}
+
 export function getGitBashPath(): string | undefined {
   const config = loadStoredConfig();
   return config?.gitBashPath;

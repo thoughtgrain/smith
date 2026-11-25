@@ -8,6 +8,7 @@ import type { LoadedSource } from '../sources/types'
 import type { LoadedSkill } from '../skills/types'
 import type { LoadedProject } from '../projects/types'
 import type { LoadedPage } from '../pages/types'
+import type { WritingChangedEvent } from '../writing/types'
 import type { PrWatchSessionState } from './pr-watch'
 import { RPC_CHANNELS } from './channels'
 import type {
@@ -38,6 +39,9 @@ export interface BroadcastEventMap {
   [RPC_CHANNELS.tasks.GENERATED]: [workspaceId: string, result: TaskGenerateResult]
   [RPC_CHANNELS.llmConnections.CHANGED]: []
   [RPC_CHANNELS.permissions.DEFAULTS_CHANGED]: [value: null]
+
+  // Newt's writing library changed on disk (global: the library is per machine)
+  [RPC_CHANNELS.writing.CHANGED]: [event: WritingChangedEvent]
 
   // Theme broadcasts (global)
   [RPC_CHANNELS.theme.APP_CHANGED]: [theme: ThemeOverrides | null]

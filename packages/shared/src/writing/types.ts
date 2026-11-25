@@ -1,0 +1,63 @@
+/**
+ * Newt's writing library: plain Markdown files in a folder I pick (default ~/knowledge/writing).
+ *
+ * Browser-safe types only; the Node implementation is library.ts. Paths are always relative to
+ * the library root with `/` separators. Newt's own state lives in `.newt/` at the root (flags,
+ * the writing log, later comments and proposals), never in the Markdown files.
+ */
+
+export interface WritingEntry {
+  /** Library-relative path, e.g. `Essays/a lighter today.md` */
+  path: string
+  /** The first `# heading`, else the file name without `.md` */
+  title: string
+  /** The start of the first paragraph after the title, up to ~160 characters */
+  excerpt: string
+  words: number
+  /** Folder part of the path ('' at the root) */
+  folder: string
+  modifiedAt: number
+  createdAt: number
+  starred: boolean
+  pinned: boolean
+  /** A daily note: `daily/YYYY-MM-DD.md` */
+  day?: string
+}
+
+export interface WritingLibrary {
+  /** Absolute path of the library root on the machine that holds it */
+  root: string
+  entries: WritingEntry[]
+  /** Every folder, library-relative, sorted; excludes hidden folders and `daily` */
+  folders: string[]
+  /** Words written per local day (yyyy-mm-dd), from saves */
+  log: Record<string, number>
+  /** True when the scan stopped at its file or depth cap */
+  truncated: boolean
+}
+
+export interface WritingFile {
+  path: string
+  content: string
+  /** sha256 of the content: the base for the next write */
+  hash: string
+  modifiedAt: number
+}
+
+export type WriteResult =
+  | { ok: true; path: string; hash: string; modifiedAt: number }
+  /** The file changed on disk since `baseHash`; nothing was written */
+  | { ok: false; conflict: { content: string | null; hash: string | null } }
+
+export interface WritingFlags {
+  starred?: boolean
+  pinned?: boolean
+}
+
+export interface WritingChangedEvent {
+  /** Library-relative paths that changed, when known */
+  paths?: string[]
+}
+
+export const WRITING_DAILY_FOLDER = 'daily'
+export const WRITING_STATE_FOLDER = '.newt'

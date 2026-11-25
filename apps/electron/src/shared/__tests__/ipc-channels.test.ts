@@ -392,6 +392,17 @@ const EXPECTED_CHANNELS: string[] = [
   'workspaces:create',
   'workspaces:get',
   'workspaces:updateRemote',
+  'writing:changed',
+  'writing:create',
+  'writing:createFolder',
+  'writing:getLibrary',
+  'writing:getRoot',
+  'writing:move',
+  'writing:read',
+  'writing:setFlags',
+  'writing:setRoot',
+  'writing:trash',
+  'writing:write',
 ]
 
 const EXPECTED_COUNT = EXPECTED_CHANNELS.length
