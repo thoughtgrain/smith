@@ -130,6 +130,30 @@ Code, in three commits:
 - **One session per draft, with four tools only:** `readDocument`, `readSelection`, `searchLibrary`, `proposeTrackedChange`. They're registered for writing sessions only (`packages/session-tools-core`), so nothing else can write.
 - **The safelight:** amber while the model works, off when it's done, with a text status beside it.
 
+**Plan, reviewed 25 Nov.** Two changes from the first version, one of them yours:
+
+1. **Newt's own small loop, not a Craft session** (your call, 25 Nov). Craft's chat sessions always carry their own file-editing and shell tools, in both engines. So the Margin runs its own bounded loop on the local writing model instead:
+   - The model sees the document, the comment's passage and the thread.
+   - It answers with one JSON action: `searchLibrary` (I run it and hand back the matches, at most twice), `reply`, or `propose`.
+   - `readDocument` and `readSelection` are given up front, not called.
+   - Nothing in the loop can write: a `propose` becomes a proposal on the card, as in step 5.
+2. **The draft gets an `id` the first time it's commented on.** It's the one line Newt adds to a file, in front matter, as the plan always said. It's added through the editor, so it's undoable and saved like any other edit, with the hash check.
+
+The parts:
+
+- **6a, the sidecar** (`packages/shared/src/writing/sidecar.ts`): `.newt/drafts/<id>.json` holds the threads, each with an anchor, its messages and its proposals, plus any pending quick-action proposals.
+  - **Anchors** are a range plus the passage and a little text either side. On load, an anchor is checked against the file: it's kept, found again nearby, or marked as lost (shown in the Margin as "the passage changed").
+  - Saved with a hash check, like drafts. Tests on anchoring.
+- **6b, the loop** (`writing/margin.ts` plus `writing:marginTurn`):
+  - The prompt fences the document as material.
+  - Replies are parsed strictly, at most three model calls per turn. A reply that isn't valid JSON becomes a plain reply, never a proposal.
+  - Tests on the parsing.
+- **6c, the Margin** (`components/writing/Margin.tsx`): a column on the right that **Margin** in the header shows or hides.
+  - **Threads:** numbered pins in the text (a mark-blue underline plus a number, never colour alone), each thread with the quoted passage, the messages and a composer. Comment goes on the format bar.
+  - **Requests:** "tighten this" comes back as a proposal on the card, tied to its thread.
+  - **The safelight:** an amber dot plus a text status ("Drafting a reply…"). The dot also has a shape, a ring that fills, and Reduce Motion skips the pulse.
+  - Strings in all 7 locales, a playground entry, and the keyboard and VoiceOver checks below.
+
 ### 7. Authorship and style notes
 
 - **Authorship:** every accepted character is remembered as the model's. With authorship display on, model text shows in a lighter weight with a dotted underline, never colour alone.
