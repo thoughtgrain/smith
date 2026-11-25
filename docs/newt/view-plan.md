@@ -37,6 +37,13 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
   - You can try it all in the playground's **Writing** category.
   - Typewriter scrolling and the per-draft SF Mono option are still to do.
   - CodeMirror was added to `package.json`, but this container couldn't refresh `bun.lock`: two WhatsApp packages come from GitHub tarballs the proxy blocks. Run `bun install` on the Mac before building.
+- **Step 4, Today:** done 25 Nov (c17433f, f177e47, and the @ menu after them):
+  - **The month** (`WritingCalendar`): each day's bar is as long as that day's writing against the busiest day in view, in one tone, and each day's button says it in words. It uses the date-grid keyboard (arrows, Home/End, Page Up/Down, Shift for a year), and weeks start where the reader's locale starts them.
+  - **Under the month:** the open day and "Also written that day", with what each draft gained. To get those numbers, the log now keeps words per draft per day, and a draft's history moves with it when it's renamed. Today with nothing picked opens today's note.
+  - **The daily prompt** (`DailyPromptCard`, `writing/daily-prompt.ts`): one question from the last week of notes, asked only of a **local** connection (the picked `writingConnection`, else the first loopback one). With none, nothing is sent and the card links to Settings → AI. Customize, Another and Hide for today are kept per day in `.newt/prompts.json`.
+  - **Mark blue** is a solved theme role (`--mark-raw`, `--mark-text`), checked at 4.5:1 on every surface, fill and its own tint in every preset. Accept green will reuse the success role.
+  - **The @ menu** (`at-menu.ts`, CodeMirror's autocomplete): the three days and the newest matching drafts, inserted as plain relative Markdown links. **Ask for help** joins it with the Margin in step 6.
+  - Still open from step 4: a Writing settings page to pick the writing model (until then it's the first local connection). I haven't run a real local model here either, since this container has none.
 
 ## Steps
 

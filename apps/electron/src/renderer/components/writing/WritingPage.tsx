@@ -16,6 +16,7 @@ import type { WritingNavigationState } from '../../../shared/types'
 import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
 import { DailyPromptCard } from './DailyPromptCard'
+import type { AtMenuContext } from './at-menu'
 import { dayTitle, useDraft, useWritingLibrary } from './useWriting'
 import type { Selection } from './markdown-format'
 import { localDayString } from './sections'
@@ -59,13 +60,15 @@ export interface WritingSurfaceProps {
   defaultFocusMode?: boolean
   /** Above the text, inside the measure: the daily prompt on a day's note */
   before?: React.ReactNode
+  /** What the @ menu offers */
+  atContext?: AtMenuContext | null
 }
 
 /**
  * The writing column with its header and format bar, without loading or saving: WritingPage
  * gives it a draft, the playground gives it local text.
  */
-export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before }: WritingSurfaceProps) {
+export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext }: WritingSurfaceProps) {
   const { t } = useTranslation()
   const editor = React.useRef<WritingEditorHandle>(null)
   const bar = React.useRef<HTMLDivElement>(null)
@@ -162,6 +165,7 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         onSelection={onSelection}
         focus={focusMode}
         label={t('writing.editorLabel', { title })}
+        atContext={atContext}
         className="min-h-0 flex-1"
       />
 
@@ -185,6 +189,20 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
   const draft = useDraft(path, () => (day ? `# ${dayTitle(day, i18n.resolvedLanguage)}\n\n` : ''))
   const { library } = useWritingLibrary()
   const entry = library?.entries.find(e => e.path === path)
+  const atContext = React.useMemo<AtMenuContext | null>(() => library ? {
+    docPath: path,
+    drafts: library.entries.filter(e => !e.day).map(e => ({ path: e.path, title: e.title, modifiedAt: e.modifiedAt })),
+    today: localDayString(new Date()),
+    locale: i18n.resolvedLanguage,
+    labels: {
+      dates: t('writing.at.dates'),
+      drafts: t('writing.drafts'),
+      today: t('writing.today'),
+      yesterday: t('writing.at.yesterday'),
+      tomorrow: t('writing.at.tomorrow'),
+      draftDetail: edited => t('writing.at.draftDetail', { edited }),
+    },
+  } : null, [library, path, i18n.resolvedLanguage, t])
   if (draft.status === 'loading') return <div className="h-full" aria-busy="true" />
 
   const savedAt = draft.savedAt ? new Date(draft.savedAt).toLocaleTimeString(i18n.resolvedLanguage, { hour: 'numeric', minute: '2-digit' }) : null
@@ -206,6 +224,7 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
       onToggleStar={entry ? () => void window.electronAPI.setWritingFlags(path, { starred: !entry.starred }) : undefined}
       conflict={draft.status === 'conflict' ? { onKeepMine: () => void draft.keepMine(), onUseTheirs: () => void draft.useTheirs() } : null}
       before={day ? <DailyPromptCard day={day} /> : undefined}
+      atContext={atContext}
     />
   )
 }

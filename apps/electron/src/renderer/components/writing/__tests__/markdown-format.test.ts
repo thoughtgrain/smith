@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { applyEdit, blockStyleAt, insertBlock, insertLink, setBlockStyle, toggleInlineMark, type FormatEdit } from '../markdown-format'
+import { applyEdit, blockStyleAt, insertBlock, insertLink, libraryLink, relativeLibraryPath, setBlockStyle, toggleInlineMark, type FormatEdit } from '../markdown-format'
 
 const run = (text: string, edit: FormatEdit) => ({ text: applyEdit(text, edit), sel: edit.selection })
 
@@ -75,5 +75,19 @@ describe('insert', () => {
     const r = run(text, insertBlock(text, { from: 11, to: 11 }, 'footnote'))
     expect(r.text).toBe('One[^1] two[^2].\n\n[^1]: first\n\n[^2]: ')
     expect(r.sel.from).toBe(r.text.length)
+  })
+})
+
+describe('library links', () => {
+  it('finds the relative path between library files', () => {
+    expect(relativeLibraryPath('daily/2026-11-25.md', 'daily/2026-11-24.md')).toBe('2026-11-24.md')
+    expect(relativeLibraryPath('daily/2026-11-25.md', 'Essays/A lighter Today.md')).toBe('../Essays/A lighter Today.md')
+    expect(relativeLibraryPath('Top.md', 'daily/2026-11-25.md')).toBe('daily/2026-11-25.md')
+    expect(relativeLibraryPath('Essays/Deep/X.md', 'Essays/Y.md')).toBe('../Y.md')
+  })
+
+  it('writes a plain Markdown link with brackets escaped and spaces kept', () => {
+    expect(libraryLink('A [draft]', 'daily/2026-11-25.md', 'Essays/A lighter Today.md'))
+      .toBe('[A \\[draft\\]](<../Essays/A lighter Today.md>)')
   })
 })

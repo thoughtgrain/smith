@@ -174,3 +174,29 @@ export function applyEdit(text: string, edit: FormatEdit): string {
   for (const c of sorted) out = out.slice(0, c.from) + c.insert + out.slice(c.to)
   return out
 }
+
+// ---------------------------------------------------------------------------
+// Links from the @ menu
+// ---------------------------------------------------------------------------
+
+/**
+ * The path from one library file to another, relative to the first one's folder, with `/`
+ * separators: what a Markdown link in `fromDoc` needs to reach `toPath`.
+ */
+export function relativeLibraryPath(fromDoc: string, toPath: string): string {
+  const from = fromDoc.split('/').slice(0, -1)
+  const to = toPath.split('/')
+  let common = 0
+  while (common < from.length && common < to.length - 1 && from[common] === to[common]) common++
+  return [...from.slice(common).map(() => '..'), ...to.slice(common)].join('/')
+}
+
+/**
+ * A Markdown link to another file in the library, as plain text that works in any editor: the
+ * label with `[`/`]` escaped, and the destination in angle brackets so spaces need no escaping.
+ */
+export function libraryLink(label: string, fromDoc: string, toPath: string): string {
+  const text = label.replace(/([\\[\]])/g, '\\$1')
+  const dest = relativeLibraryPath(fromDoc, toPath).replace(/[<>]/g, encodeURIComponent)
+  return `[${text}](<${dest}>)`
+}

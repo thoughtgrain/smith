@@ -14,6 +14,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
 import { writingTheme, writingHighlight, focusMode } from './editor-theme'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
+import { atMenu, type AtMenuContext } from './at-menu'
 
 /** Marks the reload of an outside change, so it isn't reported back as an edit */
 const outsideChange = Annotation.define<boolean>()
@@ -36,10 +37,12 @@ export interface WritingEditorProps {
   focus?: boolean
   label: string
   className?: string
+  /** What the @ menu offers (dates and drafts); without it, `@` is just a character */
+  atContext?: AtMenuContext | null
 }
 
 export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditorProps>(function WritingEditor(
-  { docKey, value, onChange, onSelection, focus = false, label, className },
+  { docKey, value, onChange, onSelection, focus = false, label, className, atContext },
   ref,
 ) {
   const host = React.useRef<HTMLDivElement>(null)
@@ -47,8 +50,10 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
   const focusSlot = React.useRef(new Compartment())
   const onChangeRef = React.useRef(onChange)
   const onSelectionRef = React.useRef(onSelection)
+  const atContextRef = React.useRef(atContext)
   onChangeRef.current = onChange
   onSelectionRef.current = onSelection
+  atContextRef.current = atContext
 
   const apply = React.useCallback((make: (text: string, sel: Selection) => FormatEdit) => {
     const v = view.current
@@ -98,6 +103,7 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           // Tab is left alone so it still moves focus out of the editor
           keymap.of([...defaultKeymap, ...historyKeymap]),
           formatKeys,
+          atMenu(() => atContextRef.current ?? null),
           markdown(),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true', autocapitalize: 'sentences' }),

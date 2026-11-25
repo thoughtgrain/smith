@@ -22,7 +22,7 @@ Writing is the part of the app I use every day, and it's the part the Bench plan
 
 > The AI proposes, I dispose.
 
-Select some text to see the format bar, or press \`⇧⌘F\` for Focus.
+Select some text to see the format bar, press \`⇧⌘F\` for Focus, or type @ to link a day or a draft.
 `
 
 function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }: { conflict?: boolean; focus?: boolean; starred?: boolean }) {
@@ -43,6 +43,16 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
         onToggleStar={() => setStar(s => !s)}
         conflict={inConflict ? { onKeepMine: () => setInConflict(false), onUseTheirs: () => setInConflict(false) } : null}
         defaultFocusMode={focus}
+        atContext={{
+          docPath: 'daily/2026-11-25.md',
+          drafts: [
+            { path: 'Essays/A lighter Today.md', title: 'A lighter Today', modifiedAt: Date.parse('2026-11-23T10:41:00') },
+            { path: 'Essays/On glass.md', title: 'On glass', modifiedAt: Date.parse('2026-11-20T16:05:00') },
+            { path: 'Newt docs/View plan.md', title: 'View plan', modifiedAt: Date.parse('2026-11-25T09:12:00') },
+          ],
+          today: '2026-11-25',
+          labels: { dates: 'Dates', drafts: 'Drafts', today: 'Today', yesterday: 'Yesterday', tomorrow: 'Tomorrow', draftDetail: e => `Draft · edited ${e}` },
+        }}
       />
     </div>
   )
