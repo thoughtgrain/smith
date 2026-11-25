@@ -25,6 +25,19 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
 | Icons | `<Glyph>` from the icons plan, so its generator (icons plan, code step 1) lands first |
 | Colours | Two new tokens in `tokens.css`: mark blue for comments, proposals and the daily prompt, and accept green for Accept only. Each one is checked at 4.5:1 for text in light and dark across every theme preset |
 
+## Progress
+
+- **Step 1, the view:** done 25 Nov (8f1bd84).
+- **Step 2, the library:** done 25 Nov (666ac13).
+- **Step 3, the writing surface:** done 25 Nov:
+  - The column is CodeMirror 6 on the file byte for byte (decision 1).
+  - The format bar has paragraph style, bold, italic, strikethrough, code, link and Insert. Comment arrives with the Margin in step 6.
+  - Focus mode uses ⇧⌘F, and Star is in the header.
+  - Autosave refuses to write over a change on disk and asks which version to keep.
+  - You can try it all in the playground's **Writing** category.
+  - Typewriter scrolling and the per-draft SF Mono option are still to do.
+  - CodeMirror was added to `package.json`, but this container couldn't refresh `bun.lock`: two WhatsApp packages come from GitHub tarballs the proxy blocks. Run `bun install` on the Mac before building.
+
 ## Steps
 
 Each step builds, passes `bun run typecheck:all` and the tests, gets screenshots compared with its board, gets the accessibility checks below, and is its own commit on `craft-agents`.

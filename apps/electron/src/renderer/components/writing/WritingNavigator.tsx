@@ -1,16 +1,23 @@
 /**
- * Newt's middle column: the month on Today, a list of drafts everywhere else
- * (docs/newt/view-plan.md, steps 3 and 4). Until the writing library is connected (step 2) it
- * says so, in the same empty screen the other lists use.
+ * Newt's middle column: the drafts a section lists (sections.ts entriesForSection), with a
+ * New Draft button. Each row is the draft's title, the start of its first paragraph, its word
+ * count and when it was last changed. Today's month calendar replaces the top of this column
+ * in step 4 (docs/newt/view-plan.md).
  */
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Glyph } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { EntityRow } from '@/components/ui/entity-row'
 import { EntityListEmptyScreen } from '@/components/ui/entity-list-empty'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { routes } from '../../../shared/routes'
 import type { WritingNavigationState } from '../../../shared/types'
-import { writingSectionInfo } from './sections'
+import { entriesForSection, writingSectionInfo } from './sections'
+import { useWritingLibrary } from './useWriting'
 
 export interface WritingNavigatorProps {
   navState: WritingNavigationState
@@ -18,15 +25,93 @@ export interface WritingNavigatorProps {
 }
 
 export function WritingNavigator({ navState, className }: WritingNavigatorProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { navigate } = useNavigation()
+  const { library, error } = useWritingLibrary()
   const info = writingSectionInfo(navState.section)
+  const entries = React.useMemo(() => library ? entriesForSection(library.entries, navState.section) : [], [library, navState.section])
+  const openPath = navState.details?.type === 'draft' ? navState.details.path : null
+  const openDay = navState.details?.type === 'day' ? navState.details.date : null
+
+  const when = React.useMemo(() => new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: 'short', day: 'numeric' }), [i18n.resolvedLanguage])
+  const time = React.useMemo(() => new Intl.DateTimeFormat(i18n.resolvedLanguage, { hour: 'numeric', minute: '2-digit' }), [i18n.resolvedLanguage])
+
+  const newDraft = React.useCallback(async () => {
+    try {
+      const folder = navState.section.startsWith('folder:') ? navState.section.slice('folder:'.length) : ''
+      const path = await window.electronAPI.createWritingDraft(t('writing.untitled'), folder)
+      navigate(routes.view.writing(navState.section === 'today' ? 'drafts' : navState.section, { type: 'draft', path }))
+    } catch (err) {
+      console.error('[Writing] new draft failed:', err)
+      toast.error(t('writing.newDraftFailed'))
+    }
+  }, [navState.section, navigate, t])
+
+  const newDraftButton = (
+    <button
+      type="button"
+      onClick={newDraft}
+      className="inline-flex h-control items-center gap-1 rounded-md bg-raised px-2.5 text-label font-medium shadow-elev-1 state-overlay motion-press"
+    >
+      <Glyph name="plus" size={14} />
+      {t('writing.newDraft')}
+    </button>
+  )
+
+  if (error) {
+    return (
+      <div className={cn('flex flex-1 min-h-0 flex-col', className)}>
+        <EntityListEmptyScreen icon={<Glyph name="warning" size={20} />} title={t('writing.libraryError')} description={error} />
+      </div>
+    )
+  }
+
+  if (library && entries.length === 0) {
+    return (
+      <div className={cn('flex flex-1 min-h-0 flex-col', className)}>
+        <EntityListEmptyScreen icon={<Glyph name={info.glyph} size={20} />} title={t(info.labelKey)} description={t('writing.emptySection')}>
+          {newDraftButton}
+        </EntityListEmptyScreen>
+      </div>
+    )
+  }
+
+  const today = new Date().toDateString()
   return (
-    <div className={cn('flex flex-col flex-1 min-h-0', className)}>
-      <EntityListEmptyScreen
-        icon={<Glyph name={info.glyph} size={20} />}
-        title={t(info.labelKey)}
-        description={t('writing.libraryPending')}
-      />
+    <div className={cn('flex flex-1 min-h-0 flex-col', className)}>
+      <div className="flex items-center justify-end px-3 pb-2">{newDraftButton}</div>
+      <ScrollArea className="flex-1">
+        <ul aria-label={t(info.labelKey)} className="pb-2">
+          {entries.map(entry => {
+            const modified = new Date(entry.modifiedAt)
+            const stamp = modified.toDateString() === today ? time.format(modified) : when.format(modified)
+            const selected = entry.day ? openDay === entry.day : openPath === entry.path
+            return (
+              <li key={entry.path}>
+                <EntityRow
+                  isSelected={selected}
+                  onClick={() => navigate(routes.view.writing(
+                    navState.section,
+                    entry.day ? { type: 'day', date: entry.day } : { type: 'draft', path: entry.path },
+                  ))}
+                  icon={<Glyph name={entry.day ? 'calendar' : entry.pinned ? 'pin' : 'pen'} size={14} className="text-tertiary" />}
+                  title={entry.title}
+                  titleTrailing={<span className="text-caption text-tertiary tabular-nums">{stamp}</span>}
+                  subtitle={
+                    <span className="flex flex-col gap-0.5">
+                      {entry.excerpt && <span className="line-clamp-2 text-tertiary">{entry.excerpt}</span>}
+                      <span className="text-caption text-tertiary">
+                        {entry.starred && <span className="sr-only">{t('writing.starred')}, </span>}
+                        {t('writing.words', { count: entry.words })}
+                      </span>
+                    </span>
+                  }
+                />
+              </li>
+            )
+          })}
+        </ul>
+      </ScrollArea>
     </div>
   )
 }
