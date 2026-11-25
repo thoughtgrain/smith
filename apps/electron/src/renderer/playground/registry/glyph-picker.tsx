@@ -15,7 +15,7 @@ function GlyphPickerDemo({ initial = 'glyph:mail' }: { initial?: string }) {
   return (
     <div className="flex items-center gap-3.5 p-6">
       <div className="size-9 shrink-0 overflow-hidden rounded-md ring-1 ring-[var(--border-strong)]">
-        <GlyphPicker value={icon} onChange={setIcon} label="Change icon for Mail">
+        <GlyphPicker value={icon} onChange={next => setIcon(next ?? undefined)} label="Change icon for Mail">
           <span className="flex size-full items-center justify-center bg-[var(--fill-hover)] text-foreground">
             {name && isGlyphName(name) ? <Glyph name={name} size={20} /> : <Glyph name="globe" size={20} />}
           </span>
