@@ -298,4 +298,10 @@ export {
   Icon_Home,
   Icon_Inbox,
   type IconProps,
+  Glyph,
+  sizeFromClassName,
+  GLYPH_NAMES,
+  glyphStroke,
+  type GlyphProps,
+  type GlyphName,
 } from './components/icons'

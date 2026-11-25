@@ -1,0 +1,79 @@
+import * as React from 'react'
+import { GLYPHS, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
+
+/**
+ * A Lookout glyph: the one icon set for Craft and Newt, drawn from Icons/lookout_icons.py
+ * (see Icons/make_react.py for how the table is generated).
+ *
+ * Size: the `size` prop in px, or else the Tailwind size in `className` (`size-4`, `h-3.5`,
+ * `size-[18px]`…, the last one wins), or else 16. The stroke follows the library's rule for
+ * that size (1 px up to 16, 1.25 up to 20, 1.5 above) and stays in screen pixels at any scale,
+ * so every glyph in the app has the same weight. Pass `strokePx` only to override it on purpose.
+ *
+ * Accessibility: decorative (`aria-hidden`) unless it gets a `label`, which makes it an image
+ * with that name. A glyph never carries meaning alone where colour is involved: the words next
+ * to it or its label do.
+ */
+export interface GlyphProps extends Omit<React.SVGProps<SVGSVGElement>, 'stroke' | 'strokeWidth' | 'children'> {
+  name: GlyphName
+  /** Size in px; otherwise read from the Tailwind size class, else 16 */
+  size?: number | string
+  /** Accessible name; without it the glyph is decorative */
+  label?: string
+  /** Stroke override in screen px; leave unset to follow the library's rule */
+  strokePx?: number
+}
+
+const TAILWIND_SIZE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:size|h|w)-(\d+(?:\.\d+)?|\[(\d+(?:\.\d+)?)px\])(?=\s|$)/g
+
+/** The px size a Tailwind class list asks for (spacing scale: 1 = 4px), or null if none. */
+export function sizeFromClassName(className: string | undefined): number | null {
+  if (!className) return null
+  let px: number | null = null
+  for (const match of className.matchAll(TAILWIND_SIZE)) {
+    px = match[2] !== undefined ? Number(match[2]) : Number(match[1]) * 4
+  }
+  return px
+}
+
+function sizeFromProp(size: number | string | undefined): number | null {
+  if (size === undefined) return null
+  const px = typeof size === 'number' ? size : Number.parseFloat(size)
+  return Number.isFinite(px) && px > 0 ? px : null
+}
+
+export const Glyph = React.forwardRef<SVGSVGElement, GlyphProps>(function Glyph(
+  { name, size, label, strokePx, className, style, ...rest },
+  ref,
+) {
+  const markup = GLYPHS[name]
+  if (markup === undefined) {
+    if (process.env.NODE_ENV !== 'production') console.warn(`[Glyph] no glyph named "${name}"`)
+    return null
+  }
+  const px = sizeFromProp(size) ?? sizeFromClassName(className) ?? 16
+  const viewWidth = GLYPH_WIDTHS[name] ?? 24
+  const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true as const }
+  return (
+    <svg
+      ref={ref}
+      data-glyph={name}
+      xmlns="http://www.w3.org/2000/svg"
+      width={Math.round((px * viewWidth) / 24)}
+      height={px}
+      viewBox={`0 0 ${viewWidth} 24`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokePx ?? glyphStroke(px)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      focusable="false"
+      className={className}
+      style={{ flex: '0 0 auto', ...style }}
+      {...a11y}
+      {...rest}
+      // Static markup from the generated table, never user input
+      dangerouslySetInnerHTML={{ __html: markup }}
+    />
+  )
+})
