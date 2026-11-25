@@ -100,6 +100,8 @@ export interface StoredConfig {
   gitBashPath?: string;
   // Newt: the writing library's folder (absolute). Unset = ~/knowledge/writing
   writingLibraryPath?: string;
+  /** Newt's writing model: an LLM connection slug. Only a local (loopback) connection is used */
+  writingConnection?: string;
   // User chose "Setup later" during onboarding — skip showing onboarding on next launch
   setupDeferred?: boolean;
   // Server mode — embedded remote server settings
@@ -707,6 +709,21 @@ export function setWritingLibraryPath(path: string | undefined): boolean {
   }
   if (path) config.writingLibraryPath = path;
   else delete config.writingLibraryPath;
+  saveConfig(config);
+  return true;
+}
+
+/** Newt's writing model connection slug, if one was picked */
+export function getWritingConnection(): string | undefined {
+  return loadStoredConfig()?.writingConnection;
+}
+
+/** Picks Newt's writing model connection, or clears it (then the first local connection is used). */
+export function setWritingConnection(slug: string | undefined): boolean {
+  const config = loadStoredConfig();
+  if (!config) return false;
+  if (slug) config.writingConnection = slug;
+  else delete config.writingConnection;
   saveConfig(config);
   return true;
 }

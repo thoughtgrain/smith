@@ -355,6 +355,13 @@ export interface ThemeRoleInput {
 
 export type StatusRole = 'info' | 'success' | 'destructive'
 
+/**
+ * Newt's mark blue: comments, proposals and the daily prompt (docs/newt/view-plan.md). A fixed
+ * hue, not a theme input (Apple's system blue per mode), solved per theme like a status colour
+ * so its text holds 4.5:1 on every surface, fill and its own tint.
+ */
+export const MARK_RAW: Record<ThemeRoleMode, string> = { light: '#007aff', dark: '#0a84ff' }
+
 export interface ThemeRolesReport {
   mode: ThemeRoleMode
   text: number
@@ -369,6 +376,7 @@ export interface ThemeRolesReport {
   textNudged: boolean
   accentSolidShifted: boolean
   status: Record<StatusRole, { text: number; onSolid: number; textOnTint: number; shifted: boolean }>
+  mark: { text: number; textOnTint: number }
   diff: { textOnAddWord: number; textOnDelWord: number }
   surfaces: { navigator: string; paper: string; raised: string; floating: string; sunken: string }
 }
@@ -389,6 +397,7 @@ export const DERIVED_ROLE_VARS = [
   '--success-raw', '--success-text', '--success-solid', '--on-success',
   '--destructive-raw', '--destructive-text', '--destructive-solid', '--on-destructive',
   '--diff-text',
+  '--mark-raw', '--mark-text',
 ] as const
 
 /**
@@ -481,6 +490,7 @@ export function deriveThemeRoles(theme: ThemeRoleInput, mode: ThemeRoleMode): Th
     accentSolidShifted: Math.abs(accSolid.solid.L - acc.L) > 0.005,
     status: {} as ThemeRolesReport['status'],
     diff: { textOnAddWord: 0, textOnDelWord: 0 },
+    mark: { text: 0, textOnTint: 0 },
     surfaces: { navigator: toHex(navigator), paper: toHex(paper), raised: toHex(raised), floating: toHex(floating), sunken: toHex(sunken) },
   }
 
@@ -503,6 +513,15 @@ export function deriveThemeRoles(theme: ThemeRoleInput, mode: ThemeRoleMode): Th
       shifted: toHex(fg) !== toHex(c),
     }
   }
+
+  // Mark blue: text on every surface and fill, and on its own tint (the prompt card, proposals)
+  const mark = flatten(parseColor(MARK_RAW[mode]), B)
+  const markTint = (s: OklabColor) => over(mark, A.tint, s)
+  const markSurfaces = [...textSurfaces, ...stateBases.map(markTint)]
+  const markText = solveTextColor(mark, text, markSurfaces)
+  vars['--mark-raw'] = toHex(mark)
+  vars['--mark-text'] = toHex(markText)
+  report.mark = { text: minContrast(q(markText), markSurfaces), textOnTint: minContrast(text, [markTint(paper), markTint(raised)]) }
 
   // Diff rows: tinted backgrounds from success/destructive. Code text gets its own solved role so the word
   // highlights stay visible on low-contrast themes (the text darkens/lightens instead of the tint fading out).

@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'fs'
 import { join, resolve } from 'path'
 import {
   ALPHA_ROLES,
+  MARK_RAW,
   DERIVED_ROLE_VARS,
   alphaRoleVars,
   backgroundIsDark,
@@ -81,6 +82,8 @@ describe('theme roles: bundled presets', () => {
           ['focus', report.focus, NON_TEXT],
           ['diffAdd', report.diff.textOnAddWord, AA],
           ['diffDel', report.diff.textOnDelWord, AA],
+          ['markText', report.mark.text, AA],
+          ['textOnMarkTint', report.mark.textOnTint, AA],
         ]
         for (const k of ['info', 'success', 'destructive'] as const) {
           checks.push([`${k}Text`, report.status[k].text, AA], [`on${k}`, report.status[k].onSolid, AA])
@@ -98,6 +101,15 @@ describe('theme roles: bundled presets', () => {
           if (drift > 180) drift = 360 - drift
           if (drift > 12) failures.push(`${k} hue drifted ${drift.toFixed(0)}°`)
           if (chromaOf(solved) < Math.min(0.04, 0.6 * chromaOf(raw))) failures.push(`${k} lost its color`)
+        }
+        // Mark blue stays blue
+        {
+          const raw = parseColor(MARK_RAW[mode])
+          const solved = parseColor(vars['--mark-text']!)
+          let drift = Math.abs(hueOf(raw) - hueOf(solved))
+          if (drift > 180) drift = 360 - drift
+          if (drift > 12) failures.push(`mark hue drifted ${drift.toFixed(0)}°`)
+          if (chromaOf(solved) < Math.min(0.04, 0.6 * chromaOf(raw))) failures.push('mark lost its color')
         }
         expect(failures).toEqual([])
       })

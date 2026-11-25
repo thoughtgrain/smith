@@ -12,7 +12,9 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWritingLibraryPath, setWritingLibraryPath } from '@craft-agent/shared/config'
+import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
+import type { DailyPromptResult } from '@craft-agent/shared/writing/types'
+import { buildBackendHostRuntimeContext } from '../utils'
 import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
@@ -27,6 +29,8 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.writing.TRASH,
   RPC_CHANNELS.writing.GET_ROOT,
   RPC_CHANNELS.writing.SET_ROOT,
+  RPC_CHANNELS.writing.GET_DAILY_PROMPT,
+  RPC_CHANNELS.writing.SET_DAILY_PROMPT,
 ] as const
 
 const CHANGE_DEBOUNCE_MS = 250
@@ -128,4 +132,100 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
 
   server.handle(RPC_CHANNELS.writing.TRASH, async (_ctx, path: string) =>
     withRoot(async root => (await lib()).trashWritingFile(root, path)))
+
+  // ---------------------------------------------------------------------------
+  // The daily prompt (writing/daily-prompt.ts). Only a local model ever reads the notes.
+  // ---------------------------------------------------------------------------
+
+  const inFlight = new Map<string, Promise<DailyPromptResult>>()
+
+  /** The writing model: the picked connection if it's local, else the first local one */
+  function localWritingConnection() {
+    const local = getLlmConnections().filter(c => isLocalConnection(c))
+    const picked = getWritingConnection()
+    return local.find(c => c.slug === picked) ?? local[0] ?? null
+  }
+
+  async function askLocalModel(prompt: string, day: string): Promise<{ text: string | null; model: string } | null> {
+    const connection = localWritingConnection()
+    const workspace = getWorkspaces()[0]
+    if (!connection || !workspace) return null
+    const model = getMiniModel(connection) ?? connection.defaultModel
+    const { createBackendFromConnection } = await import('@craft-agent/shared/agent/backend')
+    const agent = createBackendFromConnection(connection.slug, {
+      workspace,
+      model,
+      miniModel: model,
+      session: { id: `newt-prompt-${day}`, workspaceRootPath: workspace.rootPath, llmConnection: connection.slug, createdAt: Date.now(), lastUsedAt: Date.now() },
+      isHeadless: true,
+    }, buildBackendHostRuntimeContext(deps.platform))
+    try {
+      await agent.postInit()
+      const reply = await Promise.race([
+        agent.runMiniCompletion(prompt),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The writing model took too long to answer')), PROMPT_TIMEOUT_MS)),
+      ])
+      return { text: reply, model: model ?? connection.name }
+    } finally {
+      agent.destroy()
+    }
+  }
+
+  async function dailyPrompt(day: string, refresh: boolean): Promise<DailyPromptResult> {
+    const root = await currentRoot()
+    const w = await lib()
+    const state = await w.readPromptState(root)
+    const saved = state.days[day]
+    if (saved?.hidden && !refresh) return { state: 'hidden', day }
+    if (saved?.text && !refresh) return { state: 'ready', day, text: saved.text, model: saved.model ?? '' }
+    if (!localWritingConnection()) return { state: 'noLocalModel', day }
+    try {
+      const notes = await w.readRecentNotes(root, day)
+      const answer = await askLocalModel(w.buildPromptRequest(notes, state.instructions), day)
+      if (!answer) return { state: 'noLocalModel', day }
+      const text = w.cleanPromptReply(answer.text)
+      if (!text) return { state: 'error', day, message: 'The writing model answered, but not with a prompt' }
+      const fresh = await w.readPromptState(root)
+      fresh.days[day] = { text, at: Date.now(), model: answer.model }
+      await w.writePromptState(root, fresh)
+      return { state: 'ready', day, text, model: answer.model }
+    } catch (err) {
+      log?.warn?.('[writing] daily prompt failed:', err)
+      return { state: 'error', day, message: err instanceof Error ? err.message : String(err) }
+    }
+  }
+
+  server.handle(RPC_CHANNELS.writing.GET_DAILY_PROMPT, async (_ctx, day: string, options?: { refresh?: boolean }) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) throw new Error('A day is yyyy-mm-dd')
+    const refresh = options?.refresh === true
+    const key = `${day}:${refresh}`
+    const running = inFlight.get(key)
+    if (running) return running
+    const job = dailyPrompt(day, refresh)
+      .then(async result => {
+        const { instructions } = await (await lib()).readPromptState(await currentRoot())
+        return instructions ? { ...result, instructions } : result
+      })
+      .finally(() => inFlight.delete(key))
+    inFlight.set(key, job)
+    return job
+  })
+
+  // Hide for today, show again, or set what prompts should be about (Customize)
+  server.handle(RPC_CHANNELS.writing.SET_DAILY_PROMPT, async (_ctx, day: string, change: { hidden?: boolean; instructions?: string | null }) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) throw new Error('A day is yyyy-mm-dd')
+    const root = await currentRoot()
+    const w = await lib()
+    const state = await w.readPromptState(root)
+    if (typeof change?.hidden === 'boolean') state.days[day] = { ...state.days[day], hidden: change.hidden }
+    if (change && 'instructions' in change) {
+      const text = typeof change.instructions === 'string' ? change.instructions.trim().slice(0, 400) : ''
+      if (text) state.instructions = text
+      else delete state.instructions
+    }
+    await w.writePromptState(root, state)
+  })
 }
+
+/** A small local model can be slow on first load; past this the card offers to try again */
+const PROMPT_TIMEOUT_MS = 90_000

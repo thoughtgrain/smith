@@ -7,6 +7,8 @@ import * as React from 'react'
 import type { ComponentEntry } from './types'
 import { WritingSurface } from '@/components/writing/WritingPage'
 import { WritingCalendar } from '@/components/writing/WritingCalendar'
+import { DailyPromptCard } from '@/components/writing/DailyPromptCard'
+import type { DailyPromptResult } from '@craft-agent/shared/writing/types'
 
 const SAMPLE = `# A lighter Today
 
@@ -63,7 +65,33 @@ function WritingCalendarDemo({ empty = false }: { empty?: boolean }) {
   )
 }
 
+function DailyPromptDemo({ state = 'ready' }: { state?: string }) {
+  const results: Record<string, DailyPromptResult> = {
+    ready: { state: 'ready', day: '2026-11-25', text: 'Something you changed your mind about this week, and why.', model: 'qwen3-8b' },
+    noLocalModel: { state: 'noLocalModel', day: '2026-11-25' },
+    error: { state: 'error', day: '2026-11-25', message: 'The writing model took too long to answer' },
+    hidden: { state: 'hidden', day: '2026-11-25' },
+  }
+  return (
+    <div className="w-[640px] rounded-xl bg-paper p-6 shadow-elev-1">
+      <DailyPromptCard key={state} day="2026-11-25" fixed={results[state]} />
+      <p className="mt-4 font-semibold text-foreground">Wednesday, November 25, 2026</p>
+    </div>
+  )
+}
+
 export const writingComponents: ComponentEntry[] = [
+  {
+    id: 'writing-daily-prompt',
+    name: 'Daily prompt',
+    category: 'Writing',
+    description: "Today's prompt above the day's note: mark blue, framed and labelled, written by the local model and never put in the file",
+    component: DailyPromptDemo,
+    layout: 'top',
+    props: [
+      { name: 'state', control: { type: 'select', options: [{ label: 'Ready', value: 'ready' }, { label: 'No local model', value: 'noLocalModel' }, { label: 'Error', value: 'error' }, { label: 'Hidden', value: 'hidden' }] }, defaultValue: 'ready' },
+    ],
+  },
   {
     id: 'writing-calendar',
     name: 'Today calendar',

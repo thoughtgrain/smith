@@ -175,6 +175,12 @@ async function writeAtomic(path: string, content: string): Promise<void> {
   await rename(tmp, path)
 }
 
+/** Writes one of Newt's own files in `.newt/` (flags, log, prompts…), atomically */
+export async function writeStateFile(root: string, name: string, content: string): Promise<void> {
+  if (!/^[a-z][a-z0-9-]*\.json$/.test(name)) throw new WritingPathError(`Not a state file: ${name}`)
+  await writeAtomic(join(stateDir(root), name), content)
+}
+
 async function readFlags(root: string): Promise<FlagsFile> {
   const f = await readJson<Partial<FlagsFile>>(join(stateDir(root), 'flags.json'), {})
   return { starred: Array.isArray(f.starred) ? f.starred : [], pinned: Array.isArray(f.pinned) ? f.pinned : [] }

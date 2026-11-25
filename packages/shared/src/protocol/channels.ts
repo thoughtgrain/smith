@@ -484,6 +484,8 @@ export const RPC_CHANNELS = {
     TRASH: 'writing:trash',
     GET_ROOT: 'writing:getRoot',
     SET_ROOT: 'writing:setRoot',
+    GET_DAILY_PROMPT: 'writing:getDailyPrompt',
+    SET_DAILY_PROMPT: 'writing:setDailyPrompt',
     CHANGED: 'writing:changed',
   },
   messaging: {

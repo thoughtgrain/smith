@@ -5,3 +5,4 @@
 export * from './types.ts'
 export * from './front-matter.ts'
 export * from './library.ts'
+export * from './daily-prompt.ts'

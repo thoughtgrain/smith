@@ -459,6 +459,8 @@ export const CHANNEL_MAP = {
   trashWritingFile: invoke(RPC_CHANNELS.writing.TRASH),
   getWritingRoot: invoke(RPC_CHANNELS.writing.GET_ROOT),
   setWritingRoot: invoke(RPC_CHANNELS.writing.SET_ROOT),
+  getDailyPrompt: invoke(RPC_CHANNELS.writing.GET_DAILY_PROMPT),
+  setDailyPrompt: invoke(RPC_CHANNELS.writing.SET_DAILY_PROMPT),
   onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
 
   // Automations

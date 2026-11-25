@@ -61,5 +61,18 @@ export interface WritingChangedEvent {
   paths?: string[]
 }
 
+/** Today's daily prompt, as the card shows it */
+export type DailyPromptResult = (
+  | { state: 'ready'; text: string; day: string; model: string }
+  /** "Hide for today" was picked */
+  | { state: 'hidden'; day: string }
+  /** No local (loopback) model is set up, so nothing was asked */
+  | { state: 'noLocalModel'; day: string }
+  | { state: 'error'; day: string; message: string }
+) & {
+  /** What prompts should be about (Customize), when set */
+  instructions?: string
+}
+
 export const WRITING_DAILY_FOLDER = 'daily'
 export const WRITING_STATE_FOLDER = '.newt'

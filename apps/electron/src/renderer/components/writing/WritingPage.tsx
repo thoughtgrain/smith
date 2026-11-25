@@ -15,6 +15,7 @@ import { DetailEmptyState } from '../app-shell/DetailEmptyState'
 import type { WritingNavigationState } from '../../../shared/types'
 import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
+import { DailyPromptCard } from './DailyPromptCard'
 import { dayTitle, useDraft, useWritingLibrary } from './useWriting'
 import type { Selection } from './markdown-format'
 import { localDayString } from './sections'
@@ -56,13 +57,15 @@ export interface WritingSurfaceProps {
   conflict?: { onKeepMine(): void; onUseTheirs(): void } | null
   /** Start in Focus mode (the playground's Focus variant) */
   defaultFocusMode?: boolean
+  /** Above the text, inside the measure: the daily prompt on a day's note */
+  before?: React.ReactNode
 }
 
 /**
  * The writing column with its header and format bar, without loading or saving: WritingPage
  * gives it a draft, the playground gives it local text.
  */
-export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false }: WritingSurfaceProps) {
+export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before }: WritingSurfaceProps) {
   const { t } = useTranslation()
   const editor = React.useRef<WritingEditorHandle>(null)
   const bar = React.useRef<HTMLDivElement>(null)
@@ -149,6 +152,8 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         </div>
       )}
 
+      {before && !focusMode && <div className="mx-auto w-full max-w-[calc(64ch+48px)] px-6 pb-1">{before}</div>}
+
       <WritingEditor
         ref={editor}
         docKey={docKey}
@@ -200,6 +205,7 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
       starred={entry?.starred}
       onToggleStar={entry ? () => void window.electronAPI.setWritingFlags(path, { starred: !entry.starred }) : undefined}
       conflict={draft.status === 'conflict' ? { onKeepMine: () => void draft.keepMine(), onUseTheirs: () => void draft.useTheirs() } : null}
+      before={day ? <DailyPromptCard day={day} /> : undefined}
     />
   )
 }
