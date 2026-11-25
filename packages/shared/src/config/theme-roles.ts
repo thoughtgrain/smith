@@ -327,6 +327,9 @@ export const ALPHA_ROLES = {
  * Contrast targets (WCAG 2.2). Text targets are met on the WORST surface the role can sit on (incl.
  * hover/selected fills), so every placement passes — not just the panel background.
  */
+/** The text selection: an accent tint light enough that selected text of any role still reads at 4.5:1 */
+export const SELECTION_ALPHA = 0.16
+
 export const CONTRAST_TARGETS = {
   text: 4.5,
   secondary: 7.0,
@@ -565,7 +568,8 @@ export function alphaRoleVars(mode: ThemeRoleMode): Record<string, string> {
     '--diff-add-word': tint('success', A.diffWord),
     '--diff-del': tint('destructive', A.diff),
     '--diff-del-word': tint('destructive', A.diffWord),
-    '--selection': tint('accent', mode === 'dark' ? 0.4 : 0.24),
+    // Selected text keeps every text role at 4.5:1 on paper (theme-roles.test.ts checks each preset)
+    '--selection': tint('accent', SELECTION_ALPHA),
   }
 }
 

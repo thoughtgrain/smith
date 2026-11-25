@@ -343,7 +343,8 @@ function ThreadCard({ thread, n, open, busy, focusComposer, time, onOpen, onSend
           {thread.messages.map(m => (
             <li key={m.id} className="text-label">
               <p className="text-caption text-tertiary">
-                {m.role === 'me' ? t('writing.margin.me') : (m.model || t('writing.margin.model'))} · {time.format(new Date(m.at))}
+                {/* "Writing helper", with the model's name on hover (Settings → Writing says which) */}
+                {m.role === 'me' ? t('writing.margin.me') : <span title={m.model || undefined}>{t('writing.margin.model')}</span>} · {time.format(new Date(m.at))}
               </p>
               <p className="whitespace-pre-wrap text-foreground">{m.text}</p>
               {m.proposal && (

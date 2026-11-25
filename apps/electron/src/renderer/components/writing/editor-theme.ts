@@ -87,6 +87,8 @@ export const writingTheme: Extension = EditorView.theme({
   '.cm-tooltip.newt-at-menu > ul > completion-section': {
     display: 'block', padding: '6px 8px 2px', border: 'none',
     fontSize: '11px', fontWeight: '600', color: 'var(--text-tertiary)',
+    // CodeMirror dims section names to 0.7, which takes tertiary text under 4.5:1
+    opacity: '1',
   },
   '.cm-tooltip.newt-at-menu > ul > li.newt-at-option': {
     display: 'flex', alignItems: 'baseline', gap: '8px', padding: '5px 8px', borderRadius: '6px', color: 'var(--text)',

@@ -88,7 +88,7 @@
   --diff-add-word: color-mix(in srgb, var(--success-raw) 26%, transparent);
   --diff-del: color-mix(in srgb, var(--destructive-raw) 12%, transparent);
   --diff-del-word: color-mix(in srgb, var(--destructive-raw) 26%, transparent);
-  --selection: color-mix(in srgb, var(--accent-raw) 24%, transparent);
+  --selection: color-mix(in srgb, var(--accent-raw) 16%, transparent);
 
   /* 4a ── type: Label roles for UI, Copy roles for reading; whole pixels on a 16px root */
   --fs-caption: 11px;  --lh-caption: 14px;   /* keycaps, badge counts */
@@ -226,7 +226,7 @@
   --diff-add-word: color-mix(in srgb, var(--success-raw) 30%, transparent);
   --diff-del: color-mix(in srgb, var(--destructive-raw) 15%, transparent);
   --diff-del-word: color-mix(in srgb, var(--destructive-raw) 30%, transparent);
-  --selection: color-mix(in srgb, var(--accent-raw) 40%, transparent);
+  --selection: color-mix(in srgb, var(--accent-raw) 16%, transparent);
 
   /* 4c ── elevation */
   --elev-0: 0 0 0 1px var(--border);

@@ -5,8 +5,8 @@
  *
  * - The text a proposal would replace stays in place, struck through in tertiary text (the
  *   strike carries the meaning, not the colour).
- * - The new text follows in a mark-blue frame with a tab label ("Proposal 1 of 2 · Shorten ·
- *   qwen3-8b"). Accept and Discard are on a card under the proposal the keys act on
+ * - The new text follows in a mark-blue frame with a tab label ("Proposal 1 of 2 · Shorten"; the
+ *   model's name is its tooltip). Accept and Discard are on a card under the proposal the keys act on
  *   (ProposalCard.tsx), not in the text.
  * - ⌘↩ accepts the proposal the cursor is in or next to, ⌘⌫ discards it, ⌥⌘↓ / ⌥⌘↑ move between
  *   them. Each move is announced through `announce` (a polite live region in the page).
@@ -125,7 +125,8 @@ class ProposalWidget extends WidgetType {
 
     const tab = document.createElement('span')
     tab.className = 'cm-newt-proposal-tab'
-    tab.textContent = [position, this.proposal.label, this.proposal.model].filter(Boolean).join(' · ')
+    tab.textContent = [position, this.proposal.label].filter(Boolean).join(' · ')
+    if (this.proposal.model) tab.title = this.proposal.model
 
     const text = document.createElement('span')
     text.className = 'cm-newt-proposal-text'

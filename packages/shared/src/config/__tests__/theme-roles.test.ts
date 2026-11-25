@@ -10,6 +10,9 @@ import { join, resolve } from 'path'
 import {
   ALPHA_ROLES,
   MARK_RAW,
+  SELECTION_ALPHA,
+  contrastRatio,
+  over,
   DERIVED_ROLE_VARS,
   alphaRoleVars,
   backgroundIsDark,
@@ -102,6 +105,16 @@ describe('theme roles: bundled presets', () => {
           if (drift > 12) failures.push(`${k} hue drifted ${drift.toFixed(0)}°`)
           if (chromaOf(solved) < Math.min(0.04, 0.6 * chromaOf(raw))) failures.push(`${k} lost its color`)
         }
+        // Selected text: every text role on paper under the selection tint
+        {
+          const paper = parseColor(vars['--surface-paper']!)
+          const selected = over(parseColor(vars['--accent-raw']!), SELECTION_ALPHA, paper)
+          for (const role of ['--text', '--text-secondary', '--text-tertiary', '--accent-text', '--mark-text']) {
+            const value = contrastRatio(parseColor(vars[role]!), selected)
+            if (value + 1e-6 < AA) failures.push(`selected ${role} ${value.toFixed(2)} < ${AA}`)
+          }
+        }
+
         // Mark blue stays blue
         {
           const raw = parseColor(MARK_RAW[mode])

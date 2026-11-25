@@ -33,7 +33,8 @@
     "dist:mac:x64": "bash scripts/build-dmg.sh x64",
     "dist:win": "powershell -ExecutionPolicy Bypass -File scripts/build-win.ps1",
     "lint": "eslint src/",
-    "lint:fix": "eslint src/ --fix"
+    "lint:fix": "eslint src/ --fix",
+    "contrast:writing": "node scripts/contrast/audit.cjs"
   },
   "dependencies": {
     "@craft-agent/core": "workspace:*",

@@ -46,7 +46,7 @@ export function ProposalCard({ proposal, index, count, anchor, onAccept, onDisca
       <div className="flex items-center gap-1.5 text-caption">
         <Glyph name="proposal" size={14} className="text-[var(--mark-text)]" />
         <span className="font-semibold text-[var(--mark-text)]">{t('writing.proposal.position', { index, count })}</span>
-        <span className="truncate text-tertiary">· {proposal.label}{proposal.model ? ` · ${proposal.model}` : ''}</span>
+        <span className="truncate text-tertiary" title={proposal.model || undefined}>· {proposal.label}</span>
       </div>
       <div className="flex items-center gap-1.5">
         <button

@@ -137,7 +137,7 @@ export function DailyPromptCard({ day, fixed, className }: DailyPromptCardProps)
 
       {result.state === 'ready' && (
         <p className="mt-2 text-caption text-tertiary">
-          {result.model ? t('writing.prompt.footnoteModel', { model: result.model }) : t('writing.prompt.footnote')}
+          <span title={result.model || undefined}>{t('writing.prompt.footnote')}</span>
         </p>
       )}
       {result.state === 'error' && <p className="mt-1 text-caption text-tertiary">{result.message}</p>}
