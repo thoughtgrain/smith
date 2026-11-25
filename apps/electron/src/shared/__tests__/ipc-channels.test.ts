@@ -401,6 +401,7 @@ const EXPECTED_CHANNELS: string[] = [
   'writing:getLibrary',
   'writing:getRoot',
   'writing:move',
+  'writing:quickAction',
   'writing:read',
   'writing:setConnection',
   'writing:setDailyPrompt',

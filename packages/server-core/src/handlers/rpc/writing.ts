@@ -14,6 +14,7 @@ import { isAbsolute, resolve } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
 import type { DailyPromptResult, WritingConnectionSetting } from '@craft-agent/shared/writing/types'
+import type { QuickActionRequest, QuickActionResult } from '@craft-agent/shared/writing/quick-actions'
 import { buildBackendHostRuntimeContext } from '../utils'
 import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
@@ -33,6 +34,7 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.writing.SET_CONNECTION,
   RPC_CHANNELS.writing.GET_DAILY_PROMPT,
   RPC_CHANNELS.writing.SET_DAILY_PROMPT,
+  RPC_CHANNELS.writing.QUICK_ACTION,
 ] as const
 
 const CHANGE_DEBOUNCE_MS = 250
@@ -148,7 +150,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     return local.find(c => c.slug === picked) ?? local[0] ?? null
   }
 
-  async function askLocalModel(prompt: string, day: string): Promise<{ text: string | null; model: string } | null> {
+  async function askLocalModel(prompt: string, purpose: string): Promise<{ text: string | null; model: string } | null> {
     const connection = localWritingConnection()
     const workspace = getWorkspaces()[0]
     if (!connection || !workspace) return null
@@ -158,7 +160,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
       workspace,
       model,
       miniModel: model,
-      session: { id: `newt-prompt-${day}`, workspaceRootPath: workspace.rootPath, llmConnection: connection.slug, createdAt: Date.now(), lastUsedAt: Date.now() },
+      session: { id: `newt-${purpose}`, workspaceRootPath: workspace.rootPath, llmConnection: connection.slug, createdAt: Date.now(), lastUsedAt: Date.now() },
       isHeadless: true,
     }, buildBackendHostRuntimeContext(deps.platform))
     try {
@@ -183,7 +185,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     if (!localWritingConnection()) return { state: 'noLocalModel', day }
     try {
       const notes = await w.readRecentNotes(root, day)
-      const answer = await askLocalModel(w.buildPromptRequest(notes, state.instructions), day)
+      const answer = await askLocalModel(w.buildPromptRequest(notes, state.instructions), `prompt-${day}`)
       if (!answer) return { state: 'noLocalModel', day }
       const text = w.cleanPromptReply(answer.text)
       if (!text) return { state: 'error', day, message: 'The writing model answered, but not with a prompt' }
@@ -228,6 +230,27 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
       .finally(() => inFlight.delete(key))
     inFlight.set(key, job)
     return job
+  })
+
+  // A quick action on a selection: one completion on the local writing model, cleaned into
+  // proposal text. Nothing is written; the editor shows it as a proposal to accept or discard.
+  server.handle(RPC_CHANNELS.writing.QUICK_ACTION, async (_ctx, req: QuickActionRequest): Promise<QuickActionResult> => {
+    const w = await lib()
+    if (!req || !(w.QUICK_ACTIONS as readonly string[]).includes(req.action)) throw new Error('Unknown quick action')
+    if (typeof req.text !== 'string' || !req.text.trim()) throw new Error('A quick action needs some text')
+    if (req.text.length > w.QUICK_ACTION_MAX_CHARS) return { ok: false, reason: 'error', message: 'The selection is too long for a quick action' }
+    if (req.action === 'tone' && !(w.QUICK_TONES as readonly string[]).includes(req.tone ?? '')) throw new Error('Unknown tone')
+    if (!localWritingConnection()) return { ok: false, reason: 'noLocalModel' }
+    try {
+      const answer = await askLocalModel(w.buildQuickActionPrompt(req), `quick-${req.action}-${Date.now()}`)
+      if (!answer) return { ok: false, reason: 'noLocalModel' }
+      const text = w.cleanQuickActionReply(answer.text, req)
+      if (!text) return { ok: false, reason: 'error', message: 'The writing model answered, but not with usable text' }
+      return { ok: true, text, model: answer.model }
+    } catch (err) {
+      log?.warn?.('[writing] quick action failed:', err)
+      return { ok: false, reason: 'error', message: err instanceof Error ? err.message : String(err) }
+    }
   })
 
   // Hide for today, show again, or set what prompts should be about (Customize)

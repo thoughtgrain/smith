@@ -816,6 +816,8 @@ export interface ElectronAPI {
   getDailyPrompt(day: string, options?: { refresh?: boolean }): Promise<import('@craft-agent/shared/writing/types').DailyPromptResult>
   /** Hide the day's prompt (or show it again), or set what prompts should be about */
   setDailyPrompt(day: string, change: { hidden?: boolean; instructions?: string | null }): Promise<void>
+  /** A quick action on the local writing model; the text comes back as a proposal, never written */
+  runQuickAction(req: import('@craft-agent/shared/writing/quick-actions').QuickActionRequest): Promise<import('@craft-agent/shared/writing/quick-actions').QuickActionResult>
   onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void
 
   // Automations

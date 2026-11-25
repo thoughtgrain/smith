@@ -488,6 +488,7 @@ export const RPC_CHANNELS = {
     SET_CONNECTION: 'writing:setConnection',
     GET_DAILY_PROMPT: 'writing:getDailyPrompt',
     SET_DAILY_PROMPT: 'writing:setDailyPrompt',
+    QUICK_ACTION: 'writing:quickAction',
     CHANGED: 'writing:changed',
   },
   messaging: {

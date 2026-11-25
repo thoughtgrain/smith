@@ -96,9 +96,31 @@ Plain Markdown files. Nothing about Newt goes into them, except an `id` in front
 
 ### 5. Quick actions and tracked changes
 
-- Shorten, simplify, fix grammar, change tone, title, summary. Each runs as a hidden Craft session turn on the writing connection, the way `tasks:generate` does (`waitForTurnReply`), through `writing:quickAction`.
-- **Results come back as proposals:** the change shows inline, in a thin mark-blue frame with a tab label, so it never looks like committed text. Accept (green) or Reject, per change.
-- **Proposals and comments live in a sidecar,** `.newt/<id>.json` next to the library, never in the Markdown.
+- Shorten, simplify, fix grammar, change tone (friendlier, more formal, more direct, more casual), title, summary.
+- **Results come back as proposals:** the change shows inline, in a thin mark-blue frame with a tab label, so it never looks like committed text. Accept (green) or Discard, per change.
+
+**Plan, reviewed 25 Nov.** Three things changed from the first version of this step:
+
+1. **One completion, not a hidden session.** A quick action is a single rewrite with no tools, so `writing:quickAction` makes one completion on the writing model, the way the daily prompt does. A hidden Craft session (the `tasks:generate` pattern) adds an agent loop, tools and seconds of start-up for nothing. Sessions come in with the Margin (step 6), where the model needs `readDocument` and the rest. It's the local writing model only (Settings → Writing). Foundation Models replace it for quick actions in step 8.
+2. **Proposals live in the editor until the Margin.** A pending quick-action proposal is editor state: a CodeMirror state field whose ranges follow the edits around them. Storing it in a sidecar needs an `id` written into the file's front matter. I'd rather not touch the file for something I can ask for again in a second. The sidecar (`.newt/<id>.json`) arrives with comments in step 6, and proposals move into it then. Until then, closing the draft drops its pending proposals, and the page says so.
+3. **The format bar is where they start.** The bar gets a **Rewrite** menu (Shorten, Simplify, Fix grammar, Change tone ▸, Summary). The header gets **Suggest a title**, which works without a selection.
+
+How a proposal looks and works:
+
+- **The text it would replace** stays in place, struck through in tertiary text. The strike carries the meaning, not the colour.
+- **The new text** follows it in a mark-blue frame. A tab label above the frame says what it is ("Proposal 1 of 2 · Shorten · qwen3-8b"), with **Accept** (accept green, the one place it's used) and **Discard**.
+- **A summary** is an insertion: nothing is struck through.
+- **A title** replaces the first `# ` heading, or goes above everything when there isn't one.
+- **Keyboard:** ⌘↩ accepts the proposal the cursor is in or next to, and ⌘⌫ discards it. ⌥⌘↓ and ⌥⌘↑ move between proposals. A polite live region reads each proposal out ("Proposal 1 of 2 from Shorten: …. Command-Return accepts, Command-Delete discards.").
+- **Accepting** is one undoable edit, and it goes through the normal autosave with its hash check.
+- **While a model works,** the header status says so ("Shortening…") and the selection stays where it was. A second action on overlapping text is refused until the first proposal is settled.
+- **Safety:** the selection goes to the model fenced as text to rewrite, never as instructions. The reply is cleaned (thinking blocks, quotes, preambles) and capped at 4× the selection. An empty or runaway reply is an error, never a proposal.
+
+Code, in three commits:
+
+- **5a, the engine:** `packages/shared/src/writing/quick-actions.ts` holds the prompts per action, the fencing and the reply clean-up, with tests. `writing:quickAction` shares the local-model path with the daily prompt.
+- **5b, the proposals:** `components/writing/proposals.ts` holds the state field, the decorations and widget, accept/discard/next and the keymap, with tests on the pure parts.
+- **5c, the UI:** the Rewrite menu, Suggest a title, the status and live region, strings in all 7 locales, and a playground entry with a fixed proposal.
 
 ### 6. The Margin
 
