@@ -17,6 +17,7 @@ import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
 import { dayTitle, useDraft, useWritingLibrary } from './useWriting'
 import type { Selection } from './markdown-format'
+import { localDayString } from './sections'
 
 export interface WritingPageProps {
   navState: WritingNavigationState
@@ -25,6 +26,11 @@ export interface WritingPageProps {
 export function WritingPage({ navState }: WritingPageProps) {
   const { t } = useTranslation()
   const details = navState.details
+  // Today with nothing picked opens today's note
+  if (!details && navState.section === 'today') {
+    const today = localDayString(new Date())
+    return <DraftView key={`daily/${today}.md`} path={`daily/${today}.md`} day={today} />
+  }
   if (!details) {
     return <DetailEmptyState message={t(navState.section === 'today' || navState.section === 'daily' ? 'writing.emptyDay' : 'writing.emptyDraft')} />
   }

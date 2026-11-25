@@ -6,6 +6,7 @@
 import * as React from 'react'
 import type { ComponentEntry } from './types'
 import { WritingSurface } from '@/components/writing/WritingPage'
+import { WritingCalendar } from '@/components/writing/WritingCalendar'
 
 const SAMPLE = `# A lighter Today
 
@@ -45,7 +46,35 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
   )
 }
 
+// A month of writing: some long days, some short, some none
+const SAMPLE_LOG: Record<string, number> = {
+  '2026-11-02': 180, '2026-11-03': 640, '2026-11-04': 95, '2026-11-06': 1210, '2026-11-09': 320,
+  '2026-11-10': 12, '2026-11-12': 880, '2026-11-13': 410, '2026-11-16': 260, '2026-11-17': 730,
+  '2026-11-19': 55, '2026-11-20': 990, '2026-11-23': 412, '2026-11-24': 150, '2026-11-25': 38,
+}
+
+function WritingCalendarDemo({ empty = false }: { empty?: boolean }) {
+  const [day, setDay] = React.useState('2026-11-23')
+  return (
+    <div className="w-[300px] rounded-xl bg-background py-3 shadow-elev-1">
+      <WritingCalendar selected={day} today="2026-11-25" log={empty ? {} : SAMPLE_LOG} onSelect={setDay} />
+      <p className="px-3 pt-2 text-caption text-tertiary">Open: {day}</p>
+    </div>
+  )
+}
+
 export const writingComponents: ComponentEntry[] = [
+  {
+    id: 'writing-calendar',
+    name: 'Today calendar',
+    category: 'Writing',
+    description: "Today's month: each day's bar is as long as what I wrote that day, and each day says it in words",
+    component: WritingCalendarDemo,
+    layout: 'top',
+    props: [
+      { name: 'empty', description: 'A month with no writing yet', control: { type: 'boolean' }, defaultValue: false },
+    ],
+  },
   {
     id: 'writing-surface',
     name: 'Writing column',

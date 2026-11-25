@@ -1,8 +1,8 @@
 /**
  * Newt's middle column: the drafts a section lists (sections.ts entriesForSection), with a
  * New Draft button. Each row is the draft's title, the start of its first paragraph, its word
- * count and when it was last changed. Today's month calendar replaces the top of this column
- * in step 4 (docs/newt/view-plan.md).
+ * count and when it was last changed. On Today the column is the month instead (WritingCalendar)
+ * with the open day's drafts under it.
  */
 
 import * as React from 'react'
@@ -16,7 +16,9 @@ import { EntityListEmptyScreen } from '@/components/ui/entity-list-empty'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '../../../shared/routes'
 import type { WritingNavigationState } from '../../../shared/types'
-import { entriesForSection, writingSectionInfo } from './sections'
+import { draftsForDay, entriesForSection, localDayString, writingSectionInfo } from './sections'
+import { WritingCalendar } from './WritingCalendar'
+import { parseDay } from './calendar'
 import { useWritingLibrary } from './useWriting'
 
 export interface WritingNavigatorProps {
@@ -62,6 +64,55 @@ export function WritingNavigator({ navState, className }: WritingNavigatorProps)
     return (
       <div className={cn('flex flex-1 min-h-0 flex-col', className)}>
         <EntityListEmptyScreen icon={<Glyph name="warning" size={20} />} title={t('writing.libraryError')} description={error} />
+      </div>
+    )
+  }
+
+  if (navState.section === 'today') {
+    const todayKey = localDayString(new Date())
+    const day = openDay ?? todayKey
+    const drafts = library ? draftsForDay(library.entries, library.fileLog ?? {}, day) : []
+    const dayHeading = new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: 'long', month: 'long', day: 'numeric' }).format(parseDay(day))
+    return (
+      <div className={cn('flex flex-1 min-h-0 flex-col', className)}>
+        <ScrollArea className="flex-1">
+          <WritingCalendar
+            selected={day}
+            today={todayKey}
+            log={library?.log ?? {}}
+            onSelect={date => navigate(routes.view.writing('today', { type: 'day', date }))}
+          />
+          <div className="mt-4 flex items-center gap-2 px-3 pb-1">
+            <h3 className="flex-1 text-label font-semibold text-foreground">{dayHeading}</h3>
+            {newDraftButton}
+          </div>
+          <h4 className="px-3 pb-1 pt-2 text-caption font-medium text-tertiary">{t('writing.calendar.alsoWritten')}</h4>
+          {drafts.length === 0 ? (
+            <p className="px-3 py-2 text-label-sm text-secondary">{t('writing.calendar.nothingElse')}</p>
+          ) : (
+            <ul aria-label={t('writing.calendar.alsoWritten')} className="pb-2">
+              {drafts.map(({ entry, added }) => (
+                <li key={entry.path}>
+                  <EntityRow
+                    isSelected={openPath === entry.path}
+                    onClick={() => navigate(routes.view.writing('drafts', { type: 'draft', path: entry.path }))}
+                    icon={<Glyph name="pen" size={14} className="text-tertiary" />}
+                    title={entry.title}
+                    titleTrailing={<span className="text-caption text-tertiary tabular-nums">{time.format(new Date(entry.modifiedAt))}</span>}
+                    subtitle={
+                      <span className="flex flex-col gap-0.5">
+                        {entry.excerpt && <span className="line-clamp-2 text-tertiary">{entry.excerpt}</span>}
+                        <span className="text-caption text-tertiary">
+                          {added > 0 ? t('writing.calendar.wordsAdded', { count: added }) : t('writing.calendar.edited')}
+                        </span>
+                      </span>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </ScrollArea>
       </div>
     )
   }

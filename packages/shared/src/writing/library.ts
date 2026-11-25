@@ -154,7 +154,11 @@ export function summarize(text: string, fileName: string): { title: string; exce
 // ---------------------------------------------------------------------------
 
 interface FlagsFile { starred: string[]; pinned: string[] }
-interface LogFile { days: Record<string, number> }
+/**
+ * `.newt/log.json`: words added per local day, in total (`days`) and per draft (`files`, day →
+ * library path → words), so Today can say what each draft gained that day.
+ */
+interface LogFile { days: Record<string, number>; files?: Record<string, Record<string, number>> }
 
 async function readJson<T>(path: string, fallback: T): Promise<T> {
   try {
@@ -180,9 +184,18 @@ async function writeFlags(root: string, flags: FlagsFile): Promise<void> {
   await writeAtomic(join(stateDir(root), 'flags.json'), JSON.stringify(flags, null, 2) + '\n')
 }
 
-export async function readWritingLog(root: string): Promise<Record<string, number>> {
+async function readLogFile(root: string): Promise<LogFile> {
   const log = await readJson<Partial<LogFile>>(join(stateDir(root), 'log.json'), {})
-  return log.days && typeof log.days === 'object' ? log.days : {}
+  const isMap = (v: unknown): v is Record<string, never> => !!v && typeof v === 'object' && !Array.isArray(v)
+  return { days: isMap(log.days) ? log.days : {}, files: isMap(log.files) ? log.files : {} }
+}
+
+async function writeLogFile(root: string, log: LogFile): Promise<void> {
+  await writeAtomic(join(stateDir(root), 'log.json'), JSON.stringify(log, null, 2) + '\n')
+}
+
+export async function readWritingLog(root: string): Promise<Record<string, number>> {
+  return (await readLogFile(root)).days
 }
 
 /** Local calendar day for a timestamp, yyyy-mm-dd */
@@ -193,12 +206,15 @@ export function localDay(at: Date): string {
   return `${y}-${m}-${d}`
 }
 
-async function addToLog(root: string, words: number, now: Date): Promise<void> {
+async function addToLog(root: string, relPath: string, words: number, now: Date): Promise<void> {
   if (words <= 0) return
-  const days = await readWritingLog(root)
+  const log = await readLogFile(root)
   const day = localDay(now)
-  days[day] = (days[day] ?? 0) + words
-  await writeAtomic(join(stateDir(root), 'log.json'), JSON.stringify({ days }, null, 2) + '\n')
+  log.days[day] = (log.days[day] ?? 0) + words
+  const files = (log.files ??= {})
+  const forDay = (files[day] ??= {})
+  forDay[relPath] = (forDay[relPath] ?? 0) + words
+  await writeLogFile(root, log)
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +283,8 @@ export async function loadWritingLibrary(root: string): Promise<WritingLibrary> 
     }
   }
   folders.sort((a, b) => a.localeCompare(b))
-  return { root: rootAbs, entries, folders, log: await readWritingLog(root), truncated }
+  const log = await readLogFile(root)
+  return { root: rootAbs, entries, folders, log: log.days, fileLog: log.files ?? {}, truncated }
 }
 
 export async function readWritingFile(root: string, relPath: string): Promise<WritingFile | null> {
@@ -300,7 +317,7 @@ export async function writeWritingFile(
     return { ok: false, conflict: { content: current?.content ?? null, hash: current?.hash ?? null } }
   }
   await writeAtomic(abs, content)
-  await addToLog(root, countWords(content) - (current ? countWords(current.content) : 0), now)
+  await addToLog(root, relPath, countWords(content) - (current ? countWords(current.content) : 0), now)
   const info = await stat(abs)
   return { ok: true, path: relPath, hash: hashContent(content), modifiedAt: info.mtimeMs }
 }
@@ -345,6 +362,16 @@ export async function moveWritingFile(root: string, fromPath: string, toPath: st
   const flags = await readFlags(root)
   const swap = (list: string[]) => list.map(p => (p === fromPath ? toPath : p))
   await writeFlags(root, { starred: swap(flags.starred), pinned: swap(flags.pinned) })
+  // The draft's past days go with it
+  const log = await readLogFile(root)
+  let moved = false
+  for (const forDay of Object.values(log.files ?? {})) {
+    if (forDay[fromPath] === undefined) continue
+    forDay[toPath] = (forDay[toPath] ?? 0) + forDay[fromPath]!
+    delete forDay[fromPath]
+    moved = true
+  }
+  if (moved) await writeLogFile(root, log)
   return toPath
 }
 

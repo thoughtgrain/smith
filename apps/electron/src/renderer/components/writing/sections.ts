@@ -85,3 +85,26 @@ export function entriesForSection(
 export function localDayString(at: Date): string {
   return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
 }
+
+export interface DayDraft {
+  entry: WritingEntry
+  /** Words this draft gained that day (0 when it was only edited down or renamed) */
+  added: number
+}
+
+/**
+ * The drafts written on a day, for Today's "Also written that day": every draft the log says
+ * gained words that day, plus any changed that day without gaining any. Daily notes are left
+ * out (the day's own note is the page itself). Newest first.
+ */
+export function draftsForDay(
+  entries: WritingEntry[],
+  fileLog: Record<string, Record<string, number>>,
+  day: string,
+): DayDraft[] {
+  const logged = fileLog[day] ?? {}
+  return entries
+    .filter(e => !e.day && ((logged[e.path] ?? 0) > 0 || localDayString(new Date(e.modifiedAt)) === day))
+    .sort((a, b) => b.modifiedAt - a.modifiedAt)
+    .map(entry => ({ entry, added: logged[entry.path] ?? 0 }))
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test'
 import type { WritingEntry } from '@craft-agent/shared/writing/types'
-import { entriesForSection, folderName, writingSectionInfo } from '../sections'
+import { draftsForDay, entriesForSection, folderName, writingSectionInfo } from '../sections'
 
 const now = new Date(2026, 10, 25, 15, 0)
 const at = (d: number, h = 10) => new Date(2026, 10, d, h).getTime()
@@ -35,5 +35,25 @@ describe('sections', () => {
     expect(writingSectionInfo('folder:Essays/2026').glyph).toBe('folder')
     expect(folderName('folder:Essays/2026')).toBe('2026')
     expect(folderName('today')).toBeNull()
+  })
+})
+
+describe('draftsForDay', () => {
+  const at = (iso: string) => new Date(iso).getTime()
+  const base = { excerpt: '', words: 10, folder: '', createdAt: 0, starred: false, pinned: false }
+  const entries = [
+    { ...base, path: 'A.md', title: 'A', modifiedAt: at('2026-11-23T10:41:00') },
+    { ...base, path: 'B.md', title: 'B', modifiedAt: at('2026-11-25T09:00:00') },
+    { ...base, path: 'C.md', title: 'C', modifiedAt: at('2026-11-23T08:00:00') },
+    { ...base, path: 'daily/2026-11-23.md', title: 'Monday', modifiedAt: at('2026-11-23T11:00:00'), day: '2026-11-23' },
+  ]
+
+  it('lists what the log credits to the day, and what changed that day, without daily notes', () => {
+    const list = draftsForDay(entries, { '2026-11-23': { 'B.md': 412, 'daily/2026-11-23.md': 5 } }, '2026-11-23')
+    expect(list.map(d => [d.entry.path, d.added])).toEqual([['B.md', 412], ['A.md', 0], ['C.md', 0]])
+  })
+
+  it('is empty for a day nothing was written', () => {
+    expect(draftsForDay(entries, {}, '2026-11-01')).toEqual([])
   })
 })

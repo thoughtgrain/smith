@@ -130,6 +130,18 @@ describe('saving', () => {
     expect(await readWritingLog(root)).toEqual({ '2026-11-25': 5 })
   })
 
+  it('logs each draft\'s words per day, and keeps them with the draft when it moves', async () => {
+    const a = await createWritingDraft(root, 'A', '', day)
+    const b = await createWritingDraft(root, 'B', '', day)
+    await writeWritingFile(root, a, '# A\n\none two', (await readWritingFile(root, a))!.hash, day)
+    await writeWritingFile(root, b, '# B\n\nthree', (await readWritingFile(root, b))!.hash, day)
+    expect((await loadWritingLibrary(root)).fileLog).toEqual({ '2026-11-25': { 'A.md': 3, 'B.md': 2 } }) // titles count: a new draft starts as `# A`
+    await moveWritingFile(root, a, 'Essays/A.md')
+    const lib = await loadWritingLibrary(root)
+    expect(lib.fileLog).toEqual({ '2026-11-25': { 'Essays/A.md': 3, 'B.md': 2 } })
+    expect(lib.log).toEqual({ '2026-11-25': 5 })
+  })
+
   it('names a new draft so it never replaces one', async () => {
     await createWritingDraft(root, 'Same', '', day)
     expect(await createWritingDraft(root, 'Same', '', day)).toBe('Same 2.md')

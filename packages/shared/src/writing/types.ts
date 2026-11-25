@@ -32,6 +32,8 @@ export interface WritingLibrary {
   folders: string[]
   /** Words written per local day (yyyy-mm-dd), from saves */
   log: Record<string, number>
+  /** The same per draft: day → library path → words added that day */
+  fileLog: Record<string, Record<string, number>>
   /** True when the scan stopped at its file or depth cap */
   truncated: boolean
 }
