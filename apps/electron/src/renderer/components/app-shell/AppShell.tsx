@@ -119,6 +119,7 @@ import {
   isAutomationsNavigation,
   isProjectsNavigation,
   isPagesNavigation,
+  isWritingNavigation,
   type NavigationState,
 } from "@/contexts/NavigationContext"
 import type { SettingsSubpage } from "../../../shared/types"
@@ -126,6 +127,9 @@ import { SourcesListPanel } from "./SourcesListPanel"
 import { SkillsListPanel } from "./SkillsListPanel"
 import { AutomationsListPanel } from "../automations/AutomationsListPanel"
 import { ProjectsListPanel } from "./ProjectsListPanel"
+import { WritingNavigator } from "../writing/WritingNavigator"
+import { WRITING_SECTION_LIST, writingSectionInfo, folderName } from "../writing/sections"
+import { Glyph } from "@craft-agent/ui"
 import { APP_EVENTS, AGENT_EVENTS, type AutomationFilterKind, AUTOMATION_TYPE_TO_FILTER_KIND } from "../automations/types"
 import { useAutomations } from "@/hooks/useAutomations"
 import { useProjects } from "@/hooks/useProjects"
@@ -1996,6 +2000,11 @@ function AppShellContent({
       return t("sidebar.allPages")
     }
 
+    // Writing navigator (Newt): the section, or the folder's own name
+    if (isWritingNavigation(navState)) {
+      return folderName(navState.section) ?? t(writingSectionInfo(navState.section).labelKey)
+    }
+
     // Automations navigator
     if (isAutomationsNavigation(navState)) {
       if (!automationFilter) return t("sidebar.allAutomations")
@@ -2272,6 +2281,24 @@ function AppShellContent({
         // Highlight when on allSessions view AND filter includes this project (the jump-to state)
         variant: (sessionFilter?.kind === 'allSessions' && projectFilter.get(p.config.id) === 'include') ? "default" as const : "ghost" as const,
         onClick: () => handleJumpToProjectSessions(p.config.id),
+      })),
+    },
+    {
+      id: "nav:writing",
+      title: t("sidebar.writing"),
+      icon: <Glyph name="newt" className="h-3.5 w-3.5" />,
+      // Highlight on the view itself; a section row highlights when it's the one open
+      variant: (isWritingNavigation(navState) && navState.section === 'today' && !navState.details) ? "default" : "ghost",
+      onClick: () => navigate(routes.view.writing()),
+      expandable: true,
+      expanded: isExpanded('nav:writing'),
+      onToggle: () => toggleExpanded('nav:writing'),
+      items: WRITING_SECTION_LIST.map(info => ({
+        id: `nav:writing:${info.section}`,
+        title: t(info.labelKey),
+        icon: <Glyph name={info.glyph} className="h-3.5 w-3.5" />,
+        variant: (isWritingNavigation(navState) && navState.section === info.section) ? "default" as const : "ghost" as const,
+        onClick: () => navigate(routes.view.writing(info.section)),
       })),
     },
     {
@@ -2577,6 +2604,10 @@ function AppShellContent({
                 onJumpToSessions={handleJumpToProjectSessions}
                 selectedProjectSlug={isProjectsNavigation(navState) ? navState.details?.projectSlug ?? null : null}
               />
+            )}
+            {isWritingNavigation(navState) && (
+              /* Writing (Newt): the month or a list of drafts */
+              <WritingNavigator navState={navState} />
             )}
             {isAutomationsNavigation(navState) && (
               /* Automations List - filtered by type if automationFilter is active */

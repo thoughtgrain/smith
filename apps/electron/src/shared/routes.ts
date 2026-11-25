@@ -17,6 +17,8 @@
 
 import type { SettingsSubpage } from './settings-registry'
 import type { PermissionMode } from '@craft-agent/shared/agent/mode-types'
+import type { WritingNavigationState, WritingSection } from './types'
+import { buildWritingRoute } from './writing-route'
 
 // Helper to build query strings from params
 function toQueryString(params?: Record<string, string | undefined>): string {
@@ -195,6 +197,10 @@ export const routes = {
       pageSlug
         ? `pages/page/${pageSlug}` as const
         : 'pages' as const,
+
+    /** Writing view (Newt): a section, optionally with a draft or a day's note open */
+    writing: (section: WritingSection = 'today', details: WritingNavigationState['details'] = null) =>
+      buildWritingRoute(section, details) as `writing${string}`,
 
     /** Kanban board view (sessions navigator, board view mode, all sessions) */
     board: () => 'board' as const,

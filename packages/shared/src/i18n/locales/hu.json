@@ -1776,6 +1776,7 @@
   "sidebar.views": "Nézetek",
   "sidebar.whatsNew": "Újdonságok",
   "sidebar.workspaceSection": "Munkaterület",
+  "sidebar.writing": "Írás",
   "sidebarMenu.addAutomation": "Automatizáció hozzáadása",
   "sidebarMenu.addNewLabel": "Új címke hozzáadása",
   "sidebarMenu.addProject": "Projekt hozzáadása",
@@ -2188,5 +2189,15 @@
   "workspace.selectWorkspaceDesc": "Válassz egy munkaterületet ezen a szerveren, vagy hozz létre újat.",
   "workspace.selectWorkspacePlaceholder": "Válassz munkaterületet...",
   "workspace.serverAuthToken": "Szerver hitelesítési token",
-  "workspace.underDefaultFolder": "a .craft-agent mappában"
+  "workspace.underDefaultFolder": "a .craft-agent mappában",
+  "writing.daily": "Napi jegyzetek",
+  "writing.drafts": "Piszkozatok",
+  "writing.emptyDay": "Válassz egy napot a hónapban a jegyzete megnyitásához.",
+  "writing.emptyDraft": "Válassz egy piszkozatot a megnyitásához.",
+  "writing.folders": "Mappák",
+  "writing.libraryPending": "A piszkozataid itt jelennek meg, amint az írási könyvtár csatlakozik.",
+  "writing.pinned": "Kitűzött",
+  "writing.recent": "Legutóbbi",
+  "writing.starred": "Csillagozott",
+  "writing.today": "Ma"
 }

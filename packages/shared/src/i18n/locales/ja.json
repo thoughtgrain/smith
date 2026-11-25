@@ -1776,6 +1776,7 @@
   "sidebar.views": "ビュー",
   "sidebar.whatsNew": "新着情報",
   "sidebar.workspaceSection": "Workspace",
+  "sidebar.writing": "執筆",
   "sidebarMenu.addAutomation": "自動化を追加",
   "sidebarMenu.addNewLabel": "新規ラベルを追加",
   "sidebarMenu.addProject": "プロジェクトを追加",
@@ -2188,5 +2189,15 @@
   "workspace.selectWorkspaceDesc": "このサーバー上のWorkspaceを選択するか、新規作成してください。",
   "workspace.selectWorkspacePlaceholder": "Workspaceを選択...",
   "workspace.serverAuthToken": "サーバー認証トークン",
-  "workspace.underDefaultFolder": ".craft-agentフォルダ内"
+  "workspace.underDefaultFolder": ".craft-agentフォルダ内",
+  "writing.daily": "デイリーノート",
+  "writing.drafts": "下書き",
+  "writing.emptyDay": "月の日付を選ぶと、その日のノートが開きます。",
+  "writing.emptyDraft": "下書きを選ぶと開きます。",
+  "writing.folders": "フォルダ",
+  "writing.libraryPending": "執筆ライブラリが接続されると、下書きがここに表示されます。",
+  "writing.pinned": "ピン留め",
+  "writing.recent": "最近",
+  "writing.starred": "スター付き",
+  "writing.today": "今日"
 }

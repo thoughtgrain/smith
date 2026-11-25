@@ -1776,6 +1776,7 @@
   "sidebar.views": "Vistas",
   "sidebar.whatsNew": "Novedades",
   "sidebar.workspaceSection": "Workspace",
+  "sidebar.writing": "Escritura",
   "sidebarMenu.addAutomation": "Añadir automatización",
   "sidebarMenu.addNewLabel": "Añadir nueva etiqueta",
   "sidebarMenu.addProject": "Añadir proyecto",
@@ -2188,5 +2189,15 @@
   "workspace.selectWorkspaceDesc": "Elige un Workspace en este servidor o crea uno nuevo.",
   "workspace.selectWorkspacePlaceholder": "Selecciona un Workspace...",
   "workspace.serverAuthToken": "Token de autenticación del servidor",
-  "workspace.underDefaultFolder": "bajo la carpeta .craft-agent"
+  "workspace.underDefaultFolder": "bajo la carpeta .craft-agent",
+  "writing.daily": "Notas diarias",
+  "writing.drafts": "Borradores",
+  "writing.emptyDay": "Elige un día del mes para abrir su nota.",
+  "writing.emptyDraft": "Elige un borrador para abrirlo.",
+  "writing.folders": "Carpetas",
+  "writing.libraryPending": "Tus borradores aparecerán aquí cuando la biblioteca de escritura esté conectada.",
+  "writing.pinned": "Fijados",
+  "writing.recent": "Recientes",
+  "writing.starred": "Destacados",
+  "writing.today": "Hoy"
 }

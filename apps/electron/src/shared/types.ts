@@ -2,6 +2,7 @@
 // Protocol re-exports (channels, DTOs, events, wire types)
 // =============================================================================
 export * from '@craft-agent/shared/protocol'
+import { buildWritingRoute, parseWritingRoute } from './writing-route'
 
 // =============================================================================
 // Package re-exports (convenience for renderer imports)
@@ -1035,6 +1036,28 @@ export interface PagesNavigationState {
 }
 
 /**
+ * Newt's sections in the Writing view (docs/newt/view-plan.md). A folder section carries the
+ * folder's path inside the writing library, relative to its root.
+ */
+export type WritingSection = 'today' | 'drafts' | 'daily' | 'starred' | 'pinned' | 'recent' | `folder:${string}`
+
+export const WRITING_SECTIONS = ['today', 'drafts', 'daily', 'starred', 'pinned', 'recent'] as const
+
+/**
+ * Writing navigation state (Newt)
+ *
+ * The section picks what the middle column shows (the month on Today, a list elsewhere); the
+ * details are the open draft (a path in the writing library) or a day's note (yyyy-mm-dd).
+ * Unlike Pages, the middle column keeps its width.
+ */
+export interface WritingNavigationState {
+  navigator: 'writing'
+  section: WritingSection
+  details: { type: 'draft'; path: string } | { type: 'day'; date: string } | null
+  rightSidebar?: RightSidebarPanel
+}
+
+/**
  * Unified navigation state
  */
 export type NavigationState =
@@ -1045,6 +1068,7 @@ export type NavigationState =
   | AutomationsNavigationState
   | ProjectsNavigationState
   | PagesNavigationState
+  | WritingNavigationState
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1073,6 +1097,10 @@ export const isProjectsNavigation = (
 export const isPagesNavigation = (
   state: NavigationState
 ): state is PagesNavigationState => state.navigator === 'pages'
+
+export const isWritingNavigation = (
+  state: NavigationState
+): state is WritingNavigationState => state.navigator === 'writing'
 
 export const DEFAULT_NAVIGATION_STATE: NavigationState = {
   navigator: 'sessions',
@@ -1110,6 +1138,9 @@ export const getNavigationStateKey = (state: NavigationState): string => {
       return `pages/page/${state.details.pageSlug}`
     }
     return 'pages'
+  }
+  if (state.navigator === 'writing') {
+    return buildWritingRoute(state.section, state.details)
   }
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
@@ -1167,6 +1198,12 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
       return { navigator: 'projects', details: { type: 'project', projectSlug } }
     }
     return { navigator: 'projects', details: null }
+  }
+
+  // Handle writing (Newt): the key is the route
+  if (key === 'writing' || key.startsWith('writing/')) {
+    const parsed = parseWritingRoute(key)
+    return parsed ? { navigator: 'writing', ...parsed } : { navigator: 'writing', section: 'today', details: null }
   }
 
   // Handle pages

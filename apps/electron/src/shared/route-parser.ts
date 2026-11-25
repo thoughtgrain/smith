@@ -15,8 +15,19 @@ import type {
   SourceFilter,
   AutomationFilter,
   RightSidebarPanel,
+  WritingNavigationState,
+  WritingSection,
 } from './types'
 import { isValidSettingsSubpage, type SettingsSubpage } from './settings-registry'
+import { buildWritingRoute, parseWritingSegments } from './writing-route'
+
+/** Compound details ({ type, id }) back to Writing details. */
+function writingDetails(details: { type: string; id: string } | null): WritingNavigationState['details'] {
+  if (!details) return null
+  if (details.type === 'draft') return { type: 'draft', path: details.id }
+  if (details.type === 'day') return { type: 'day', date: details.id }
+  return null
+}
 
 // =============================================================================
 // Route Types
@@ -35,7 +46,7 @@ export interface ParsedRoute {
 // Compound Route Types (new format)
 // =============================================================================
 
-export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'settings'
+export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'settings'
 
 export interface ParsedCompoundRoute {
   /** The navigator type */
@@ -48,6 +59,8 @@ export interface ParsedCompoundRoute {
   automationFilter?: AutomationFilter
   /** Sessions presentation mode (only for sessions navigator). 'board' = Kanban view. */
   viewMode?: 'list' | 'board'
+  /** Newt section (only for writing navigator) */
+  writingSection?: WritingSection
   /** Details page info (null for empty state) */
   details: {
     type: string
@@ -63,7 +76,7 @@ export interface ParsedCompoundRoute {
  * Known prefixes that indicate a compound route
  */
 const COMPOUND_ROUTE_PREFIXES = [
-  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'settings'
+  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'settings'
 ]
 
 /**
@@ -190,6 +203,19 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
       }
     }
     return null
+  }
+
+  // Writing navigator (Newt): section, then an optional draft or day (writing-route.ts)
+  if (first === 'writing') {
+    const writing = parseWritingSegments(segments.slice(1))
+    if (!writing) return null
+    return {
+      navigator: 'writing',
+      writingSection: writing.section,
+      details: writing.details
+        ? { type: writing.details.type, id: writing.details.type === 'draft' ? writing.details.path : writing.details.date }
+        : null,
+    }
   }
 
   // Pages navigator
@@ -344,6 +370,10 @@ export function buildCompoundRoute(parsed: ParsedCompoundRoute): string {
     return `pages/page/${parsed.details.id}`
   }
 
+  if (parsed.navigator === 'writing') {
+    return buildWritingRoute(parsed.writingSection ?? 'today', writingDetails(parsed.details))
+  }
+
   // Sessions navigator
   // Board is a standalone view of all sessions; emit its own prefix.
   if (parsed.viewMode === 'board') return 'board'
@@ -476,6 +506,13 @@ function convertCompoundToViewRoute(compound: ParsedCompoundRoute): ParsedRoute 
       return { type: 'view', name: 'projects', params: {} }
     }
     return { type: 'view', name: 'project-info', id: compound.details.id, params: {} }
+  }
+
+  // Writing
+  if (compound.navigator === 'writing') {
+    const params: Record<string, string> = { section: compound.writingSection ?? 'today' }
+    if (compound.details) params[compound.details.type] = compound.details.id
+    return { type: 'view', name: 'writing', params }
   }
 
   // Pages
@@ -632,6 +669,11 @@ function convertCompoundToNavigationState(compound: ParsedCompoundRoute): Naviga
     }
   }
 
+  // Writing
+  if (compound.navigator === 'writing') {
+    return { navigator: 'writing', section: compound.writingSection ?? 'today', details: writingDetails(compound.details) }
+  }
+
   // Pages
   if (compound.navigator === 'pages') {
     if (!compound.details) {
@@ -731,6 +773,13 @@ function convertParsedRouteToNavigationState(parsed: ParsedRoute): NavigationSta
         }
       }
       return { navigator: 'projects', details: null }
+    case 'writing': {
+      const section = (parsed.params.section || 'today') as WritingSection
+      const details = parsed.params.draft
+        ? { type: 'draft' as const, path: parsed.params.draft }
+        : parsed.params.day ? { type: 'day' as const, date: parsed.params.day } : null
+      return { navigator: 'writing', section, details }
+    }
     case 'pages':
       return { navigator: 'pages', details: null }
     case 'page-info':
@@ -853,6 +902,16 @@ function navigationStateToCompoundRoute(state: NavigationState): ParsedCompoundR
     return {
       navigator: 'projects',
       details: state.details ? { type: 'project', id: state.details.projectSlug } : null,
+    }
+  }
+
+  if (state.navigator === 'writing') {
+    return {
+      navigator: 'writing',
+      writingSection: state.section,
+      details: state.details
+        ? { type: state.details.type, id: state.details.type === 'draft' ? state.details.path : state.details.date }
+        : null,
     }
   }
 

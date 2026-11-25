@@ -1776,6 +1776,7 @@
   "sidebar.views": "视图",
   "sidebar.whatsNew": "最新动态",
   "sidebar.workspaceSection": "Workspace",
+  "sidebar.writing": "写作",
   "sidebarMenu.addAutomation": "添加自动化",
   "sidebarMenu.addNewLabel": "添加新标签",
   "sidebarMenu.addProject": "添加项目",
@@ -2188,5 +2189,15 @@
   "workspace.selectWorkspaceDesc": "选择此服务器上的 Workspace 或创建新的。",
   "workspace.selectWorkspacePlaceholder": "选择 Workspace...",
   "workspace.serverAuthToken": "服务器认证令牌",
-  "workspace.underDefaultFolder": ".craft-agent 文件夹下"
+  "workspace.underDefaultFolder": ".craft-agent 文件夹下",
+  "writing.daily": "每日笔记",
+  "writing.drafts": "草稿",
+  "writing.emptyDay": "在月历中选择一天以打开当日笔记。",
+  "writing.emptyDraft": "选择一份草稿以打开。",
+  "writing.folders": "文件夹",
+  "writing.libraryPending": "连接写作库后，你的草稿会显示在这里。",
+  "writing.pinned": "已置顶",
+  "writing.recent": "最近",
+  "writing.starred": "已加星标",
+  "writing.today": "今天"
 }

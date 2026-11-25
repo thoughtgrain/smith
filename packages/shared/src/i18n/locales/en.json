@@ -1776,6 +1776,7 @@
   "sidebar.views": "Views",
   "sidebar.whatsNew": "What's New",
   "sidebar.workspaceSection": "Workspace",
+  "sidebar.writing": "Writing",
   "sidebarMenu.addAutomation": "Add Automation",
   "sidebarMenu.addNewLabel": "Add New Label",
   "sidebarMenu.addProject": "Add Project",
@@ -2188,5 +2189,15 @@
   "workspace.selectWorkspaceDesc": "Choose a workspace on this server, or create a new one.",
   "workspace.selectWorkspacePlaceholder": "Select a workspace...",
   "workspace.serverAuthToken": "Server authentication token",
-  "workspace.underDefaultFolder": "under .craft-agent folder"
+  "workspace.underDefaultFolder": "under .craft-agent folder",
+  "writing.daily": "Daily notes",
+  "writing.drafts": "Drafts",
+  "writing.emptyDay": "Pick a day in the month to open its note.",
+  "writing.emptyDraft": "Pick a draft to open it.",
+  "writing.folders": "Folders",
+  "writing.libraryPending": "Your drafts show up here once the writing library is connected.",
+  "writing.pinned": "Pinned",
+  "writing.recent": "Recent",
+  "writing.starred": "Starred",
+  "writing.today": "Today"
 }
