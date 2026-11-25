@@ -15,7 +15,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { writingTheme, writingHighlight, focusMode } from './editor-theme'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
 import { atMenu, type AtMenuContext } from './at-menu'
-import { overlapsProposal, proposalField, proposals, propose as addProposalTo, acceptProposal, discardProposal, type Proposal, type ProposalConfig } from './proposals'
+import { overlapsProposal, proposalField, proposals, propose as addProposalTo, acceptProposal, discardProposal, moveToProposal, type Proposal, type ProposalConfig } from './proposals'
 
 /** Marks the reload of an outside change, so it isn't reported back as an edit */
 const outsideChange = Annotation.define<boolean>()
@@ -34,6 +34,10 @@ export interface WritingEditorHandle {
   hasProposalAt(from: number, to: number): boolean
   acceptProposal(id?: string): boolean
   discardProposal(id?: string): boolean
+  /** Moves the cursor to the next (1) or previous (-1) proposal */
+  moveToProposal(direction: 1 | -1): boolean
+  /** Screen rectangle of a proposal's frame, for placing its card */
+  proposalRect(id: string): DOMRect | null
 }
 
 export interface WritingEditorProps {
@@ -114,6 +118,14 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
     hasProposalAt: (from, to) => !!view.current && overlapsProposal(view.current.state.field(proposalField), from, to),
     acceptProposal: id => !!view.current && acceptProposal(view.current, id),
     discardProposal: id => !!view.current && discardProposal(view.current, id),
+    moveToProposal: direction => !!view.current && moveToProposal(view.current, direction),
+    proposalRect: id => {
+      const frames = view.current?.dom.querySelectorAll<HTMLElement>(`[data-proposal="${CSS.escape(id)}"]`)
+      if (!frames || frames.length === 0) return null
+      // A frame that wraps has one box per line; the card goes under the last one
+      const rects = frames[frames.length - 1]!.getClientRects()
+      return rects.length ? rects[rects.length - 1]! : frames[frames.length - 1]!.getBoundingClientRect()
+    },
   }), [apply])
 
   // One view per document

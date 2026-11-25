@@ -16,8 +16,9 @@ import type { WritingNavigationState } from '../../../shared/types'
 import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
 import { DailyPromptCard } from './DailyPromptCard'
+import { ProposalCard } from './ProposalCard'
 import type { AtMenuContext } from './at-menu'
-import type { ProposalConfig } from './proposals'
+import { pickProposal, type Proposal, type ProposalConfig } from './proposals'
 import type { QuickAction, QuickActionRequest, QuickActionResult, QuickTone } from '@craft-agent/shared/writing/quick-actions'
 import { toast } from 'sonner'
 import { useNavigation } from '@/contexts/NavigationContext'
@@ -100,7 +101,9 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
   const [focusMode, setFocusMode] = React.useState(defaultFocusMode)
   const { navigate } = useNavigation()
   const [busy, setBusy] = React.useState<QuickAction | null>(null)
-  const [pending, setPending] = React.useState(0)
+  const [pendingList, setPendingList] = React.useState<readonly Proposal[]>([])
+  const pending = pendingList.length
+  const [cardRect, setCardRect] = React.useState<{ left: number; top: number; bottom: number } | null>(null)
   const [spoken, setSpoken] = React.useState('')
 
   const proposalConfig = React.useMemo<ProposalConfig>(() => ({
@@ -191,6 +194,30 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
 
   const showBar = anchor && selection.sel.from !== selection.sel.to && (selection.hasFocus || barFocused)
 
+  // The proposal the keys act on gets the card; it follows the cursor, edits and scrolling
+  const active = pickProposal(pendingList, selection.sel.to)
+  const activeIndex = active ? [...pendingList].sort((a, b) => a.from - b.from).findIndex(p => p.id === active.id) : -1
+  React.useLayoutEffect(() => {
+    if (!active) { setCardRect(null); return }
+    let frame = 0
+    const place = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const r = editor.current?.proposalRect(active.id)
+        setCardRect(r ? { left: r.left, top: r.top, bottom: r.bottom } : null)
+      })
+    }
+    place()
+    const scroller = document.querySelector(`[data-newt-editor] .cm-scroller`)
+    scroller?.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    return () => {
+      cancelAnimationFrame(frame)
+      scroller?.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+    }
+  }, [active?.id, active?.from, active?.text, text, focusMode])
+
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-end gap-3 px-4 py-2 text-caption text-tertiary">
@@ -265,9 +292,22 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         label={t('writing.editorLabel', { title })}
         atContext={atContext}
         proposalConfig={proposalConfig}
-        onProposals={list => setPending(list.length)}
+        onProposals={setPendingList}
         className="min-h-0 flex-1"
       />
+
+      {active && cardRect && !showBar && (
+        <ProposalCard
+          proposal={active}
+          index={activeIndex + 1}
+          count={pendingList.length}
+          anchor={cardRect}
+          onAccept={() => editor.current?.acceptProposal(active.id)}
+          onDiscard={() => editor.current?.discardProposal(active.id)}
+          onNext={() => editor.current?.moveToProposal(1)}
+          onEscape={() => editor.current?.focus()}
+        />
+      )}
 
       {showBar && (
         <FormatBar

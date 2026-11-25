@@ -6,7 +6,8 @@
  * - The text a proposal would replace stays in place, struck through in tertiary text (the
  *   strike carries the meaning, not the colour).
  * - The new text follows in a mark-blue frame with a tab label ("Proposal 1 of 2 · Shorten ·
- *   qwen3-8b") and Accept (accept green) and Discard.
+ *   qwen3-8b"). Accept and Discard are on a card under the proposal the keys act on
+ *   (ProposalCard.tsx), not in the text.
  * - ⌘↩ accepts the proposal the cursor is in or next to, ⌘⌫ discards it, ⌥⌘↓ / ⌥⌘↑ move between
  *   them. Each move is announced through `announce` (a polite live region in the page).
  * - A proposal follows the edits around it. If I edit the text it would replace, it's dropped:
@@ -130,23 +131,7 @@ class ProposalWidget extends WidgetType {
     text.className = 'cm-newt-proposal-text'
     text.textContent = this.proposal.text
 
-    const actions = document.createElement('span')
-    actions.className = 'cm-newt-proposal-actions'
-    const button = (label: string, className: string, run: () => void) => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.className = className
-      b.textContent = label
-      b.addEventListener('mousedown', e => e.preventDefault())
-      b.addEventListener('click', e => { e.preventDefault(); run() })
-      return b
-    }
-    actions.append(
-      button(s?.accept ?? 'Accept', 'cm-newt-proposal-accept', () => acceptProposal(view, this.proposal.id)),
-      button(s?.discard ?? 'Discard', 'cm-newt-proposal-discard', () => discardProposal(view, this.proposal.id)),
-    )
-
-    wrap.append(tab, text, actions)
+    wrap.append(tab, text)
     return wrap
   }
 
@@ -170,6 +155,11 @@ const proposalDecorations = EditorView.decorations.compute([proposalField], deco
 
 function announce(view: EditorView, text: string) {
   view.state.facet(proposalConfig)?.announce(text)
+}
+
+/** The proposal the keys act on now (the card shows this one) */
+export function activeProposal(state: EditorState): Proposal | null {
+  return pickProposal(state.field(proposalField), state.selection.main.head)
 }
 
 export function acceptProposal(view: EditorView, id?: string): boolean {
@@ -200,7 +190,7 @@ export function discardProposal(view: EditorView, id?: string): boolean {
   return true
 }
 
-function move(view: EditorView, direction: 1 | -1): boolean {
+export function moveToProposal(view: EditorView, direction: 1 | -1): boolean {
   const list = view.state.field(proposalField)
   if (list.length === 0) return false
   const head = view.state.selection.main.head
@@ -216,7 +206,8 @@ function move(view: EditorView, direction: 1 | -1): boolean {
 
 /** Adds a proposal and reads it out */
 export function propose(view: EditorView, proposal: Proposal): void {
-  view.dispatch({ effects: addProposal.of(proposal) })
+  // The cursor moves to the proposal, so its card shows (the format bar gives way) and the keys act on it
+  view.dispatch({ effects: addProposal.of(proposal), selection: { anchor: proposal.to } })
   const list = view.state.field(proposalField)
   const s = view.state.facet(proposalConfig)?.strings
   const index = list.findIndex(p => p.id === proposal.id)
@@ -229,8 +220,8 @@ const proposalKeys = Prec.high(keymap.of([
   { key: 'Mod-Enter', run: view => acceptProposal(view) },
   // Only while there are proposals; otherwise ⌘⌫ keeps its usual meaning
   { key: 'Mod-Backspace', run: view => view.state.field(proposalField).length > 0 && discardProposal(view) },
-  { key: 'Mod-Alt-ArrowDown', run: view => move(view, 1) },
-  { key: 'Mod-Alt-ArrowUp', run: view => move(view, -1) },
+  { key: 'Mod-Alt-ArrowDown', run: view => moveToProposal(view, 1) },
+  { key: 'Mod-Alt-ArrowUp', run: view => moveToProposal(view, -1) },
 ]))
 
 /** The extension: state, decorations and keys. `config` gives the words and the live region. */

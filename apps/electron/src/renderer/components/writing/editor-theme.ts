@@ -53,13 +53,6 @@ export const writingTheme: Extension = EditorView.theme({
     color: 'var(--mark-text)', background: 'color-mix(in srgb, var(--mark-raw) 16%, transparent)',
   },
   '.cm-newt-proposal-text': { color: 'var(--text)', whiteSpace: 'pre-wrap' },
-  '.cm-newt-proposal-actions': { display: 'inline-flex', gap: '4px', marginLeft: '8px', verticalAlign: '1px' },
-  '.cm-newt-proposal-actions button': {
-    font: `600 12px/20px ${PROSE}`, padding: '0 8px', borderRadius: '5px', border: 'none', cursor: 'pointer',
-  },
-  '.cm-newt-proposal-accept': { background: 'var(--success-solid)', color: 'var(--on-success)' },
-  '.cm-newt-proposal-discard': { background: 'var(--fill-hover)', color: 'var(--text)' },
-  '.cm-newt-proposal-actions button:focus-visible': { outline: '2px solid var(--focus-ring)', outlineOffset: '1px' },
 
   // The @ menu: a popover (popover-styled supplies the surface, glass where it's on)
   // CodeMirror's own tooltip colours win over .popover-styled on specificity, so the surface is
