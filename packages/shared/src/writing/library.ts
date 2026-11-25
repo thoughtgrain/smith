@@ -175,6 +175,12 @@ async function writeAtomic(path: string, content: string): Promise<void> {
   await rename(tmp, path)
 }
 
+/** Writes a file under `.newt/` in a subfolder (`drafts/<id>.json`), atomically */
+export async function writeStateFileAt(root: string, parts: string[], content: string): Promise<void> {
+  if (parts.length === 0 || parts.some(p => !/^[A-Za-z0-9_.-]+$/.test(p) || p.startsWith('.'))) throw new WritingPathError(`Not a state path: ${parts.join('/')}`)
+  await writeAtomic(join(stateDir(root), ...parts), content)
+}
+
 /** Writes one of Newt's own files in `.newt/` (flags, log, prompts…), atomically */
 export async function writeStateFile(root: string, name: string, content: string): Promise<void> {
   if (!/^[a-z][a-z0-9-]*\.json$/.test(name)) throw new WritingPathError(`Not a state file: ${name}`)

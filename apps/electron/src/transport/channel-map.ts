@@ -464,6 +464,8 @@ export const CHANNEL_MAP = {
   getDailyPrompt: invoke(RPC_CHANNELS.writing.GET_DAILY_PROMPT),
   setDailyPrompt: invoke(RPC_CHANNELS.writing.SET_DAILY_PROMPT),
   runQuickAction: invoke(RPC_CHANNELS.writing.QUICK_ACTION),
+  getWritingSidecar: invoke(RPC_CHANNELS.writing.GET_SIDECAR),
+  saveWritingSidecar: invoke(RPC_CHANNELS.writing.SAVE_SIDECAR),
   onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
 
   // Automations

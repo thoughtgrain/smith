@@ -816,6 +816,10 @@ export interface ElectronAPI {
   getDailyPrompt(day: string, options?: { refresh?: boolean }): Promise<import('@craft-agent/shared/writing/types').DailyPromptResult>
   /** Hide the day's prompt (or show it again), or set what prompts should be about */
   setDailyPrompt(day: string, change: { hidden?: boolean; instructions?: string | null }): Promise<void>
+  /** A draft's Margin (threads, pending proposals) by its front-matter id */
+  getWritingSidecar(id: string): Promise<{ sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
+  /** Saves it unless it changed since `baseHash` */
+  saveWritingSidecar(id: string, sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null): Promise<{ ok: true; hash: string } | { ok: false; current: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
   /** A quick action on the local writing model; the text comes back as a proposal, never written */
   runQuickAction(req: import('@craft-agent/shared/writing/quick-actions').QuickActionRequest): Promise<import('@craft-agent/shared/writing/quick-actions').QuickActionResult>
   onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void

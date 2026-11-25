@@ -35,6 +35,8 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.writing.GET_DAILY_PROMPT,
   RPC_CHANNELS.writing.SET_DAILY_PROMPT,
   RPC_CHANNELS.writing.QUICK_ACTION,
+  RPC_CHANNELS.writing.GET_SIDECAR,
+  RPC_CHANNELS.writing.SAVE_SIDECAR,
 ] as const
 
 const CHANGE_DEBOUNCE_MS = 250
@@ -251,6 +253,15 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
       log?.warn?.('[writing] quick action failed:', err)
       return { ok: false, reason: 'error', message: err instanceof Error ? err.message : String(err) }
     }
+  })
+
+  // A draft's Margin: threads and pending proposals in .newt/drafts/<id>.json (sidecar.ts)
+  server.handle(RPC_CHANNELS.writing.GET_SIDECAR, async (_ctx, id: string) =>
+    withRoot(async root => (await lib()).readSidecar(root, String(id))))
+
+  server.handle(RPC_CHANNELS.writing.SAVE_SIDECAR, async (_ctx, id: string, sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null) => {
+    if (!sidecar || !Array.isArray(sidecar.threads) || !Array.isArray(sidecar.proposals)) throw new Error('Not a Margin sidecar')
+    return withRoot(async root => (await lib()).writeSidecar(root, String(id), sidecar, baseHash ?? null))
   })
 
   // Hide for today, show again, or set what prompts should be about (Customize)

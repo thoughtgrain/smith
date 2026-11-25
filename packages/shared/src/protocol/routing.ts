@@ -84,6 +84,8 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.writing.GET_DAILY_PROMPT,
   RPC_CHANNELS.writing.SET_DAILY_PROMPT,
   RPC_CHANNELS.writing.QUICK_ACTION,
+  RPC_CHANNELS.writing.GET_SIDECAR,
+  RPC_CHANNELS.writing.SAVE_SIDECAR,
   RPC_CHANNELS.writing.CHANGED,
 
   // theme — app/OS-level preferences, not workspace content

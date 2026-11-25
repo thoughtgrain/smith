@@ -38,6 +38,7 @@
     "./writing": "./src/writing/index.ts",
     "./writing/types": "./src/writing/types.ts",
     "./writing/quick-actions": "./src/writing/quick-actions.ts",
+    "./writing/sidecar-types": "./src/writing/sidecar-types.ts",
     "./writing/front-matter": "./src/writing/front-matter.ts",
     "./pages/types": "./src/pages/types.ts",
     "./pages/data-store": "./src/pages/data-store.ts",
