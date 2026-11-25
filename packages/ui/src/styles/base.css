@@ -600,6 +600,13 @@ html[data-glass] .glass-primary {
 /* Reduce Transparency: every glass surface goes solid (the canvas too: ThemeContext drops
    data-vibrancy, and the system makes the native glass opaque). Electron reports the setting
    (data-reduce-transparency); the media query covers it too in case the attribute lags. */
+/* The writing column's @ menu (CodeMirror sets its own tooltip fill; editor-theme.ts reads this) */
+html[data-glass] .newt-at-menu {
+  --newt-menu-fill: var(--glass-fill);
+}
+html[data-glass][data-reduce-transparency] .newt-at-menu {
+  --newt-menu-fill: var(--surface-floating);
+}
 html[data-glass][data-reduce-transparency] :is(.popover-styled, .glass-control, .glass-primary) {
   background: var(--surface-floating);
   -webkit-backdrop-filter: none;
@@ -613,6 +620,9 @@ html[data-glass][data-reduce-transparency] :is(.popover-styled, .glass-control, 
     background: var(--surface-floating);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  html[data-glass] .newt-at-menu {
+    --newt-menu-fill: var(--surface-floating);
   }
 }
 

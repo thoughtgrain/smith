@@ -39,7 +39,12 @@ export const writingTheme: Extension = EditorView.theme({
   // Focus mode: the whole line in tertiary text, marks and links included
   '.cm-newt-dim, .cm-newt-dim *': { color: 'var(--text-tertiary) !important' },
   // The @ menu: a popover (popover-styled supplies the surface, glass where it's on)
-  '.cm-tooltip.newt-at-menu': { border: 'none', fontFamily: PROSE, fontSize: '13px', padding: '4px', minWidth: '260px' },
+  // CodeMirror's own tooltip colours win over .popover-styled on specificity, so the surface is
+  // set here: the popover fill, or the glass fill in a glass window (base.css sets the variable)
+  '.cm-tooltip.newt-at-menu': {
+    border: 'none', fontFamily: PROSE, fontSize: '13px', padding: '4px', minWidth: '260px',
+    background: 'var(--newt-menu-fill, var(--surface-floating))', color: 'var(--text)',
+  },
   '.cm-tooltip.newt-at-menu > ul': { fontFamily: PROSE, maxHeight: '18em' },
   '.cm-tooltip.newt-at-menu > ul > completion-section': {
     display: 'block', padding: '6px 8px 2px', border: 'none',
@@ -48,9 +53,9 @@ export const writingTheme: Extension = EditorView.theme({
   '.cm-tooltip.newt-at-menu > ul > li.newt-at-option': {
     display: 'flex', alignItems: 'baseline', gap: '8px', padding: '5px 8px', borderRadius: '6px', color: 'var(--text)',
   },
-  // Selected: a fill and a bar at the start, not colour alone
+  // Selected: a fill and a full outline (the focus-ring role, ≥ 3:1 on every surface), not colour alone
   '.cm-tooltip.newt-at-menu > ul > li[aria-selected]': {
-    background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'inset 2px 0 0 var(--accent-text)',
+    background: 'var(--fill-selected)', color: 'var(--text)', boxShadow: 'inset 0 0 0 1.5px var(--focus-ring)',
   },
   '.cm-tooltip.newt-at-menu .cm-completionDetail': { marginLeft: 'auto', fontStyle: 'normal', color: 'var(--text-tertiary)', fontSize: '12px' },
   '.cm-tooltip.newt-at-menu .cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
