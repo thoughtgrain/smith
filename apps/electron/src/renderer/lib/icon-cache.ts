@@ -20,7 +20,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react'
-import { isEmoji } from '@craft-agent/shared/utils/icon-constants'
+import { glyphNameFromIcon, isEmoji } from '@craft-agent/shared/utils/icon-constants'
 import type { ResolvedEntityIcon } from '@craft-agent/shared/icons'
 
 // ============================================================================
@@ -181,6 +181,12 @@ export async function loadSourceIcon(
 
   const icon = config.icon
 
+  // Priority 0: Lookout glyph (glyph:<name>) - the value is its own marker
+  if (glyphNameFromIcon(icon)) {
+    sourceIconCache.set(cacheKey, icon!)
+    return icon!
+  }
+
   // Priority 1: Emoji icon - return marker for caller to render as text
   if (icon && isEmoji(icon)) {
     const emojiMarker = `${EMOJI_ICON_PREFIX}${icon}`
@@ -311,6 +317,12 @@ export async function loadSkillIcon(
   if (cached) return cached
 
   const iconValue = skill.metadata?.icon
+
+  // Priority 0: Lookout glyph (glyph:<name>) - the value is its own marker
+  if (glyphNameFromIcon(iconValue)) {
+    skillIconCache.set(cacheKey, iconValue!)
+    return iconValue!
+  }
 
   // Priority 1: Emoji icon - return marker for caller to render as text
   if (iconValue && isEmoji(iconValue)) {
@@ -516,6 +528,7 @@ export interface UseEntityIconOptions {
  *
  * Resolution priority (config iconValue is the source of truth):
  * 1. Emoji in iconValue → { kind: 'emoji', value: emoji, colorable: false }
+ *    Glyph (`glyph:<name>`) in iconValue → { kind: 'glyph', value: name, colorable: true }
  * 2. URL in iconValue → { kind: 'file', value: url, colorable: false }
  * 3. Local file (iconPath) → { kind: 'file', value: dataUrl, colorable }
  * 4. Auto-discover in iconDir (only when iconValue is undefined) → { kind: 'file', value: dataUrl, colorable }
@@ -538,6 +551,8 @@ export function useEntityIcon(opts: UseEntityIconOptions): ResolvedEntityIcon {
     // Guard against non-string values (can happen with malformed config data)
     if (!iconValue || typeof iconValue !== 'string') return null
     if (isEmoji(iconValue)) return { type: 'emoji' as const, value: iconValue }
+    const glyph = glyphNameFromIcon(iconValue)
+    if (glyph) return { type: 'glyph' as const, value: glyph }
     if (iconValue.startsWith('http://') || iconValue.startsWith('https://')) {
       return { type: 'url' as const, value: iconValue }
     }
@@ -548,6 +563,9 @@ export function useEntityIcon(opts: UseEntityIconOptions): ResolvedEntityIcon {
   const [resolved, setResolved] = useState<ResolvedEntityIcon>(() => {
     if (immediateValue?.type === 'emoji') {
       return { kind: 'emoji', value: immediateValue.value, colorable: false }
+    }
+    if (immediateValue?.type === 'glyph') {
+      return { kind: 'glyph', value: immediateValue.value, colorable: true }
     }
     if (immediateValue?.type === 'url') {
       // URLs are returned directly as 'file' kind (works in img src)
@@ -571,6 +589,10 @@ export function useEntityIcon(opts: UseEntityIconOptions): ResolvedEntityIcon {
     // If emoji, no file loading needed - just update state
     if (immediateValue?.type === 'emoji') {
       setResolved({ kind: 'emoji', value: immediateValue.value, colorable: false })
+      return
+    }
+    if (immediateValue?.type === 'glyph') {
+      setResolved({ kind: 'glyph', value: immediateValue.value, colorable: true })
       return
     }
 

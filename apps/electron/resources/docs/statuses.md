@@ -104,7 +104,7 @@ If `dark` is omitted, it's auto-derived from `light` (brightened ~30%).
 | `id` | string | Unique slug (lowercase, hyphens) |
 | `label` | string | Display name |
 | `color` | string? | Optional color (hex or Tailwind class). Uses design system default if omitted. |
-| `icon` | string? | Optional emoji (e.g., `"🔥"`) or URL. Omit to use auto-discovered file. |
+| `icon` | string? | Optional Lookout glyph (`"glyph:<name>"`), emoji or URL. Omit to use auto-discovered file. |
 | `category` | `"open"` \| `"closed"` | Inbox vs archive |
 | `isFixed` | boolean | Cannot delete/rename if true |
 | `isDefault` | boolean | Ships with app, cannot delete |
@@ -113,16 +113,23 @@ If `dark` is omitted, it's auto-derived from `light` (brightened ~30%).
 ## Icon Configuration
 
 Icon resolution priority:
-1. **Local file** - Auto-discovered from `statuses/icons/{id}.svg` (or .png, .jpg, .jpeg)
-2. **Emoji** - If `icon` field is an emoji string (e.g., `"🔥"`)
-3. **Fallback** - Bullet character if no icon found
+1. **Glyph** - If `icon` is `"glyph:<name>"`, that Lookout glyph, in the status colour
+2. **Local file** - Auto-discovered from `statuses/icons/{id}.svg` (or .png, .jpg, .jpeg)
+3. **Emoji** - If `icon` field is an emoji string (e.g., `"🔥"`)
+4. **Fallback** - Bullet character if no icon found
+
+**Glyph icons (preferred):** a line glyph in the app's own style that takes the status colour. Use a name from `~/.craft-agent/docs/glyphs.md`, for example:
+```json
+"icon": "glyph:waiting"
+```
+People can also choose one by right-clicking the status in the sidebar and picking Change Icon.
 
 **File-based icons (recommended for default statuses):**
 - Place SVG in `statuses/icons/{status-id}.svg`
 - No config needed - auto-discovered by status ID
 - Example: `statuses/icons/blocked.svg` for status ID `blocked`
 
-**Emoji icons (quick and easy):**
+**Emoji icons (still read, but prefer a glyph):**
 ```json
 "icon": "🔥"
 ```

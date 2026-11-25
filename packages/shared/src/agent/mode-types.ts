@@ -351,8 +351,8 @@ export const PERMISSION_MODE_CONFIG: Record<PermissionMode, {
   displayName: string;
   shortName: string;
   description: string;
-  /** SVG path data for the icon (viewBox 0 0 24 24, stroke-based) */
-  svgPath: string;
+  /** The mode's Lookout glyph (Icons/lookout_icons.py), drawn with <Glyph> */
+  glyph: 'eye' | 'hand' | 'shield-check' | 'loop';
   /** Tailwind color classes for consistent theming */
   colorClass: {
     /** Text color class (e.g., 'text-info') */
@@ -367,8 +367,8 @@ export const PERMISSION_MODE_CONFIG: Record<PermissionMode, {
     displayName: 'Explore',
     shortName: 'Explore',
     description: 'Read-only exploration. Blocks writes, never prompts.',
-    // Compass icon from Lucide
-    svgPath: 'M16.24 7.76l-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',
+    // Read only: an eye
+    glyph: 'eye',
     colorClass: {
       text: 'text-foreground/60',
       bg: 'bg-foreground/60',
@@ -379,8 +379,8 @@ export const PERMISSION_MODE_CONFIG: Record<PermissionMode, {
     displayName: 'Ask to Edit',
     shortName: 'Ask',
     description: 'Prompts before making edits.',
-    // Info icon from Lucide
-    svgPath: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4m0 4h.01',
+    // Asks first: a raised hand
+    glyph: 'hand',
     colorClass: {
       text: 'text-info',
       bg: 'bg-info',
@@ -391,8 +391,8 @@ export const PERMISSION_MODE_CONFIG: Record<PermissionMode, {
     displayName: 'Guarded',
     shortName: 'Guarded',
     description: 'Automatic execution; risky actions ask first.',
-    // Shield-check icon from Lucide
-    svgPath: 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z M9 12l2 2 4-4',
+    // Guarded: a shield with a check
+    glyph: 'shield-check',
     colorClass: {
       text: 'text-success',
       bg: 'bg-success',
@@ -403,8 +403,8 @@ export const PERMISSION_MODE_CONFIG: Record<PermissionMode, {
     displayName: 'Execute',
     shortName: 'Execute',
     description: 'Automatic execution, no prompts.',
-    // Repeat icon from Lucide (loop)
-    svgPath: 'm17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3',
+    // Runs on its own: a loop
+    glyph: 'loop',
     colorClass: {
       text: 'text-accent',
       bg: 'bg-accent',

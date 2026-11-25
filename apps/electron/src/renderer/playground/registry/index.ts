@@ -35,12 +35,14 @@ import { chatStartersComponents } from './chat-starters'
 import { fileLinkOpenMenuComponents } from './file-link-open-menu'
 import { craftyComponents } from './crafty'
 import { writingComponents } from './writing'
+import { glyphPickerComponents } from './glyph-picker'
 
 export * from './types'
 
 export const componentRegistry: ComponentEntry[] = [
   ...primitivesComponents,
   ...writingComponents,
+  ...glyphPickerComponents,
   ...chatStartersComponents,
   ...mobileWebUIComponents,
   ...apiKeyInputComponents,

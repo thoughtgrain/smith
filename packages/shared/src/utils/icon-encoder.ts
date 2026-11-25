@@ -7,7 +7,7 @@
 
 import { readFileSync, writeFileSync, existsSync, statSync } from 'fs';
 import { extname, dirname, basename, join } from 'path';
-import { isEmoji } from './icon-constants.ts';
+import { isEmoji, isGlyphIcon } from './icon-constants.ts';
 
 /**
  * MIME type mappings for icon files
@@ -93,8 +93,8 @@ export function encodeIconToDataUrl(iconPath: string | undefined, options?: Enco
     return iconPath;
   }
 
-  // Emoji - not a file path, skip
-  if (isEmoji(iconPath)) {
+  // Glyph or emoji - not a file path, skip
+  if (isGlyphIcon(iconPath) || isEmoji(iconPath)) {
     return undefined;
   }
 
@@ -168,7 +168,7 @@ export async function encodeIconToDataUrlAsync(iconPath: string | undefined, opt
     return iconPath;
   }
 
-  if (isEmoji(iconPath)) {
+  if (isGlyphIcon(iconPath) || isEmoji(iconPath)) {
     return undefined;
   }
 

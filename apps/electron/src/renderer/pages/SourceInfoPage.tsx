@@ -11,6 +11,8 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { AlertCircle } from '@craft-agent/ui/glyphs'
 import { EditPopover, EditButton, getEditConfig } from '@/components/ui/EditPopover'
 import { SourceAvatar } from '@/components/ui/source-avatar'
+import { GlyphPicker } from '@/components/ui/glyph-picker'
+import { clearSourceIconCaches } from '@/lib/icon-cache'
 import { deriveConnectionStatus } from '@/components/ui/source-status-indicator'
 import { SourceMenu } from '@/components/app-shell/SourceMenu'
 import { routes, navigate } from '@/lib/navigate'
@@ -410,7 +412,24 @@ export default function SourceInfoPage({ sourceSlug, workspaceId, onDelete }: So
         <Info_Page.Content>
           {/* Hero: mark, name, state pill, type and tagline */}
           <Info_Page.Hero
-            avatar={<SourceAvatar source={source} fluid />}
+            avatar={
+              <GlyphPicker
+                value={source.config.icon}
+                label={t('glyphPicker.changeIcon', { name: source.config.name })}
+                onChange={async (icon) => {
+                  try {
+                    await window.electronAPI.setEntityIcon(workspaceId, { kind: 'source', id: sourceSlug }, icon)
+                    // The watcher's sources:changed refreshes the page; the badge cache is keyed by slug
+                    clearSourceIconCaches()
+                  } catch (err) {
+                    toast.error(t('glyphPicker.failed'), { description: err instanceof Error ? err.message : undefined })
+                    throw err
+                  }
+                }}
+              >
+                <SourceAvatar source={source} fluid />
+              </GlyphPicker>
+            }
             title={source.config.name}
             meta={statePill && <Info_StatePill tone={statePill.tone}>{statePill.label}</Info_StatePill>}
             // Type and tagline share one text run (mockup "MCP server · …") so a wrap never strands the dot

@@ -756,9 +756,15 @@ export function validateSkill(workspaceRoot: string, slug: string): ValidationRe
   const contentResult = validateSkillContent(content, slug);
   errors.push(...contentResult.errors);
 
-  // 5. FS-only checks: icon existence (warnings)
+  // 5. FS-only checks: icon existence (warnings). A glyph in the front matter is an icon too.
+  const frontMatterIcon = (() => {
+    try { return matter(content).data.icon; } catch { return undefined; }
+  })();
+  const hasGlyphIcon = typeof frontMatterIcon === 'string' && /^glyph:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(frontMatterIcon);
   const iconPath = findSkillIconForValidation(skillDir);
-  if (iconPath) {
+  if (hasGlyphIcon) {
+    // Nothing to check on disk
+  } else if (iconPath) {
     const ext = extname(iconPath).toLowerCase();
     if (!['.svg', '.png', '.jpg', '.jpeg'].includes(ext)) {
       warnings.push({
@@ -776,7 +782,7 @@ export function validateSkill(workspaceRoot: string, slug: string): ValidationRe
       path: 'icon',
       message: 'No icon found',
       severity: 'warning',
-      suggestion: `Search for '${searchTerm} icon' on heroicons.com, lucide.dev, or icons8.com. Save as icon.svg in the skill folder.`,
+      suggestion: `Add icon: "glyph:<name>" to the front matter, with a name from ~/.craft-agent/docs/glyphs.md that fits '${searchTerm}'. Use an icon.svg file only for a brand's own mark.`,
     });
   }
 

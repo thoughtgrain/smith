@@ -24,6 +24,8 @@ export interface SidebarContextMenuConfig {
   labelId?: string
   /** Handler for "Configure Statuses" action - for allSessions/status/flagged types */
   onConfigureStatuses?: () => void
+  /** Handler for "Change Icon..." on a status item */
+  onChangeStatusIcon?: (statusId: string) => void
   /** Handler for "Mark All Read" action - for allSessions type */
   onMarkAllRead?: () => void
   /** Handler for "Configure Labels" action - receives labelId when triggered from a specific label */
@@ -227,6 +229,7 @@ export function LeftSidebar({ links, isCollapsed: _isCollapsed, getItemProps, fo
                         statusId={link.contextMenu.statusId}
                         labelId={link.contextMenu.labelId}
                         onConfigureStatuses={link.contextMenu.onConfigureStatuses}
+                        onChangeStatusIcon={link.contextMenu.onChangeStatusIcon}
                         onMarkAllRead={link.contextMenu.onMarkAllRead}
                         onConfigureLabels={link.contextMenu.onConfigureLabels}
                         onAddLabel={link.contextMenu.onAddLabel}
@@ -375,6 +378,7 @@ function SortableStatusList({ items, onReorder, getItemProps, focusedItemId: _fo
                       statusId={item.contextMenu.statusId}
                       labelId={item.contextMenu.labelId}
                       onConfigureStatuses={item.contextMenu.onConfigureStatuses}
+                      onChangeStatusIcon={item.contextMenu.onChangeStatusIcon}
                       onMarkAllRead={item.contextMenu.onMarkAllRead}
                       onConfigureLabels={item.contextMenu.onConfigureLabels}
                       onAddLabel={item.contextMenu.onAddLabel}

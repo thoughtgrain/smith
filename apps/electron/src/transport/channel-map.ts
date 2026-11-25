@@ -254,6 +254,7 @@ export const CHANNEL_MAP = {
   listStatuses: invoke(RPC_CHANNELS.statuses.LIST),
   reorderStatuses: invoke(RPC_CHANNELS.statuses.REORDER),
   onStatusesChanged: listener(RPC_CHANNELS.statuses.CHANGED),
+  setEntityIcon: invoke(RPC_CHANNELS.icons.SET),
 
   // Labels
   listLabels: invoke(RPC_CHANNELS.labels.LIST),

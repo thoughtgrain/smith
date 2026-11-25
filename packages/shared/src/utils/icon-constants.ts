@@ -41,6 +41,22 @@ export function isEmoji(str: string | undefined): boolean {
 /**
  * Check if a string is a valid icon URL (http or https).
  */
+/**
+ * A glyph icon value: `glyph:<name>`, a name from the Lookout glyph library
+ * (packages/ui GLYPH_NAMES). Sources, skills and statuses can use one instead of an emoji, an
+ * image URL or a file; it draws in the theme's colours at every size.
+ */
+export const GLYPH_ICON_PREFIX = 'glyph:';
+
+export function isGlyphIcon(str: string | undefined): boolean {
+  return !!str && str.startsWith(GLYPH_ICON_PREFIX) && /^glyph:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(str);
+}
+
+/** The glyph name in a `glyph:<name>` value, or null */
+export function glyphNameFromIcon(str: string | undefined): string | null {
+  return isGlyphIcon(str) ? str!.slice(GLYPH_ICON_PREFIX.length) : null;
+}
+
 export function isIconUrl(str: string): boolean {
   return str.startsWith('http://') || str.startsWith('https://');
 }

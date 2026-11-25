@@ -30,6 +30,7 @@ import * as React from 'react'
 import niceTicks from 'nice-ticks'
 import { ArrowUpDown, Check, ChevronRight, Group, ListFilter, Maximize2, Table2 } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
+import { Glyph } from '../icons/Glyph'
 import { CodeBlock } from './CodeBlock'
 import { DataTableOverlay } from '../overlay/DataTableOverlay'
 import { useScrollFade } from './useScrollFade'
@@ -129,20 +130,9 @@ function colAlign(type?: ColumnDef['type'], explicit?: string): string {
 // ── Sort icon ────────────────────────────────────────────────────────────────
 
 function SortIcon({ dir }: { dir: SortDir }) {
-  return (
-    <svg aria-hidden className={cn('size-3 shrink-0', dir ? 'text-secondary' : 'text-disabled')} viewBox="0 0 16 16" fill="currentColor">
-      {dir === 'asc' ? (
-        <path d="M8 3l4 5H4l4-5z" />
-      ) : dir === 'desc' ? (
-        <path d="M8 13l4-5H4l4 5z" />
-      ) : (
-        <>
-          <path d="M8 3l3 4H5l3-4z" />
-          <path d="M8 13l3-4H5l3 4z" />
-        </>
-      )}
-    </svg>
-  )
+  // The header's aria-sort carries the state for VoiceOver; the chevron's shape carries it on screen
+  const name = dir === 'asc' ? 'chevron-up' : dir === 'desc' ? 'chevron-down' : 'chevron-up-down'
+  return <Glyph name={name} size={12} className={cn('shrink-0', dir ? 'text-secondary' : 'text-disabled')} />
 }
 
 // ── Grouping granularity ─────────────────────────────────────────────────
@@ -512,11 +502,13 @@ export function MarkdownDatatableBlock({ code, className }: MarkdownDatatableBlo
                 key={col.key}
                 className={cn('py-2 px-3 cursor-pointer select-none whitespace-nowrap text-label-sm font-semibold', colAlign(col.type, col.align))}
                 onClick={() => handleSort(col.key)}
+                aria-sort={sortKey === col.key && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
-                <span className="inline-flex items-center gap-1 text-secondary transition-colors duration-micro ease-out-subtle hover:text-foreground hover:duration-instant">
+                {/* A button so the sort works from the keyboard; its click bubbles to the header */}
+                <button type="button" className="inline-flex items-center gap-1 rounded-xs text-secondary transition-colors duration-micro ease-out-subtle hover:text-foreground hover:duration-instant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
                   {col.label}
                   <SortIcon dir={sortKey === col.key ? sortDir : null} />
-                </span>
+                </button>
               </th>
             ))}
           </tr>

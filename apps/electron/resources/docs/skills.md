@@ -167,7 +167,21 @@ When reviewing code, focus on:
 
 Every skill should have a visually relevant icon. This helps users quickly identify skills in the UI.
 
-**Icon requirements:**
+**Preferred: a Lookout glyph in the front matter.** It matches every other icon in the app and needs no file:
+
+```yaml
+---
+name: Review PR
+description: Reviews a pull request for bugs and style
+icon: "glyph:pull-request"
+---
+```
+
+Pick the name from `~/.craft-agent/docs/glyphs.md`, by what the skill does (`bug`, `search`, `report`, `git-branch`…). People can also change it by clicking the icon on the skill's page.
+
+**Or an icon file**, when the skill is about a brand that has its own mark:
+
+**Icon file requirements:**
 - **Filename**: Must be `icon.svg`, `icon.png`, `icon.jpg`, or `icon.jpeg`
 - **Format**: SVG preferred (scalable, crisp at all sizes)
 - **Size**: For PNG/JPG, use at least 64x64 pixels
@@ -185,11 +199,11 @@ Every skill should have a visually relevant icon. This helps users quickly ident
    WebFetch to get SVG content, then save to icon.svg
    ```
 
-3. **Match the skill's purpose:**
-   - Git/commit skill → git icon or commit icon
-   - Test skill → checkmark or test tube icon
-   - Deploy skill → rocket or cloud icon
-   - Review skill → magnifying glass or eye icon
+3. **Match the skill's purpose** (the same goes for glyphs):
+   - Git/commit skill → `glyph:commit`
+   - Test skill → `glyph:check-circle` or `glyph:lab`
+   - Deploy skill → `glyph:cloud-upload`
+   - Review skill → `glyph:search` or `glyph:eye`
 
 ### 4. Validate the skill
 

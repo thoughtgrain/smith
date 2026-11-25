@@ -21,6 +21,7 @@ import {
   AppWindow,
   CheckCheck,
   Settings2,
+  Palette,
   Plus,
   Trash2,
   ExternalLink,
@@ -39,6 +40,8 @@ export interface SidebarMenuProps {
   labelId?: string
   /** Handler for "Configure Statuses" action - only for allSessions/status/flagged types */
   onConfigureStatuses?: () => void
+  /** Handler for "Change Icon..." on a status item: opens the glyph picker for that status */
+  onChangeStatusIcon?: (statusId: string) => void
   /** Handler for "Mark All Read" action - only for allSessions type */
   onMarkAllRead?: () => void
   /** Handler for "Configure Labels" action - receives labelId when triggered from a specific label */
@@ -74,6 +77,7 @@ export function SidebarMenu({
   statusId,
   labelId,
   onConfigureStatuses,
+  onChangeStatusIcon,
   onMarkAllRead,
   onConfigureLabels,
   onAddLabel,
@@ -114,6 +118,12 @@ export function SidebarMenu({
             </MenuItem>
             <Separator />
           </>
+        )}
+        {type === 'status' && statusId && onChangeStatusIcon && (
+          <MenuItem onClick={() => onChangeStatusIcon(statusId)}>
+            <Palette className="h-3.5 w-3.5" />
+            <span className="flex-1">{t("sidebarMenu.changeIcon")}</span>
+          </MenuItem>
         )}
         <MenuItem onClick={onConfigureStatuses}>
           <Settings2 className="h-3.5 w-3.5" />

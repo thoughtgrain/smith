@@ -27,11 +27,14 @@ export {
   EMOJI_REGEX,
   ICON_EXTENSIONS,
   isEmoji,
+  GLYPH_ICON_PREFIX,
+  isGlyphIcon,
+  glyphNameFromIcon,
   isIconUrl,
   isInvalidIconValue,
 } from './icon-constants.ts';
 
-import { ICON_EXTENSIONS, isEmoji, isIconUrl, isInvalidIconValue } from './icon-constants.ts';
+import { ICON_EXTENSIONS, isEmoji, isGlyphIcon, isIconUrl, isInvalidIconValue } from './icon-constants.ts';
 
 /**
  * Map of content-type to file extension for icon downloads.
@@ -71,13 +74,13 @@ export function validateIconValue(icon: unknown, context: string = 'Icon'): stri
     return undefined;
   }
 
-  // Accept emoji or URL
-  if (isEmoji(trimmed) || isIconUrl(trimmed)) {
+  // Accept a Lookout glyph (glyph:<name>), emoji or URL
+  if (isGlyphIcon(trimmed) || isEmoji(trimmed) || isIconUrl(trimmed)) {
     return trimmed;
   }
 
   // Unknown format - reject
-  debug(`[${context}] Unknown icon format, must be emoji or URL:`, trimmed);
+  debug(`[${context}] Unknown icon format, must be glyph:<name>, emoji or URL:`, trimmed);
   return undefined;
 }
 
@@ -201,8 +204,8 @@ export function needsIconDownload(iconValue: string | undefined, localIconPath: 
  * Result of resolving an icon for rendering.
  */
 export interface ResolvedIcon {
-  type: 'file' | 'emoji' | 'url' | 'none';
-  /** For file: absolute path. For emoji: the emoji string. For url: the URL. */
+  type: 'file' | 'glyph' | 'emoji' | 'url' | 'none';
+  /** For file: absolute path. For glyph: the glyph name. For emoji: the emoji string. For url: the URL. */
   value?: string;
 }
 
@@ -220,6 +223,11 @@ export interface ResolvedIcon {
  * @param localIconPath - Path to local icon file if it exists (auto-discovered)
  */
 export function resolveIcon(iconValue: string | undefined, localIconPath: string | undefined): ResolvedIcon {
+  // Priority 0: Lookout glyph from config
+  if (iconValue && isGlyphIcon(iconValue)) {
+    return { type: 'glyph', value: iconValue.slice('glyph:'.length) };
+  }
+
   // Priority 1: Emoji from config
   if (iconValue && isEmoji(iconValue)) {
     return { type: 'emoji', value: iconValue };

@@ -16,6 +16,7 @@
 import * as React from 'react'
 import { CrossfadeAvatar } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
+import { Glyph, isGlyphName } from '@craft-agent/ui'
 import type { ResolvedEntityIcon, IconSize } from '@craft-agent/shared/icons'
 import { ICON_SIZE_CLASSES, ICON_EMOJI_SIZES } from '@craft-agent/shared/icons'
 
@@ -102,6 +103,25 @@ function EntityIconComponent({
         title={alt}
       >
         {icon.value}
+      </div>
+    )
+  }
+
+  // --- Glyph rendering (`glyph:<name>`): the library's line glyph, in the parent's colour ---
+  if (icon.kind === 'glyph' && icon.value && isGlyphName(icon.value)) {
+    if (bare) {
+      return (
+        <span className={cn('inline-flex', className)} title={alt}>
+          <Glyph name={icon.value} className="h-3.5 w-3.5" />
+        </span>
+      )
+    }
+    return (
+      <div
+        className={cn(sizeClass, !chromeless && containerBase, !chromeless && 'bg-muted', 'flex items-center justify-center', className)}
+        title={alt}
+      >
+        <Glyph name={icon.value} scaling className="h-full w-full p-0.5" />
       </div>
     )
   }

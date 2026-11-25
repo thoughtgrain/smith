@@ -78,7 +78,7 @@ Based on research and user intent, create `config.json` with **ALL required fiel
 **Core fields:**
 - `id` - **REQUIRED**: Unique identifier string. Format: `{slug}_{random}` (e.g., `linear_a1b2c3d4`). Generate the random part with any method (e.g., 8 hex chars).
 - `name`, `slug`, `provider`, `type` - Basic identification
-- `icon` - **RECOMMENDED**: URL to the service's favicon, logo, or app icon. The icon is auto-downloaded and cached locally. Use an emoji as fallback.
+- `icon` - **RECOMMENDED**: URL to the service's favicon, logo, or app icon. The icon is auto-downloaded and cached locally. When there's no logo to use (a local folder, an internal API), use a Lookout glyph: `"glyph:<name>"` with a name from `~/.craft-agent/docs/glyphs.md`. Don't use emoji.
 - `tagline` - **RECOMMENDED**: Short description for agent context (e.g., "Issue tracking, sprint planning, and project management")
 - Type-specific config (`mcp`, `api`, or `local`)
 - Authentication method appropriate for the service
@@ -257,7 +257,7 @@ Each source folder contains:
   "type": "mcp" | "api" | "local",
 
   // RECOMMENDED: Icon and tagline for better UI and agent context
-  "icon": "https://example.com/favicon.ico",  // URL (auto-downloaded) or emoji
+  "icon": "https://example.com/favicon.ico",  // URL (auto-downloaded) or "glyph:<name>"
   "tagline": "Brief description for agent context",
 
   // For MCP sources:
@@ -286,9 +286,9 @@ Each source folder contains:
   "connectionStatus": "connected" | "needs_auth" | "failed" | "untested",
   "lastTestedAt": 1704067200000,
 
-  // Icon: emoji or URL (auto-downloaded to local icon.* file)
+  // Icon: glyph:<name> or URL (auto-downloaded to local icon.* file)
   // Local icon files are auto-discovered, no config needed
-  "icon": "🔧",                      // Emoji icon (optional)
+  "icon": "glyph:tool",              // Lookout glyph (optional)
 
   // Timestamps:
   "createdAt": 1704067200000,
@@ -790,7 +790,8 @@ The `config.icon` field controls the source icon. Resolution follows this priori
 
 | `config.icon` value | Behavior |
 |---------------------|----------|
-| Emoji (e.g., `"🔧"`) | Rendered as emoji text |
+| Glyph `"glyph:<name>"` | Draws that Lookout glyph in the source's colour (names in `~/.craft-agent/docs/glyphs.md`) |
+| Emoji (e.g., `"🔧"`) | Rendered as emoji text (still read; prefer a glyph) |
 | Local path `"./icon.svg"` | Loads from `sources/{slug}/icon.svg` |
 | URL `"https://..."` | Auto-downloaded to local `icon.*` file by `source_test` |
 | Undefined/null | Auto-discovers `sources/{slug}/icon.{svg,png}`, falls back to favicon |
@@ -798,8 +799,8 @@ The `config.icon` field controls the source icon. Resolution follows this priori
 **Examples:**
 
 ```json
-// Emoji icon
-{ "icon": "📝" }
+// Lookout glyph (for sources without a logo of their own)
+{ "icon": "glyph:folder" }
 
 // Explicit local path (rarely needed - auto-discovery handles this)
 { "icon": "./icon.svg" }
@@ -811,7 +812,7 @@ The `config.icon` field controls the source icon. Resolution follows this priori
 {}
 ```
 
-**Best practice:** Set `icon` to a URL when creating a source. Run `source_test` to download and cache it locally. The app then uses the local file for fast, offline-capable display.
+**Best practice:** Set `icon` to a URL when the service has a logo, and to a glyph when it doesn't. Run `source_test` to download and cache it locally. The app then uses the local file for fast, offline-capable display.
 
 ## Provider Domain Cache
 

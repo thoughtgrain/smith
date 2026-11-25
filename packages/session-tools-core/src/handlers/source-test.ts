@@ -271,6 +271,12 @@ async function handleIconCheck(
     }
   }
 
+  // Check if icon is a Lookout glyph
+  if (source.icon && /^glyph:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(source.icon)) {
+    lines.push(`✓ Glyph icon configured: ${source.icon}`);
+    return { lines, hasWarning };
+  }
+
   // Check if icon is an emoji
   if (source.icon && isEmoji(source.icon)) {
     lines.push(`✓ Emoji icon configured: ${source.icon}`);

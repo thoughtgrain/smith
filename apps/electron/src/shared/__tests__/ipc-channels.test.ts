@@ -107,6 +107,7 @@ const EXPECTED_CHANNELS: string[] = [
   'gitbash:browse',
   'gitbash:check',
   'gitbash:setPath',
+  'icons:set',
   'input:getAutoCapitalisation',
   'input:getSendMessageKey',
   'input:getSpellCheck',

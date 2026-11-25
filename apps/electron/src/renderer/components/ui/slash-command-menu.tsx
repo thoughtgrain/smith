@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useTranslation } from "react-i18next"
 import { Command as CommandPrimitive } from 'cmdk'
 import { Check, Minimize2 } from '@craft-agent/ui/glyphs'
-import { Icon_Folder } from '@craft-agent/ui'
+import { Glyph, Icon_Folder, sizeFromClassName } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'
 import {
   INLINE_MENU_FOOTER,
@@ -67,19 +67,7 @@ interface PermissionModeIconProps {
 
 export function PermissionModeIcon({ mode, className }: PermissionModeIconProps) {
   const config = PERMISSION_MODE_CONFIG[mode] ?? PERMISSION_MODE_CONFIG.ask
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d={config.svgPath} />
-    </svg>
-  )
+  return <Glyph name={config.glyph} scaling={sizeFromClassName(className) === null} className={className} />
 }
 
 // ============================================================================

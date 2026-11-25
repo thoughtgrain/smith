@@ -299,6 +299,8 @@ export {
   Icon_Inbox,
   type IconProps,
   Glyph,
+  isGlyphName,
+  glyphSvg,
   sizeFromClassName,
   GLYPH_NAMES,
   glyphStroke,

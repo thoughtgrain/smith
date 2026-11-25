@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { GLYPHS, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
+import { GLYPHS, GLYPH_NAMES, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
 
 /**
  * A Lookout glyph: the one icon set for Craft and Newt, drawn from Icons/lookout_icons.py
@@ -39,6 +39,24 @@ function markupFor(name: GlyphName, scaling: boolean): string | undefined {
     scalingMarkup.set(name, scaled)
   }
   return scaled
+}
+
+const NAMES = new Set<string>(GLYPH_NAMES)
+
+/** Whether a string names a glyph in the library (e.g. from a `glyph:<name>` icon value) */
+export function isGlyphName(name: string): name is GlyphName {
+  return NAMES.has(name)
+}
+
+/**
+ * A glyph as an SVG string, for HTML built outside React (the composer's mention badges).
+ * Decorative, at a fixed px size with the library's stroke rule. Unknown names give ''.
+ */
+export function glyphSvg(name: string, px: number, className = ''): string {
+  if (!isGlyphName(name)) return ''
+  const viewWidth = GLYPH_WIDTHS[name] ?? 24
+  const cls = className ? ` class="${className.replace(/"/g, '')}"` : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" data-glyph="${name}" width="${Math.round((px * viewWidth) / 24)}" height="${px}" viewBox="0 0 ${viewWidth} 24" fill="none" stroke="currentColor" stroke-width="${glyphStroke(px)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${cls}>${GLYPHS[name]}</svg>`
 }
 
 const TAILWIND_SIZE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:size|h|w)-(\d+(?:\.\d+)?|\[(\d+(?:\.\d+)?)px\])(?=\s|$)/g

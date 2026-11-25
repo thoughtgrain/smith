@@ -81,6 +81,7 @@ export function DiffViewerControls({
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         title={disableBackground ? t('diff.enableBackground') : t('diff.disableBackground')}
         aria-label={disableBackground ? t('diff.enableBackground') : t('diff.disableBackground')}
+        aria-pressed={!disableBackground}
       >
         <DiffBackgroundIcon />
       </button>

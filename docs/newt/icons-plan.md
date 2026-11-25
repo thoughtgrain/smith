@@ -270,7 +270,12 @@ Over time, call sites can move from the Lucide names to `<Glyph name>`, but that
    - **Sizing:** glyphs sized only by a parent's CSS scale their stroke, which matches the library rule at 16, 20 and 24.
    - **Map changes:** GitHub's repo rows use `repo`, and the one spinner uses a new `spinner` glyph.
    - **Lockfile:** `bun.lock` still lists Lucide until a `bun install` on a machine that can reach every dependency.
-4. **The glyph-only icon picker** (agreed 25 Nov). Sources, skills and statuses take a glyph name instead of an emoji: the icon field accepts `glyph:<name>`, the picker shows the library with search, and the agent's prompts ask for a glyph name, not an emoji. Emoji and image icons already saved keep working until they're changed, so nothing breaks for an existing workspace.
+4. ~~**The glyph-only icon picker** (agreed 25 Nov).~~ Done 25 Nov. Sources, skills and statuses take a glyph name instead of an emoji. Emoji and image icons already saved keep working until they're changed, so nothing breaks for an existing workspace.
+   - **The value:** `glyph:<name>` is accepted wherever an icon is read: the avatars, the sidebar, the composer's mention badges, config validation and `source_test`.
+   - **Saving:** `icons:set` writes it. A source's goes into its `config.json` and a status's into `statuses/config.json`. A skill's goes into the one `icon:` line of `SKILL.md`, so the rest of a hand-written skill stays byte for byte. Only workspace skills can be changed, since project and global ones belong to a repo or to every workspace.
+   - **The picker:** `components/ui/glyph-picker.tsx`, a searchable grid. I open it by clicking the icon on a source or skill page, or with **Change Icon...** on a status in the sidebar. Arrows move, Enter picks, Escape closes and focus goes back. VoiceOver hears each glyph's name and the match count, and the current glyph has a frame as well as a fill. The glyph names themselves are English for now.
+   - **The agent:** `resources/docs/glyphs.md` lists the 214 pickable names. It's generated with the compat module, and the source, status and skill guides now point at it instead of emoji or downloaded icon sets. `skill_validate` stops asking for an icon file when the front matter names a glyph.
+   - **Hand-drawn leftovers:** the inline SVGs the Lucide swap couldn't see are glyphs now too. That covers file, folder and image badges; share; the permission modes; plan accept; the diff toggles and the table sort. The only ones left are the Craft marks, which go with the rebrand, and graphics that aren't icons.
 
 ## Everything staying as it is
 - `app mark`: CraftAgentsLogo, CraftAgentsSymbol, CraftAppIcon

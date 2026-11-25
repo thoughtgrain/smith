@@ -285,6 +285,10 @@ export const RPC_CHANNELS = {
     OPEN_FINDER: 'skills:openFinder',
     CHANGED: 'skills:changed',
   },
+  // The glyph picker: sets a source's, skill's or status's icon to glyph:<name> (or clears it)
+  icons: {
+    SET: 'icons:set',
+  },
   statuses: {
     LIST: 'statuses:list',
     REORDER: 'statuses:reorder',

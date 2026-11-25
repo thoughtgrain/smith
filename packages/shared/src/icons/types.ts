@@ -28,9 +28,10 @@ export interface IconConfig {
  */
 export interface ResolvedEntityIcon {
   /** The kind of icon that was resolved */
-  kind: 'emoji' | 'file' | 'fallback'
+  kind: 'emoji' | 'glyph' | 'file' | 'fallback'
   /**
    * For emoji: the emoji string (e.g. "🔧").
+   * For glyph: the glyph name from a `glyph:<name>` value (e.g. "source").
    * For file: data URL (base64-encoded image or themed SVG data URL).
    * For fallback: undefined.
    */

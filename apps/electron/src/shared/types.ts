@@ -562,6 +562,8 @@ export interface ElectronAPI {
   // Statuses (workspace-scoped)
   listStatuses(workspaceId: string): Promise<import('@craft-agent/shared/statuses').StatusConfig[]>
   reorderStatuses(workspaceId: string, orderedIds: string[]): Promise<void>
+  /** Glyph picker: set a source's, skill's or status's icon to glyph:<name>, or clear it with null */
+  setEntityIcon(workspaceId: string, target: import('@craft-agent/shared/icons/set-entity-icon').IconTarget, icon: string | null): Promise<string | null>
   onStatusesChanged(callback: (workspaceId: string) => void): () => void
 
   // Labels (workspace-scoped)

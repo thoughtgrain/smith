@@ -14,6 +14,8 @@ import { EditPopover, EditButton, getEditConfig } from '@/components/ui/EditPopo
 import { toast } from 'sonner'
 import { SkillMenu } from '@/components/app-shell/SkillMenu'
 import { SkillAvatar } from '@/components/ui/skill-avatar'
+import { GlyphPicker } from '@/components/ui/glyph-picker'
+import { clearSkillIconCaches } from '@/lib/icon-cache'
 import { routes, navigate } from '@/lib/navigate'
 import { useActiveWorkspace } from '@/context/AppShellContext'
 import { getFileManagerName } from '@/lib/platform'
@@ -172,7 +174,28 @@ export default function SkillInfoPage({ skillSlug, workspaceId, workingDirectory
         <Info_Page.Content>
           {/* Hero: Avatar, title, and description */}
           <Info_Page.Hero
-            avatar={<SkillAvatar skill={skill} fluid workspaceId={workspaceId} />}
+            avatar={
+              // Only workspace skills are this workspace's to edit (project and global ones aren't)
+              skill.source === 'workspace' ? (
+                <GlyphPicker
+                  value={skill.metadata.icon}
+                  label={t('glyphPicker.changeIcon', { name: skill.metadata.name })}
+                  onChange={async (icon) => {
+                    try {
+                      await window.electronAPI.setEntityIcon(workspaceId, { kind: 'skill', id: skillSlug }, icon)
+                      clearSkillIconCaches()
+                    } catch (err) {
+                      toast.error(t('glyphPicker.failed'), { description: err instanceof Error ? err.message : undefined })
+                      throw err
+                    }
+                  }}
+                >
+                  <SkillAvatar skill={skill} fluid workspaceId={workspaceId} />
+                </GlyphPicker>
+              ) : (
+                <SkillAvatar skill={skill} fluid workspaceId={workspaceId} />
+              )
+            }
             title={skill.metadata.name}
             tagline={skill.metadata.description}
           />

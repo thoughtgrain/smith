@@ -97,6 +97,7 @@ import { skillsAtom } from "@/atoms/skills"
 import { panelStackAtom, panelCountAtom, focusedPanelIdAtom, focusedSessionIdAtom, focusNextPanelAtom, focusPrevPanelAtom, parseSessionIdFromRoute } from "@/atoms/panel-stack"
 import { type SessionStatusId, type SessionStatus, statusConfigsToSessionStatuses } from "@/config/session-status-config"
 import { useStatuses } from "@/hooks/useStatuses"
+import { GlyphPicker } from "@/components/ui/glyph-picker"
 import { useLabels } from "@/hooks/useLabels"
 import { useViews } from "@/hooks/useViews"
 import { useContainerWidth } from "@/hooks/useContainerWidth"
@@ -1661,6 +1662,13 @@ function AppShellContent({
     setTimeout(() => setEditPopoverOpen('statuses'), 50)
   }, [captureContextMenuPosition])
 
+  // "Change Icon..." on a status: the glyph picker opens where the menu was, like EditPopover
+  const [statusIconTarget, setStatusIconTarget] = useState<string | null>(null)
+  const openChangeStatusIcon = useCallback((statusId: string) => {
+    captureContextMenuPosition()
+    setTimeout(() => setStatusIconTarget(statusId), 50)
+  }, [captureContextMenuPosition])
+
   // Handler for "Configure Labels" context menu action
   // Opens the EditPopover for label configuration, storing which label was right-clicked
   const openConfigureLabels = useCallback((labelId?: string) => {
@@ -2144,6 +2152,7 @@ function AppShellContent({
             type: 'status' as const,
             statusId: state.id,
             onConfigureStatuses: openConfigureStatuses,
+            onChangeStatusIcon: openChangeStatusIcon,
           },
         })),
         // Separator: SortableStatusList splits here — items after become non-sortable trailingItems
@@ -2742,6 +2751,30 @@ function AppShellContent({
        */}
       {activeWorkspace && (
         <>
+          {/* Status glyph picker (sidebar "Change Icon..."), anchored where the menu was */}
+          {statusIconTarget && (
+            <GlyphPicker
+              open
+              onOpenChange={(isOpen) => { if (!isOpen) setStatusIconTarget(null) }}
+              value={statusConfigs.find(s => s.id === statusIconTarget)?.icon}
+              label={t('glyphPicker.changeIcon', { name: t(`status.${statusIconTarget}`, statusConfigs.find(s => s.id === statusIconTarget)?.label ?? statusIconTarget) })}
+              anchor={
+                <div
+                  className="fixed w-0 h-0 pointer-events-none"
+                  style={{ left: sidebarWidth + 20, top: editPopoverAnchorY.current }}
+                  aria-hidden="true"
+                />
+              }
+              onChange={async (icon) => {
+                try {
+                  await window.electronAPI.setEntityIcon(activeWorkspace.id, { kind: 'status', id: statusIconTarget }, icon)
+                } catch (err) {
+                  toast.error(t('glyphPicker.failed'), { description: err instanceof Error ? err.message : undefined })
+                  throw err
+                }
+              }}
+            />
+          )}
           {/* Configure Statuses EditPopover - anchored near sidebar */}
           <EditPopover
             open={editPopoverOpen === 'statuses'}
