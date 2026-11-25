@@ -15,6 +15,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { writingTheme, writingHighlight, focusMode } from './editor-theme'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
 import { atMenu, type AtMenuContext } from './at-menu'
+import { overlapsProposal, proposalField, proposals, propose as addProposalTo, acceptProposal, discardProposal, type Proposal, type ProposalConfig } from './proposals'
 
 /** Marks the reload of an outside change, so it isn't reported back as an edit */
 const outsideChange = Annotation.define<boolean>()
@@ -25,6 +26,14 @@ export interface WritingEditorHandle {
   focus(): void
   /** Screen rectangle of the selection, for placing the format bar */
   selectionRect(): { left: number; right: number; top: number; bottom: number } | null
+  /** The selection with some text either side, for a quick action */
+  selectionContext(): { from: number; to: number; text: string; before: string; after: string }
+  /** Shows a proposal; false when one already covers that text */
+  propose(proposal: Proposal): boolean
+  /** Whether a proposal already covers this range */
+  hasProposalAt(from: number, to: number): boolean
+  acceptProposal(id?: string): boolean
+  discardProposal(id?: string): boolean
 }
 
 export interface WritingEditorProps {
@@ -39,10 +48,14 @@ export interface WritingEditorProps {
   className?: string
   /** What the @ menu offers (dates and drafts); without it, `@` is just a character */
   atContext?: AtMenuContext | null
+  /** Proposal words and the live region; without it, proposals still work, in English */
+  proposalConfig?: ProposalConfig
+  /** Called with the pending proposals whenever they change */
+  onProposals?(list: readonly Proposal[]): void
 }
 
 export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditorProps>(function WritingEditor(
-  { docKey, value, onChange, onSelection, focus = false, label, className, atContext },
+  { docKey, value, onChange, onSelection, focus = false, label, className, atContext, proposalConfig, onProposals },
   ref,
 ) {
   const host = React.useRef<HTMLDivElement>(null)
@@ -54,6 +67,10 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
   onChangeRef.current = onChange
   onSelectionRef.current = onSelection
   atContextRef.current = atContext
+  const proposalConfigRef = React.useRef(proposalConfig)
+  proposalConfigRef.current = proposalConfig
+  const onProposalsRef = React.useRef(onProposals)
+  onProposalsRef.current = onProposals
 
   const apply = React.useCallback((make: (text: string, sel: Selection) => FormatEdit) => {
     const v = view.current
@@ -81,6 +98,22 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
       if (!a || !b) return null
       return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }
     },
+    selectionContext: () => {
+      const v = view.current
+      if (!v) return { from: 0, to: 0, text: '', before: '', after: '' }
+      const { from, to } = v.state.selection.main
+      const doc = v.state.doc
+      return { from, to, text: doc.sliceString(from, to), before: doc.sliceString(Math.max(0, from - 600), from), after: doc.sliceString(to, Math.min(doc.length, to + 600)) }
+    },
+    propose: proposal => {
+      const v = view.current
+      if (!v || overlapsProposal(v.state.field(proposalField), proposal.from, proposal.to)) return false
+      addProposalTo(v, proposal)
+      return true
+    },
+    hasProposalAt: (from, to) => !!view.current && overlapsProposal(view.current.state.field(proposalField), from, to),
+    acceptProposal: id => !!view.current && acceptProposal(view.current, id),
+    discardProposal: id => !!view.current && discardProposal(view.current, id),
   }), [apply])
 
   // One view per document
@@ -104,6 +137,17 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           keymap.of([...defaultKeymap, ...historyKeymap]),
           formatKeys,
           atMenu(() => atContextRef.current ?? null),
+          proposals({
+            strings: {
+              position: (i, n) => proposalConfigRef.current?.strings.position(i, n) ?? `Proposal ${i} of ${n}`,
+              get accept() { return proposalConfigRef.current?.strings.accept ?? 'Accept' },
+              get discard() { return proposalConfigRef.current?.strings.discard ?? 'Discard' },
+              announce: (i, n, l, t) => proposalConfigRef.current?.strings.announce(i, n, l, t) ?? `Proposal ${i} of ${n} from ${l}: ${t}`,
+              get accepted() { return proposalConfigRef.current?.strings.accepted ?? 'Accepted' },
+              get discarded() { return proposalConfigRef.current?.strings.discarded ?? 'Discarded' },
+            },
+            announce: text => proposalConfigRef.current?.announce(text),
+          }),
           markdown(),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true', autocapitalize: 'sentences' }),
@@ -113,6 +157,9 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           EditorView.updateListener.of(update => {
             if (update.docChanged && !update.transactions.some(tr => tr.annotation(outsideChange))) {
               onChangeRef.current(update.state.doc.toString())
+            }
+            if (update.startState.field(proposalField) !== update.state.field(proposalField)) {
+              onProposalsRef.current?.(update.state.field(proposalField))
             }
             if (update.selectionSet || update.focusChanged || update.docChanged) {
               const sel = update.state.selection.main

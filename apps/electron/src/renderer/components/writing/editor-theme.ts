@@ -38,6 +38,29 @@ export const writingTheme: Extension = EditorView.theme({
   },
   // Focus mode: the whole line in tertiary text, marks and links included
   '.cm-newt-dim, .cm-newt-dim *': { color: 'var(--text-tertiary) !important' },
+  // Proposals (proposals.ts): the old text struck through, the new text framed in mark blue with
+  // a tab label. Strike, frame and label carry the meaning, never colour alone.
+  '.cm-newt-struck': { textDecoration: 'line-through', textDecorationThickness: '1.5px', color: 'var(--text-tertiary)' },
+  '.cm-newt-proposal': {
+    boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone',
+    background: 'color-mix(in srgb, var(--mark-raw) 9%, transparent)',
+    boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--mark-raw) 55%, transparent)',
+    borderRadius: '5px', padding: '2px 4px', margin: '0 2px',
+  },
+  '.cm-newt-proposal-tab': {
+    display: 'inline-block', marginRight: '6px', padding: '0 6px', borderRadius: '4px',
+    fontFamily: PROSE, fontSize: '11px', fontWeight: '600', lineHeight: '18px', verticalAlign: '2px',
+    color: 'var(--mark-text)', background: 'color-mix(in srgb, var(--mark-raw) 16%, transparent)',
+  },
+  '.cm-newt-proposal-text': { color: 'var(--text)', whiteSpace: 'pre-wrap' },
+  '.cm-newt-proposal-actions': { display: 'inline-flex', gap: '4px', marginLeft: '8px', verticalAlign: '1px' },
+  '.cm-newt-proposal-actions button': {
+    font: `600 12px/20px ${PROSE}`, padding: '0 8px', borderRadius: '5px', border: 'none', cursor: 'pointer',
+  },
+  '.cm-newt-proposal-accept': { background: 'var(--success-solid)', color: 'var(--on-success)' },
+  '.cm-newt-proposal-discard': { background: 'var(--fill-hover)', color: 'var(--text)' },
+  '.cm-newt-proposal-actions button:focus-visible': { outline: '2px solid var(--focus-ring)', outlineOffset: '1px' },
+
   // The @ menu: a popover (popover-styled supplies the surface, glass where it's on)
   // CodeMirror's own tooltip colours win over .popover-styled on specificity, so the surface is
   // set here: the popover fill, or the glass fill in a glass window (base.css sets the variable)
