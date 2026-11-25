@@ -96,7 +96,7 @@ MAP = {
   'Globe': ('globe', H), 'Globe2': ('globe', H), 'Languages': ('language', N),
   'Cloud': ('cloud', N), 'CloudOff': ('cloud-off', N), 'CloudUpload': ('cloud-upload', N),
   'CloudCheck': ('cloud-check', N), 'CloudAlert': ('cloud-alert', N), 'Server': ('server', N),
-  'User': ('me', H), 'UserCircle': ('me', H), 'Users': ('people', N), 'Building2': ('workspace', N),
+  'User': ('me', H), 'UserCircle': ('me', H), 'Users': ('crew', H), 'Building2': ('workspace', N),
   'Briefcase': ('project', H),
   'Clock': ('clock', N), 'Clock3': ('clock', N), 'History': ('history', H),
   'Calendar': ('calendar', H), 'CalendarDays': ('calendar', H),
@@ -104,7 +104,7 @@ MAP = {
   'Palette': ('palette', N), 'Keyboard': ('keyboard', H), 'Cpu': ('chip', H),
   'Key': ('key', N), 'KeyRound': ('key', N),
   'Shield': ('shield', N), 'ShieldCheck': ('shield-check', N), 'ShieldAlert': ('shield-alert', N),
-  'Sun': ('sun', N), 'Moon': ('moon', H), 'CreditCard': ('card', H),
+  'Sun': ('today', H), 'Moon': ('moon', H), 'CreditCard': ('card', H),
   'Terminal': ('terminal', H), 'SquareTerminal': ('terminal', H), 'TerminalSquare': ('terminal', H),
   'FlaskConical': ('lab', N), 'Bug': ('bug', N),
 

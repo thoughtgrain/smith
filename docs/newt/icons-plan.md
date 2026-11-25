@@ -19,7 +19,7 @@ The full map is `design/icon-map.py`: 225 names in all. It's the single source f
 - **The spinner** (`Loader2`) becomes Craft's CSS spinner, which isn't a glyph.
 - **User-picked emoji** stay.
 
-## Reuse: 71 glyphs we already have
+## Reuse: 72 glyphs we already have
 
 | Glyph | Replaces |
 |---|---|
@@ -40,6 +40,7 @@ The full map is `design/icon-map.py`: 225 names in all. It's the single source f
 | `code` | Braces, Code, CodeXml |
 | `commit` | GitGraph |
 | `compare` | FileDiff |
+| `crew` | Users |
 | `copy` | Copy |
 | `display` | Laptop, Monitor |
 | `download` | Download |
@@ -89,13 +90,13 @@ The full map is `design/icon-map.py`: 225 names in all. It's the single source f
 | `table` | Sheet, Table2 |
 | `tag` | Tag |
 | `terminal` | SquareTerminal, Terminal, TerminalSquare |
-| `today` | Icon_Home |
+| `today` | Icon_Home, Sun |
 | `trash` | Trash2 |
 | `undo` | RotateCcw, Undo2 |
 | `warning` | AlertTriangle, MessageSquareWarning, TriangleAlert |
 | `window` | AppWindow, PanelsTopLeft |
 
-## New: 99 glyphs to draw
+## New: 97 glyphs, drawn and waiting for review
 
 These go into the library first, drawn on the same 24-unit grid with the same stroke rules (1 px up to 16 pt, 1.25 at 20, 1.5 from 24), then go on a new **Craft** board on the Icons canvas for you to review. "Uses" is how many files import the Lucide icons each one replaces; a dash means it's only named by string (the app menu) or comes from one of Craft's own components.
 
@@ -215,14 +216,12 @@ These go into the library first, drawn on the same 24-unit grid with the same st
 | `cloud-check` | CloudCheck | 1 |
 | `cloud-alert` | CloudAlert | 1 |
 | `server` | Server | 1 |
-| `people` | Users | 2 |
 | `workspace` | Building2 | 1 |
 | `clock` | Clock, Clock3 | 8 |
 | `key` | Key, KeyRound | 8 |
 | `shield` | Shield | 1 |
 | `shield-check` | ShieldCheck | 4 |
 | `shield-alert` | ShieldAlert | 6 |
-| `sun` | Sun | 3 |
 | `palette` | Palette | 1 |
 | `language` | Languages | 3 |
 | `lab` | FlaskConical | 1 |
@@ -243,7 +242,7 @@ These go into the library first, drawn on the same 24-unit grid with the same st
 - **Families drawn from one base**, so they read as a set: the status circles (13), cloud (5), pull request (3), shield (3), mail (2), eye (2), flag (2).
 - **Merged on purpose:** Lucide's five message-bubble icons become one `chat`. That's distinct from Newt's `comment`, so a chat never looks like a comment on a draft. `Zap` and `Workflow` both mean automations and become one `automation`.
 - **Craft-specific meanings:** `source` (Craft's data sources, a database with a bolt in Lucide), `slash-command`, `think` (the model's thinking level, a brain in Lucide), `agent` (a robot in Lucide).
-- **Remapped to existing glyphs:** What's New uses `feed` instead of a cake, and `Briefcase` uses `project`.
+- **Remapped to existing glyphs:** What's New uses `feed` instead of a cake, `Briefcase` uses `project`, `Users` uses `crew` and the light-mode `Sun` uses `today` (it's already a sun).
 
 ## How the code change works (after your review)
 
@@ -262,9 +261,10 @@ Over time, call sites can move from the Lucide names to `<Glyph name>`, but that
 
 ## Order
 
-1. Draw the 99 glyphs in the library, in the groups above. Publish the **Craft** board on the Icons canvas. **You review.**
+1. ~~Draw the glyphs in the library, in the groups above. Publish the **Craft** board on the Icons canvas.~~ Done 25 Nov: 97 glyphs, numbered C01–C97 on the board. **You review.**
 2. Fix what you flag; commit the library to `craft-agents` and to `claude/icon-library` (PR #2).
 3. Then the code change (steps 1–6 above), in one commit, on `craft-agents`.
+4. **The glyph-only icon picker** (agreed 25 Nov). Sources, skills and statuses take a glyph name instead of an emoji: the icon field accepts `glyph:<name>`, the picker shows the library with search, and the agent's prompts ask for a glyph name, not an emoji. Emoji and image icons already saved keep working until they're changed, so nothing breaks for an existing workspace.
 
 ## Everything staying as it is
 - `app mark`: CraftAgentsLogo, CraftAgentsSymbol, CraftAppIcon
