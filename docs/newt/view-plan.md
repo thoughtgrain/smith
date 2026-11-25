@@ -1,0 +1,125 @@
+# Plan: Newt as a view in Craft Agents
+
+Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt's sections under it, a middle column for the month or a list, and the writing column on the right. Chats, sources, skills and the rest of Craft stay as they are. The design reference is the Newt canvas (Today, Writing, Focus-Dark, Popovers, Launcher, Settings) and the product reference is `docs/writing-focus.md` at the Lookout repo root.
+
+## Decisions I need from you first
+
+1. **The editor.** Craft already has a TipTap Markdown editor (`packages/ui/src/components/markdown/TiptapMarkdownEditor.tsx`), with a floating format bar, a slash menu, code, math, Mermaid and task lists. But it shows formatted text, not the file, and saving re-serialises the Markdown, so `*` can come back as `_` and list markers can change. Newt's plan says the file stays on screen byte for byte, with the marks dimmed but visible (the Today board shows `## Writing` that way), and that autosave never writes blind.
+   - **My recommendation: CodeMirror 6**, styled as live Markdown. Headings are sized, marks in SF Mono at secondary text, and the file is never rewritten. It's a new dependency (`@codemirror/*`) in Craft, not in the Swift app. I'd reuse the look of Craft's bubble and slash menus, not their code.
+   - The alternative is TipTap as it is: faster to start, but the file changes under you, and the boards' marks-visible design goes.
+2. **Where drafts live.**
+   - **My recommendation: a folder you pick**, defaulting to `~/knowledge/writing`. That's where Lookout's drafts are today, so `kb` keeps finding them.
+   - The alternative is a `writing/` folder in each Craft workspace, which is simpler but splits your writing across workspaces.
+3. **The app mark.** Craft's trademark policy rules out shipping their logo in a build we share (this is also in the icons plan). I'd use the `newt` glyph.
+
+## How it fits Craft
+
+| Newt | In Craft |
+|---|---|
+| Sidebar: Today, Drafts, Daily notes, Starred, Pinned, Recent, Folders | One expandable sidebar item, **Writing** (the `newt` glyph), with those as children. This is the same pattern as Projects and Pages in `AppShell.tsx` |
+| Middle column: the month on Today, a list everywhere else | A navigator panel, `WritingNavigator`, which keeps its width (unlike Pages, which collapses it) |
+| The writing column, daily prompt, format bar, @ menu | The detail page, `WritingPage` |
+| Files on disk | A server-side library behind `writing:*` RPC channels, so it also works in Craft's server mode and web UI. Craft's existing `drafts:*` channels are the chat composer's, so the name stays clear of them |
+| The model | A `pi_compat` connection (oMLX or Splash on localhost), picked in a new **Writing** settings page; see `local-ai.md` |
+| Glass | Our rule: the floating format bar and popovers are glass (`.glass-control`); the writing column and the Margin stay opaque |
+| Icons | `<Glyph>` from the icons plan, so its generator (icons plan, code step 1) lands first |
+| Colours | Two new tokens in `tokens.css`: mark blue for comments, proposals and the daily prompt, and accept green for Accept only. Each one is checked at 4.5:1 for text in light and dark across every theme preset |
+
+## Steps
+
+Each step builds, passes `bun run typecheck:all` and the tests, gets screenshots compared with its board, gets the accessibility checks below, and is its own commit on `craft-agents`.
+
+### 1. The view, empty
+
+The route, the navigation state, the sidebar item and an empty page, wired the same way Pages is.
+
+- `apps/electron/src/shared/types.ts`: `WritingNavigationState`, with `details: { type: 'draft', path } | { type: 'day', date } | null` and `section`, plus `isWritingNavigation`
+- `apps/electron/src/shared/route-parser.ts`, `routes.ts`: `writing`, `writing/today`, `writing/drafts/<path>`, `writing/day/<yyyy-mm-dd>`
+- `apps/electron/src/shared/__tests__/route-parser-writing.test.ts`: round trips, modelled on `route-parser-pages.test.ts`
+- `apps/electron/src/renderer/contexts/NavigationContext.tsx`
+- `apps/electron/src/renderer/components/app-shell/AppShell.tsx` (the sidebar item) and `MainContentPanel.tsx` (the page)
+- `apps/electron/src/renderer/components/writing/WritingNavigator.tsx`, `WritingPage.tsx`
+- English strings in Craft's i18n files
+
+### 2. The library (server)
+
+Plain Markdown files. Nothing about Newt goes into them, except an `id` in front matter once a draft has comments or authorship.
+
+- `packages/shared/src/writing/`:
+  - `types.ts`
+  - `library.ts`: list, read, create, rename, move, trash, folders, word counts, and a per-day log of words written
+  - `front-matter.ts`
+  - Tests against a temp folder
+- **Saves never write blind:** every write carries the hash it was based on. If the file changed on disk in the meantime, the write is refused and the page shows the two versions. Trash means the system Trash, not delete.
+- `packages/shared/src/protocol/channels.ts`, `events.ts`, `routing.ts`: `writing:list|read|write|create|rename|move|trash|log` and the `writing:changed` push, fed by a folder watcher
+- `packages/server-core/src/handlers/rpc/writing.ts`
+- Electron `transport/channel-map.ts`, `ElectronAPI` and the web adapter (the parity test keeps them in step)
+
+### 3. The writing surface
+
+- `components/writing/WritingColumn.tsx`, the editor (decision 1):
+  - SF Pro Text 17 px at 1.65, a 64-character measure
+  - Marks in SF Mono at secondary text
+  - A per-draft SF Mono option
+  - Autosave, using step 2's hash check
+- **Floating format bar** over a selection: paragraph style, bold, italic, strikethrough, code, link, Insert (the full Markdown set from the board) and Comment. It's glass, with a keyboard path (⌘B and the like, plus a shortcut to focus the bar).
+- **Focus mode** (⇧⌘F, as on the boards) and Typewriter scrolling
+- **Drafts list** in the navigator: title, excerpt, word count, date
+
+### 4. Today
+
+- **Month calendar** in the navigator. Each day carries a bar as long as that day's writing. The amount is shown by length, never by colour or brightness, and each day has a text label ("Nov 23, 412 words") for VoiceOver.
+- **Below the calendar:** the selected day's daily note (`daily/YYYY-MM-DD.md` in the library) and the drafts touched that day
+- **Daily prompt card** above the note: Customize, another one, hide for today. It's written by the writing model from the last week of notes, in mark blue, and never goes into the file. Until Foundation Models are bridged (step 8), it's the local model.
+- **@ menu:** Ask for help, the dates (today, yesterday, tomorrow), and drafts
+
+### 5. Quick actions and tracked changes
+
+- Shorten, simplify, fix grammar, change tone, title, summary. Each runs as a hidden Craft session turn on the writing connection, the way `tasks:generate` does (`waitForTurnReply`), through `writing:quickAction`.
+- **Results come back as proposals:** the change shows inline, in a thin mark-blue frame with a tab label, so it never looks like committed text. Accept (green) or Reject, per change.
+- **Proposals and comments live in a sidecar,** `.newt/<id>.json` next to the library, never in the Markdown.
+
+### 6. The Margin
+
+- **Comments on a selection,** anchored by a text range plus a snippet, so they find their place again after edits made elsewhere.
+- **A question gets a reply; a request gets a proposal** (step 5's UI).
+- **One session per draft, with four tools only:** `readDocument`, `readSelection`, `searchLibrary`, `proposeTrackedChange`. They're registered for writing sessions only (`packages/session-tools-core`), so nothing else can write.
+- **The safelight:** amber while the model works, off when it's done, with a text status beside it.
+
+### 7. Authorship and style notes
+
+- **Authorship:** every accepted character is remembered as the model's. With authorship display on, model text shows in a lighter weight with a dotted underline, never colour alone.
+- **Style notes:** a per-draft voice note that goes with every request, seeded from my writing rules.
+
+### 8. Later: Foundation Models
+
+A native bridge for quick actions and the daily prompt, using the same N-API pattern as the Liquid Glass addon. It needs Swift, so it's built and tested on the Mac.
+
+## Accessibility checks at every step
+
+- **Contrast:** text at 4.5:1 and graphics at 3:1, in light and dark, including mark blue and accept green on every theme preset.
+- **Never colour alone:**
+  - proposals have a frame and a label
+  - authorship has weight plus an underline
+  - the calendar uses bar length plus a text label
+  - the safelight has a text status
+- **Keyboard:** everything works without a pointer, the format bar and @ menu are reachable from the keyboard, and focus is never lost when a popover closes.
+- **VoiceOver:** labels on every control, headings as headings, and model progress announced.
+- **Display settings:** Reduce Motion skips animations; Reduce Transparency and Increase Contrast come from the Liquid Glass work.
+
+## Order across both plans
+
+1. Draw the new glyphs; **you review the Craft board.**
+2. Build the glyph generator and `<Glyph>` component, then do the icon swap.
+3. Newt steps 1 to 7 in order, each one reviewed against its board before the next. Step 8 follows on the Mac.
+
+## Reviewing this plan
+
+I went over both plans against the code and the rules before sending them. The changes I made:
+
+- **The editor became a decision.** I'd assumed Craft's TipTap editor would be the writing column, until I found it re-serialises the Markdown. That breaks the plan's byte-for-byte rule.
+- **The library moved to the server.** It was going to read files from the Electron main process, but that would break Craft's server mode and web UI, which go through `server-core`.
+- **The channels are `writing:*`, not `drafts:*`.** `drafts:*` already exists for the chat composer.
+- **The navigator keeps its width.** The Pages view collapses it, and Newt needs that column for the month.
+- **The Lookout Swift rules don't apply in this folder** (`PORTED.md`), but the design and accessibility rules do, and they're written into each step.
+- **Foundation Models aren't available.** `local-ai.md` confirms Craft can't reach them, so the daily prompt and quick actions start on the local model and get a bridge later.
