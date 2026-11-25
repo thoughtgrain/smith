@@ -32,7 +32,7 @@ import {
   Send,
   FolderKanban,
   Check,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import { useMenuComponents } from '@/components/ui/menu-context'
 import { getStateColor, getStateIcon, type SessionStatusId } from '@/config/session-status-config'
 import type { SessionStatus } from '@/config/session-status-config'

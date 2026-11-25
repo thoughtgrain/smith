@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Copy, FileText, GitBranch, Maximize2 } from 'lucide-react'
+import { Check, Copy, FileText, GitBranch, Maximize2 } from '../../icons/lucide-compat.generated'
 import { cn } from '../../../lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../tooltip'
 import {

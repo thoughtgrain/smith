@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { PanelsTopLeft, Plus, Sparkles } from 'lucide-react'
+import { PanelsTopLeft, Plus, Sparkles } from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import { useAtom, useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'

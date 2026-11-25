@@ -12,7 +12,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Clock, X } from 'lucide-react'
+import { Check, Clock, X } from '@craft-agent/ui/glyphs'
 import { Button } from '@/components/ui/button'
 import type { PendingSender } from './types'
 

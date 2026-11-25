@@ -4,7 +4,7 @@
  */
 
 import * as React from 'react'
-import { Activity, FileText, MousePointerClick, type LucideIcon } from 'lucide-react'
+import { Activity, FileText, MousePointerClick, type LucideIcon } from '@craft-agent/ui/glyphs'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { formatShortAge } from '@/utils/session'

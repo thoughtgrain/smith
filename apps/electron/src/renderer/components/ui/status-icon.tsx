@@ -8,7 +8,7 @@
  * Status icons are discovered at `statuses/icons/{statusId}.{ext}`.
  */
 
-import { Circle } from 'lucide-react'
+import { Circle } from '@craft-agent/ui/glyphs'
 import { EntityIcon } from '@/components/ui/entity-icon'
 import { useEntityIcon } from '@/lib/icon-cache'
 import type { IconSize } from '@craft-agent/shared/icons'

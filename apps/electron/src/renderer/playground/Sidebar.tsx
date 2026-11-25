@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import type { CategoryGroup } from './registry'
 

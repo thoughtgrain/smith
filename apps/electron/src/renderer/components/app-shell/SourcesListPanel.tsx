@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
-import { DatabaseZap } from 'lucide-react'
+import { DatabaseZap } from '@craft-agent/ui/glyphs'
 import { SourceAvatar } from '@/components/ui/source-avatar'
 import { deriveConnectionStatus } from '@/components/ui/source-status-indicator'
 import { EntityPanel } from '@/components/ui/entity-panel'

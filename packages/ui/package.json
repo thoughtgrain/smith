@@ -8,6 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./glyphs": "./src/components/icons/lucide-compat.generated.tsx",
     "./chat": "./src/components/chat/index.ts",
     "./chat/SessionViewer": "./src/components/chat/SessionViewer.tsx",
     "./chat/TurnCard": "./src/components/chat/TurnCard.tsx",
@@ -41,7 +42,6 @@
     "class-variance-authority": ">=0.7.0",
     "clsx": ">=2.0.0",
     "jotai": ">=2.0.0",
-    "lucide-react": ">=0.400.0",
     "motion": ">=11.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0",

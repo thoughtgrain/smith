@@ -9,7 +9,7 @@
  * carries the role color; the text stays in the foreground role for contrast.
  */
 
-import { CircleAlert, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { CircleAlert, Info, TriangleAlert, type LucideIcon } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 import { Markdown } from '../markdown'
 

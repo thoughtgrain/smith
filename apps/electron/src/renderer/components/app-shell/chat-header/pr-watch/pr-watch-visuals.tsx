@@ -15,7 +15,7 @@ import {
   MessageSquareWarning,
   MinusCircle,
   type LucideIcon,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import { Spinner } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'
 import type { CheckStatus, PrChipStatus, PrState, PrTone } from './pr-watch-state'

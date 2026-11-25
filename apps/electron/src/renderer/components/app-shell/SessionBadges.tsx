@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import type * as React from "react"
 import { useTranslation } from "react-i18next"
-import { ChevronUp } from "lucide-react"
+import { ChevronUp } from "@craft-agent/ui/glyphs"
 import { fitLabelCount } from './fit-labels'
 import { cn } from "@/lib/utils"
 import { formatDisplayValue, sessionLabelChips } from "@craft-agent/shared/labels"

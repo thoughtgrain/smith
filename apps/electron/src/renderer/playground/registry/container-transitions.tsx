@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { motion } from 'motion/react'
-import { Check, CornerDownRight, GripHorizontal, MessageCircleMore, RefreshCcw, Trash2, X } from 'lucide-react'
+import { Check, CornerDownRight, GripHorizontal, MessageCircleMore, RefreshCcw, Trash2, X } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import {
   Island,

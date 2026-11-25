@@ -7,7 +7,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, Search } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'

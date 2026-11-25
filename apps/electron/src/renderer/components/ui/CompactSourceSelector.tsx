@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, DatabaseZap, Search } from 'lucide-react'
+import { Check, DatabaseZap, Search } from '@craft-agent/ui/glyphs'
 
 import { cn } from '@/lib/utils'
 import { SourceAvatar } from '@/components/ui/source-avatar'

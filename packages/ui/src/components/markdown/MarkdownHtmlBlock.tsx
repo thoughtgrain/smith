@@ -29,7 +29,7 @@
  */
 
 import * as React from 'react'
-import { Globe, Maximize2 } from 'lucide-react'
+import { Globe, Maximize2 } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 import { CodeBlock } from './CodeBlock'
 import { HTMLPreviewOverlay } from '../overlay/HTMLPreviewOverlay'

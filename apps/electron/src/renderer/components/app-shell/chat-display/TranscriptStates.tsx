@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { AlertTriangle, CircleAlert } from "lucide-react"
+import { AlertTriangle, CircleAlert } from "@craft-agent/ui/glyphs"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 

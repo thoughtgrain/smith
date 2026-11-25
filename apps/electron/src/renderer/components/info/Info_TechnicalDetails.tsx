@@ -7,7 +7,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 
 export function Info_TechnicalDetails({

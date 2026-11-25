@@ -10,7 +10,7 @@ import {
   UserMessageBubble,
   SystemMessage,
 } from '@craft-agent/ui'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink } from '@craft-agent/ui/glyphs'
 import { AnimatePresence, motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { AuthRequestCard } from '@/components/chat/AuthRequestCard'

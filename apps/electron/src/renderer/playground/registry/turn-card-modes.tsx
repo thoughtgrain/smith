@@ -1,6 +1,6 @@
 import type { ComponentEntry } from './types'
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
-import { Play, RotateCcw } from 'lucide-react'
+import { Play, RotateCcw } from '@craft-agent/ui/glyphs'
 import {
   TurnCard,
   UserMessageBubble,

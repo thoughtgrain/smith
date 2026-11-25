@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { FolderPlus, FolderOpen, Cloud } from "lucide-react"
+import { FolderPlus, FolderOpen, Cloud } from "@craft-agent/ui/glyphs"
 import { cn } from "@/lib/utils"
 import { AddWorkspaceContainer, AddWorkspaceStepHeader } from "./primitives"
 

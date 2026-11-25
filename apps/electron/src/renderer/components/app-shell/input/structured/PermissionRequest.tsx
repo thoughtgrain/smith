@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Hand, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Hand, RefreshCw, TriangleAlert } from '@craft-agent/ui/glyphs'
 import { Button } from '@/components/ui/button'
 import type { PermissionRisk } from '@craft-agent/core/types'
 import type { PermissionRequest as PermissionRequestType } from '../../../../../shared/types'

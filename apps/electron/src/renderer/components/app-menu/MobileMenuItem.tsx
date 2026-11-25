@@ -1,5 +1,5 @@
 import * as React from 'react'
-import * as Icons from 'lucide-react'
+import * as Icons from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 
 export type MobileMenuItemAffordance = 'chevron' | 'external' | 'none'

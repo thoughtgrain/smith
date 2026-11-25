@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { AlertTriangle, Check, Copy, Globe2, Lock, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Globe2, Lock, ShieldAlert } from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import {

@@ -304,4 +304,7 @@ export {
   glyphStroke,
   type GlyphProps,
   type GlyphName,
+  glyphIcon,
+  type GlyphIcon,
+  type GlyphIconProps,
 } from './components/icons'

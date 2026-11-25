@@ -7,7 +7,7 @@
  */
 
 import * as React from 'react'
-import { Globe2, ShieldAlert, TerminalSquare, type LucideIcon } from 'lucide-react'
+import { Globe2, ShieldAlert, TerminalSquare, type LucideIcon } from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import type { PageActionDescriptor, PageActionGrant } from '@craft-agent/shared/pages/types'

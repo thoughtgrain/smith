@@ -12,7 +12,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Info, MoreHorizontal, Pencil } from 'lucide-react'
+import { Info, MoreHorizontal, Pencil } from '@craft-agent/ui/glyphs'
 import { PanelHeaderCenterButton } from '@/components/ui/PanelHeaderCenterButton'
 import { RenameDialog } from '@/components/ui/rename-dialog'
 import { DropdownMenu, DropdownMenuTrigger, StyledDropdownMenuContent } from '@/components/ui/styled-dropdown'

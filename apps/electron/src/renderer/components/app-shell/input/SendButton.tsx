@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ArrowUp, Square } from 'lucide-react'
+import { ArrowUp, Square } from '@craft-agent/ui/glyphs'
 import { Button } from '@/components/ui/button'
 
 /**

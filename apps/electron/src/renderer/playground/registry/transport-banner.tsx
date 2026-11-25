@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { ComponentEntry } from './types'
 import { TransportConnectionBanner } from '@/components/app-shell/TransportConnectionBanner'
 import type { TransportConnectionState } from '../../../shared/types'
-import { HelpCircle, Plus } from 'lucide-react'
+import { HelpCircle, Plus } from '@craft-agent/ui/glyphs'
 
 // =============================================================================
 // TransportConnectionBanner Playground

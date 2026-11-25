@@ -20,7 +20,7 @@ import {
   MessagesSquare,
   MoreHorizontal,
   Users,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import { Button } from '@/components/ui/button'
 import { SettingsCard, SettingsSection } from '@/components/settings'
 import { MessagingPlatformIcon } from '@/components/messaging/MessagingPlatformIcon'

@@ -19,7 +19,7 @@ import { TASK_SPEC_SAMPLES, TASK_SPEC_SAMPLE_OPTIONS, type TaskSpecSample } from
 import type { LoadedSource } from '@craft-agent/shared/sources/types'
 import { Button } from '@/components/ui/button'
 import { motion } from 'motion/react'
-import { ArrowUp, Paperclip, ChevronDown, Circle, Sparkles } from 'lucide-react'
+import { ArrowUp, Paperclip, ChevronDown, Circle, Sparkles } from '@craft-agent/ui/glyphs'
 import type { LabelConfig } from '@craft-agent/shared/labels'
 import type { SessionStatus } from '@/config/session-status-config'
 import type { FileAttachment, PermissionRequest, PermissionMode } from '../../../shared/types'

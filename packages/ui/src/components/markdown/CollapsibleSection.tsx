@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '../icons/lucide-compat.generated'
 import { motion } from 'motion/react'
 import { cn } from '../../lib/utils'
 import { SPRING } from '../../motion/presets'

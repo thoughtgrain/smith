@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { AlertCircle, ChevronRight, CodeXml, Flag, Hand } from "lucide-react"
+import { AlertCircle, ChevronRight, CodeXml, Flag, Hand } from "@craft-agent/ui/glyphs"
 import { useActionLabel } from "@/actions"
 import { cn } from "@/lib/utils"
 import { rendererPerf } from "@/lib/perf"

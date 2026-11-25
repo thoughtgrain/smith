@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { useTranslation } from "react-i18next"
-import { Check, ChevronDown, Search } from 'lucide-react'
+import { Check, ChevronDown, Search } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { settingsUI } from './SettingsUIConstants'

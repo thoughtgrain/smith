@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { KeyRound } from 'lucide-react'
+import { KeyRound } from '@craft-agent/ui/glyphs'
 import { useTranslation } from 'react-i18next'
 import {
   Dialog,

@@ -12,7 +12,7 @@
 
 import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
-import { ChevronRightIcon } from 'lucide-react'
+import { ChevronRightIcon } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 
 const SUPPORTED_HOVER_PREFIXES = ['bg-', 'text-', 'border-', 'ring-', 'opacity-']

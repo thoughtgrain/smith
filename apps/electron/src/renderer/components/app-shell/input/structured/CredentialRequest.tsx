@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Key, User, Lock, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { Key, User, Lock, Eye, EyeOff, ShieldCheck } from '@craft-agent/ui/glyphs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

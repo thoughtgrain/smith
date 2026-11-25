@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 import {
   DropdownMenu,

@@ -6,7 +6,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
-import { Maximize2 } from 'lucide-react'
+import { Maximize2 } from '@craft-agent/ui/glyphs'
 import { IconButton } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 

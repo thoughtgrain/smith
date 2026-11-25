@@ -17,7 +17,7 @@ import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'motion/react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronRight, MessageSquare, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, MessageSquare, Users } from '@craft-agent/ui/glyphs'
 import { messagingBindingsAtom } from '@/atoms/messaging'
 import {
   AccessModeBanner,

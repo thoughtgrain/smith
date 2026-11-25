@@ -10,7 +10,7 @@
  */
 
 import * as React from 'react'
-import { Globe, HardDrive, Mail, Plug } from 'lucide-react'
+import { Globe, HardDrive, Mail, Plug } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import { EntityIcon, type IconComponent } from '@/components/ui/entity-icon'
 import { useEntityIcon, logoUrlCache } from '@/lib/icon-cache'

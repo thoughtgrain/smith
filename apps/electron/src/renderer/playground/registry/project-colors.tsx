@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ChevronRight, Circle, FolderKanban } from 'lucide-react'
+import { ChevronRight, Circle, FolderKanban } from '@craft-agent/ui/glyphs'
 import type { ComponentEntry } from './types'
 import type { SessionMeta } from '@/atoms/sessions'
 import type { SessionStatus } from '@/config/session-status-config'

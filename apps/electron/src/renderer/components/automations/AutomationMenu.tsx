@@ -18,7 +18,7 @@ import {
   Power,
   PowerOff,
   Send,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import { useMenuComponents } from '@/components/ui/menu-context'
 
 export interface AutomationMenuProps {

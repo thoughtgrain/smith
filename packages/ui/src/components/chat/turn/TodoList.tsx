@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Ban, Circle, CircleCheck } from 'lucide-react'
+import { Ban, Circle, CircleCheck } from '../../icons/lucide-compat.generated'
 import { cn } from '../../../lib/utils'
 import { Spinner } from '../../ui/LoadingIndicator'
 import type { TodoItem, TodoStatus } from '../TurnCard'

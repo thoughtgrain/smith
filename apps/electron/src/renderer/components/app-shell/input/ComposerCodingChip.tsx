@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { CodeXml } from 'lucide-react'
+import { CodeXml } from '@craft-agent/ui/glyphs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@craft-agent/ui'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'

@@ -11,7 +11,7 @@
  */
 
 import * as React from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, X } from '@craft-agent/ui/glyphs'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {

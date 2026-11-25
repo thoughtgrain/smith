@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import { Table2 } from 'lucide-react'
+import { Table2 } from '../icons/lucide-compat.generated'
 import { PreviewOverlay, type BadgeVariant } from './PreviewOverlay'
 
 export interface DataTableOverlayProps {

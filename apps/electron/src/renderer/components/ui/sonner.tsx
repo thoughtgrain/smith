@@ -1,6 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react"
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "@craft-agent/ui/glyphs"
 import { Spinner } from "@craft-agent/ui"
 import { useTheme } from "@/context/ThemeContext"
 

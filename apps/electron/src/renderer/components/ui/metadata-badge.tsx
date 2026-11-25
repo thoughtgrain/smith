@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 
 export interface MetadataBadgeProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

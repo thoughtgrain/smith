@@ -57,7 +57,7 @@ function deepParseJson(value: unknown): unknown {
 }
 import { vscodeTheme } from '@uiw/react-json-view/vscode'
 import { githubLightTheme } from '@uiw/react-json-view/githubLight'
-import { Braces, Copy, Check } from 'lucide-react'
+import { Braces, Copy, Check } from '../icons/lucide-compat.generated'
 import { PreviewOverlay } from './PreviewOverlay'
 
 export interface JSONPreviewOverlayProps {
@@ -148,7 +148,7 @@ export function JSONPreviewOverlay({
               displayDataTypes={false}
               shortenTextAfterLength={100}
             >
-              {/* Custom copy icon using lucide-react */}
+              {/* Copy icon from the glyph library */}
               <JsonView.Copied
                 render={(props) => {
                   // Type assertion needed - @uiw/react-json-view types don't include data-copied

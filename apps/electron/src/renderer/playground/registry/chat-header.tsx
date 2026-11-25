@@ -5,7 +5,7 @@
  */
 
 import * as React from 'react'
-import { ChevronLeft, Circle, CircleCheck, CircleDot, X } from 'lucide-react'
+import { ChevronLeft, Circle, CircleCheck, CircleDot, X } from '@craft-agent/ui/glyphs'
 import type { LabelConfig } from '@craft-agent/shared/labels'
 import { AppShellProvider } from '@/context/AppShellContext'
 import { ChatHeader } from '@/components/app-shell/chat-header/ChatHeader'

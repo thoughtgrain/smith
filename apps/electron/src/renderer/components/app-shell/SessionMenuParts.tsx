@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from "react-i18next"
-import { Check, Globe, Copy, RefreshCw, Link2Off } from 'lucide-react'
+import { Check, Globe, Copy, RefreshCw, Link2Off } from '@craft-agent/ui/glyphs'
 import type { MenuComponents } from '@/components/ui/menu-context'
 import { getStatusIconStyle, type SessionStatusId, type SessionStatus } from '@/config/session-status-config'
 import { sortLabelsForDisplay, type LabelConfig } from '@craft-agent/shared/labels'

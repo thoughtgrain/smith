@@ -4,7 +4,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
-import { Copy, Globe, Info, Link2Off, RefreshCw } from 'lucide-react'
+import { Copy, Globe, Info, Link2Off, RefreshCw } from '@craft-agent/ui/glyphs'
 import {
   DropdownMenu,
   DropdownMenuTrigger,

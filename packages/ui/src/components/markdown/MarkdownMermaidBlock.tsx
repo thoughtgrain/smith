@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { renderMermaidSVG } from 'beautiful-mermaid'
-import { Maximize2, Workflow } from 'lucide-react'
+import { Maximize2, Workflow } from '../icons/lucide-compat.generated'
 import { CodeBlock } from './CodeBlock'
 import { MermaidPreviewOverlay } from '../overlay/MermaidPreviewOverlay'
 import { normalizeMermaidSource } from './mermaid-source'

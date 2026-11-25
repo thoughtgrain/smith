@@ -48,7 +48,7 @@ MAP = {
   'Square': ('stop', H), 'Play': ('play', H), 'PauseCircle': ('pause', H),
   'Power': ('power', H), 'PowerOff': ('power-off', N),
   'Ban': ('circle-slash', N), 'CircleSlash': ('circle-slash', N), 'SquareSlash': ('slash-command', N),
-  'LogOut': ('sign-out', N), 'Loader2': ('spinner', K),
+  'LogOut': ('sign-out', N), 'Loader2': ('spinner', N),
 
   # status circles (also TodoStateIcons)
   'Circle': ('circle', N), 'CircleIcon': ('circle', N), 'CircleDashed': ('circle-dashed', N),
@@ -112,7 +112,7 @@ MAP = {
   'GitBranch': ('git-branch', N), 'GitBranchPlus': ('git-branch', N), 'GitGraph': ('commit', H),
   'GitMerge': ('git-merge', N), 'GitPullRequest': ('pull-request', N),
   'GitPullRequestClosed': ('pull-request-closed', N), 'GitPullRequestDraft': ('pull-request-draft', N),
-  'Github': ('github', B),
+  'Github': ('repo', H),  # repository rows in the coding-mode picker
 }
 
 # Craft's own icon components (apps/electron/src/renderer/components/icons, packages/ui/src/components/icons)

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, X, Search } from 'lucide-react'
+import { Check, X, Search } from '@craft-agent/ui/glyphs'
 
 import { Icon_Home, Icon_Folder } from '@craft-agent/ui'
 import {

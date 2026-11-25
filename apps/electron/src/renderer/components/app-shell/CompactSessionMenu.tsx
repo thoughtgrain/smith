@@ -48,7 +48,7 @@ import {
   Send,
   Tag,
   Trash2,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 
 import { cn } from '@/lib/utils'
 import {

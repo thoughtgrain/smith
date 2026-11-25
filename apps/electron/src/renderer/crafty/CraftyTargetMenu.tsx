@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, ChevronDown, MessageSquare, SquarePen } from 'lucide-react'
+import { Check, ChevronDown, MessageSquare, SquarePen } from '@craft-agent/ui/glyphs'
 import { Spinner } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'
 import {

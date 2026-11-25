@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Check, DatabaseZap } from 'lucide-react'
+import { Check, DatabaseZap } from '@craft-agent/ui/glyphs'
 import { FilterableSelectPopover } from '@craft-agent/ui'
 
 import { cn } from '@/lib/utils'

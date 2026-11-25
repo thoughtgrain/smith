@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, forwardRef, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, RotateCw, X, Globe } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCw, X, Globe } from '../icons/lucide-compat.generated'
 import { AnimatePresence, motion } from 'motion/react'
 import { cn } from '../../lib/utils'
 import { useTranslation } from 'react-i18next'

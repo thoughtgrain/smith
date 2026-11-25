@@ -22,6 +22,23 @@ export interface GlyphProps extends Omit<React.SVGProps<SVGSVGElement>, 'stroke'
   label?: string
   /** Stroke override in screen px; leave unset to follow the library's rule */
   strokePx?: number
+  /**
+   * For a glyph sized only by a parent's CSS (its px unknown here): the stroke scales with the
+   * drawing at 1.5 grid units, which is exactly the library's rule at 16, 20 and 24 px.
+   */
+  scaling?: boolean
+}
+
+const scalingMarkup = new Map<GlyphName, string>()
+function markupFor(name: GlyphName, scaling: boolean): string | undefined {
+  const markup = GLYPHS[name]
+  if (!scaling || markup === undefined) return markup
+  let scaled = scalingMarkup.get(name)
+  if (scaled === undefined) {
+    scaled = markup.replace(/ vector-effect="non-scaling-stroke"/g, '')
+    scalingMarkup.set(name, scaled)
+  }
+  return scaled
 }
 
 const TAILWIND_SIZE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:size|h|w)-(\d+(?:\.\d+)?|\[(\d+(?:\.\d+)?)px\])(?=\s|$)/g
@@ -43,10 +60,10 @@ function sizeFromProp(size: number | string | undefined): number | null {
 }
 
 export const Glyph = React.forwardRef<SVGSVGElement, GlyphProps>(function Glyph(
-  { name, size, label, strokePx, className, style, ...rest },
+  { name, size, label, strokePx, scaling = false, className, style, ...rest },
   ref,
 ) {
-  const markup = GLYPHS[name]
+  const markup = markupFor(name, scaling)
   if (markup === undefined) {
     if (process.env.NODE_ENV !== 'production') console.warn(`[Glyph] no glyph named "${name}"`)
     return null
@@ -58,13 +75,14 @@ export const Glyph = React.forwardRef<SVGSVGElement, GlyphProps>(function Glyph(
     <svg
       ref={ref}
       data-glyph={name}
+      data-glyph-scaling={scaling ? '' : undefined}
       xmlns="http://www.w3.org/2000/svg"
       width={Math.round((px * viewWidth) / 24)}
       height={px}
       viewBox={`0 0 ${viewWidth} 24`}
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokePx ?? glyphStroke(px)}
+      strokeWidth={strokePx ?? (scaling ? 1.5 : glyphStroke(px))}
       strokeLinecap="round"
       strokeLinejoin="round"
       focusable="false"

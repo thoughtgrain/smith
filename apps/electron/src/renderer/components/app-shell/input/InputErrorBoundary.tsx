@@ -1,7 +1,7 @@
 import * as React from 'react'
 import * as Sentry from '@sentry/electron/renderer'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertCircle, RefreshCw, Trash2 } from '@craft-agent/ui/glyphs'
 import { Button } from '@/components/ui/button'
 
 interface InputErrorBoundaryProps {

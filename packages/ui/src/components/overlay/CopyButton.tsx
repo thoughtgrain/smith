@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 
 export interface CopyButtonProps {

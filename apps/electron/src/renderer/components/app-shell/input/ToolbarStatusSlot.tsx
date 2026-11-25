@@ -14,7 +14,7 @@
 
 import * as React from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { Globe } from 'lucide-react'
+import { Globe } from '@craft-agent/ui/glyphs'
 import { useAtomValue } from 'jotai'
 import { useTranslation, Trans } from 'react-i18next'
 import { Spinner } from '@craft-agent/ui'

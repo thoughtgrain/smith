@@ -34,7 +34,7 @@ import {
   MailOpen,
   FolderKanban,
   PanelsTopLeft,
-} from "lucide-react"
+} from "@craft-agent/ui/glyphs"
 // SessionStatusIcons no longer used - icons come from dynamic sessionStatuses
 import { SourceAvatar } from "@/components/ui/source-avatar"
 import { TopBar } from "./TopBar"

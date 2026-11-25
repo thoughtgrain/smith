@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, MessageSquareText } from 'lucide-react'
+import { Check, MessageSquareText } from '../../icons/lucide-compat.generated'
 import { cn } from '../../../lib/utils'
 import { Spinner } from '../../ui/LoadingIndicator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../tooltip'

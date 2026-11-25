@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { useEffect, useState, useMemo, useCallback } from "react"
-import { Bot, Info } from "lucide-react"
+import { Bot, Info } from "@craft-agent/ui/glyphs"
 import { toast } from "sonner"
 
 import { ScrollArea } from "@/components/ui/scroll-area"

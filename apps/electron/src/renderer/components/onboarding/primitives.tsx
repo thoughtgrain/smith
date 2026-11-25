@@ -19,7 +19,7 @@ import { Spinner } from "@craft-agent/ui"
 export type StepIconVariant = 'primary' | 'success' | 'error' | 'loading' | 'none'
 
 interface StepIconProps {
-  /** The icon to display (should be a lucide-react icon or SVG) */
+  /** The icon to display (a glyph from @craft-agent/ui/glyphs, or an SVG) */
   children: React.ReactNode
   /** Visual variant - affects icon color */
   variant?: StepIconVariant

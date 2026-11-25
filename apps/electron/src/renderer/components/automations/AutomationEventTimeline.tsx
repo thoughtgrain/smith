@@ -8,7 +8,7 @@
 
 import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, XCircle, ShieldAlert, CircleSlash, ChevronDown, Copy, Check } from 'lucide-react'
+import { CheckCircle2, XCircle, ShieldAlert, CircleSlash, ChevronDown, Copy, Check } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import { IconButton } from '@/components/ui/button'
 import { useNavigation } from '@/contexts/NavigationContext'

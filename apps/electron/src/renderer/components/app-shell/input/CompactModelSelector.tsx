@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Cpu,
   Image as ImageIcon,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import { Spinner } from '@craft-agent/ui'
 import {
   Drawer,

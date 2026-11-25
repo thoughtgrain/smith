@@ -6,7 +6,7 @@
  */
 
 import { forwardRef, useEffect, useState, type ButtonHTMLAttributes } from 'react'
-import * as Icons from 'lucide-react'
+import * as Icons from '@craft-agent/ui/glyphs'
 import { Spinner } from '@craft-agent/ui'
 import type { BrowserInstanceInfo } from '../../../shared/types'
 import { getHostname, getThemeLuminance } from './utils'

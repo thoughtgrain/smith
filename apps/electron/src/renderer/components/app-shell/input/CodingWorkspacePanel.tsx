@@ -10,7 +10,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, FolderGit2, FolderOpen, GitBranchPlus, Github, Lock } from 'lucide-react'
+import { ArrowLeft, FolderGit2, FolderOpen, GitBranchPlus, Github, Lock } from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import type { GitHubRepo, LocalRepo, RepoListing } from '@craft-agent/shared/protocol'
 import { Spinner } from '@craft-agent/ui'

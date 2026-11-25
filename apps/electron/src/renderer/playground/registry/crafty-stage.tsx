@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react'
-import { ArrowUp, Camera, ChevronDown, Copy, CornerDownLeft, ExternalLink, MousePointer2, SquarePen, X } from 'lucide-react'
+import { ArrowUp, Camera, ChevronDown, Copy, CornerDownLeft, ExternalLink, MousePointer2, SquarePen, X } from '@craft-agent/ui/glyphs'
 import { motion, type Transition } from 'motion/react'
 import { Spinner } from '@craft-agent/ui'
 import { EASE } from '@craft-agent/ui/motion'

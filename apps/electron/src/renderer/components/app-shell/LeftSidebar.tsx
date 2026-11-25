@@ -1,7 +1,7 @@
-import type { LucideIcon } from "lucide-react"
+import type { LucideIcon } from "@craft-agent/ui/glyphs"
 import * as React from "react"
 import { motion, type Variants } from "motion/react"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight } from "@craft-agent/ui/glyphs"
 import { TWEEN } from "@craft-agent/ui/motion"
 
 import { cn } from "@/lib/utils"

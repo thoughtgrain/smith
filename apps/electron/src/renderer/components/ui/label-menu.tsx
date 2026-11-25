@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus } from '@craft-agent/ui/glyphs'
 import { cn } from '@/lib/utils'
 import { LabelIcon } from './label-icon'
 import { extractLabelId, flattenLabels, type LabelConfig } from '@craft-agent/shared/labels'

@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileCode } from 'lucide-react'
+import { FileCode } from '../icons/lucide-compat.generated'
 import { PreviewOverlay } from './PreviewOverlay'
 import { ContentFrame } from './ContentFrame'
 import { CodeBlock } from '../markdown/CodeBlock'

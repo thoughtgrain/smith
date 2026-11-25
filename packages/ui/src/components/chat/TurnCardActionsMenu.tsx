@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { MoreHorizontal, FileDiff, ArrowUpRight } from 'lucide-react'
+import { MoreHorizontal, FileDiff, ArrowUpRight } from '../icons/lucide-compat.generated'
 import { SimpleDropdown, SimpleDropdownItem } from '../ui/SimpleDropdown'
 import { TurnIconButton } from './turn/TurnIconButton'
 

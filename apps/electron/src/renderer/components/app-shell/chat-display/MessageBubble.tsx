@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, CircleAlert, ExternalLink, Info, TriangleAlert } from "lucide-react"
+import { CheckCircle2, CircleAlert, ExternalLink, Info, TriangleAlert } from "@craft-agent/ui/glyphs"
 import { Spinner, UserMessageBubble, type FileOpenHandler } from "@craft-agent/ui"
 import { cn } from "@/lib/utils"
 import { IconButton } from "@/components/ui/button"

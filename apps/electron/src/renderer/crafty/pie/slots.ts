@@ -22,7 +22,7 @@ import {
   SpellCheck,
   Undo2,
   type LucideIcon,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import {
   CRAFTY_REWRITE_STYLES,
   CRAFTY_TRANSFORM_MAX_CHARS,

@@ -11,7 +11,7 @@
 
 import * as React from 'react'
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { Send } from 'lucide-react'
+import { Send } from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import {
   Dialog,

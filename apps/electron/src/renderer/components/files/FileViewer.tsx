@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { FileText } from 'lucide-react'
+import { FileText } from '@craft-agent/ui/glyphs'
 import { Spinner } from '@craft-agent/ui'
 
 interface FileViewerProps {

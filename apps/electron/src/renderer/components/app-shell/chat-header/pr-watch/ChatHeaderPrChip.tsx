@@ -14,7 +14,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Wrench } from 'lucide-react'
+import { Wrench } from '@craft-agent/ui/glyphs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAppShellContext } from '@/context/AppShellContext'
 import { useHoverPopover } from '@/hooks/useHoverPopover'

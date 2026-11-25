@@ -22,7 +22,7 @@
  */
 
 import * as React from 'react'
-import { Image as ImageIcon, Maximize2 } from 'lucide-react'
+import { Image as ImageIcon, Maximize2 } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 import { CodeBlock } from './CodeBlock'
 import { ImagePreviewOverlay } from '../overlay/ImagePreviewOverlay'

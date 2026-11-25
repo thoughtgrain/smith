@@ -30,7 +30,7 @@ import {
   X,
   XCircle,
   type LucideIcon,
-} from 'lucide-react'
+} from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import { MemoizedMarkdown, Spinner } from '@craft-agent/ui'
 import { SPRING } from '@craft-agent/ui/motion'

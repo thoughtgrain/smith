@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom"
-import { Plus } from "lucide-react"
+import { Plus } from "@craft-agent/ui/glyphs"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 

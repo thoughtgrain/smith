@@ -10,7 +10,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, type LucideIcon } from 'lucide-react'
+import { X, type LucideIcon } from '../icons/lucide-compat.generated'
 import { cn } from '../../lib/utils'
 
 /**
