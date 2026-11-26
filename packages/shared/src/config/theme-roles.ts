@@ -359,7 +359,7 @@ export interface ThemeRoleInput {
 export type StatusRole = 'info' | 'success' | 'destructive'
 
 /**
- * Newt's mark blue: comments, proposals and the daily prompt (docs/newt/view-plan.md). A fixed
+ * The Writing view's mark blue: comments, proposals and the daily prompt (docs/writing/view-plan.md). A fixed
  * hue, not a theme input (Apple's system blue per mode), solved per theme like a status colour
  * so its text holds 4.5:1 on every surface, fill and its own tint.
  */

@@ -1,5 +1,5 @@
 /**
- * The floating format bar (Newt canvas, Writing board): over a selection, nothing on screen
+ * The floating format bar (Writing board): over a selection, nothing on screen
  * otherwise. Paragraph style, bold, italic, strikethrough, inline code, link, and Insert for the
  * rest of the Markdown set, then Rewrite: the quick actions, whose results come back as proposals
  * (proposals.ts), never straight into the text. It's glass (`glass-control`), one of the few surfaces our rule lets

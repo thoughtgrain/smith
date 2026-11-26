@@ -40,7 +40,7 @@ export interface BroadcastEventMap {
   [RPC_CHANNELS.llmConnections.CHANGED]: []
   [RPC_CHANNELS.permissions.DEFAULTS_CHANGED]: [value: null]
 
-  // Newt's writing library changed on disk (global: the library is per machine)
+  // The writing library changed on disk (global: the library is per machine)
   [RPC_CHANNELS.writing.CHANGED]: [event: WritingChangedEvent]
 
   // Theme broadcasts (global)

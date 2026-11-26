@@ -372,7 +372,7 @@ export function MainContentPanel({
     )
   }
 
-  // Writing navigator (Newt) - the open draft or day's note, or what to pick
+  // Writing navigator - the open draft or day's note, or what to pick
   if (isWritingNavigation(navState)) {
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>

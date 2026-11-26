@@ -1,5 +1,5 @@
 /**
- * Compiles Newt's on-device model addon (`apps/electron/src/main/native/on-device-model.swift`
+ * Compiles the Writing view's on-device model addon (`apps/electron/src/main/native/on-device-model.swift`
  * plus its N-API glue, `on-device-model.c`) to `apps/electron/dist/native/on-device-model.node`.
  * macOS only; needs Xcode 26 (or its Command Line Tools) for the FoundationModels SDK.
  *
@@ -8,7 +8,7 @@
  * lipo then joins arm64 and x86_64. FoundationModels is weak-linked with a macOS 12 deployment
  * target, so the addon loads on older macOS and reports that the model needs macOS 26.
  *
- * Optional in dev and build, like the Liquid Glass addon: without it, Newt uses a local model
+ * Optional in dev and build, like the Liquid Glass addon: without it, the Writing view uses a local model
  * from Settings → Writing (src/main/on-device-model.ts).
  */
 
@@ -63,7 +63,7 @@ export async function compileOnDeviceModel(rootDir: string): Promise<string> {
   return output
 }
 
-// `bun run electron:build:on-device` (scripts/newt-mac-setup.sh uses it): build only the addon
+// `bun run electron:build:on-device` (scripts/craft-mac-setup.sh uses it): build only the addon
 if (import.meta.main) {
   const root = join(import.meta.dir, '..', '..')
   try {

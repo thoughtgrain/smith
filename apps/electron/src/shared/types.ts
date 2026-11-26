@@ -792,7 +792,7 @@ export interface ElectronAPI {
   regeneratePageThumbnail(workspaceId: string, pageSlug: string): Promise<boolean>
   onPagesChanged(callback: (workspaceId: string, pages: import('@craft-agent/shared/pages/types').LoadedPage[]) => void): () => void
 
-  // Writing (Newt) — the library is one folder on this machine; paths are library-relative
+  // Writing — the library is one folder on this machine; paths are library-relative
   getWritingLibrary(): Promise<import('@craft-agent/shared/writing/types').WritingLibrary>
   readWritingFile(path: string): Promise<import('@craft-agent/shared/writing/types').WritingFile | null>
   /** Saves against the hash the edit started from (null for a new file); refused on a disk change */
@@ -808,7 +808,7 @@ export interface ElectronAPI {
   getWritingRoot(): Promise<string>
   /** Picks the library folder (absolute), or null for the default ~/knowledge/writing */
   setWritingRoot(path: string | null): Promise<string>
-  /** Newt's writing model: what's picked (null = Automatic) and what's used */
+  /** the writing model: what's picked (null = Automatic) and what's used */
   getWritingConnection(): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
   /** Picks the writing model (a local connection's slug), or null for Automatic */
   setWritingConnection(slug: string | null): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
@@ -1075,7 +1075,7 @@ export interface PagesNavigationState {
 }
 
 /**
- * Newt's sections in the Writing view (docs/newt/view-plan.md). A folder section carries the
+ * The Writing view's sections (docs/writing/view-plan.md). A folder section carries the
  * folder's path inside the writing library, relative to its root.
  */
 export type WritingSection = 'today' | 'drafts' | 'daily' | 'starred' | 'pinned' | 'recent' | `folder:${string}`
@@ -1083,7 +1083,7 @@ export type WritingSection = 'today' | 'drafts' | 'daily' | 'starred' | 'pinned'
 export const WRITING_SECTIONS = ['today', 'drafts', 'daily', 'starred', 'pinned', 'recent'] as const
 
 /**
- * Writing navigation state (Newt)
+ * Writing navigation state
  *
  * The section picks what the middle column shows (the month on Today, a list elsewhere); the
  * details are the open draft (a path in the writing library) or a day's note (yyyy-mm-dd).
@@ -1239,7 +1239,7 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
     return { navigator: 'projects', details: null }
   }
 
-  // Handle writing (Newt): the key is the route
+  // Handle writing: the key is the route
   if (key === 'writing' || key.startsWith('writing/')) {
     const parsed = parseWritingRoute(key)
     return parsed ? { navigator: 'writing', ...parsed } : { navigator: 'writing', section: 'today', details: null }

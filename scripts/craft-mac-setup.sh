@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# newt-mac-setup.sh: build Craft Agents (with Newt, the writing view) on my Mac and install it.
+# craft-mac-setup.sh: build Craft Agents (with its Writing view) on my Mac and install it.
 #
-#   scripts/newt-mac-setup.sh               check, install dependencies, build, install the app
-#   scripts/newt-mac-setup.sh --dry-run     print what would happen, change nothing
-#   scripts/newt-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
-#   scripts/newt-mac-setup.sh --yes         don't ask before replacing an installed copy
+#   scripts/craft-mac-setup.sh               check, install dependencies, build, install the app
+#   scripts/craft-mac-setup.sh --dry-run     print what would happen, change nothing
+#   scripts/craft-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
+#   scripts/craft-mac-setup.sh --yes         don't ask before replacing an installed copy
 #
-# mac-setup.sh runs this from its `--with newt` section, so the steps live next to the code they
+# mac-setup.sh runs this from its `--with craft` section, so the steps live next to the code they
 # build and change with it. It's also fine to run by hand from anywhere.
 #
 # What it does, in order:
@@ -14,7 +14,7 @@
 #      and whether Xcode 26 is the active developer directory (only the on-device addon needs it).
 #   2. bun: uses the one on PATH, or installs it with mise (or Homebrew without mise).
 #   3. `bun install --frozen-lockfile`, so the build uses exactly what bun.lock pins.
-#   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, Newt still
+#   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, the Writing view still
 #      works with a local model from Settings → Writing, so that's a warning, not a stop.
 #   5. An unsigned build of the app for this Mac (electron-builder --dir, no DMG), copied to
 #      ~/Applications/Craft Agents.app. The copy it replaces is moved to the Trash, not deleted.
@@ -66,7 +66,7 @@ ok "macOS $(sw_vers -productVersion) on Apple Silicon"
 # only needs the Command Line Tools.
 ON_DEVICE=1
 if (( MACOS_MAJOR < 26 )); then
-  warn "macOS $MACOS_MAJOR can't run Apple's on-device model (it needs 26); Newt will use a local model."
+  warn "macOS $MACOS_MAJOR can't run Apple's on-device model (it needs 26); the Writing view will use a local model."
   ON_DEVICE=0
 fi
 SDK="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
@@ -107,7 +107,7 @@ if (( ON_DEVICE )); then
   if run bun run electron:build:on-device; then
     (( DRY_RUN )) || ok "Built $(basename "$ADDON") ($(lipo -archs "$ADDON" 2>/dev/null || echo '?'))"
   else
-    warn "The on-device addon didn't build (see the output above). Newt still works with a local model."
+    warn "The on-device addon didn't build (see the output above). The Writing view still works with a local model."
   fi
 else
   info "Skipped: see the checks above."
@@ -126,7 +126,7 @@ if (( BUILD_APP )); then
     if [[ -f "$BUILT/Contents/Resources/app/dist/native/on-device-model.node" ]]; then
       ok "The app carries the on-device addon"
     else
-      warn "The app was built without the on-device addon; Newt will use a local model."
+      warn "The app was built without the on-device addon; the Writing view will use a local model."
     fi
   fi
 

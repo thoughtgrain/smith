@@ -1,13 +1,13 @@
-// Apple's on-device model (Foundation Models, macOS 26+) for Newt: quick actions, the daily
+// Apple's on-device model (Foundation Models, macOS 26+) for Writing: quick actions, the daily
 // prompt and the Margin can run on the Mac's own model, with nothing leaving it.
 //
 // Three C entry points for the N-API glue in on-device-model.c:
 //
-//   newt_fm_availability() -> Int32
+//   ondevice_availability() -> Int32
 //     0 available, 1 device not eligible, 2 Apple Intelligence off, 3 model not ready
 //     (downloading), 4 unavailable for another reason, 5 needs macOS 26 / an SDK with the framework
 //
-//   newt_fm_respond(id, prompt, instructions, maxTokens, shape, context, callback)
+//   ondevice_respond(id, prompt, instructions, maxTokens, shape, context, callback)
 //     Starts one LanguageModelSession turn and returns at once. `callback(context, text, error)`
 //     is called exactly once, on a background thread: `text` on success, `error` (a short
 //     sentence) on failure. The strings are only valid during the call.
@@ -19,11 +19,11 @@
 //     which a ~3B model gets wrong more often than the local models do. The JSON it comes back
 //     as is the same shape `parseMarginAction` (packages/shared/src/writing/margin.ts) reads.
 //
-//   newt_fm_cancel(id)
-//     Cancels a request that's still running (Newt gave up on it, e.g. on a timeout), so the
+//   ondevice_cancel(id)
+//     Cancels a request that's still running (the app gave up on it, e.g. on a timeout), so the
 //     model is free for the next one. Its callback still fires, with an error.
 //
-// One session per request: Newt's requests are independent, and a fresh session keeps the
+// One session per request: the requests are independent, and a fresh session keeps the
 // 4,096-token context for the request instead of an old transcript.
 //
 // The framework is weak-linked (see scripts/build/on-device-model.ts), so the addon loads on older
@@ -34,10 +34,10 @@ import Foundation
 import FoundationModels
 #endif
 
-public typealias NewtFMCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
+public typealias OnDeviceCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
 
-@_cdecl("newt_fm_availability")
-public func newtFMAvailability() -> Int32 {
+@_cdecl("ondevice_availability")
+public func onDeviceAvailability() -> Int32 {
 #if canImport(FoundationModels)
   if #available(macOS 26.0, *) {
     switch SystemLanguageModel.default.availability {
@@ -59,7 +59,7 @@ public func newtFMAvailability() -> Int32 {
 
 // MARK: - Running requests, so they can be cancelled
 
-/// The tasks still running, by the id Newt gave them. The lock is held while a task is created
+/// The tasks still running, by the id the app gave them. The lock is held while a task is created
 /// and stored, and its own removal takes the lock too, so a task that finishes at once can't
 /// leave a stale entry behind.
 private final class RunningRequests: @unchecked Sendable {
@@ -91,14 +91,14 @@ private final class RunningRequests: @unchecked Sendable {
 
 private let running = RunningRequests()
 
-@_cdecl("newt_fm_cancel")
-public func newtFMCancel(_ id: Int64) {
+@_cdecl("ondevice_cancel")
+public func onDeviceCancel(_ id: Int64) {
   running.cancel(id)
 }
 
 // MARK: - Answers
 
-private func finish(_ callback: NewtFMCallback, _ context: UnsafeMutableRawPointer?, text: String?, error: String?) {
+private func finish(_ callback: OnDeviceCallback, _ context: UnsafeMutableRawPointer?, text: String?, error: String?) {
   if let text {
     text.withCString { callback(context, $0, nil) }
   } else {
@@ -182,15 +182,15 @@ private func generate(prompt: String, instructions: String?, maxTokens: Int32, s
 }
 #endif
 
-@_cdecl("newt_fm_respond")
-public func newtFMRespond(
+@_cdecl("ondevice_respond")
+public func onDeviceRespond(
   _ id: Int64,
   _ prompt: UnsafePointer<CChar>,
   _ instructions: UnsafePointer<CChar>?,
   _ maxTokens: Int32,
   _ shape: Int32,
   _ context: UnsafeMutableRawPointer?,
-  _ callback: NewtFMCallback
+  _ callback: OnDeviceCallback
 ) {
   let promptText = String(cString: prompt)
   let instructionText = instructions.map { String(cString: $0) }

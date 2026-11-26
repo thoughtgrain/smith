@@ -1,5 +1,5 @@
 /**
- * Writing (Newt) route round-trips: route string ⇄ NavigationState ⇄ panel key, through the
+ * Writing route round-trips: route string ⇄ NavigationState ⇄ panel key, through the
  * same touchpoints as Pages, plus the path rules that keep a link from escaping the library.
  */
 
@@ -43,8 +43,8 @@ describe('writing routes', () => {
   test('parses sections, folders, drafts and days', () => {
     expect(parseRouteToNavigationState('writing/starred')).toEqual({ navigator: 'writing', section: 'starred', details: null })
     expect(parseRouteToNavigationState('writing/folder/Essays%2F2026')).toEqual({ navigator: 'writing', section: 'folder:Essays/2026', details: null })
-    expect(parseRouteToNavigationState('writing/drafts/draft/essays%2Fnewt.md')).toEqual({
-      navigator: 'writing', section: 'drafts', details: { type: 'draft', path: 'essays/newt.md' },
+    expect(parseRouteToNavigationState('writing/drafts/draft/essays%2Fdraft.md')).toEqual({
+      navigator: 'writing', section: 'drafts', details: { type: 'draft', path: 'essays/draft.md' },
     })
     expect(parseRouteToNavigationState('writing/today/day/2026-11-25')).toEqual({
       navigator: 'writing', section: 'today', details: { type: 'day', date: '2026-11-25' },
@@ -64,8 +64,8 @@ describe('writing routes', () => {
     ]) {
       expect(parseCompoundRoute(bad)).toBeNull()
     }
-    expect(isSafeLibraryPath('essays/newt.md')).toBe(true)
-    expect(isSafeLibraryPath('essays//newt.md')).toBe(false)
+    expect(isSafeLibraryPath('essays/draft.md')).toBe(true)
+    expect(isSafeLibraryPath('essays//draft.md')).toBe(false)
     expect(isSafeLibraryPath('C:\\notes.md')).toBe(false)
   })
 

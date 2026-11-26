@@ -1,11 +1,11 @@
 /**
- * Newt's daily prompt: one question to write about, made by the writing model from the last
+ * The Writing view's daily prompt: one question to write about, made by the writing model from the last
  * week of daily notes. It's shown above the day's note in mark blue and never goes into the file.
  *
  * Private by construction: the notes go only to a **local** model (a loopback connection). With
  * no local model, there's no prompt and the card says how to add one; nothing is sent anywhere.
  * The model call itself lives in server-core (rpc/writing.ts); this file is the pure part (which
- * notes, what to ask, how to clean the reply) plus the per-day state in `.newt/prompts.json`.
+ * notes, what to ask, how to clean the reply) plus the per-day state in `.writing/prompts.json`.
  */
 
 import { readFile } from 'node:fs/promises'

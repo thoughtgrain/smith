@@ -35,8 +35,8 @@ describe('links', () => {
   })
 
   it('turns a selected url into the target and puts the cursor in the label', () => {
-    const r = run('https://newt.app', insertLink('https://newt.app', { from: 0, to: 16 }))
-    expect(r.text).toBe('[](https://newt.app)')
+    const r = run('https://example.com', insertLink('https://example.com', { from: 0, to: 19 }))
+    expect(r.text).toBe('[](https://example.com)')
     expect(r.sel).toEqual({ from: 1, to: 1 })
   })
 })

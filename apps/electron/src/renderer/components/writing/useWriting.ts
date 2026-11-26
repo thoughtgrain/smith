@@ -1,5 +1,5 @@
 /**
- * Newt's data hooks: the library list, and one open draft with autosave.
+ * The Writing view's data hooks: the library list, and one open draft with autosave.
  *
  * Saving never writes blind (writing/library.ts): every save carries the hash of the version it
  * started from. If the file changed on disk in between, the save comes back as a conflict, the

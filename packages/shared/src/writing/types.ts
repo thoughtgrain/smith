@@ -1,9 +1,9 @@
 /**
- * Newt's writing library: plain Markdown files in a folder I pick (default ~/knowledge/writing).
+ * The writing library: plain Markdown files in a folder I pick (default ~/knowledge/writing).
  *
  * Browser-safe types only; the Node implementation is library.ts. Paths are always relative to
- * the library root with `/` separators. Newt's own state lives in `.newt/` at the root (flags,
- * the writing log, later comments and proposals), never in the Markdown files.
+ * the library root with `/` separators. The Writing view's own state lives in `.writing/` at the root (flags,
+ * The writing log, later comments and proposals), never in the Markdown files.
  */
 
 export interface WritingEntry {
@@ -67,11 +67,11 @@ export const ON_DEVICE_WRITING_MODEL = 'apple-on-device'
 /** Why Apple's on-device model can or can't be used (server-core runtime/platform.ts) */
 export type OnDeviceStatus = 'available' | 'deviceNotEligible' | 'appleIntelligenceNotEnabled' | 'modelNotReady' | 'unavailable' | 'unsupported'
 
-/** Newt's writing model setting: what was picked, and what's used (always on this machine) */
+/** the writing model setting: what was picked, and what's used (always on this machine) */
 export interface WritingConnectionSetting {
   /** The picked connection slug, ON_DEVICE_WRITING_MODEL, or null for Automatic */
   picked: string | null
-  /** What Newt uses now: the picked one if it's usable, else the on-device model, else the first local connection */
+  /** What the Writing view uses now: the picked one if it's usable, else the on-device model, else the first local connection */
   effective: string | null
   /** Apple's on-device model on this Mac; null where the host has none (another platform, the web UI) */
   onDevice?: OnDeviceStatus | null
@@ -91,4 +91,4 @@ export type DailyPromptResult = (
 }
 
 export const WRITING_DAILY_FOLDER = 'daily'
-export const WRITING_STATE_FOLDER = '.newt'
+export const WRITING_STATE_FOLDER = '.writing'

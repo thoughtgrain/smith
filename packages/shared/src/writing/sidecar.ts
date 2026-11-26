@@ -1,6 +1,6 @@
 /**
  * A draft's sidecar: the Margin's threads and pending proposals, kept next to the library in
- * `.newt/drafts/<id>.json`, never in the Markdown. The `id` is the one line Newt adds to a file,
+ * `.writing/drafts/<id>.json`, never in the Markdown. The `id` is the one line the Writing view adds to a file,
  * in its front matter, the first time it's commented on (front-matter.ts ensureFrontMatterId).
  *
  * Anchors are text ranges plus the passage and a little text either side. The file can change
@@ -65,7 +65,7 @@ export async function writeSidecar(
   return { ok: true, hash: sidecarHash(content) }
 }
 
-/** The library's default style note (Settings → Writing), in `.newt/style.json` */
+/** The library's default style note (Settings → Writing), in `.writing/style.json` */
 export async function readDefaultStyleNote(root: string): Promise<string> {
   try {
     const raw = JSON.parse(await readFile(join(root, WRITING_STATE_FOLDER, 'style.json'), 'utf8')) as { note?: unknown }

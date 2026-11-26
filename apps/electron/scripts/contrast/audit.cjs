@@ -1,5 +1,5 @@
 /**
- * Rendered text contrast for Newt's screens: opens each Writing entry of the playground (and the
+ * Rendered text contrast for the Writing screens: opens each Writing entry of the playground (and the
  * glyph picker) in light and dark, drives the states that matter (a selection, the Margin working,
  * a pending proposal and its card, an accepted one, the @ menu, every daily prompt state), and
  * checks every piece of text against the background it actually sits on, tints included.
@@ -64,17 +64,17 @@ async function startPlayground() {
   await openEntry(p, 'Writing', 'Writing column')
   const line = p.locator('.cm-line', { hasText: 'Writing is the part of the app' })
   await line.click({ position: { x: 2, y: 8 } }); await p.keyboard.press('Home'); await p.keyboard.press('Shift+End')
-  await both(p, 'Writing, text selected', '[data-newt-editor]')
+  await both(p, 'Writing, text selected', '[data-writing-editor]')
   await p.getByRole('button', { name: 'Comment', exact: true }).click(); await p.waitForTimeout(300)
   await p.keyboard.type('Tighten this.'); await p.keyboard.press('Enter'); await p.waitForTimeout(200)
-  await both(p, 'Writing, Margin working', '[data-newt-editor]')
+  await both(p, 'Writing, Margin working', '[data-writing-editor]')
   await p.waitForTimeout(1200)
-  await both(p, 'Writing, proposal pending', '[data-newt-editor]', ['[role=group].glass-control'])
+  await both(p, 'Writing, proposal pending', '[data-writing-editor]', ['[role=group].glass-control'])
   await p.getByRole('button', { name: 'Accept' }).click(); await p.waitForTimeout(300)
-  await both(p, 'Writing, accepted', '[data-newt-editor]')
+  await both(p, 'Writing, accepted', '[data-writing-editor]')
   await p.locator('.cm-content').click({ position: { x: 5, y: 5 } })
   await p.keyboard.press('Control+End'); await p.keyboard.press('Enter'); await p.keyboard.type('See @'); await p.waitForTimeout(400)
-  await both(p, 'Writing, @ menu', '[data-newt-editor]', ['.cm-tooltip-autocomplete'])
+  await both(p, 'Writing, @ menu', '[data-writing-editor]', ['.cm-tooltip-autocomplete'])
   await p.keyboard.press('Escape')
 
   await openEntry(p, 'Writing', 'Daily prompt')

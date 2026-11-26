@@ -1702,7 +1702,7 @@
   "settings.writing.automaticDesc": "El primer modelo de este Mac",
   "settings.writing.automaticOnDeviceDesc": "El modelo de Apple en el dispositivo cuando esté listo; si no, el primer modelo local",
   "settings.writing.chooseFolder": "Elegir…",
-  "settings.writing.description": "Newt: dónde viven los borradores y qué modelo ayuda",
+  "settings.writing.description": "Dónde viven los borradores y qué modelo ayuda",
   "settings.writing.folder": "Carpeta",
   "settings.writing.folderFailed": "No se pudo usar esa carpeta",
   "settings.writing.library": "Biblioteca",

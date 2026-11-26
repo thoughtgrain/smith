@@ -26,8 +26,8 @@ let outside: string
 const day = new Date(2026, 10, 25, 9, 30)
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'newt-lib-'))
-  outside = mkdtempSync(join(tmpdir(), 'newt-out-'))
+  root = mkdtempSync(join(tmpdir(), 'writing-lib-'))
+  outside = mkdtempSync(join(tmpdir(), 'writing-out-'))
 })
 afterEach(() => {
   rmSync(root, { recursive: true, force: true })
@@ -37,7 +37,7 @@ afterEach(() => {
 describe('paths', () => {
   it('keeps every path inside the library', () => {
     expect(resolveInLibrary(root, 'Essays/a.md')).toBe(join(root, 'Essays', 'a.md'))
-    for (const bad of ['', '/etc/passwd', '../x.md', 'a/../../x.md', '.newt/flags.json', 'a//b.md', 'C:\\x.md', 'a\0.md', '.git/config']) {
+    for (const bad of ['', '/etc/passwd', '../x.md', 'a/../../x.md', '.writing/flags.json', 'a//b.md', 'C:\\x.md', 'a\0.md', '.git/config']) {
       expect(() => resolveInLibrary(root, bad)).toThrow(WritingPathError)
     }
   })

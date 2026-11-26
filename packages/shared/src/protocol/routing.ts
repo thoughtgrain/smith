@@ -68,7 +68,7 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.system.HOME_DIR,
   RPC_CHANNELS.system.IS_DEBUG_MODE,
 
-  // writing — Newt's library is a folder on this machine, not workspace content
+  // writing — the Writing view's library is a folder on this machine, not workspace content
   RPC_CHANNELS.writing.GET_LIBRARY,
   RPC_CHANNELS.writing.READ,
   RPC_CHANNELS.writing.WRITE,

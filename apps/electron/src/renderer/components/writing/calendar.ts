@@ -3,7 +3,7 @@
  * and how the arrow keys move between days. Pure, so it's tested without a DOM.
  *
  * Days are local calendar days as `yyyy-mm-dd` strings, the same keys the writing log uses
- * (`.newt/log.json`), so a day never shifts with the time zone.
+ * (`.writing/log.json`), so a day never shifts with the time zone.
  */
 
 export interface CalendarDay {

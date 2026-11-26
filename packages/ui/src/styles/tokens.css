@@ -63,7 +63,7 @@
   --destructive-solid: #db2c2b;
   --on-destructive: #ffffff;
   --diff-text: #1a1c1e;
-  --mark-raw: #007aff;              /* Newt's mark blue: comments, proposals, the daily prompt */
+  --mark-raw: #007aff;              /* the Writing view's mark blue: comments, proposals, the daily prompt */
   --mark-text: #005ac0;
   --git-merged: #8250df;           /* GitHub's merged-PR purple: a fixed meaning, not a theme role */
   --surface-input: var(--surface-sunken); /* themes may override via their `input` key */

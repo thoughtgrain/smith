@@ -1,5 +1,5 @@
 /**
- * Newt's middle column: the drafts a section lists (sections.ts entriesForSection), with a
+ * The Writing view's middle column: the drafts a section lists (sections.ts entriesForSection), with a
  * New Draft button. Each row is the draft's title, the start of its first paragraph, its word
  * count and when it was last changed. On Today the column is the month instead (WritingCalendar)
  * with the open day's drafts under it.

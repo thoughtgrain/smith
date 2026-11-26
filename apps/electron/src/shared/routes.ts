@@ -198,7 +198,7 @@ export const routes = {
         ? `pages/page/${pageSlug}` as const
         : 'pages' as const,
 
-    /** Writing view (Newt): a section, optionally with a draft or a day's note open */
+    /** Writing view: a section, optionally with a draft or a day's note open */
     writing: (section: WritingSection = 'today', details: WritingNavigationState['details'] = null) =>
       buildWritingRoute(section, details) as `writing${string}`,
 

@@ -2,7 +2,7 @@
  * The @ menu in the writing column (the Today board's Popovers): type `@` to link a date's daily
  * note or another draft. What it inserts is a plain Markdown link with a relative path
  * (`[Monday, November 23, 2026](<2026-11-23.md>)`), so the file reads the same in any editor and
- * the link still works outside Newt.
+ * the link still works outside the Writing view.
  *
  * It's CodeMirror's autocomplete, so the keyboard and VoiceOver come with it: the text keeps
  * focus, ↑/↓ move through the list (announced through aria-activedescendant), Enter picks,
@@ -166,7 +166,7 @@ export function atMenu(getContext: () => AtMenuContext | null): Extension {
     icons: false,
     activateOnTyping: true,
     closeOnBlur: true,
-    tooltipClass: () => 'newt-at-menu popover-styled',
-    optionClass: () => 'newt-at-option',
+    tooltipClass: () => 'writing-at-menu popover-styled',
+    optionClass: () => 'writing-at-option',
   })
 }

@@ -1,5 +1,5 @@
 /**
- * Newt's writing column in the playground: the real WritingSurface (editor, header, format bar)
+ * The writing column in the playground: the real WritingSurface (editor, header, format bar)
  * on local text, so it can be seen and tried without a writing library.
  */
 
@@ -15,7 +15,7 @@ import WritingSettingsPage from '@/pages/settings/WritingSettingsPage'
 
 const SAMPLE = `# A lighter Today
 
-Writing is the part of the app I use every day, and it's the part the Bench plan designed most carefully. So Newt becomes a writing app with one model and a launcher to get to it.
+Writing is the part of the app I use every day, and it's the part the Bench plan designed most carefully. So the app becomes a writing app with one model and a launcher to get to it.
 
 ## What stays
 
@@ -73,11 +73,11 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
           await new Promise(r => setTimeout(r, 600))
           const canned: Record<string, string> = {
             shorten: req.text.split(/(?<=[.!?])\s+/)[0] ?? req.text,
-            simplify: 'Writing is what I use most, so Newt becomes a writing app.',
+            simplify: 'Writing is what I use most, so the app becomes a writing app.',
             fixGrammar: req.text,
-            tone: 'Writing is my favourite part of the app, so Newt leans into it.',
-            summary: 'Newt keeps the launcher and Settings and makes the editor the main window.',
-            title: 'Newt, a lighter writing app',
+            tone: 'Writing is my favourite part of the app, so the app leans into it.',
+            summary: 'The app keeps the launcher and Settings and makes the editor the main window.',
+            title: 'A lighter writing app',
           }
           return { ok: true, text: canned[req.action] ?? req.text, model: 'qwen3-8b' }
         }}
@@ -88,7 +88,7 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
           drafts: [
             { path: 'Essays/A lighter Today.md', title: 'A lighter Today', modifiedAt: Date.parse('2026-11-23T10:41:00') },
             { path: 'Essays/On glass.md', title: 'On glass', modifiedAt: Date.parse('2026-11-20T16:05:00') },
-            { path: 'Newt docs/View plan.md', title: 'View plan', modifiedAt: Date.parse('2026-11-25T09:12:00') },
+            { path: 'Writing docs/View plan.md', title: 'View plan', modifiedAt: Date.parse('2026-11-25T09:12:00') },
           ],
           today: '2026-11-25',
           labels: { dates: 'Dates', drafts: 'Drafts', today: 'Today', yesterday: 'Yesterday', tomorrow: 'Tomorrow', draftDetail: e => `Draft · edited ${e}` },
@@ -201,7 +201,7 @@ export const writingComponents: ComponentEntry[] = [
     id: 'writing-surface',
     name: 'Writing column',
     category: 'Writing',
-    description: "Newt's writing column: the Markdown file as typed, marks visible, with the floating format bar over a selection",
+    description: "the writing column: the Markdown file as typed, marks visible, with the floating format bar over a selection",
     component: WritingSurfaceDemo,
     layout: 'top',
     props: [

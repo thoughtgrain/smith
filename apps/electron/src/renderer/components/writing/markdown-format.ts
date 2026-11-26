@@ -1,5 +1,5 @@
 /**
- * Markdown formatting for Newt's writing column, as pure edits on text and a selection, so the
+ * Markdown formatting for the writing column, as pure edits on text and a selection, so the
  * format bar, the keyboard shortcuts and the tests all use the same rules. Each function returns
  * the change to make ({ from, to, insert }) and where the selection goes after it; the editor
  * applies it as one undoable transaction. The file stays plain Markdown: these only add or remove

@@ -286,5 +286,5 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
     view.current?.dispatch({ effects: monospaceSlot.current.reconfigure(monospace ? monospaceText : []) })
   }, [monospace])
 
-  return <div ref={host} className={className} data-newt-editor="" />
+  return <div ref={host} className={className} data-writing-editor="" />
 })

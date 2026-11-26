@@ -1,5 +1,5 @@
 /**
- * Newt's writing library over RPC (`writing:*`). The library is one folder on this machine
+ * The writing library over RPC (`writing:*`). The library is one folder on this machine
  * (Settings, default ~/knowledge/writing), so these channels are local-only and take no
  * workspace. All file work is in @craft-agent/shared/writing; this file only resolves the root,
  * watches it, and turns path errors into readable ones.
@@ -195,7 +195,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
       workspace,
       model,
       miniModel: model,
-      session: { id: `newt-${purpose}`, workspaceRootPath: workspace.rootPath, llmConnection: connection.slug, createdAt: Date.now(), lastUsedAt: Date.now() },
+      session: { id: `writing-${purpose}`, workspaceRootPath: workspace.rootPath, llmConnection: connection.slug, createdAt: Date.now(), lastUsedAt: Date.now() },
       isHeadless: true,
     }, buildBackendHostRuntimeContext(deps.platform))
     try {
@@ -235,7 +235,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   }
 
   // The writing model (Settings → Writing). Only a local connection can be picked: the notes and
-  // drafts Newt sends never leave this machine.
+  // drafts the Writing view sends never leave this machine.
   server.handle(RPC_CHANNELS.writing.GET_CONNECTION, async (): Promise<WritingConnectionSetting> => ({
     picked: getWritingConnection() ?? null,
     effective: engineSlug(writingEngine()),
@@ -291,7 +291,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     }
   })
 
-  // A draft's Margin: threads and pending proposals in .newt/drafts/<id>.json (sidecar.ts)
+  // A draft's Margin: threads and pending proposals in .writing/drafts/<id>.json (sidecar.ts)
   server.handle(RPC_CHANNELS.writing.GET_SIDECAR, async (_ctx, id: string) =>
     withRoot(async root => (await lib()).readSidecar(root, String(id))))
 
@@ -300,7 +300,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     return withRoot(async root => (await lib()).writeSidecar(root, String(id), sidecar, baseHash ?? null))
   })
 
-  // One Margin turn: Newt's own bounded loop on the local writing model (writing/margin.ts).
+  // One Margin turn: the Writing view's own bounded loop on the local writing model (writing/margin.ts).
   // The model can search the library (we run it) and then reply or propose; nothing can write.
   server.handle(RPC_CHANNELS.writing.MARGIN_TURN, async (_ctx, req: import('@craft-agent/shared/writing/margin').MarginTurnRequest): Promise<import('@craft-agent/shared/writing/margin').MarginTurnResult> => {
     const w = await lib()

@@ -1,5 +1,5 @@
 /**
- * Newt's quick actions: Shorten, Simplify, Fix grammar, Change tone, Summary and Title. Each is
+ * The Writing view's quick actions: Shorten, Simplify, Fix grammar, Change tone, Summary and Title. Each is
  * one completion on the local writing model (server-core rpc/writing.ts); this file is the pure
  * part: what's asked, how the text is fenced, and how the reply is cleaned before it becomes a
  * proposal. Nothing here writes to a file. A proposal reaches the text only when I accept it.

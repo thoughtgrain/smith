@@ -1,11 +1,11 @@
 /**
- * Apple's on-device model (Foundation Models, macOS 26+) for Newt, from the native addon in
+ * Apple's on-device model (Foundation Models, macOS 26+) for the Writing view, from the native addon in
  * native/on-device-model.swift. Server-core's writing handlers reach it through
  * `PlatformServices.onDeviceModel`, so the daily prompt, quick actions and the Margin can run on
  * the Mac's own model with nothing leaving it.
  *
  * Everything is optional: no addon (another platform, an older Xcode), macOS before 26, or Apple
- * Intelligence off → `availability()` says why, and Newt uses a local model instead.
+ * Intelligence off → `availability()` says why, and the Writing view uses a local model instead.
  */
 
 import { join } from 'path'
@@ -40,7 +40,7 @@ function load(): OnDeviceAddon | null {
     // A computed path, so esbuild leaves it to Node's require (like window-glass.node)
     addon = require(join(__dirname, 'native', 'on-device-model.node')) as OnDeviceAddon
   } catch (error) {
-    mainLog.info('On-device model addon not loaded; Newt uses a local model:', error instanceof Error ? error.message : String(error))
+    mainLog.info('On-device model addon not loaded; the Writing view uses a local model:', error instanceof Error ? error.message : String(error))
   }
   return addon
 }

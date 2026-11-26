@@ -448,7 +448,7 @@ export const CHANNEL_MAP = {
   regeneratePageThumbnail: invoke(RPC_CHANNELS.pages.REGENERATE_THUMBNAIL),
   onPagesChanged: listener(RPC_CHANNELS.pages.CHANGED),
 
-  // Writing (Newt): the library folder on this machine
+  // Writing: the library folder on this machine
   getWritingLibrary: invoke(RPC_CHANNELS.writing.GET_LIBRARY),
   readWritingFile: invoke(RPC_CHANNELS.writing.READ),
   writeWritingFile: invoke(RPC_CHANNELS.writing.WRITE),

@@ -52,7 +52,7 @@ describe('reanchorSidecar', () => {
 
 describe('sidecar files', () => {
   let root: string
-  beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'newt-side-')) })
+  beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'writing-side-')) })
   afterEach(() => rmSync(root, { recursive: true, force: true }))
 
   it('saves with a hash check and refuses a stale write', async () => {
@@ -100,7 +100,7 @@ describe('authorship and style', () => {
 
 describe('default style note', () => {
   let root: string
-  beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'newt-style-')) })
+  beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'writing-style-')) })
   afterEach(() => rmSync(root, { recursive: true, force: true }))
 
   it('starts from my rules, saves, and goes back to them when emptied', async () => {

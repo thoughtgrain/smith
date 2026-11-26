@@ -1702,7 +1702,7 @@
   "settings.writing.automaticDesc": "The first model on this Mac",
   "settings.writing.automaticOnDeviceDesc": "Apple's on-device model when it's ready, else the first local model",
   "settings.writing.chooseFolder": "Choose…",
-  "settings.writing.description": "Newt: where drafts live and which model helps",
+  "settings.writing.description": "Where drafts live and which model helps",
   "settings.writing.folder": "Folder",
   "settings.writing.folderFailed": "Couldn't use that folder",
   "settings.writing.library": "Library",

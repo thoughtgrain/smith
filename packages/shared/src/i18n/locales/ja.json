@@ -1702,7 +1702,7 @@
   "settings.writing.automaticDesc": "このMacの最初のモデル",
   "settings.writing.automaticOnDeviceDesc": "準備ができていれば Apple のオンデバイスモデル、そうでなければ最初のローカルモデル",
   "settings.writing.chooseFolder": "選択…",
-  "settings.writing.description": "Newt：下書きの保存場所と使うモデル",
+  "settings.writing.description": "下書きの保存場所と使うモデル",
   "settings.writing.folder": "フォルダ",
   "settings.writing.folderFailed": "そのフォルダは使用できません",
   "settings.writing.library": "ライブラリ",

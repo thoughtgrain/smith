@@ -1,6 +1,6 @@
 /**
  * Proposals in the writing column: what a quick action (and later the Margin) suggests, shown
- * in the text without becoming the text. The rule from the Newt plan holds: the AI proposes, I
+ * in the text without becoming the text. The rule from the Writing plan holds: the AI proposes, I
  * dispose. Nothing a model writes lands in the file until I accept it.
  *
  * - The text a proposal would replace stays in place, struck through in tertiary text (the
@@ -117,19 +117,19 @@ class ProposalWidget extends WidgetType {
     const config = view.state.facet(proposalConfig)
     const s = config?.strings
     const wrap = document.createElement('span')
-    wrap.className = 'cm-newt-proposal'
+    wrap.className = 'cm-writing-proposal'
     wrap.dataset.proposal = this.proposal.id
     wrap.setAttribute('role', 'group')
     const position = s ? s.position(this.index + 1, this.count) : `${this.index + 1}/${this.count}`
     wrap.setAttribute('aria-label', `${position}, ${this.proposal.label}`)
 
     const tab = document.createElement('span')
-    tab.className = 'cm-newt-proposal-tab'
+    tab.className = 'cm-writing-proposal-tab'
     tab.textContent = [position, this.proposal.label].filter(Boolean).join(' · ')
     if (this.proposal.model) tab.title = this.proposal.model
 
     const text = document.createElement('span')
-    text.className = 'cm-newt-proposal-text'
+    text.className = 'cm-writing-proposal-text'
     text.textContent = this.proposal.text
 
     wrap.append(tab, text)
@@ -146,7 +146,7 @@ function decorations(state: EditorState): DecorationSet {
   const ranges = []
   for (let i = 0; i < list.length; i++) {
     const p = list[i]!
-    if (p.to > p.from) ranges.push(Decoration.mark({ class: 'cm-newt-struck', attributes: { 'data-proposal-old': p.id } }).range(p.from, p.to))
+    if (p.to > p.from) ranges.push(Decoration.mark({ class: 'cm-writing-struck', attributes: { 'data-proposal-old': p.id } }).range(p.from, p.to))
     ranges.push(Decoration.widget({ widget: new ProposalWidget(p, i, list.length), side: 1 }).range(p.to))
   }
   return Decoration.set(ranges, true)

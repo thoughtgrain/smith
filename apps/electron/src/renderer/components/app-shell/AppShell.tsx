@@ -2008,7 +2008,7 @@ function AppShellContent({
       return t("sidebar.allPages")
     }
 
-    // Writing navigator (Newt): the section, or the folder's own name
+    // Writing navigator: the section, or the folder's own name
     if (isWritingNavigation(navState)) {
       return folderName(navState.section) ?? t(writingSectionInfo(navState.section).labelKey)
     }
@@ -2615,7 +2615,7 @@ function AppShellContent({
               />
             )}
             {isWritingNavigation(navState) && (
-              /* Writing (Newt): the month or a list of drafts */
+              /* Writing: the month or a list of drafts */
               <WritingNavigator navState={navState} />
             )}
             {isAutomationsNavigation(navState) && (

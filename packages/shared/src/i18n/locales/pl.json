@@ -1714,7 +1714,7 @@
   "settings.writing.automaticDesc": "Pierwszy model na tym Macu",
   "settings.writing.automaticOnDeviceDesc": "Model Apple na urządzeniu, gdy jest gotowy, w przeciwnym razie pierwszy model lokalny",
   "settings.writing.chooseFolder": "Wybierz…",
-  "settings.writing.description": "Newt: gdzie są szkice i który model pomaga",
+  "settings.writing.description": "Gdzie są szkice i który model pomaga",
   "settings.writing.folder": "Folder",
   "settings.writing.folderFailed": "Nie można użyć tego folderu",
   "settings.writing.library": "Biblioteka",

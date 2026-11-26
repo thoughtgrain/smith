@@ -472,7 +472,7 @@ export const RPC_CHANNELS = {
     REGENERATE_THUMBNAIL: 'pages:regenerateThumbnail',
     CHANGED: 'pages:changed',
   },
-  // Newt's writing library: one folder on this machine (writing/library.ts), not per workspace
+  // The writing library: one folder on this machine (writing/library.ts), not per workspace
   writing: {
     GET_LIBRARY: 'writing:getLibrary',
     READ: 'writing:read',

@@ -75,7 +75,7 @@ export const authorshipField = StateField.define<{ spans: Span[]; show: boolean 
   },
 })
 
-const helperMark = Decoration.mark({ class: 'cm-newt-helper' })
+const helperMark = Decoration.mark({ class: 'cm-writing-helper' })
 
 const authorshipDecorations = EditorView.decorations.compute([authorshipField], state => {
   const { spans, show } = state.field(authorshipField)

@@ -1,5 +1,5 @@
 /**
- * Newt's sections: the label key and glyph for each, shared by the sidebar, the navigator header
+ * The Writing view's sections: the label key and glyph for each, shared by the sidebar, the navigator header
  * and the navigator's empty states. Labels are i18n keys (resolved where they render, never here).
  */
 

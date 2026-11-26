@@ -1702,7 +1702,7 @@
   "settings.writing.automaticDesc": "Az első modell ezen a Macen",
   "settings.writing.automaticOnDeviceDesc": "Az Apple eszközön futó modellje, ha kész, különben az első helyi modell",
   "settings.writing.chooseFolder": "Választás…",
-  "settings.writing.description": "Newt: hol vannak a piszkozatok, és melyik modell segít",
+  "settings.writing.description": "Hol vannak a piszkozatok, és melyik modell segít",
   "settings.writing.folder": "Mappa",
   "settings.writing.folderFailed": "Ez a mappa nem használható",
   "settings.writing.library": "Könyvtár",

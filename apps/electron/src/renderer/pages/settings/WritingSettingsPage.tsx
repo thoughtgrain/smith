@@ -1,10 +1,10 @@
 /**
- * WritingSettingsPage: Newt's settings.
+ * WritingSettingsPage: The Writing settings.
  *
- * - **Library:** the folder Newt's drafts and daily notes live in (default ~/knowledge/writing,
+ * - **Library:** the folder the Writing view's drafts and daily notes live in (default ~/knowledge/writing,
  *   where Lookout's `kb` already finds them). Choose another or go back to the default.
  * - **Writing model:** which model writes the daily prompt now, and the Margin and quick
- *   actions later. Only local (localhost) connections are offered: the notes and drafts Newt
+ *   actions later. Only local (localhost) connections are offered: the notes and drafts the Writing view
  *   sends never leave this machine. Automatic uses the first local one. With none, the row
  *   says so and links to Settings → AI to add one.
  */
@@ -170,9 +170,9 @@ export default function WritingSettingsPage() {
       <SettingsSection title={t('settings.writing.style')} description={t('settings.writing.styleDesc')}>
         <SettingsCard>
           <div className="flex flex-col gap-2 px-4 py-3">
-            <label htmlFor="newt-style-note" className="text-label font-medium text-foreground">{t('settings.writing.styleLabel')}</label>
+            <label htmlFor="writing-style-note" className="text-label font-medium text-foreground">{t('settings.writing.styleLabel')}</label>
             <textarea
-              id="newt-style-note"
+              id="writing-style-note"
               rows={4}
               maxLength={1000}
               value={styleNote}

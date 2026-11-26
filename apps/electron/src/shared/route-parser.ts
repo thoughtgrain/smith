@@ -59,7 +59,7 @@ export interface ParsedCompoundRoute {
   automationFilter?: AutomationFilter
   /** Sessions presentation mode (only for sessions navigator). 'board' = Kanban view. */
   viewMode?: 'list' | 'board'
-  /** Newt section (only for writing navigator) */
+  /** Writing section (only for the writing navigator) */
   writingSection?: WritingSection
   /** Details page info (null for empty state) */
   details: {
@@ -205,7 +205,7 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
     return null
   }
 
-  // Writing navigator (Newt): section, then an optional draft or day (writing-route.ts)
+  // Writing navigator: section, then an optional draft or day (writing-route.ts)
   if (first === 'writing') {
     const writing = parseWritingSegments(segments.slice(1))
     if (!writing) return null

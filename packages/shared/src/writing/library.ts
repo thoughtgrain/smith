@@ -1,13 +1,13 @@
 /**
- * Newt's writing library on disk (Node only; types in types.ts).
+ * The writing library on disk (Node only; types in types.ts).
  *
- * Plain Markdown files under one root folder. Newt never rewrites a file it didn't mean to:
+ * Plain Markdown files under one root folder. The Writing view never rewrites a file it didn't mean to:
  * every save carries the hash of the version it was based on, and a save is refused when the
  * file changed on disk in the meantime (`WriteResult.conflict`), so an edit made in another
  * editor, by Git or by sync is never overwritten blind. Writes go to a temp file and are renamed
  * into place, so a crash never leaves half a draft.
  *
- * Newt's own state is in `<root>/.newt/` (flags.json, log.json, trash), never in the drafts.
+ * The Writing view's own state is in `<root>/.writing/` (flags.json, log.json, trash), never in the drafts.
  * Every path from outside is library-relative and checked by `resolveInLibrary`, which also
  * refuses symlinks that lead out of the root.
  */
@@ -55,7 +55,7 @@ export function hashContent(content: string): string {
 
 /**
  * Resolves a library-relative path to an absolute one inside the root, or throws. Refuses empty,
- * absolute, `.`/`..` and hidden parts (so `.newt/` and `.git/` stay out of reach), backslashes,
+ * absolute, `.`/`..` and hidden parts (so `.writing/` and `.git/` stay out of reach), backslashes,
  * NUL, and a symlink anywhere on the way that resolves outside the root.
  */
 export function resolveInLibrary(root: string, relPath: string, opts: { allowRoot?: boolean } = {}): string {
@@ -150,12 +150,12 @@ export function summarize(text: string, fileName: string): { title: string; exce
 }
 
 // ---------------------------------------------------------------------------
-// State in .newt/
+// State in .writing/
 // ---------------------------------------------------------------------------
 
 interface FlagsFile { starred: string[]; pinned: string[] }
 /**
- * `.newt/log.json`: words added per local day, in total (`days`) and per draft (`files`, day →
+ * `.writing/log.json`: words added per local day, in total (`days`) and per draft (`files`, day →
  * library path → words), so Today can say what each draft gained that day.
  */
 interface LogFile { days: Record<string, number>; files?: Record<string, Record<string, number>> }
@@ -175,13 +175,13 @@ async function writeAtomic(path: string, content: string): Promise<void> {
   await rename(tmp, path)
 }
 
-/** Writes a file under `.newt/` in a subfolder (`drafts/<id>.json`), atomically */
+/** Writes a file under `.writing/` in a subfolder (`drafts/<id>.json`), atomically */
 export async function writeStateFileAt(root: string, parts: string[], content: string): Promise<void> {
   if (parts.length === 0 || parts.some(p => !/^[A-Za-z0-9_.-]+$/.test(p) || p.startsWith('.'))) throw new WritingPathError(`Not a state path: ${parts.join('/')}`)
   await writeAtomic(join(stateDir(root), ...parts), content)
 }
 
-/** Writes one of Newt's own files in `.newt/` (flags, log, prompts…), atomically */
+/** Writes one of the Writing view's own files in `.writing/` (flags, log, prompts…), atomically */
 export async function writeStateFile(root: string, name: string, content: string): Promise<void> {
   if (!/^[a-z][a-z0-9-]*\.json$/.test(name)) throw new WritingPathError(`Not a state file: ${name}`)
   await writeAtomic(join(stateDir(root), name), content)
@@ -397,7 +397,7 @@ export async function setWritingFlags(root: string, relPath: string, change: Wri
 
 /**
  * Moves a draft to the Trash, never deletes it: on macOS the user's ~/.Trash, elsewhere
- * `.newt/trash/` in the library. Returns where it went.
+ * `.writing/trash/` in the library. Returns where it went.
  */
 export async function trashWritingFile(root: string, relPath: string, trashDir?: string): Promise<string> {
   const abs = resolveInLibrary(root, relPath)

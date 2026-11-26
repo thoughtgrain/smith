@@ -1,10 +1,10 @@
-# Plan: Newt as a view in Craft Agents
+# Plan: the Writing view in Craft Agents
 
-Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt's sections under it, a middle column for the month or a list, and the writing column on the right. Chats, sources, skills and the rest of Craft stay as they are. The design reference is the Newt canvas (Today, Writing, Focus-Dark, Popovers, Launcher, Settings) and the product reference is `docs/writing-focus.md` at the Lookout repo root.
+The Writing view becomes one view inside Craft: a **Writing** item in the sidebar, with its sections under it, a middle column for the month or a list, and the writing column on the right. Chats, sources, skills and the rest of Craft stay as they are. The design reference is the the Writing view canvas (Today, Writing, Focus-Dark, Popovers, Launcher, Settings) and the product reference is `docs/writing-focus.md` at the Lookout repo root.
 
 ## Decisions I need from you first
 
-1. **The editor.** Craft already has a TipTap Markdown editor (`packages/ui/src/components/markdown/TiptapMarkdownEditor.tsx`), with a floating format bar, a slash menu, code, math, Mermaid and task lists. But it shows formatted text, not the file, and saving re-serialises the Markdown, so `*` can come back as `_` and list markers can change. Newt's plan says the file stays on screen byte for byte, with the marks dimmed but visible (the Today board shows `## Writing` that way), and that autosave never writes blind.
+1. **The editor.** Craft already has a TipTap Markdown editor (`packages/ui/src/components/markdown/TiptapMarkdownEditor.tsx`), with a floating format bar, a slash menu, code, math, Mermaid and task lists. But it shows formatted text, not the file, and saving re-serialises the Markdown, so `*` can come back as `_` and list markers can change. The Writing view's plan says the file stays on screen byte for byte, with the marks dimmed but visible (the Today board shows `## Writing` that way), and that autosave never writes blind.
    - **My recommendation: CodeMirror 6**, styled as live Markdown. Headings are sized, marks in SF Mono at secondary text, and the file is never rewritten. It's a new dependency (`@codemirror/*`) in Craft, not in the Swift app. I'd reuse the look of Craft's bubble and slash menus, not their code.
    - The alternative is TipTap as it is: faster to start, but the file changes under you, and the boards' marks-visible design goes.
 2. **Where drafts live.**
@@ -14,7 +14,7 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
 
 ## How it fits Craft
 
-| Newt | In Craft |
+| The design | In Craft |
 |---|---|
 | Sidebar: Today, Drafts, Daily notes, Starred, Pinned, Recent, Folders | One expandable sidebar item, **Writing** (the `newt` glyph), with those as children. This is the same pattern as Projects and Pages in `AppShell.tsx` |
 | Middle column: the month on Today, a list everywhere else | A navigator panel, `WritingNavigator`, which keeps its width (unlike Pages, which collapses it) |
@@ -42,7 +42,7 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
 - **Step 4, Today:** done 25 Nov (c17433f, f177e47, and the @ menu after them):
   - **The month** (`WritingCalendar`): each day's bar is as long as that day's writing against the busiest day in view, in one tone, and each day's button says it in words. It uses the date-grid keyboard (arrows, Home/End, Page Up/Down, Shift for a year), and weeks start where the reader's locale starts them.
   - **Under the month:** the open day and "Also written that day", with what each draft gained. To get those numbers, the log now keeps words per draft per day, and a draft's history moves with it when it's renamed. Today with nothing picked opens today's note.
-  - **The daily prompt** (`DailyPromptCard`, `writing/daily-prompt.ts`): one question from the last week of notes, asked only of a **local** connection (the picked `writingConnection`, else the first loopback one). With none, nothing is sent and the card links to Settings → AI. Customize, Another and Hide for today are kept per day in `.newt/prompts.json`.
+  - **The daily prompt** (`DailyPromptCard`, `writing/daily-prompt.ts`): one question from the last week of notes, asked only of a **local** connection (the picked `writingConnection`, else the first loopback one). With none, nothing is sent and the card links to Settings → AI. Customize, Another and Hide for today are kept per day in `.writing/prompts.json`.
   - **Mark blue** is a solved theme role (`--mark-raw`, `--mark-text`), checked at 4.5:1 on every surface, fill and its own tint in every preset. Accept green will reuse the success role.
   - **The @ menu** (`at-menu.ts`, CodeMirror's autocomplete): the three days and the newest matching drafts, inserted as plain relative Markdown links. **Ask for help** joins it with the Margin in step 6.
   - **Settings → Writing** (25 Nov): the library folder (Choose…, Use default) and the writing model. Only local connections are listed; Automatic means the first one, and with none the page links to Settings → AI. `writing:getConnection` and `writing:setConnection` refuse anything that isn't localhost.
@@ -72,7 +72,7 @@ The route, the navigation state, the sidebar item and an empty page, wired the s
 
 ### 2. The library (server)
 
-Plain Markdown files. Nothing about Newt goes into them, except an `id` in front matter once a draft has comments or authorship.
+Plain Markdown files. Nothing about the Writing view goes into them, except an `id` in front matter once a draft has comments or authorship.
 
 - `packages/shared/src/writing/`:
   - `types.ts`
@@ -110,7 +110,7 @@ Plain Markdown files. Nothing about Newt goes into them, except an `id` in front
 **Plan, reviewed 25 Nov.** Three things changed from the first version of this step:
 
 1. **One completion, not a hidden session.** A quick action is a single rewrite with no tools, so `writing:quickAction` makes one completion on the writing model, the way the daily prompt does. A hidden Craft session (the `tasks:generate` pattern) adds an agent loop, tools and seconds of start-up for nothing. Sessions come in with the Margin (step 6), where the model needs `readDocument` and the rest. It's the local writing model only (Settings → Writing). Foundation Models replace it for quick actions in step 8.
-2. **Proposals live in the editor until the Margin.** A pending quick-action proposal is editor state: a CodeMirror state field whose ranges follow the edits around them. Storing it in a sidecar needs an `id` written into the file's front matter. I'd rather not touch the file for something I can ask for again in a second. The sidecar (`.newt/<id>.json`) arrives with comments in step 6, and proposals move into it then. Until then, closing the draft drops its pending proposals, and the page says so.
+2. **Proposals live in the editor until the Margin.** A pending quick-action proposal is editor state: a CodeMirror state field whose ranges follow the edits around them. Storing it in a sidecar needs an `id` written into the file's front matter. I'd rather not touch the file for something I can ask for again in a second. The sidecar (`.writing/<id>.json`) arrives with comments in step 6, and proposals move into it then. Until then, closing the draft drops its pending proposals, and the page says so.
 3. **The format bar is where they start.** The bar gets a **Rewrite** menu (Shorten, Simplify, Fix grammar, Change tone ▸, Summary). The header gets **Suggest a title**, which works without a selection.
 
 How a proposal looks and works:
@@ -139,16 +139,16 @@ Code, in three commits:
 
 **Plan, reviewed 25 Nov.** Two changes from the first version, one of them yours:
 
-1. **Newt's own small loop, not a Craft session** (your call, 25 Nov). Craft's chat sessions always carry their own file-editing and shell tools, in both engines. So the Margin runs its own bounded loop on the local writing model instead:
+1. **The Writing view's own small loop, not a Craft session** (your call, 25 Nov). Craft's chat sessions always carry their own file-editing and shell tools, in both engines. So the Margin runs its own bounded loop on the local writing model instead:
    - The model sees the document, the comment's passage and the thread.
    - It answers with one JSON action: `searchLibrary` (I run it and hand back the matches, at most twice), `reply`, or `propose`.
    - `readDocument` and `readSelection` are given up front, not called.
    - Nothing in the loop can write: a `propose` becomes a proposal on the card, as in step 5.
-2. **The draft gets an `id` the first time it's commented on.** It's the one line Newt adds to a file, in front matter, as the plan always said. It's added through the editor, so it's undoable and saved like any other edit, with the hash check.
+2. **The draft gets an `id` the first time it's commented on.** It's the one line the Writing view adds to a file, in front matter, as the plan always said. It's added through the editor, so it's undoable and saved like any other edit, with the hash check.
 
 The parts:
 
-- **6a, the sidecar** (`packages/shared/src/writing/sidecar.ts`): `.newt/drafts/<id>.json` holds the threads, each with an anchor, its messages and its proposals, plus any pending quick-action proposals.
+- **6a, the sidecar** (`packages/shared/src/writing/sidecar.ts`): `.writing/drafts/<id>.json` holds the threads, each with an anchor, its messages and its proposals, plus any pending quick-action proposals.
   - **Anchors** are a range plus the passage and a little text either side. On load, an anchor is checked against the file: it's kept, found again nearby, or marked as lost (shown in the Margin as "the passage changed").
   - Saved with a hash check, like drafts. Tests on anchoring.
 - **6b, the loop** (`writing/margin.ts` plus `writing:marginTurn`):
@@ -176,7 +176,7 @@ A native bridge so quick actions, the daily prompt and the Margin can run on App
 - **The engine order** (`rpc/writing.ts` `writingEngine`): the model I picked in Settings → Writing, else the on-device model when it's ready, else the first local model. The on-device model gets smaller budgets (4,000 characters of notes, 5,000 of draft) because its context is a quarter of a local model's.
 - **Settings → Writing** lists "Apple on-device model" with its state in words: ready, Apple Intelligence off, downloading, or this Mac can't run it.
 
-**On the Mac:** `scripts/newt-mac-setup.sh` (or `mac-setup.sh --with newt`) checks for Xcode 26, installs bun and the locked dependencies, builds the addon and installs an unsigned app in `~/Applications`; `--no-app` stops after the addon, for `bun run electron:dev`. Then check that Settings → Writing shows the model as ready, run a quick action, the daily prompt and a Margin request on it, and try a draft long enough to hit the context limit (it should come back as "too long for the on-device model", not a crash).
+**On the Mac:** `scripts/craft-mac-setup.sh` (or `mac-setup.sh --with craft`) checks for Xcode 26, installs bun and the locked dependencies, builds the addon and installs an unsigned app in `~/Applications`; `--no-app` stops after the addon, for `bun run electron:dev`. Then check that Settings → Writing shows the model as ready, run a quick action, the daily prompt and a Margin request on it, and try a draft long enough to hit the context limit (it should come back as "too long for the on-device model", not a crash).
 
 ## Accessibility checks at every step
 
@@ -194,7 +194,7 @@ A native bridge so quick actions, the daily prompt and the Margin can run on App
 
 1. Draw the new glyphs; **you review the Craft board.**
 2. Build the glyph generator and `<Glyph>` component, then do the icon swap.
-3. Newt steps 1 to 7 in order, each one reviewed against its board before the next. Step 8 follows on the Mac.
+3. Steps 1 to 7 in order, each one reviewed against its board before the next. Step 8 follows on the Mac.
 
 ## Reviewing this plan
 
@@ -203,6 +203,6 @@ I went over both plans against the code and the rules before sending them. The c
 - **The editor became a decision.** I'd assumed Craft's TipTap editor would be the writing column, until I found it re-serialises the Markdown. That breaks the plan's byte-for-byte rule.
 - **The library moved to the server.** It was going to read files from the Electron main process, but that would break Craft's server mode and web UI, which go through `server-core`.
 - **The channels are `writing:*`, not `drafts:*`.** `drafts:*` already exists for the chat composer.
-- **The navigator keeps its width.** The Pages view collapses it, and Newt needs that column for the month.
+- **The navigator keeps its width.** The Pages view collapses it, and the Writing view needs that column for the month.
 - **The Lookout Swift rules don't apply in this folder** (`PORTED.md`), but the design and accessibility rules do, and they're written into each step.
 - **Foundation Models aren't available.** `local-ai.md` confirms Craft can't reach them, so the daily prompt and quick actions start on the local model and get a bridge later.

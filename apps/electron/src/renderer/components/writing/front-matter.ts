@@ -2,7 +2,7 @@
  * The front matter chip: the `---` block at the top of a draft folds into one quiet line
  * ("Front matter · id, tags") while I'm writing, and opens as the raw lines when I go into it.
  *
- * Why: the block is metadata Newt and other tools read (the draft id that ties the Margin's
+ * Why: the block is metadata the Writing view and other tools read (the draft id that ties the Margin's
  * sidecar to the file, maybe tags or a date). Shown raw it reads as the first lines of the
  * draft; hidden completely, I'd never know it was there or be able to fix it.
  *
@@ -71,10 +71,10 @@ class ChipWidget extends WidgetType {
 
   toDOM(view: EditorView): HTMLElement {
     const row = document.createElement('div')
-    row.className = 'cm-newt-fm-row'
+    row.className = 'cm-writing-fm-row'
     const chip = document.createElement('button')
     chip.type = 'button'
-    chip.className = 'cm-newt-fm-chip'
+    chip.className = 'cm-writing-fm-chip'
     const fields = this.keys.join(', ')
     const title = i18n.t('writing.frontMatter.chip')
     chip.innerHTML = glyphSvg('tag', 12)

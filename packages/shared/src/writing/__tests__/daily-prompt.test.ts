@@ -7,7 +7,7 @@ import {
 } from '../daily-prompt'
 
 let root: string
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'newt-prompt-')) })
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'writing-prompt-')) })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 describe('which notes', () => {

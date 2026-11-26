@@ -1,5 +1,5 @@
 /**
- * Newt's writing library. Node only (it reads and writes the library folder); the renderer
+ * The writing library. Node only (it reads and writes the library folder); the renderer
  * imports the types with `import type` from './types'.
  */
 export * from './types.ts'

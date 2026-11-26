@@ -1,5 +1,5 @@
 /**
- * Newt's detail column: the open draft or a day's note, in the writing column.
+ * The Writing view's detail column: the open draft or a day's note, in the writing column.
  *
  * A thin header carries the save state in words ("Saved 11:00 AM · 412 words"), Focus (⇧⌘F) and
  * Star. When a save finds the file changed on disk, a banner says so and offers Keep mine or
@@ -107,7 +107,7 @@ const LABEL_KEYS: Record<QuickAction, string> = {
  */
 // Typewriter scrolling is a habit, not a property of a draft, so it's remembered for the app.
 // Storage can be unavailable (a locked-down profile); then it just starts off each time.
-const TYPEWRITER_KEY = 'newt.typewriter'
+const TYPEWRITER_KEY = 'writing.typewriter'
 function readTypewriter(): boolean {
   try { return window.localStorage.getItem(TYPEWRITER_KEY) === '1' } catch { return false }
 }
@@ -280,7 +280,7 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
       })
     }
     place()
-    const scroller = document.querySelector(`[data-newt-editor] .cm-scroller`)
+    const scroller = document.querySelector(`[data-writing-editor] .cm-scroller`)
     scroller?.addEventListener('scroll', place, { passive: true })
     window.addEventListener('resize', place)
     return () => {

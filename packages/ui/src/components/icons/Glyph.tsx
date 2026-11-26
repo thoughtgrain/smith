@@ -2,7 +2,7 @@ import * as React from 'react'
 import { GLYPHS, GLYPH_NAMES, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
 
 /**
- * A Lookout glyph: the one icon set for Craft and Newt, drawn from Icons/lookout_icons.py
+ * A Lookout glyph: the one icon set for Craft and the Writing view, drawn from Icons/lookout_icons.py
  * (see Icons/make_react.py for how the table is generated).
  *
  * Size: the `size` prop in px, or else the Tailwind size in `className` (`size-4`, `h-3.5`,

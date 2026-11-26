@@ -15,10 +15,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef void (*newt_fm_callback)(void *context, const char *text, const char *error);
-extern int newt_fm_availability(void);
-extern void newt_fm_respond(int64_t id, const char *prompt, const char *instructions, int max_tokens, int shape, void *context, newt_fm_callback callback);
-extern void newt_fm_cancel(int64_t id);
+typedef void (*ondevice_callback)(void *context, const char *text, const char *error);
+extern int ondevice_availability(void);
+extern void ondevice_respond(int64_t id, const char *prompt, const char *instructions, int max_tokens, int shape, void *context, ondevice_callback callback);
+extern void ondevice_cancel(int64_t id);
 
 typedef struct {
   napi_deferred deferred;
@@ -89,7 +89,7 @@ static char *string_arg(napi_env env, napi_value value) {
 static napi_value Availability(napi_env env, napi_callback_info info) {
   (void)info;
   napi_value result;
-  napi_create_int32(env, newt_fm_availability(), &result);
+  napi_create_int32(env, ondevice_availability(), &result);
   return result;
 }
 
@@ -124,11 +124,11 @@ static napi_value Respond(napi_env env, napi_callback_info info) {
   }
   napi_create_promise(env, &request->deferred, &promise);
   napi_value name;
-  napi_create_string_utf8(env, "newt-on-device-model", NAPI_AUTO_LENGTH, &name);
+  napi_create_string_utf8(env, "on-device-model", NAPI_AUTO_LENGTH, &name);
   napi_create_threadsafe_function(env, NULL, NULL, name, 0, 1, NULL, NULL, request, settle, &request->tsfn);
 
   // The Swift side copies both strings before it returns
-  newt_fm_respond(id, prompt, instructions, max_tokens, shape, request, on_answer);
+  ondevice_respond(id, prompt, instructions, max_tokens, shape, request, on_answer);
   free(prompt);
   free(instructions);
   return promise;
@@ -138,7 +138,7 @@ static napi_value Cancel(napi_env env, napi_callback_info info) {
   size_t argc = 1;
   napi_value argv[1];
   napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
-  if (argc > 0) newt_fm_cancel(int64_arg(env, argv[0]));
+  if (argc > 0) ondevice_cancel(int64_arg(env, argv[0]));
   return NULL;
 }
 

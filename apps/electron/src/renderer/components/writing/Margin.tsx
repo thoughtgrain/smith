@@ -1,11 +1,11 @@
 /**
- * The Margin (Newt's Writing board): comments on passages, each a thread with the writing model.
+ * The Margin (the Writing board): comments on passages, each a thread with the writing model.
  * A question gets a reply in the thread; a request ("tighten this") comes back as a proposal on
  * the card, the same as a quick action. Nothing the model writes reaches the text until I accept it.
  *
- * - `useMargin` owns the threads: loading the draft's sidecar (`.newt/drafts/<id>.json`), keeping
+ * - `useMargin` owns the threads: loading the draft's sidecar (`.writing/drafts/<id>.json`), keeping
  *   anchors where the passages are now (threads.ts), saving with a hash check, and running turns
- *   (`writing:marginTurn`, Newt's bounded loop on the local model).
+ *   (`writing:marginTurn`, the Writing view's bounded loop on the local model).
  * - `Margin` is the column: one card per thread with its number, the passage, the messages and a
  *   reply field. The safelight (an amber dot and words) shows while the model works.
  *

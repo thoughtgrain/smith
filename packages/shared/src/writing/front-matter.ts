@@ -1,7 +1,7 @@
 /**
- * Front matter for Newt drafts: a `---` block at the very top, read as simple `key: value` lines.
+ * Front matter for drafts in the Writing view: a `---` block at the very top, read as simple `key: value` lines.
  *
- * Newt adds one key, `id`, the first time a draft gets something that lives in the sidecar
+ * The Writing view adds one key, `id`, the first time a draft gets something that lives in the sidecar
  * (comments, proposals, authorship), so the sidecar follows the file through renames and moves.
  * Everything else in the block is left exactly as it was. Browser-safe, no dependencies.
  */

@@ -1,6 +1,6 @@
 # Plan: Lookout glyphs everywhere in Craft
 
-Every icon in the app becomes a glyph from `Icons/lookout_icons.py`, drawn the same way as in Lookout and Newt. Nothing is swapped in code until you've reviewed the new glyphs.
+Every icon in the app becomes a glyph from `Icons/lookout_icons.py`, drawn the same way as in Lookout and the Writing view. Nothing is swapped in code until you've reviewed the new glyphs.
 
 ## What's there now
 
@@ -240,7 +240,7 @@ These go into the library first, drawn on the same 24-unit grid with the same st
 ### Ones worth a second look
 
 - **Families drawn from one base**, so they read as a set: the status circles (13), cloud (5), pull request (3), shield (3), mail (2), eye (2), flag (2).
-- **Merged on purpose:** Lucide's five message-bubble icons become one `chat`. That's distinct from Newt's `comment`, so a chat never looks like a comment on a draft. `Zap` and `Workflow` both mean automations and become one `automation`.
+- **Merged on purpose:** Lucide's five message-bubble icons become one `chat`. That's distinct from the Writing view's `comment`, so a chat never looks like a comment on a draft. `Zap` and `Workflow` both mean automations and become one `automation`.
 - **Craft-specific meanings:** `source` (Craft's data sources, a database with a bolt in Lucide), `slash-command`, `think` (the model's thinking level, a brain in Lucide), `agent` (a robot in Lucide).
 - **Remapped to existing glyphs:** What's New uses `feed` instead of a cake, `Briefcase` uses `project`, `Users` uses `crew` and the light-mode `Sun` uses `today` (it's already a sun).
 

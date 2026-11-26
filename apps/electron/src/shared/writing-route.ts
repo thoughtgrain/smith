@@ -1,5 +1,5 @@
 /**
- * Newt's Writing view routes, in one place so the route parser, the route builders and the
+ * The Writing view's routes, in one place so the route parser, the route builders and the
  * navigation-state keys all agree.
  *
  *   writing                               Today (the default section)

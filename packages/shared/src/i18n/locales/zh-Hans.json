@@ -1702,7 +1702,7 @@
   "settings.writing.automaticDesc": "这台 Mac 上的第一个模型",
   "settings.writing.automaticOnDeviceDesc": "Apple 设备端模型就绪时使用它，否则使用第一个本地模型",
   "settings.writing.chooseFolder": "选择…",
-  "settings.writing.description": "Newt：草稿存放位置与使用的模型",
+  "settings.writing.description": "草稿存放位置与使用的模型",
   "settings.writing.folder": "文件夹",
   "settings.writing.folderFailed": "无法使用该文件夹",
   "settings.writing.library": "资料库",

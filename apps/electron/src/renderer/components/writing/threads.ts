@@ -58,7 +58,7 @@ class PinWidget extends WidgetType {
     const config = view.state.facet(threadConfig)
     const pin = document.createElement('button')
     pin.type = 'button'
-    pin.className = this.active ? 'cm-newt-pin cm-newt-pin-active' : 'cm-newt-pin'
+    pin.className = this.active ? 'cm-writing-pin cm-writing-pin-active' : 'cm-writing-pin'
     pin.textContent = String(this.n)
     pin.setAttribute('aria-label', config?.pinLabel(this.n) ?? `Comment ${this.n}`)
     pin.addEventListener('mousedown', e => e.preventDefault())
@@ -75,7 +75,7 @@ const threadDecorations = EditorView.decorations.compute([threadField], state =>
   const ranges = []
   for (const t of [...list].sort((a, b) => a.from - b.from)) {
     if (t.to > t.from) {
-      ranges.push(Decoration.mark({ class: t.id === active ? 'cm-newt-anchor cm-newt-anchor-active' : 'cm-newt-anchor' }).range(t.from, t.to))
+      ranges.push(Decoration.mark({ class: t.id === active ? 'cm-writing-anchor cm-writing-anchor-active' : 'cm-writing-anchor' }).range(t.from, t.to))
     }
     ranges.push(Decoration.widget({ widget: new PinWidget(t.id, t.n, t.id === active), side: 2 }).range(t.to))
   }

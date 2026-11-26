@@ -503,12 +503,12 @@ async function main(): Promise<void> {
       console.warn("⚠️  Liquid Glass window addon build failed (windows keep vibrancy):", err instanceof Error ? err.message : err);
     }
   }
-  // Apple's on-device model for Newt; without it Newt uses a local model from Settings → Writing
+  // Apple's on-device model for the Writing view; without it the Writing view uses a local model from Settings → Writing
   if (process.platform === "darwin") {
     try {
       await compileOnDeviceModel(ROOT_DIR);
     } catch (err) {
-      console.warn("⚠️  On-device model addon build failed (Newt uses a local model instead):", err instanceof Error ? err.message : err);
+      console.warn("⚠️  On-device model addon build failed (the Writing view uses a local model instead):", err instanceof Error ? err.message : err);
     }
   }
 

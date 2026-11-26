@@ -64,7 +64,7 @@ describe('parseMarginAction', () => {
 describe('searchWritingLibrary', () => {
   let root: string
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'newt-search-'))
+    root = mkdtempSync(join(tmpdir(), 'writing-search-'))
     mkdirSync(join(root, 'daily'))
     writeFileSync(join(root, 'A.md'), '# A\n\nMemory budget, memory budget.')
     writeFileSync(join(root, 'B.md'), '# B\n\nThe memory budget again.')
