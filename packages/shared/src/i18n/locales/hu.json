@@ -1708,7 +1708,7 @@
   "settings.writing.library": "Könyvtár",
   "settings.writing.libraryDesc": "A piszkozatok és a napi jegyzetek egyszerű Markdown-fájlok ebben a mappában.",
   "settings.writing.model": "Írási modell",
-  "settings.writing.modelDesc": "Megírja a napi ötletet, később pedig a margón válaszol. Csak az ezen a Macen futó modellek látszanak, így a piszkozatok és jegyzetek sosem hagyják el.",
+  "settings.writing.modelDesc": "Megírja a napi ötletet, elvégzi a gyorsműveleteket és a margón válaszol. Csak az ezen a Macen futó modellek látszanak, így a piszkozatok és jegyzetek sosem hagyják el.",
   "settings.writing.modelFailed": "Ez a modell nem használható",
   "settings.writing.noLocalModel": "Még nincs helyi modell",
   "settings.writing.noLocalModelDesc": "Adj hozzá egy ezen a Macen futót, például oMLX-et, Splash-t vagy Ollamát: Beállítások → MI.",

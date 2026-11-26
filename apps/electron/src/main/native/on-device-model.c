@@ -1,18 +1,24 @@
 // N-API glue for Apple's on-device model (on-device-model.swift).
 //
 //   availability(): number           // the codes in on-device-model.swift
-//   respond(prompt, instructions?, maxTokens?): Promise<string>
+//   respond(id, prompt, instructions?, maxTokens?, shape?): Promise<string>
+//   cancel(id): void                 // stops a running request; its promise rejects
+//
+// `id` is a number the caller picks per request (unique while it runs); `shape` is 0 for text,
+// 1 or 2 for a Margin action as JSON (see on-device-model.swift).
 //
 // The Swift side answers on a background thread, so the result crosses back to JavaScript
 // through a thread-safe function, which resolves or rejects the promise on the main thread.
 
 #include <node_api.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 typedef void (*newt_fm_callback)(void *context, const char *text, const char *error);
 extern int newt_fm_availability(void);
-extern void newt_fm_respond(const char *prompt, const char *instructions, int max_tokens, void *context, newt_fm_callback callback);
+extern void newt_fm_respond(int64_t id, const char *prompt, const char *instructions, int max_tokens, int shape, void *context, newt_fm_callback callback);
+extern void newt_fm_cancel(int64_t id);
 
 typedef struct {
   napi_deferred deferred;
@@ -87,18 +93,26 @@ static napi_value Availability(napi_env env, napi_callback_info info) {
   return result;
 }
 
+static int64_t int64_arg(napi_env env, napi_value value) {
+  int64_t out = 0;
+  napi_valuetype type;
+  if (napi_typeof(env, value, &type) == napi_ok && type == napi_number) napi_get_value_int64(env, value, &out);
+  return out;
+}
+
 static napi_value Respond(napi_env env, napi_callback_info info) {
-  size_t argc = 3;
-  napi_value argv[3];
+  size_t argc = 5;
+  napi_value argv[5];
   napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
-  char *prompt = argc > 0 ? string_arg(env, argv[0]) : NULL;
+  int64_t id = argc > 0 ? int64_arg(env, argv[0]) : 0;
+  char *prompt = argc > 1 ? string_arg(env, argv[1]) : NULL;
   if (!prompt) {
-    napi_throw_type_error(env, NULL, "respond(prompt, instructions?, maxTokens?) needs a prompt string");
+    napi_throw_type_error(env, NULL, "respond(id, prompt, instructions?, maxTokens?, shape?) needs a prompt string");
     return NULL;
   }
-  char *instructions = argc > 1 ? string_arg(env, argv[1]) : NULL;
-  int max_tokens = 0;
-  if (argc > 2) napi_get_value_int32(env, argv[2], &max_tokens);
+  char *instructions = argc > 2 ? string_arg(env, argv[2]) : NULL;
+  int max_tokens = argc > 3 ? (int)int64_arg(env, argv[3]) : 0;
+  int shape = argc > 4 ? (int)int64_arg(env, argv[4]) : 0;
 
   napi_value promise;
   Request *request = calloc(1, sizeof(Request));
@@ -114,16 +128,25 @@ static napi_value Respond(napi_env env, napi_callback_info info) {
   napi_create_threadsafe_function(env, NULL, NULL, name, 0, 1, NULL, NULL, request, settle, &request->tsfn);
 
   // The Swift side copies both strings before it returns
-  newt_fm_respond(prompt, instructions, max_tokens, request, on_answer);
+  newt_fm_respond(id, prompt, instructions, max_tokens, shape, request, on_answer);
   free(prompt);
   free(instructions);
   return promise;
+}
+
+static napi_value Cancel(napi_env env, napi_callback_info info) {
+  size_t argc = 1;
+  napi_value argv[1];
+  napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+  if (argc > 0) newt_fm_cancel(int64_arg(env, argv[0]));
+  return NULL;
 }
 
 static napi_value Init(napi_env env, napi_value exports) {
   napi_property_descriptor props[] = {
     { "availability", NULL, Availability, NULL, NULL, NULL, napi_default, NULL },
     { "respond", NULL, Respond, NULL, NULL, NULL, napi_default, NULL },
+    { "cancel", NULL, Cancel, NULL, NULL, NULL, napi_default, NULL },
   };
   napi_define_properties(env, exports, sizeof(props) / sizeof(props[0]), props);
   return exports;

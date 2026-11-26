@@ -1708,7 +1708,7 @@
   "settings.writing.library": "资料库",
   "settings.writing.libraryDesc": "草稿和每日笔记是此文件夹中的 Markdown 文件。",
   "settings.writing.model": "写作模型",
-  "settings.writing.modelDesc": "撰写每日提示，之后会在边栏中回答。只列出在这台 Mac 上运行的模型，因此你的草稿和笔记不会离开它。",
+  "settings.writing.modelDesc": "撰写每日提示、执行快捷操作，并在边栏中回答。只列出在这台 Mac 上运行的模型，因此你的草稿和笔记不会离开它。",
   "settings.writing.modelFailed": "无法使用该模型",
   "settings.writing.noLocalModel": "还没有本地模型",
   "settings.writing.noLocalModelDesc": "在 设置 → AI 中添加一个在这台 Mac 上运行的模型，例如 oMLX、Splash 或 Ollama。",

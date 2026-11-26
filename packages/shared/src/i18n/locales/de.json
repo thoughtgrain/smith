@@ -1708,7 +1708,7 @@
   "settings.writing.library": "Bibliothek",
   "settings.writing.libraryDesc": "Entwürfe und Tagesnotizen sind einfache Markdown-Dateien in diesem Ordner.",
   "settings.writing.model": "Schreibmodell",
-  "settings.writing.modelDesc": "Schreibt den täglichen Impuls und antwortet später am Rand. Nur Modelle auf diesem Mac werden angezeigt, damit Entwürfe und Notizen ihn nie verlassen.",
+  "settings.writing.modelDesc": "Schreibt den täglichen Impuls, führt Schnellaktionen aus und antwortet am Rand. Nur Modelle auf diesem Mac werden angezeigt, damit Entwürfe und Notizen ihn nie verlassen.",
   "settings.writing.modelFailed": "Dieses Modell kann nicht verwendet werden",
   "settings.writing.noLocalModel": "Noch kein lokales Modell",
   "settings.writing.noLocalModelDesc": "Füge unter Einstellungen → KI eines hinzu, das auf diesem Mac läuft, etwa oMLX, Splash oder Ollama.",

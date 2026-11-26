@@ -1708,7 +1708,7 @@
   "settings.writing.library": "Library",
   "settings.writing.libraryDesc": "Drafts and daily notes are plain Markdown files in this folder.",
   "settings.writing.model": "Writing model",
-  "settings.writing.modelDesc": "Writes the daily prompt, and later answers in the Margin. Only models running on this Mac are listed, so your drafts and notes never leave it.",
+  "settings.writing.modelDesc": "Writes the daily prompt, runs quick actions and answers in the Margin. Only models running on this Mac are listed, so your drafts and notes never leave it.",
   "settings.writing.modelFailed": "Couldn't use that model",
   "settings.writing.noLocalModel": "No local model yet",
   "settings.writing.noLocalModelDesc": "Add one served on this Mac, such as oMLX, Splash or Ollama, in Settings → AI.",

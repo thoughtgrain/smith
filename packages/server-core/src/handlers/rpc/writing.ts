@@ -15,7 +15,7 @@ import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
 import { ON_DEVICE_WRITING_MODEL, type DailyPromptResult, type WritingConnectionSetting } from '@craft-agent/shared/writing/types'
 import type { LlmConnection } from '@craft-agent/shared/config'
-import type { OnDeviceModel } from '../../runtime/platform'
+import type { OnDeviceModel, OnDeviceShape } from '../../runtime/platform'
 import type { QuickActionRequest, QuickActionResult } from '@craft-agent/shared/writing/quick-actions'
 import { buildBackendHostRuntimeContext } from '../utils'
 import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
@@ -171,15 +171,20 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   /** The on-device model has a 4,096-token context, so prompts to it get smaller budgets */
   const smallContext = () => writingEngine()?.kind === 'onDevice'
 
-  async function askLocalModel(prompt: string, purpose: string): Promise<{ text: string | null; model: string } | null> {
+  /** `shape` only matters on the on-device model, which can fill a Margin action through guided generation */
+  async function askLocalModel(prompt: string, purpose: string, shape: OnDeviceShape = 'text'): Promise<{ text: string | null; model: string } | null> {
     const engine = writingEngine()
     if (!engine) return null
     if (engine.kind === 'onDevice') {
-      const text = await Promise.race([
-        engine.model.respond(prompt, { maxTokens: ON_DEVICE_MAX_TOKENS }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The on-device model took too long to answer')), PROMPT_TIMEOUT_MS)),
-      ])
-      return { text, model: engine.model.name }
+      // On a timeout the request is cancelled on the model too, so it's free for the next one
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(new Error('The on-device model took too long to answer')), PROMPT_TIMEOUT_MS)
+      try {
+        const text = await engine.model.respond(prompt, { maxTokens: ON_DEVICE_MAX_TOKENS, shape, signal: controller.signal })
+        return { text, model: engine.model.name }
+      } finally {
+        clearTimeout(timer)
+      }
     }
     const connection = engine.connection
     const workspace = getWorkspaces()[0]
@@ -308,7 +313,11 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     try {
       for (let call = 1; call <= w.MARGIN_MAX_CALLS; call++) {
         const finalCall = call === w.MARGIN_MAX_CALLS
-        const answer = await askLocalModel(w.buildMarginPrompt(req, searches, finalCall, smallContext() ? w.MARGIN_DOC_MAX_CHARS_SMALL : undefined), `margin-${Date.now()}`)
+        const answer = await askLocalModel(
+          w.buildMarginPrompt(req, searches, finalCall, smallContext() ? w.MARGIN_DOC_MAX_CHARS_SMALL : undefined),
+          `margin-${Date.now()}`,
+          finalCall ? 'marginFinal' : 'marginAction',
+        )
         if (!answer) return { ok: false, reason: 'noLocalModel' }
         const action = w.parseMarginAction(answer.text, req.passage.text.length)
         if (!action) return { ok: false, reason: 'error', message: 'The writing model answered, but not with something usable' }

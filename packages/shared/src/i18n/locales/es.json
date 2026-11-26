@@ -1708,7 +1708,7 @@
   "settings.writing.library": "Biblioteca",
   "settings.writing.libraryDesc": "Los borradores y las notas diarias son archivos Markdown en esta carpeta.",
   "settings.writing.model": "Modelo de escritura",
-  "settings.writing.modelDesc": "Escribe la sugerencia del día y, más adelante, responde en el margen. Solo se muestran modelos de este Mac, así tus borradores y notas nunca salen de él.",
+  "settings.writing.modelDesc": "Escribe la sugerencia del día, hace las acciones rápidas y responde en el margen. Solo se muestran modelos de este Mac, así tus borradores y notas nunca salen de él.",
   "settings.writing.modelFailed": "No se pudo usar ese modelo",
   "settings.writing.noLocalModel": "Aún no hay modelo local",
   "settings.writing.noLocalModelDesc": "Añade uno que funcione en este Mac, como oMLX, Splash u Ollama, en Ajustes → IA.",

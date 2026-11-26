@@ -1,16 +1,27 @@
 // Apple's on-device model (Foundation Models, macOS 26+) for Newt: quick actions, the daily
 // prompt and the Margin can run on the Mac's own model, with nothing leaving it.
 //
-// Two C entry points for the N-API glue in on-device-model.c:
+// Three C entry points for the N-API glue in on-device-model.c:
 //
 //   newt_fm_availability() -> Int32
 //     0 available, 1 device not eligible, 2 Apple Intelligence off, 3 model not ready
 //     (downloading), 4 unavailable for another reason, 5 needs macOS 26 / an SDK with the framework
 //
-//   newt_fm_respond(prompt, instructions, maxTokens, context, callback)
+//   newt_fm_respond(id, prompt, instructions, maxTokens, shape, context, callback)
 //     Starts one LanguageModelSession turn and returns at once. `callback(context, text, error)`
 //     is called exactly once, on a background thread: `text` on success, `error` (a short
 //     sentence) on failure. The strings are only valid during the call.
+//     `shape` picks what comes back:
+//       0  plain text
+//       1  a Margin action as JSON, any of search / reply / propose (guided generation)
+//       2  the same without search, for the last call of a Margin turn
+//     Guided generation makes the model fill a fixed structure instead of writing JSON itself,
+//     which a ~3B model gets wrong more often than the local models do. The JSON it comes back
+//     as is the same shape `parseMarginAction` (packages/shared/src/writing/margin.ts) reads.
+//
+//   newt_fm_cancel(id)
+//     Cancels a request that's still running (Newt gave up on it, e.g. on a timeout), so the
+//     model is free for the next one. Its callback still fires, with an error.
 //
 // One session per request: Newt's requests are independent, and a fresh session keeps the
 // 4,096-token context for the request instead of an old transcript.
@@ -46,6 +57,47 @@ public func newtFMAvailability() -> Int32 {
   return 5
 }
 
+// MARK: - Running requests, so they can be cancelled
+
+/// The tasks still running, by the id Newt gave them. The lock is held while a task is created
+/// and stored, and its own removal takes the lock too, so a task that finishes at once can't
+/// leave a stale entry behind.
+private final class RunningRequests: @unchecked Sendable {
+  private let lock = NSLock()
+  private var tasks: [Int64: Task<Void, Never>] = [:]
+
+  func start(_ id: Int64, _ body: @escaping @Sendable () async -> Void) {
+    lock.lock()
+    defer { lock.unlock() }
+    tasks[id] = Task.detached(priority: .userInitiated) { [weak self] in
+      await body()
+      self?.finished(id)
+    }
+  }
+
+  func finished(_ id: Int64) {
+    lock.lock()
+    tasks[id] = nil
+    lock.unlock()
+  }
+
+  func cancel(_ id: Int64) {
+    lock.lock()
+    let task = tasks.removeValue(forKey: id)
+    lock.unlock()
+    task?.cancel()
+  }
+}
+
+private let running = RunningRequests()
+
+@_cdecl("newt_fm_cancel")
+public func newtFMCancel(_ id: Int64) {
+  running.cancel(id)
+}
+
+// MARK: - Answers
+
 private func finish(_ callback: NewtFMCallback, _ context: UnsafeMutableRawPointer?, text: String?, error: String?) {
   if let text {
     text.withCString { callback(context, $0, nil) }
@@ -56,7 +108,44 @@ private func finish(_ callback: NewtFMCallback, _ context: UnsafeMutableRawPoint
 
 #if canImport(FoundationModels)
 @available(macOS 26.0, *)
+@Generable
+struct MarginActionAnswer {
+  @Guide(description: "search to look through the writer's other drafts first, reply to answer in words, propose to rewrite the passage", .anyOf(["search", "reply", "propose"]))
+  var action: String
+  @Guide(description: "For search: a few words to look for. Empty otherwise.")
+  var query: String
+  @Guide(description: "For reply: the answer, short and plain. For propose: the passage rewritten, keeping its Markdown, voice and person. Empty for search.")
+  var text: String
+  @Guide(description: "For propose: one sentence on what changed. Empty otherwise.")
+  var note: String
+}
+
+@available(macOS 26.0, *)
+@Generable
+struct MarginFinalAnswer {
+  @Guide(description: "reply to answer in words, propose to rewrite the passage", .anyOf(["reply", "propose"]))
+  var action: String
+  @Guide(description: "For reply: the answer, short and plain. For propose: the passage rewritten, keeping its Markdown, voice and person.")
+  var text: String
+  @Guide(description: "For propose: one sentence on what changed. Empty otherwise.")
+  var note: String
+}
+
+/// The action as the JSON `parseMarginAction` reads
+private func actionJSON(_ fields: [String: String]) -> String {
+  let kept = fields.filter { !$0.value.isEmpty || $0.key == "action" }
+  guard let data = try? JSONSerialization.data(withJSONObject: kept, options: [.sortedKeys]),
+        let json = String(data: data, encoding: .utf8) else {
+    return "{}"
+  }
+  return json
+}
+
+@available(macOS 26.0, *)
 private func describe(_ error: Error) -> String {
+  if error is CancellationError {
+    return "The on-device request was cancelled"
+  }
   if let generation = error as? LanguageModelSession.GenerationError {
     switch generation {
     case .exceededContextWindowSize:
@@ -75,13 +164,31 @@ private func describe(_ error: Error) -> String {
   }
   return "The on-device model failed: \(error.localizedDescription)"
 }
+
+@available(macOS 26.0, *)
+private func generate(prompt: String, instructions: String?, maxTokens: Int32, shape: Int32) async throws -> String {
+  let session = instructions.map { LanguageModelSession(instructions: $0) } ?? LanguageModelSession()
+  let options = GenerationOptions(maximumResponseTokens: maxTokens > 0 ? Int(maxTokens) : nil)
+  switch shape {
+  case 1:
+    let answer = try await session.respond(to: prompt, generating: MarginActionAnswer.self, options: options).content
+    return actionJSON(["action": answer.action, "query": answer.query, "text": answer.text, "note": answer.note])
+  case 2:
+    let answer = try await session.respond(to: prompt, generating: MarginFinalAnswer.self, options: options).content
+    return actionJSON(["action": answer.action, "text": answer.text, "note": answer.note])
+  default:
+    return try await session.respond(to: prompt, options: options).content
+  }
+}
 #endif
 
 @_cdecl("newt_fm_respond")
 public func newtFMRespond(
+  _ id: Int64,
   _ prompt: UnsafePointer<CChar>,
   _ instructions: UnsafePointer<CChar>?,
   _ maxTokens: Int32,
+  _ shape: Int32,
   _ context: UnsafeMutableRawPointer?,
   _ callback: NewtFMCallback
 ) {
@@ -93,12 +200,14 @@ public func newtFMRespond(
       finish(callback, context, text: nil, error: "The on-device model isn't available on this Mac")
       return
     }
-    Task.detached(priority: .userInitiated) {
+    // The context pointer crosses into the task as a bit pattern: it's owned by the C glue,
+    // which frees it only after the callback has run
+    let contextBits = context.map { UInt(bitPattern: $0) }
+    running.start(id) {
+      let context = contextBits.flatMap { UnsafeMutableRawPointer(bitPattern: $0) }
       do {
-        let session = instructionText.map { LanguageModelSession(instructions: $0) } ?? LanguageModelSession()
-        let options = GenerationOptions(maximumResponseTokens: maxTokens > 0 ? Int(maxTokens) : nil)
-        let response = try await session.respond(to: promptText, options: options)
-        finish(callback, context, text: response.content, error: nil)
+        let text = try await generate(prompt: promptText, instructions: instructionText, maxTokens: maxTokens, shape: shape)
+        finish(callback, context, text: text, error: nil)
       } catch {
         finish(callback, context, text: nil, error: describe(error))
       }
@@ -106,7 +215,6 @@ public func newtFMRespond(
     return
   }
 #endif
-  _ = promptText
-  _ = instructionText
+  _ = (id, promptText, instructionText, shape)
   finish(callback, context, text: nil, error: "The on-device model needs macOS 26")
 }

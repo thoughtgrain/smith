@@ -1708,7 +1708,7 @@
   "settings.writing.library": "ライブラリ",
   "settings.writing.libraryDesc": "下書きと日々のノートは、このフォルダ内のMarkdownファイルです。",
   "settings.writing.model": "執筆モデル",
-  "settings.writing.modelDesc": "今日のお題を作成し、後にマージンで回答します。このMacで動くモデルだけが表示されるので、下書きやノートがMacの外に出ることはありません。",
+  "settings.writing.modelDesc": "今日のお題を作成し、クイックアクションを実行し、マージンで回答します。このMacで動くモデルだけが表示されるので、下書きやノートがMacの外に出ることはありません。",
   "settings.writing.modelFailed": "そのモデルは使用できません",
   "settings.writing.noLocalModel": "ローカルモデルがまだありません",
   "settings.writing.noLocalModelDesc": "設定 → AI で、このMacで動くモデル（oMLX、Splash、Ollama など）を追加してください。",

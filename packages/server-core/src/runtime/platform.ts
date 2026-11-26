@@ -49,12 +49,19 @@ export type OnDeviceAvailability =
  * Apple's on-device model (Foundation Models), provided by the Electron host on macOS 26+.
  * Newt's writing handlers use it for the daily prompt, quick actions and the Margin.
  */
+export type OnDeviceShape = 'text' | 'marginAction' | 'marginFinal'
+
 export interface OnDeviceModel {
   /** Shown as the model's name (a tooltip on the writing helper's replies) */
   name: string
   availability(): OnDeviceAvailability
-  /** One turn in a fresh session; rejects with a short sentence on failure */
-  respond(prompt: string, options?: { instructions?: string; maxTokens?: number }): Promise<string>
+  /**
+   * One turn in a fresh session; rejects with a short sentence on failure.
+   * - `shape`: 'text' (default), or a Margin action as JSON through guided generation:
+   *   'marginAction' (search, reply or propose) or 'marginFinal' (reply or propose).
+   * - `signal`: aborting it cancels the request on the model and rejects with the signal's reason.
+   */
+  respond(prompt: string, options?: { instructions?: string; maxTokens?: number; shape?: OnDeviceShape; signal?: AbortSignal }): Promise<string>
 }
 
 export interface PlatformServices {

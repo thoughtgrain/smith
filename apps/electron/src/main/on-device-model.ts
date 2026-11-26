@@ -9,13 +9,17 @@
  */
 
 import { join } from 'path'
-import type { OnDeviceModel, OnDeviceAvailability } from '@craft-agent/server-core/runtime'
+import type { OnDeviceModel, OnDeviceAvailability, OnDeviceShape } from '@craft-agent/server-core/runtime'
 import { mainLog } from './logger'
 
-interface OnDeviceAddon {
+export interface OnDeviceAddon {
   availability(): number
-  respond(prompt: string, instructions?: string | null, maxTokens?: number): Promise<string>
+  respond(id: number, prompt: string, instructions: string | null, maxTokens: number, shape: number): Promise<string>
+  cancel(id: number): void
 }
+
+const SHAPES: Record<OnDeviceShape, number> = { text: 0, marginAction: 1, marginFinal: 2 }
+let nextRequest = 0
 
 const CODES: Record<number, OnDeviceAvailability> = {
   0: 'available',
@@ -43,11 +47,19 @@ function load(): OnDeviceAddon | null {
 
 export function createOnDeviceModel(): OnDeviceModel | undefined {
   if (process.platform !== 'darwin') return undefined
+  return wrapOnDeviceAddon(load)
+}
+
+/**
+ * The model over an addon (`getAddon` returns null when it isn't built). Split out so the
+ * cancel path can be tested with a fake addon.
+ */
+export function wrapOnDeviceAddon(getAddon: () => OnDeviceAddon | null): OnDeviceModel {
   return {
     name: 'Apple on-device model',
     availability() {
       try {
-        const native = load()
+        const native = getAddon()
         return native ? CODES[native.availability()] ?? 'unavailable' : 'unsupported'
       } catch (error) {
         mainLog.warn('On-device model availability check failed:', error)
@@ -55,9 +67,27 @@ export function createOnDeviceModel(): OnDeviceModel | undefined {
       }
     },
     async respond(prompt, options = {}) {
-      const native = load()
+      const native = getAddon()
       if (!native) throw new Error('The on-device model addon is not built')
-      return native.respond(prompt, options.instructions ?? null, options.maxTokens ?? 0)
+      const id = ++nextRequest
+      const { signal } = options
+      const reason = () => (signal?.reason instanceof Error ? signal.reason : new Error('The on-device request was cancelled'))
+      if (signal?.aborted) throw reason()
+      const answer = native.respond(id, prompt, options.instructions ?? null, options.maxTokens ?? 0, SHAPES[options.shape ?? 'text'])
+      if (!signal) return answer
+      // Aborting cancels the model's work and rejects at once; the native promise settles later
+      // (with a cancellation error) and is absorbed here, so it never goes unhandled
+      return new Promise<string>((resolve, reject) => {
+        const onAbort = () => {
+          native.cancel(id)
+          reject(reason())
+        }
+        signal.addEventListener('abort', onAbort, { once: true })
+        answer.then(
+          text => { signal.removeEventListener('abort', onAbort); resolve(text) },
+          error => { signal.removeEventListener('abort', onAbort); reject(error) },
+        )
+      })
     },
   }
 }

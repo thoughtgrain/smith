@@ -1720,7 +1720,7 @@
   "settings.writing.library": "Biblioteka",
   "settings.writing.libraryDesc": "Szkice i notatki dzienne to zwykłe pliki Markdown w tym folderze.",
   "settings.writing.model": "Model do pisania",
-  "settings.writing.modelDesc": "Pisze temat dnia, a później odpowiada na marginesie. Widać tylko modele działające na tym Macu, więc szkice i notatki go nie opuszczają.",
+  "settings.writing.modelDesc": "Pisze temat dnia, wykonuje szybkie akcje i odpowiada na marginesie. Widać tylko modele działające na tym Macu, więc szkice i notatki go nie opuszczają.",
   "settings.writing.modelFailed": "Nie można użyć tego modelu",
   "settings.writing.noLocalModel": "Brak modelu lokalnego",
   "settings.writing.noLocalModelDesc": "Dodaj model działający na tym Macu, np. oMLX, Splash lub Ollama, w Ustawienia → AI.",
