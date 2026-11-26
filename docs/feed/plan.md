@@ -2,7 +2,23 @@
 
 Feed is Lookout's Reader brought into Craft as a view of its own: the feeds I follow and the ones Scout watches, read in one place, with Apple's on-device model sorting signal from hype as items arrive. Anything worth keeping becomes a Writing draft (or a knowledge note, or a session in a project) in one step.
 
-Nothing here is built yet. It's the next thing after the Writing view's steps 1 to 8.
+## Where it stands
+
+All four steps in **Order** below are built: the view, Save to…, on-device ratings, and the pattern search. The one piece left is Save to… a connected source such as Notion or Craft docs. Here's where things live, and the few calls I made along the way.
+
+- **Data:** `packages/shared/src/feed/` reads Lookout's files and keeps Feed's own cache and state under Craft's config folder (`feed/`). It's pure enough to test without a server, so 16 tests cover parsing, rows, ratings and drafts.
+- **Server:** `packages/server-core/src/handlers/rpc/feed.ts` answers the `feed:*` channels, all local-only. Ratings go through `local-model.ts`, the same model, budgets and timeouts as Writing's quick actions, so Settings → Writing picks the model for both.
+- **View:** `apps/electron/src/renderer/components/feed/`, with routes in `apps/electron/src/shared/feed-route.ts`. The playground has a Feed entry with the mock's content.
+- **Keys:** J, K, Space, O, M, S and R are actions in the registry (category Feed), so they show up on the shortcuts page and only fire while Feed is open and I'm not typing. The buttons say the key in their tooltips, in words.
+
+Calls I made while building:
+
+- **Images aren't loaded.** A remote image tells its server I read the piece, which is the opposite of what a text-only reader is for. Each one shows its description and an Open Image link instead.
+- **An entry stays where it is when I read it.** Opening it in Unread marks it read, and Lookout's Reader keeps it in the list until I leave the section, so Feed does too. Otherwise J loses its place.
+- **Topics are read-only here.** `topic.md` belongs to Scout and Lookout, so following a proposal or changing a topic still happens in Lookout's Topics. Feed picks the change up on its next read.
+- **Following isn't rated in the background.** That's my default for the open question below: each Following entry has a Rate on This Mac button, but nothing runs on its own.
+- **The sidebar lists at most ten Following feeds**, the ones with something unread. A Reeder import can bring dozens, and the Following section has them all.
+- **A session in a project fills in the question and doesn't send it,** so I can add to it first. It goes through the same new-chat route as everything else, so the session lands in the project.
 
 ## Where it sits
 

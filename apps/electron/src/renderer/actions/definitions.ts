@@ -158,6 +158,67 @@ export const actions = {
   },
 
   // ═══════════════════════════════════════════
+  // Feed (single keys, as in Lookout's Reader; never while typing, and only while Feed is open,
+  // since only Feed registers handlers for them)
+  // ═══════════════════════════════════════════
+  'feed.next': {
+    id: 'feed.next',
+    label: 'Next Item',
+    description: 'Open the next entry in Feed',
+    defaultHotkey: 'j',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+  'feed.previous': {
+    id: 'feed.previous',
+    label: 'Previous Item',
+    description: 'Open the previous entry in Feed',
+    defaultHotkey: 'k',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+  'feed.pageDown': {
+    id: 'feed.pageDown',
+    label: 'Page Down',
+    description: 'Scroll the open article by a screen',
+    defaultHotkey: 'space',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+  'feed.openInBrowser': {
+    id: 'feed.openInBrowser',
+    label: 'Open in Browser',
+    description: 'Open the entry in the browser',
+    defaultHotkey: 'o',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+  'feed.markRead': {
+    id: 'feed.markRead',
+    label: 'Mark Read or Unread',
+    description: 'Toggle whether the entry is read',
+    defaultHotkey: 'm',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+  'feed.star': {
+    id: 'feed.star',
+    label: 'Star',
+    description: 'Star or unstar the entry',
+    defaultHotkey: 's',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+  'feed.refresh': {
+    id: 'feed.refresh',
+    label: 'Refresh Feeds',
+    description: 'Fetch every feed now',
+    defaultHotkey: 'r',
+    category: 'Feed',
+    when: '!inputFocus',
+  },
+
+  // ═══════════════════════════════════════════
   // Panels
   // ═══════════════════════════════════════════
   'panel.focusNext': {

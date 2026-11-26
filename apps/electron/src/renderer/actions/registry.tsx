@@ -157,6 +157,7 @@ function matchesHotkey(e: KeyboardEvent, hotkey: string): boolean {
     'down': 'ArrowDown',
     'escape': 'Escape',
     'tab': 'Tab',
+    'space': 'Space',
   }
 
   const specialCode = specialKeys[key]
@@ -185,6 +186,7 @@ function formatHotkeyDisplay(hotkey: string): string {
     if (part === 'alt') return isMac ? '⌥' : 'Alt'
     if (part === 'escape') return 'Esc'
     if (part === 'tab') return 'Tab'
+    if (part === 'space') return 'Space'
     if (part === 'left') return '←'
     if (part === 'right') return '→'
     if (part === '[') return '['

@@ -22,6 +22,7 @@ import type { NavigationState } from '../../shared/types'
  * - pages: always — both the library grid and a page render in the content
  *   panel (pages has no navigator list to fall back to)
  * - writing: a draft or a day's note is open (the month or list is the navigator)
+ * - feed: an entry or a topic's page is open (the topic cards or the entries are the navigator)
  */
 export function isDetailNavState(navState: NavigationState | null): boolean {
   if (!navState) return false
@@ -38,6 +39,7 @@ export function isDetailNavState(navState: NavigationState | null): boolean {
     case 'pages':
       return true
     case 'writing':
+    case 'feed':
       return navState.details !== null
   }
 }

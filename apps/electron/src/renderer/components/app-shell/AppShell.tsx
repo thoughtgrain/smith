@@ -121,6 +121,7 @@ import {
   isProjectsNavigation,
   isPagesNavigation,
   isWritingNavigation,
+  isFeedNavigation,
   type NavigationState,
 } from "@/contexts/NavigationContext"
 import type { SettingsSubpage } from "../../../shared/types"
@@ -130,6 +131,9 @@ import { AutomationsListPanel } from "../automations/AutomationsListPanel"
 import { ProjectsListPanel } from "./ProjectsListPanel"
 import { WritingNavigator } from "../writing/WritingNavigator"
 import { WRITING_SECTION_LIST, writingSectionInfo, folderName } from "../writing/sections"
+import { FeedNavigator } from "../feed/FeedNavigator"
+import { FEED_SECTION_LIST, FOLLOWING_SECTION, feedSectionTitle, hostOf } from "../feed/feed-sections"
+import { useFeedOverview } from "../feed/useFeed"
 import { Glyph } from "@craft-agent/ui"
 import { APP_EVENTS, AGENT_EVENTS, type AutomationFilterKind, AUTOMATION_TYPE_TO_FILTER_KIND } from "../automations/types"
 import { useAutomations } from "@/hooks/useAutomations"
@@ -238,6 +242,8 @@ function AppShellContent({
   } = contextValue
 
   const { t } = useTranslation()
+  // Feed's counts for the sidebar and titles (one shared store; components/feed/useFeed.ts)
+  const { overview: feedOverview } = useFeedOverview()
 
   // Get hotkey labels from centralized action registry
   const newChatHotkey = useActionLabel('app.newChat').hotkey
@@ -2013,6 +2019,12 @@ function AppShellContent({
       return folderName(navState.section) ?? t(writingSectionInfo(navState.section).labelKey)
     }
 
+    // Feed navigator: the section, or the topic's or feed's own name
+    if (isFeedNavigation(navState)) {
+      const title = feedSectionTitle(navState.section, feedOverview)
+      return 'name' in title ? title.name : t(title.labelKey)
+    }
+
     // Automations navigator
     if (isAutomationsNavigation(navState)) {
       if (!automationFilter) return t("sidebar.allAutomations")
@@ -2044,7 +2056,7 @@ function AppShellContent({
       default:
         return t("sidebar.allSessions")
     }
-  }, [navState, t, sessionFilter, automationFilter, labelConfigs, viewConfigs, effectiveSessionStatuses])
+  }, [navState, t, sessionFilter, automationFilter, labelConfigs, viewConfigs, effectiveSessionStatuses, feedOverview])
 
   // Build recursive sidebar items from the shared display-sorted label tree.
   // Each node renders with condensed height (compact: true) since many labels expected.
@@ -2104,6 +2116,33 @@ function AppShellContent({
 
 
   // Sidebar navigation (scrolls) and the pinned footer (Settings, What's New — always visible).
+  // Feed's sections, then the topics Scout follows, then Following: the feeds with something
+  // unread, at most ten (every feed is in the Following section itself)
+  const feedSectionCount = (section: string): string | undefined => {
+    const counts = feedOverview?.counts
+    const n = section === 'unread' ? counts?.unread : section === 'starred' ? counts?.starred : section === 'all' ? counts?.all : section === 'topics' ? counts?.proposals : undefined
+    if (!n) return undefined
+    return section === 'topics' ? t('feed.topics.newProposals', { count: n }) : String(n)
+  }
+  const feedLink = (id: string, title: string, glyph: React.ComponentProps<typeof Glyph>['name'], section: import('../../../shared/types').FeedSection, label?: string) => ({
+    id,
+    title,
+    label,
+    icon: <Glyph name={glyph} className="h-3.5 w-3.5" />,
+    variant: (isFeedNavigation(navState) && navState.section === section) ? "default" as const : "ghost" as const,
+    onClick: () => navigate(routes.view.feed(section)),
+  })
+  const followedTopics = feedOverview?.topics.filter(topic => topic.status === 'active' || topic.status === 'paused') ?? []
+  const followingWithUnread = (feedOverview?.following ?? []).filter(f => f.unread > 0).sort((a, b) => b.unread - a.unread).slice(0, 10)
+  const feedSidebarItems: SidebarNavItem[] = [
+    ...FEED_SECTION_LIST.map(info => feedLink(`nav:feed:${info.section}`, t(info.labelKey), info.glyph, info.section, feedSectionCount(info.section))),
+    ...(followedTopics.length > 0 ? [{ id: 'nav:feed:topics-heading', type: 'section' as const, title: t('feed.section.topics') }] : []),
+    ...followedTopics.map(topic => feedLink(`nav:feed:topic:${topic.slug}`, topic.name, 'topic', `topic:${topic.slug}`, topic.unread > 0 ? String(topic.unread) : undefined)),
+    { id: 'nav:feed:following-heading', type: 'section' as const, title: t('feed.section.following') },
+    feedLink('nav:feed:following', t('feed.section.allFollowing'), FOLLOWING_SECTION.glyph, 'following'),
+    ...followingWithUnread.map(f => feedLink(`nav:feed:feed:${f.url}`, f.title || hostOf(f.url), 'feed', `feed:${f.url}`, String(f.unread))),
+  ]
+
   const sidebarLinks: SidebarNavItem[] = [
     // --- Sessions Section ---
     // All Sessions: expandable with status children (sortable) + Flagged & Archived as trailing items
@@ -2309,6 +2348,19 @@ function AppShellContent({
         variant: (isWritingNavigation(navState) && navState.section === info.section) ? "default" as const : "ghost" as const,
         onClick: () => navigate(routes.view.writing(info.section)),
       })),
+    },
+    {
+      id: "nav:feed",
+      title: t("sidebar.feed"),
+      label: feedOverview && feedOverview.counts.unread > 0 ? String(feedOverview.counts.unread) : undefined,
+      icon: <Glyph name="feed" className="h-3.5 w-3.5" />,
+      // Highlight on the view itself; a section row highlights when it's the one open
+      variant: (isFeedNavigation(navState) && navState.section === 'topics' && !navState.details) ? "default" : "ghost",
+      onClick: () => navigate(routes.view.feed()),
+      expandable: true,
+      expanded: isExpanded('nav:feed'),
+      onToggle: () => toggleExpanded('nav:feed'),
+      items: feedSidebarItems,
     },
     {
       id: "nav:pages",
@@ -2617,6 +2669,10 @@ function AppShellContent({
             {isWritingNavigation(navState) && (
               /* Writing: the month or a list of drafts */
               <WritingNavigator navState={navState} />
+            )}
+            {isFeedNavigation(navState) && (
+              /* Feed: topic cards, or entries by day */
+              <FeedNavigator navState={navState} />
             )}
             {isAutomationsNavigation(navState) && (
               /* Automations List - filtered by type if automationFilter is active */

@@ -35,6 +35,7 @@ import {
   isProjectsNavigation,
   isPagesNavigation,
   isWritingNavigation,
+  isFeedNavigation,
 } from '@/contexts/NavigationContext'
 import { useSessionSelection, useIsMultiSelectActive, useSelectedIds, useSelectionCount } from '@/hooks/useSession'
 import { sourceSelection, skillSelection, automationSelection } from '@/hooks/useEntitySelection'
@@ -49,6 +50,7 @@ import { KanbanBoardContainer } from './kanban/KanbanBoardContainer'
 import { PagesHome } from '../pages/PagesHome'
 import { PageView } from '../pages/PageView'
 import { WritingPage } from '../writing/WritingPage'
+import { FeedPage } from '../feed/FeedPage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -377,6 +379,15 @@ export function MainContentPanel({
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
         <WritingPage navState={navState} />
+      </Panel>
+    )
+  }
+
+  // Feed navigator - the open entry's article or a topic's page, or what to pick
+  if (isFeedNavigation(navState)) {
+    return wrapWithStoplight(
+      <Panel variant="grow" className={className}>
+        <FeedPage navState={navState} />
       </Panel>
     )
   }

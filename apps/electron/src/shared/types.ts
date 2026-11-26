@@ -3,6 +3,7 @@
 // =============================================================================
 export * from '@craft-agent/shared/protocol'
 import { buildWritingRoute, parseWritingRoute } from './writing-route'
+import { buildFeedRoute, parseFeedRoute } from './feed-route'
 
 // =============================================================================
 // Package re-exports (convenience for renderer imports)
@@ -1114,6 +1115,25 @@ export interface WritingNavigationState {
 }
 
 /**
+ * Feed's sections (docs/feed/plan.md): Topics, Unread, Starred, All, Following, one topic
+ * (its Scout slug) or one feed (its URL).
+ */
+export type FeedSection = import('@craft-agent/shared/feed/types').FeedSection
+
+/**
+ * Feed navigation state
+ *
+ * The section picks what the middle column lists (topic cards on Topics, entries elsewhere); the
+ * details are an entry open on the right (its id, `slug|link`) or a topic's page.
+ */
+export interface FeedNavigationState {
+  navigator: 'feed'
+  section: FeedSection
+  details: { type: 'item'; id: string } | { type: 'topic'; slug: string } | null
+  rightSidebar?: RightSidebarPanel
+}
+
+/**
  * Unified navigation state
  */
 export type NavigationState =
@@ -1125,6 +1145,7 @@ export type NavigationState =
   | ProjectsNavigationState
   | PagesNavigationState
   | WritingNavigationState
+  | FeedNavigationState
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1157,6 +1178,10 @@ export const isPagesNavigation = (
 export const isWritingNavigation = (
   state: NavigationState
 ): state is WritingNavigationState => state.navigator === 'writing'
+
+export const isFeedNavigation = (
+  state: NavigationState
+): state is FeedNavigationState => state.navigator === 'feed'
 
 export const DEFAULT_NAVIGATION_STATE: NavigationState = {
   navigator: 'sessions',
@@ -1197,6 +1222,9 @@ export const getNavigationStateKey = (state: NavigationState): string => {
   }
   if (state.navigator === 'writing') {
     return buildWritingRoute(state.section, state.details)
+  }
+  if (state.navigator === 'feed') {
+    return buildFeedRoute(state.section, state.details)
   }
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
@@ -1260,6 +1288,12 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
   if (key === 'writing' || key.startsWith('writing/')) {
     const parsed = parseWritingRoute(key)
     return parsed ? { navigator: 'writing', ...parsed } : { navigator: 'writing', section: 'today', details: null }
+  }
+
+  // Handle feed: the key is the route
+  if (key === 'feed' || key.startsWith('feed/')) {
+    const parsed = parseFeedRoute(key)
+    return parsed ? { navigator: 'feed', ...parsed } : { navigator: 'feed', section: 'topics', details: null }
   }
 
   // Handle pages
