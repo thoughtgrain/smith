@@ -32,7 +32,7 @@ So local AI is `pi_compat`: a base URL plus a `customEndpoint` that says which w
 
 ## What's not there
 
-- **Apple Foundation Models.** Craft has no path to them. They're a Swift-only framework with no HTTP server. The Newt plan wanted them for quick actions, so that would take a native bridge like the Liquid Glass addon (Swift or Objective-C → N-API). That's a later step in the view plan; until then, quick actions use the local model.
+- **Apple Foundation Models.** Craft has no path to them. They're a Swift-only framework with no HTTP server. The Newt plan wanted them for quick actions, so that would take a native bridge like the Liquid Glass addon (Swift or Objective-C → N-API). That's step 8 in the view plan, and it's written: `src/main/on-device-model.ts` loads the addon and server-core picks it when no local model is chosen. It still has to be built and tried on the Mac with Xcode 26, since a Linux container can't compile Swift against Apple's SDK.
 - **Model management.** Craft doesn't download, start or stop models. The local server (oMLX, Splash, Ollama) owns that.
 
 ## What this means for Newt

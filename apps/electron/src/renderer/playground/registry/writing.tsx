@@ -130,7 +130,7 @@ function DailyPromptDemo({ state = 'ready' }: { state?: string }) {
   )
 }
 
-function WritingSettingsDemo({ localModels = true }: { localModels?: boolean }) {
+function WritingSettingsDemo({ localModels = true, onDevice = 'available' }: { localModels?: boolean; onDevice?: string }) {
   // The page reads these through electronAPI; the playground answers them from memory
   const api = window.electronAPI as unknown as Record<string, unknown>
   const state = React.useRef({ picked: null as string | null })
@@ -141,17 +141,18 @@ function WritingSettingsDemo({ localModels = true }: { localModels?: boolean }) 
       { slug: 'splash', name: 'Splash', providerType: 'pi_compat', baseUrl: 'http://localhost:11500/v1', defaultModel: 'gemma-3-12b' },
     ] : []),
   ]
-  const effective = () => localModels ? (state.current.picked ?? 'omlx') : null
+  const device = onDevice === 'none' ? null : onDevice
+  const effective = () => state.current.picked ?? (device === 'available' ? 'apple-on-device' : localModels ? 'omlx' : null)
   api.getWritingRoot = async () => '/Users/brian/knowledge/writing'
   api.setWritingRoot = async (path: string | null) => path ?? '/Users/brian/knowledge/writing'
   api.listLlmConnections = async () => connections
   api.getWritingStyle = async () => DEFAULT_STYLE_NOTE
   api.setWritingStyle = async (note: string) => note.trim() || DEFAULT_STYLE_NOTE
-  api.getWritingConnection = async () => ({ picked: state.current.picked, effective: effective() })
-  api.setWritingConnection = async (slug: string | null) => { state.current.picked = slug; return { picked: slug, effective: effective() } }
+  api.getWritingConnection = async () => ({ picked: state.current.picked, effective: effective(), onDevice: device })
+  api.setWritingConnection = async (slug: string | null) => { state.current.picked = slug; return { picked: slug, effective: effective(), onDevice: device } }
   return (
     <div className="h-[560px] w-[720px] overflow-hidden rounded-xl bg-background shadow-elev-1">
-      <WritingSettingsPage key={String(localModels)} />
+      <WritingSettingsPage key={`${localModels}-${onDevice}`} />
     </div>
   )
 }
@@ -161,11 +162,17 @@ export const writingComponents: ComponentEntry[] = [
     id: 'writing-settings',
     name: 'Writing settings',
     category: 'Writing',
-    description: "Settings → Writing: the library folder and the writing model, local models only",
+    description: "Settings → Writing: the library folder and the writing model, local or on-device models only",
     component: WritingSettingsDemo,
     layout: 'top',
     props: [
       { name: 'localModels', description: 'Local models set up', control: { type: 'boolean' }, defaultValue: true },
+      { name: 'onDevice', description: "Apple's on-device model", control: { type: 'select', options: [
+        { label: 'Available', value: 'available' },
+        { label: 'Apple Intelligence off', value: 'appleIntelligenceNotEnabled' },
+        { label: 'Downloading', value: 'modelNotReady' },
+        { label: 'Not a Mac', value: 'none' },
+      ] }, defaultValue: 'available' },
     ],
   },
   {

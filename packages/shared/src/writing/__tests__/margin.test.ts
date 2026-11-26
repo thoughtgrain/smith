@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildMarginPrompt, MARGIN_DOC_MAX_CHARS, parseMarginAction } from '../margin'
+import { buildMarginPrompt, MARGIN_DOC_MAX_CHARS, MARGIN_DOC_MAX_CHARS_SMALL, parseMarginAction } from '../margin'
 import { searchWritingLibrary } from '../library'
 
 const req = {
@@ -32,6 +32,13 @@ describe('buildMarginPrompt', () => {
     const p = buildMarginPrompt(long)
     expect(p).toContain('the draft is long')
     expect(p.length).toBeLessThan(MARGIN_DOC_MAX_CHARS)
+  })
+
+  it('fits the on-device model with a smaller budget', () => {
+    const long = { ...req, document: 'x'.repeat(20000) + req.passage.text + 'y'.repeat(20000) }
+    const p = buildMarginPrompt(long, [], false, MARGIN_DOC_MAX_CHARS_SMALL)
+    expect(p).toContain(req.passage.text)
+    expect(p.length).toBeLessThan(MARGIN_DOC_MAX_CHARS_SMALL + 2500)
   })
 })
 

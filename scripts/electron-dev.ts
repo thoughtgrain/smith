@@ -10,6 +10,7 @@ import * as esbuild from "esbuild";
 import { downloadUv, type Platform, type Arch } from "./build/common";
 import { compileCraftyInput } from "./build/crafty-input";
 import { compileWindowGlass } from "./build/window-glass";
+import { compileOnDeviceModel } from "./build/on-device-model";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
 
 const ROOT_DIR = join(import.meta.dir, "..");
@@ -500,6 +501,14 @@ async function main(): Promise<void> {
       await compileWindowGlass(ROOT_DIR);
     } catch (err) {
       console.warn("⚠️  Liquid Glass window addon build failed (windows keep vibrancy):", err instanceof Error ? err.message : err);
+    }
+  }
+  // Apple's on-device model for Newt; without it Newt uses a local model from Settings → Writing
+  if (process.platform === "darwin") {
+    try {
+      await compileOnDeviceModel(ROOT_DIR);
+    } catch (err) {
+      console.warn("⚠️  On-device model addon build failed (Newt uses a local model instead):", err instanceof Error ? err.message : err);
     }
   }
 

@@ -50,17 +50,21 @@ export const MARGIN_MAX_CALLS = 3
 export const MARGIN_DOC_MAX_CHARS = 24000
 const AROUND = 4000
 
-function documentForPrompt(req: MarginTurnRequest): string {
-  if (req.document.length <= MARGIN_DOC_MAX_CHARS) return req.document
+/** For the on-device model's 4,096-token context: the part of the draft around the passage */
+export const MARGIN_DOC_MAX_CHARS_SMALL = 5000
+
+function documentForPrompt(req: MarginTurnRequest, maxChars: number): string {
+  if (req.document.length <= maxChars) return req.document
   const at = req.document.indexOf(req.passage.text)
   const center = at >= 0 ? at : Math.floor(req.document.length / 2)
-  const start = Math.max(0, center - AROUND)
-  const end = Math.min(req.document.length, center + req.passage.text.length + AROUND)
+  const around = Math.min(AROUND, Math.floor(Math.max(0, maxChars - req.passage.text.length) / 2))
+  const start = Math.max(0, center - around)
+  const end = Math.min(req.document.length, center + req.passage.text.length + around)
   return `[…the draft is long; this is the part around the passage…]\n${req.document.slice(start, end)}\n[…]`
 }
 
 /** The request for one call; `searches` are the results of earlier search actions in this turn */
-export function buildMarginPrompt(req: MarginTurnRequest, searches: Array<{ query: string; matches: LibraryMatch[] }> = [], finalCall = false): string {
+export function buildMarginPrompt(req: MarginTurnRequest, searches: Array<{ query: string; matches: LibraryMatch[] }> = [], finalCall = false, docMaxChars = MARGIN_DOC_MAX_CHARS): string {
   const thread = req.messages.map(m => `<${m.role === 'me' ? 'author' : 'you'}>\n${m.text}\n</${m.role === 'me' ? 'author' : 'you'}>`).join('\n')
   const found = searches.map(s => `<search query="${s.query.replace(/"/g, "'")}">\n${
     s.matches.length ? s.matches.map(m => `<match path="${m.path}" title="${m.title.replace(/"/g, "'")}">${m.snippet}</match>`).join('\n') : '(nothing found)'
@@ -74,7 +78,7 @@ export function buildMarginPrompt(req: MarginTurnRequest, searches: Array<{ quer
     '- {"action":"propose","text":"…","note":"…"} when the comment asks for a change to the passage: "text" replaces the passage exactly (keep its Markdown, voice and person), "note" says in one sentence what changed.',
     finalCall ? 'Do not search again: reply or propose now.' : '',
     req.styleNote?.trim() ? `The writer's style note: ${req.styleNote.trim().slice(0, 600)}` : '',
-    `\n<document>\n${documentForPrompt(req)}\n</document>`,
+    `\n<document>\n${documentForPrompt(req, docMaxChars)}\n</document>`,
     `\n<passage>\n<before>${req.passage.before}</before>\n<text>${req.passage.text}</text>\n<after>${req.passage.after}</after>\n</passage>`,
     `\n<thread>\n${thread}\n</thread>`,
     found ? `\n<library>\n${found}\n</library>` : '',

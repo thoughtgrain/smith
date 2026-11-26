@@ -97,7 +97,7 @@ Plain Markdown files. Nothing about Newt goes into them, except an `id` in front
 
 - **Month calendar** in the navigator. Each day carries a bar as long as that day's writing. The amount is shown by length, never by colour or brightness, and each day has a text label ("Nov 23, 412 words") for VoiceOver.
 - **Below the calendar:** the selected day's daily note (`daily/YYYY-MM-DD.md` in the library) and the drafts touched that day
-- **Daily prompt card** above the note: Customize, another one, hide for today. It's written by the writing model from the last week of notes, in mark blue, and never goes into the file. Until Foundation Models are bridged (step 8), it's the local model.
+- **Daily prompt card** above the note: Customize, another one, hide for today. It's written by the writing model from the last week of notes, in mark blue, and never goes into the file. It's the on-device model when that's ready (step 8), else the local model.
 - **@ menu:** Ask for help, the dates (today, yesterday, tomorrow), and drafts
 
 ### 5. Quick actions and tracked changes
@@ -164,9 +164,16 @@ The parts:
 - **Authorship:** every accepted character is remembered as the model's. With authorship display on, model text shows in a lighter weight with a dotted underline, never colour alone.
 - **Style notes:** a per-draft voice note that goes with every request, seeded from my writing rules.
 
-### 8. Later: Foundation Models
+### 8. Foundation Models
 
-A native bridge for quick actions and the daily prompt, using the same N-API pattern as the Liquid Glass addon. It needs Swift, so it's built and tested on the Mac.
+A native bridge so quick actions, the daily prompt and the Margin can run on Apple's on-device model. Written; **not yet compiled or run**, because it needs Xcode 26 on the Mac.
+
+- **The addon** (`src/main/native/on-device-model.swift` plus `on-device-model.c`): two calls, `availability()` and `respond(prompt, instructions?, maxTokens?)`. Swift answers on a background task, so the C glue hands the result back through a thread-safe function that settles the promise on the JS thread. One `LanguageModelSession` per request, so each one gets the whole 4,096-token context.
+- **The build** (`scripts/build/on-device-model.ts`): clang for the glue, swiftc for the Swift, per architecture, then lipo. FoundationModels is weak-linked against a macOS 12 target, so the addon still loads on older macOS and reports "needs macOS 26". Dev and build only warn when it fails, like the Liquid Glass addon.
+- **The engine order** (`rpc/writing.ts` `writingEngine`): the model I picked in Settings → Writing, else the on-device model when it's ready, else the first local model. The on-device model gets smaller budgets (4,000 characters of notes, 5,000 of draft) because its context is a quarter of a local model's.
+- **Settings → Writing** lists "Apple on-device model" with its state in words: ready, Apple Intelligence off, downloading, or this Mac can't run it.
+
+**On the Mac:** `bun run electron:dev` builds the addon. Then check that Settings → Writing shows the model as ready, run a quick action, the daily prompt and a Margin request on it, and try a draft long enough to hit the context limit (it should come back as "too long for the on-device model", not a crash).
 
 ## Accessibility checks at every step
 

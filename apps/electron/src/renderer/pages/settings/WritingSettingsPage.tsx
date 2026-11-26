@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { LlmConnection } from '@craft-agent/shared/config'
-import type { WritingConnectionSetting } from '@craft-agent/shared/writing/types'
+import { ON_DEVICE_WRITING_MODEL, type WritingConnectionSetting } from '@craft-agent/shared/writing/types'
 import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { Button } from '@/components/ui/button'
 import { routes } from '@/lib/navigate'
@@ -75,7 +75,11 @@ export default function WritingSettingsPage() {
   }, [])
 
   const local = useMemo(() => connections.filter(isLocal), [connections])
-  const effectiveName = local.find(c => c.slug === setting.effective)?.name
+  // Apple's on-device model, where the host has one (Electron on a Mac)
+  const onDevice = setting.onDevice && setting.onDevice !== 'unsupported' ? setting.onDevice : null
+  const effectiveName = setting.effective === ON_DEVICE_WRITING_MODEL
+    ? t('settings.writing.onDevice')
+    : local.find(c => c.slug === setting.effective)?.name
 
   const chooseFolder = useCallback(async () => {
     const path = await window.electronAPI.openFolderDialog()
@@ -140,7 +144,7 @@ export default function WritingSettingsPage() {
 
       <SettingsSection title={t('settings.writing.model')} description={t('settings.writing.modelDesc')}>
         <SettingsCard>
-          {local.length === 0 ? (
+          {local.length === 0 && !onDevice ? (
             <SettingsRow
               label={t('settings.writing.noLocalModel')}
               description={t('settings.writing.noLocalModelDesc')}
@@ -150,11 +154,12 @@ export default function WritingSettingsPage() {
             <SettingsMenuSelectRow
               label={t('settings.writing.writingModel')}
               description={effectiveName ? t('settings.writing.using', { name: effectiveName }) : undefined}
-              value={setting.picked && local.some(c => c.slug === setting.picked) ? setting.picked : AUTOMATIC}
+              value={setting.picked && (local.some(c => c.slug === setting.picked) || (setting.picked === ON_DEVICE_WRITING_MODEL && onDevice)) ? setting.picked : AUTOMATIC}
               onValueChange={value => void pickModel(value)}
               menuWidth={320}
               options={[
-                { value: AUTOMATIC, label: t('settings.writing.automatic'), description: t('settings.writing.automaticDesc') },
+                { value: AUTOMATIC, label: t('settings.writing.automatic'), description: t(onDevice ? 'settings.writing.automaticOnDeviceDesc' : 'settings.writing.automaticDesc') },
+                ...(onDevice ? [{ value: ON_DEVICE_WRITING_MODEL, label: t('settings.writing.onDevice'), description: t(`settings.writing.onDeviceStatus.${onDevice}`) }] : []),
                 ...local.map(c => ({ value: c.slug, label: c.name, description: modelLine(c) })),
               ]}
             />

@@ -8,6 +8,7 @@ import { existsSync, readFileSync, statSync, mkdirSync } from "fs";
 import { join } from "path";
 import { compileCraftyInput } from "./build/crafty-input";
 import { compileWindowGlass } from "./build/window-glass";
+import { compileOnDeviceModel } from "./build/on-device-model";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
 
 const ROOT_DIR = join(import.meta.dir, "..");
@@ -307,6 +308,19 @@ async function buildWindowGlass(): Promise<void> {
   console.log("✅ Liquid Glass window addon built successfully");
 }
 
+// Apple's on-device model for Newt (macOS 26+). Optional: it needs Xcode 26's FoundationModels
+// SDK, and without it Newt uses a local model from Settings → Writing, so a build only warns.
+async function buildOnDeviceModel(): Promise<void> {
+  if (process.platform !== "darwin") return;
+  console.log("⌘  Building on-device model addon...");
+  try {
+    await compileOnDeviceModel(ROOT_DIR);
+    console.log("✅ On-device model addon built successfully");
+  } catch (error) {
+    console.warn("⚠️  On-device model addon build failed (Newt uses a local model instead):", error instanceof Error ? error.message : error);
+  }
+}
+
 async function main(): Promise<void> {
   loadEnvFile();
 
@@ -331,6 +345,7 @@ async function main(): Promise<void> {
   await buildCraftyNative();
   await buildCraftyInput();
   await buildWindowGlass();
+  await buildOnDeviceModel();
 
   const buildDefines = getBuildDefines();
 

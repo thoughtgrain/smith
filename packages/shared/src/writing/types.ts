@@ -61,12 +61,20 @@ export interface WritingChangedEvent {
   paths?: string[]
 }
 
-/** Newt's writing model setting: what was picked, and what's used (always a local connection) */
+/** The writing-model value for Apple's on-device model (Settings → Writing) */
+export const ON_DEVICE_WRITING_MODEL = 'apple-on-device'
+
+/** Why Apple's on-device model can or can't be used (server-core runtime/platform.ts) */
+export type OnDeviceStatus = 'available' | 'deviceNotEligible' | 'appleIntelligenceNotEnabled' | 'modelNotReady' | 'unavailable' | 'unsupported'
+
+/** Newt's writing model setting: what was picked, and what's used (always on this machine) */
 export interface WritingConnectionSetting {
-  /** The picked connection slug, or null for Automatic */
+  /** The picked connection slug, ON_DEVICE_WRITING_MODEL, or null for Automatic */
   picked: string | null
-  /** The connection Newt uses now: the picked one if it's local, else the first local one */
+  /** What Newt uses now: the picked one if it's usable, else the on-device model, else the first local connection */
   effective: string | null
+  /** Apple's on-device model on this Mac; null where the host has none (another platform, the web UI) */
+  onDevice?: OnDeviceStatus | null
 }
 
 /** Today's daily prompt, as the card shows it */

@@ -13,7 +13,9 @@ import { watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
-import type { DailyPromptResult, WritingConnectionSetting } from '@craft-agent/shared/writing/types'
+import { ON_DEVICE_WRITING_MODEL, type DailyPromptResult, type WritingConnectionSetting } from '@craft-agent/shared/writing/types'
+import type { LlmConnection } from '@craft-agent/shared/config'
+import type { OnDeviceModel } from '../../runtime/platform'
 import type { QuickActionRequest, QuickActionResult } from '@craft-agent/shared/writing/quick-actions'
 import { buildBackendHostRuntimeContext } from '../utils'
 import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
@@ -148,17 +150,40 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
 
   const inFlight = new Map<string, Promise<DailyPromptResult>>()
 
-  /** The writing model: the picked connection if it's local, else the first local one */
-  function localWritingConnection() {
+  /**
+   * The writing model, always on this machine:
+   * - the picked one: Apple's on-device model, or a local (loopback) connection;
+   * - Automatic: the on-device model when it's ready, else the first local connection.
+   * A picked model that isn't usable falls back the same way, so a request never stalls.
+   */
+  type Engine = { kind: 'onDevice'; model: OnDeviceModel } | { kind: 'connection'; connection: LlmConnection }
+  function writingEngine(): Engine | null {
     const local = getLlmConnections().filter(c => isLocalConnection(c))
     const picked = getWritingConnection()
-    return local.find(c => c.slug === picked) ?? local[0] ?? null
+    const onDevice = deps.platform.onDeviceModel
+    const onDeviceReady = onDevice?.availability() === 'available'
+    const pickedConnection = local.find(c => c.slug === picked)
+    if (pickedConnection) return { kind: 'connection', connection: pickedConnection }
+    if (onDevice && onDeviceReady) return { kind: 'onDevice', model: onDevice }
+    return local[0] ? { kind: 'connection', connection: local[0] } : null
   }
+  const engineSlug = (engine: Engine | null) => (engine?.kind === 'onDevice' ? ON_DEVICE_SLUG : engine?.connection.slug ?? null)
+  /** The on-device model has a 4,096-token context, so prompts to it get smaller budgets */
+  const smallContext = () => writingEngine()?.kind === 'onDevice'
 
   async function askLocalModel(prompt: string, purpose: string): Promise<{ text: string | null; model: string } | null> {
-    const connection = localWritingConnection()
+    const engine = writingEngine()
+    if (!engine) return null
+    if (engine.kind === 'onDevice') {
+      const text = await Promise.race([
+        engine.model.respond(prompt, { maxTokens: ON_DEVICE_MAX_TOKENS }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The on-device model took too long to answer')), PROMPT_TIMEOUT_MS)),
+      ])
+      return { text, model: engine.model.name }
+    }
+    const connection = engine.connection
     const workspace = getWorkspaces()[0]
-    if (!connection || !workspace) return null
+    if (!workspace) return null
     const model = getMiniModel(connection) ?? connection.defaultModel
     const { createBackendFromConnection } = await import('@craft-agent/shared/agent/backend')
     const agent = createBackendFromConnection(connection.slug, {
@@ -187,10 +212,10 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     const saved = state.days[day]
     if (saved?.hidden && !refresh) return { state: 'hidden', day }
     if (saved?.text && !refresh) return { state: 'ready', day, text: saved.text, model: saved.model ?? '' }
-    if (!localWritingConnection()) return { state: 'noLocalModel', day }
+    if (!writingEngine()) return { state: 'noLocalModel', day }
     try {
       const notes = await w.readRecentNotes(root, day)
-      const answer = await askLocalModel(w.buildPromptRequest(notes, state.instructions), `prompt-${day}`)
+      const answer = await askLocalModel(w.buildPromptRequest(notes, state.instructions, smallContext() ? ON_DEVICE_NOTES_MAX_CHARS : undefined), `prompt-${day}`)
       if (!answer) return { state: 'noLocalModel', day }
       const text = w.cleanPromptReply(answer.text)
       if (!text) return { state: 'error', day, message: 'The writing model answered, but not with a prompt' }
@@ -208,17 +233,20 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   // drafts Newt sends never leave this machine.
   server.handle(RPC_CHANNELS.writing.GET_CONNECTION, async (): Promise<WritingConnectionSetting> => ({
     picked: getWritingConnection() ?? null,
-    effective: localWritingConnection()?.slug ?? null,
+    effective: engineSlug(writingEngine()),
+    onDevice: deps.platform.onDeviceModel?.availability() ?? null,
   }))
 
   server.handle(RPC_CHANNELS.writing.SET_CONNECTION, async (_ctx, slug: string | null): Promise<WritingConnectionSetting> => {
-    if (slug !== null) {
+    if (slug === ON_DEVICE_SLUG) {
+      if (!deps.platform.onDeviceModel) throw new Error("Apple's on-device model isn't available here")
+    } else if (slug !== null) {
       const connection = getLlmConnections().find(c => c.slug === slug)
       if (!connection) throw new Error(`No connection named ${slug}`)
       if (!isLocalConnection(connection)) throw new Error('The writing model has to run on this machine (a localhost connection)')
     }
     setWritingConnection(slug ?? undefined)
-    return { picked: slug, effective: localWritingConnection()?.slug ?? null }
+    return { picked: slug, effective: engineSlug(writingEngine()), onDevice: deps.platform.onDeviceModel?.availability() ?? null }
   })
 
   server.handle(RPC_CHANNELS.writing.GET_DAILY_PROMPT, async (_ctx, day: string, options?: { refresh?: boolean }) => {
@@ -243,9 +271,9 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     const w = await lib()
     if (!req || !(w.QUICK_ACTIONS as readonly string[]).includes(req.action)) throw new Error('Unknown quick action')
     if (typeof req.text !== 'string' || !req.text.trim()) throw new Error('A quick action needs some text')
-    if (req.text.length > w.QUICK_ACTION_MAX_CHARS) return { ok: false, reason: 'error', message: 'The selection is too long for a quick action' }
+    if (req.text.length > (smallContext() ? ON_DEVICE_QUICK_MAX_CHARS : w.QUICK_ACTION_MAX_CHARS)) return { ok: false, reason: 'error', message: 'The selection is too long for a quick action' }
     if (req.action === 'tone' && !(w.QUICK_TONES as readonly string[]).includes(req.tone ?? '')) throw new Error('Unknown tone')
-    if (!localWritingConnection()) return { ok: false, reason: 'noLocalModel' }
+    if (!writingEngine()) return { ok: false, reason: 'noLocalModel' }
     try {
       const answer = await askLocalModel(w.buildQuickActionPrompt(req), `quick-${req.action}-${Date.now()}`)
       if (!answer) return { ok: false, reason: 'noLocalModel' }
@@ -274,13 +302,13 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     if (!req || typeof req.document !== 'string' || !req.passage || !Array.isArray(req.messages) || req.messages.length === 0) {
       throw new Error('A Margin turn needs the document, the passage and the thread')
     }
-    if (!localWritingConnection()) return { ok: false, reason: 'noLocalModel' }
+    if (!writingEngine()) return { ok: false, reason: 'noLocalModel' }
     const root = await currentRoot()
     const searches: Array<{ query: string; matches: Array<{ path: string; title: string; snippet: string }> }> = []
     try {
       for (let call = 1; call <= w.MARGIN_MAX_CALLS; call++) {
         const finalCall = call === w.MARGIN_MAX_CALLS
-        const answer = await askLocalModel(w.buildMarginPrompt(req, searches, finalCall), `margin-${Date.now()}`)
+        const answer = await askLocalModel(w.buildMarginPrompt(req, searches, finalCall, smallContext() ? w.MARGIN_DOC_MAX_CHARS_SMALL : undefined), `margin-${Date.now()}`)
         if (!answer) return { ok: false, reason: 'noLocalModel' }
         const action = w.parseMarginAction(answer.text, req.passage.text.length)
         if (!action) return { ok: false, reason: 'error', message: 'The writing model answered, but not with something usable' }
@@ -319,6 +347,13 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     await w.writePromptState(root, state)
   })
 }
+
+/** Settings → Writing's value for Apple's on-device model */
+const ON_DEVICE_SLUG = ON_DEVICE_WRITING_MODEL
+/** The on-device model's budgets: its context is 4,096 tokens, prompt and answer together */
+const ON_DEVICE_MAX_TOKENS = 700
+const ON_DEVICE_NOTES_MAX_CHARS = 4000
+const ON_DEVICE_QUICK_MAX_CHARS = 5000
 
 /** A small local model can be slow on first load; past this the card offers to try again */
 const PROMPT_TIMEOUT_MS = 90_000

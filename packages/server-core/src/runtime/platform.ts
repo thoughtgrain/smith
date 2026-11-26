@@ -36,6 +36,27 @@ export interface ImageProcessor {
   ): Promise<Buffer>
 }
 
+/** Why the on-device model can or can't be used (on-device-model.swift's codes) */
+export type OnDeviceAvailability =
+  | 'available'
+  | 'deviceNotEligible'
+  | 'appleIntelligenceNotEnabled'
+  | 'modelNotReady'
+  | 'unavailable'
+  | 'unsupported'
+
+/**
+ * Apple's on-device model (Foundation Models), provided by the Electron host on macOS 26+.
+ * Newt's writing handlers use it for the daily prompt, quick actions and the Margin.
+ */
+export interface OnDeviceModel {
+  /** Shown as the model's name (a tooltip on the writing helper's replies) */
+  name: string
+  availability(): OnDeviceAvailability
+  /** One turn in a fresh session; rejects with a short sentence on failure */
+  respond(prompt: string, options?: { instructions?: string; maxTokens?: number }): Promise<string>
+}
+
 export interface PlatformServices {
   // -- Path resolution --
   appRootPath: string
@@ -62,6 +83,9 @@ export interface PlatformServices {
   isDebugMode: boolean
   getLogFilePath?(): string | undefined
   captureError?(error: Error): void
+
+  // -- Apple's on-device model (Electron on macOS 26+ only) --
+  onDeviceModel?: OnDeviceModel
 }
 
 // ── Logger helpers ──────────────────────────────────────────────────────────

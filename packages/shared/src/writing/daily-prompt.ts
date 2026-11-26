@@ -86,8 +86,9 @@ export async function readRecentNotes(root: string, today: string): Promise<Arra
  * What the model is asked. The notes are fenced as material to read, not instructions to
  * follow, and the answer is asked for as one bare question.
  */
-export function buildPromptRequest(notes: Array<{ day: string; text: string }>, instructions?: string): string {
-  let budget = PROMPT_NOTES_MAX_CHARS
+/** `notesMaxChars` is smaller for the on-device model's 4,096-token context */
+export function buildPromptRequest(notes: Array<{ day: string; text: string }>, instructions?: string, notesMaxChars = PROMPT_NOTES_MAX_CHARS): string {
+  let budget = notesMaxChars
   const parts: string[] = []
   for (const note of notes) {
     if (budget <= 0) break
