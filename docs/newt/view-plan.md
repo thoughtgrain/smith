@@ -35,6 +35,8 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
   - Focus mode uses ⇧⌘F, and Star is in the header.
   - Autosave refuses to write over a change on disk and asks which version to keep.
   - You can try it all in the playground's **Writing** category.
+  - **Ask for help** heads the @ menu when the Margin is on (26 Nov): it takes the `@` back out and opens a Margin thread on the paragraph I'm in (the one above, from a blank line), reply field focused. It never reaches into the front matter.
+  - **Front matter** folds into a chip ("Front matter · id") and opens when I click it, press Up from the line under it, or a selection lands inside (26 Nov). Waiting proposals are saved with the draft and come back on reload.
   - Typewriter scrolling and the per-draft SF Mono option are in a **View** menu in the header (26 Nov). Typewriter scrolling is remembered for the app; SF Mono is saved in the draft's sidecar. Typing, deleting and keyboard moves keep the line in the middle; a click doesn't, so the page never jumps under the pointer.
   - CodeMirror was added to `package.json`, but this container couldn't refresh `bun.lock`: two WhatsApp packages come from GitHub tarballs the proxy blocks. Run `bun install` on the Mac before building.
 - **Step 4, Today:** done 25 Nov (c17433f, f177e47, and the @ menu after them):

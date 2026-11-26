@@ -51,6 +51,8 @@ export interface WritingEditorHandle {
   setActiveThread(id: string | null): void
   /** Scrolls a passage into view and puts the cursor at its start */
   revealRange(from: number, to: number): void
+  /** Selects a range (the Margin's "Ask for help" selects the paragraph it comments on) */
+  select(from: number, to: number): void
   /** The current text (the parent's copy can lag a keystroke) */
   docText(): string
   /** Authorship: the helper's spans, and whether they're shown */
@@ -166,6 +168,7 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
       if (!v) return
       v.dispatch({ selection: { anchor: Math.min(from, v.state.doc.length) }, effects: EditorView.scrollIntoView(Math.min(to, v.state.doc.length), { y: 'center' }) })
     },
+    select: (from, to) => view.current?.dispatch({ selection: { anchor: from, head: to } }),
     docText: () => view.current?.state.doc.toString() ?? '',
     authorshipSpans: () => view.current?.state.field(authorshipField).spans ?? [],
     setAuthorshipSpans: spans => view.current?.dispatch({ effects: setAuthorshipEffect.of(spans) }),

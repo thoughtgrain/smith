@@ -23,7 +23,8 @@ import { Margin, useMargin, type MarginIO } from './Margin'
 import { ensureFrontMatterId, parseFrontMatter } from '@craft-agent/shared/writing/front-matter'
 import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
 import type { MarginTurnRequest } from '@craft-agent/shared/writing/margin'
-import type { AtMenuContext } from './at-menu'
+import { paragraphAt, type AtMenuContext } from './at-menu'
+import { findFrontMatter } from './front-matter'
 import { pickProposal, type Proposal, type ProposalConfig } from './proposals'
 import type { QuickAction, QuickActionRequest, QuickActionResult, QuickTone } from '@craft-agent/shared/writing/quick-actions'
 import { toast } from 'sonner'
@@ -154,6 +155,27 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
     margin.startComment()
     setBarFocus(false)
   }, [margin.startComment]) // eslint-disable-line react-hooks/exhaustive-deps
+  // "Ask for help" from the @ menu: a Margin thread on the paragraph the cursor is in
+  const atWithHelp = React.useMemo<AtMenuContext | null | undefined>(() => {
+    if (!atContext || !margin.enabled) return atContext
+    return {
+      ...atContext,
+      help: {
+        section: t('writing.at.helpSection'),
+        label: t('writing.at.help'),
+        detail: t('writing.at.helpDetail'),
+        ask: () => {
+          const ed = editor.current
+          if (!ed) return
+          const doc = ed.docText()
+          const range = paragraphAt(doc, ed.selectionContext().from, (findFrontMatter(doc)?.to ?? -1) + 1)
+          if (!range) { toast(t('writing.at.helpNothing')); return }
+          ed.select(range.from, range.to)
+          comment()
+        },
+      },
+    }
+  }, [atContext, margin.enabled, comment, t])
   const [spoken, setSpoken] = React.useState('')
 
   const proposalConfig = React.useMemo<ProposalConfig>(() => ({
@@ -395,7 +417,7 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         typewriter={typewriter}
         monospace={margin.monospace}
         label={t('writing.editorLabel', { title })}
-        atContext={atContext}
+        atContext={atWithHelp}
         proposalConfig={proposalConfig}
         onProposals={list => { setPendingList(list); margin.onProposals(list) }}
         threadConfig={threadConfig}

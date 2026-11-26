@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { AT_MENU_DRAFT_LIMIT, atMenuOptions, type AtMenuContext } from '../at-menu'
+import { AT_MENU_DRAFT_LIMIT, atMenuOptions, paragraphAt, type AtMenuContext } from '../at-menu'
 
 const ctx = (drafts: AtMenuContext['drafts'] = []): AtMenuContext => ({
   docPath: 'daily/2026-11-25.md',
@@ -33,5 +33,41 @@ describe('atMenuOptions', () => {
     const opts = atMenuOptions(ctx([...many, { path: 'daily/2026-11-25.md', title: 'Self', modifiedAt: 99 }]), 'd')
     expect(opts.filter(o => o.type === 'draft')).toHaveLength(AT_MENU_DRAFT_LIMIT)
     expect(opts.some(o => o.label === 'Self')).toBe(false)
+  })
+})
+
+describe('Ask for help', () => {
+  const help = { section: 'Writing helper', label: 'Ask for help', detail: 'A Margin thread on this paragraph', ask: () => {} }
+
+  it('comes first, and only when the Margin offers it', () => {
+    expect(atMenuOptions(ctx(), '').some(o => o.type === 'help')).toBe(false)
+    const options = atMenuOptions({ ...ctx(), help }, '')
+    expect(options[0]!.label).toBe('Ask for help')
+    expect(atMenuOptions({ ...ctx(), help }, 'he')[0]!.type).toBe('help')
+    expect(atMenuOptions({ ...ctx(), help }, 'yest').some(o => o.type === 'help')).toBe(false)
+  })
+})
+
+describe('paragraphAt', () => {
+  const doc = '---\nid: a\n---\n# Title\n\nFirst line\nsecond line\n\n\nLast.'
+  const body = doc.indexOf('# Title')
+
+  it('takes the run of lines around the cursor', () => {
+    const at = doc.indexOf('second')
+    const r = paragraphAt(doc, at, body)!
+    expect(doc.slice(r.from, r.to)).toBe('First line\nsecond line')
+  })
+
+  it('takes the paragraph above from a blank line', () => {
+    const blank = doc.indexOf('\n\n\nLast') + 2
+    const r = paragraphAt(doc, blank, body)!
+    expect(doc.slice(r.from, r.to)).toBe('First line\nsecond line')
+  })
+
+  it('never reaches into the front matter, and gives null with nothing to comment on', () => {
+    const r = paragraphAt(doc, body, body)!
+    expect(doc.slice(r.from, r.to)).toBe('# Title')
+    expect(paragraphAt('\n\n', 1)).toBeNull()
+    expect(paragraphAt(doc, 2, body)).toBeNull()
   })
 })

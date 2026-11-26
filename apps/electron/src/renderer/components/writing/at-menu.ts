@@ -6,7 +6,11 @@
  *
  * It's CodeMirror's autocomplete, so the keyboard and VoiceOver come with it: the text keeps
  * focus, ↑/↓ move through the list (announced through aria-activedescendant), Enter picks,
- * Escape closes. "Ask for help" joins the list with the Margin (view plan, step 6).
+ * Escape closes.
+ *
+ * "Ask for help" comes first when the Margin is on: it takes the `@` back out and opens a Margin
+ * thread on the paragraph I'm in (or the one above, from a blank line), with the reply field
+ * focused, so asking the writing helper doesn't need a selection first.
  */
 
 import { autocompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
@@ -37,6 +41,40 @@ export interface AtMenuContext {
     tomorrow: string
     draftDetail(edited: string): string
   }
+  /** "Ask for help": present only when the Margin can take a request */
+  help?: {
+    section: string
+    label: string
+    detail: string
+    /** Called once the `@` text is gone; opens the thread */
+    ask(): void
+  }
+}
+
+/**
+ * The paragraph "Ask for help" comments on: the run of non-blank lines around `pos`, or the
+ * nearest one above when `pos` is on a blank line. Never the front matter. Null when there's
+ * nothing to comment on.
+ */
+export function paragraphAt(doc: string, pos: number, bodyStart = 0): { from: number; to: number } | null {
+  const lines: Array<{ from: number; to: number; blank: boolean }> = []
+  let at = 0
+  for (const text of doc.split('\n')) {
+    lines.push({ from: at, to: at + text.length, blank: !text.trim() })
+    at += text.length + 1
+  }
+  let i = lines.findIndex(l => pos >= l.from && pos <= l.to)
+  if (i < 0) i = lines.length - 1
+  while (i >= 0 && (lines[i]!.blank || lines[i]!.from < bodyStart)) {
+    if (lines[i]!.from < bodyStart) return null
+    i--
+  }
+  if (i < 0) return null
+  let first = i
+  let last = i
+  while (first > 0 && !lines[first - 1]!.blank && lines[first - 1]!.from >= bodyStart) first--
+  while (last < lines.length - 1 && !lines[last + 1]!.blank) last++
+  return { from: lines[first]!.from, to: lines[last]!.to }
 }
 
 /** How many drafts the menu lists at once (the newest that match) */
@@ -67,6 +105,20 @@ export function atMenuOptions(ctx: AtMenuContext, query: string): Completion[] {
   const drafts = { name: ctx.labels.drafts, rank: 1 }
 
   const options: Completion[] = []
+  if (ctx.help && matches(ctx.help.label, 'help')) {
+    const help = ctx.help
+    options.push({
+      label: help.label,
+      detail: help.detail,
+      section: { name: help.section, rank: -1 },
+      type: 'help',
+      // The typed `@…` goes; the thread opens after this transaction, outside CodeMirror's update
+      apply: (view, _completion, from, to) => {
+        view.dispatch({ changes: { from, to }, selection: { anchor: from }, userEvent: 'delete.complete' })
+        setTimeout(() => help.ask(), 0)
+      },
+    })
+  }
   for (const [label, delta] of [[ctx.labels.today, 0], [ctx.labels.yesterday, -1], [ctx.labels.tomorrow, 1]] as const) {
     const day = shiftDay(ctx.today, delta)
     const full = longDate(day, ctx.locale)
