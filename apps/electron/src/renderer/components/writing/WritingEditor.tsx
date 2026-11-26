@@ -15,6 +15,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { writingTheme, writingHighlight, focusMode, frontMatter } from './editor-theme'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
 import { atMenu, type AtMenuContext } from './at-menu'
+import { authorship, authorshipField, setAuthorship as setAuthorshipEffect, showAuthorship as showAuthorshipEffect, type Span } from './authorship'
 import { threads, threadField, setThreads as setThreadsEffect, setActiveThread as setActiveThreadEffect, type ThreadRange, type ThreadConfig } from './threads'
 import { overlapsProposal, proposalField, proposals, propose as addProposalTo, acceptProposal, discardProposal, moveToProposal, type Proposal, type ProposalConfig } from './proposals'
 
@@ -47,6 +48,10 @@ export interface WritingEditorHandle {
   revealRange(from: number, to: number): void
   /** The current text (the parent's copy can lag a keystroke) */
   docText(): string
+  /** Authorship: the helper's spans, and whether they're shown */
+  authorshipSpans(): Span[]
+  setAuthorshipSpans(spans: Span[]): void
+  setShowAuthorship(show: boolean): void
 }
 
 export interface WritingEditorProps {
@@ -69,10 +74,12 @@ export interface WritingEditorProps {
   threadConfig?: ThreadConfig
   /** Called when the Margin's passages move (an edit around them) */
   onThreadsMoved?(list: readonly ThreadRange[]): void
+  /** Called when the helper's spans change (an accepted proposal, or an edit to that text) */
+  onAuthorship?(spans: readonly Span[]): void
 }
 
 export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditorProps>(function WritingEditor(
-  { docKey, value, onChange, onSelection, focus = false, label, className, atContext, proposalConfig, onProposals, threadConfig, onThreadsMoved },
+  { docKey, value, onChange, onSelection, focus = false, label, className, atContext, proposalConfig, onProposals, threadConfig, onThreadsMoved, onAuthorship },
   ref,
 ) {
   const host = React.useRef<HTMLDivElement>(null)
@@ -92,6 +99,8 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
   threadConfigRef.current = threadConfig
   const onThreadsMovedRef = React.useRef(onThreadsMoved)
   onThreadsMovedRef.current = onThreadsMoved
+  const onAuthorshipRef = React.useRef(onAuthorship)
+  onAuthorshipRef.current = onAuthorship
 
   const apply = React.useCallback((make: (text: string, sel: Selection) => FormatEdit) => {
     const v = view.current
@@ -145,6 +154,9 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
       v.dispatch({ selection: { anchor: Math.min(from, v.state.doc.length) }, effects: EditorView.scrollIntoView(Math.min(to, v.state.doc.length), { y: 'center' }) })
     },
     docText: () => view.current?.state.doc.toString() ?? '',
+    authorshipSpans: () => view.current?.state.field(authorshipField).spans ?? [],
+    setAuthorshipSpans: spans => view.current?.dispatch({ effects: setAuthorshipEffect.of(spans) }),
+    setShowAuthorship: show => view.current?.dispatch({ effects: showAuthorshipEffect.of(show) }),
     proposalRect: id => {
       const frames = view.current?.dom.querySelectorAll<HTMLElement>(`[data-proposal="${CSS.escape(id)}"]`)
       if (!frames || frames.length === 0) return null
@@ -175,6 +187,7 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           keymap.of([...defaultKeymap, ...historyKeymap]),
           formatKeys,
           atMenu(() => atContextRef.current ?? null),
+          authorship(),
           threads({
             onPin: id => threadConfigRef.current?.onPin(id),
             pinLabel: n => threadConfigRef.current?.pinLabel(n) ?? `Comment ${n}`,
@@ -201,6 +214,9 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
             if (update.docChanged && !update.transactions.some(tr => tr.annotation(outsideChange))) {
               onChangeRef.current(update.state.doc.toString())
             }
+            const spansBefore = update.startState.field(authorshipField).spans
+            const spansAfter = update.state.field(authorshipField).spans
+            if (spansBefore !== spansAfter) onAuthorshipRef.current?.(spansAfter)
             if (update.docChanged && update.state.field(threadField).list.length > 0) {
               onThreadsMovedRef.current?.(update.state.field(threadField).list)
             }

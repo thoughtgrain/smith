@@ -17,6 +17,7 @@ import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
 import { DailyPromptCard } from './DailyPromptCard'
 import { ProposalCard } from './ProposalCard'
+import { StyleNoteButton } from './StyleNote'
 import { Margin, useMargin, type MarginIO } from './Margin'
 import { ensureFrontMatterId, parseFrontMatter } from '@craft-agent/shared/writing/front-matter'
 import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
@@ -77,6 +78,8 @@ export interface WritingSurfaceProps {
   runQuickAction?(req: QuickActionRequest): Promise<QuickActionResult>
   /** The Margin's storage and model; without it there's no Margin */
   margin?: Omit<MarginIO, 'docId'>
+  /** The library's default style note (Settings → Writing) */
+  defaultStyleNote?: string | null
 }
 
 const BUSY_KEYS: Record<QuickAction, string> = {
@@ -100,7 +103,7 @@ const LABEL_KEYS: Record<QuickAction, string> = {
  * The writing column with its header and format bar, without loading or saving: WritingPage
  * gives it a draft, the playground gives it local text.
  */
-export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext, runQuickAction, margin: marginBase }: WritingSurfaceProps) {
+export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext, runQuickAction, margin: marginBase, defaultStyleNote = null }: WritingSurfaceProps) {
   const { t } = useTranslation()
   const editor = React.useRef<WritingEditorHandle>(null)
   const bar = React.useRef<HTMLDivElement>(null)
@@ -125,7 +128,9 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
       return id
     },
   }, [marginBase])
-  const margin = useMargin(editor, marginIO, docKey)
+  const margin = useMargin(editor, marginIO, docKey, defaultStyleNote)
+  const [showAuthorship, setShowAuthorship] = React.useState(false)
+  React.useEffect(() => { editor.current?.setShowAuthorship(showAuthorship) }, [showAuthorship, docKey])
   const [showMargin, setShowMargin] = React.useState(false)
   React.useEffect(() => { if (margin.threads.some(th => !th.resolved && th.messages.length > 0)) setShowMargin(true) }, [docKey, margin.threads.length > 0]) // eslint-disable-line react-hooks/exhaustive-deps
   const threadConfig = React.useMemo(() => ({
@@ -168,8 +173,8 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
     setBusy(action)
     try {
       const result = await runQuickAction(whole
-        ? { action, text }
-        : { action, tone, text: ctx.text, before: ctx.before, after: ctx.after })
+        ? { action, text, styleNote: margin.effectiveStyleNote }
+        : { action, tone, text: ctx.text, before: ctx.before, after: ctx.after, styleNote: margin.effectiveStyleNote })
       if (!result.ok) {
         if (result.reason === 'noLocalModel') {
           toast.error(t('writing.quick.noLocalModel'), { action: { label: t('settings.writing.title'), onClick: () => navigate(routes.view.settings('writing')) } })
@@ -253,11 +258,13 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-end gap-3 px-4 py-2 text-caption text-tertiary">
+      {/* Buttons never wrap; the status line gives way first (truncated; it is still read out whole) */}
+      <header className="flex items-center justify-end gap-1 px-4 py-2 text-caption text-tertiary [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         {/* Save state in words, announced politely when it changes */}
-        <span role="status" aria-live="polite" className="tabular-nums">
+        <span role="status" aria-live="polite" className="mr-2 min-w-0 flex-1 truncate text-right tabular-nums">
           {busy ? `${t(BUSY_KEYS[busy])} · ` : ''}
           {pending > 0 ? `${t('writing.proposal.pending', { count: pending })} · ` : ''}
+          {showAuthorship ? `${margin.helperWords > 0 ? t('writing.authorship.helperWords', { count: margin.helperWords }) : t('writing.authorship.allMine')} · ` : ''}
           {status}{status ? ' · ' : ''}{t('writing.words', { count: words })}
         </span>
         {/* Proposals and their keys, read out (proposals.ts) */}
@@ -294,6 +301,18 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         >
           <Glyph name="focus" size={14} />
           {t('writing.focus')}
+        </button>
+        {margin.enabled && (
+          <StyleNoteButton note={margin.styleNote} defaultNote={defaultStyleNote} onSave={margin.setStyleNote} />
+        )}
+        <button
+          type="button"
+          aria-pressed={showAuthorship}
+          onClick={() => setShowAuthorship(s => !s)}
+          className={cn('inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay', showAuthorship && 'bg-foreground/[0.06]')}
+        >
+          <Glyph name="authorship" size={14} />
+          {t('writing.authorship.button')}
         </button>
         {margin.enabled && (
           <button
@@ -340,6 +359,7 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         onProposals={list => { setPendingList(list); margin.onProposals(list) }}
         threadConfig={threadConfig}
         onThreadsMoved={margin.onThreadsMoved}
+        onAuthorship={margin.onAuthorship}
         className="min-h-0 min-w-0 flex-1"
       />
       {margin.enabled && showMargin && !focusMode && (
@@ -383,6 +403,8 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
   const draft = useDraft(path, () => (day ? `# ${dayTitle(day, i18n.resolvedLanguage)}\n\n` : ''))
   const { library } = useWritingLibrary()
   const entry = library?.entries.find(e => e.path === path)
+  const [defaultStyleNote, setDefaultStyleNote] = React.useState<string | null>(null)
+  React.useEffect(() => { void window.electronAPI.getWritingStyle().then(setDefaultStyleNote).catch(() => {}) }, [])
   const marginBase = React.useMemo(() => ({
     path,
     load: (id: string) => window.electronAPI.getWritingSidecar(id),
@@ -427,6 +449,7 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
       atContext={atContext}
       runQuickAction={req => window.electronAPI.runQuickAction(req)}
       margin={marginBase}
+      defaultStyleNote={defaultStyleNote}
     />
   )
 }

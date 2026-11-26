@@ -16,7 +16,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { writeStateFileAt } from './library.ts'
 import { WRITING_STATE_FOLDER } from './types.ts'
-import type { MarginSidecar } from './sidecar-types.ts'
+import { DEFAULT_STYLE_NOTE, type MarginSidecar } from './sidecar-types.ts'
 
 export * from './sidecar-types.ts'
 
@@ -36,7 +36,13 @@ export async function readSidecar(root: string, id: string): Promise<{ sidecar: 
     const raw = await readFile(sidecarPath(root, id), 'utf8')
     const parsed = JSON.parse(raw) as Partial<MarginSidecar>
     return {
-      sidecar: { version: 1, threads: Array.isArray(parsed.threads) ? parsed.threads : [], proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [] },
+      sidecar: {
+        version: 1,
+        threads: Array.isArray(parsed.threads) ? parsed.threads : [],
+        proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
+        ...(Array.isArray(parsed.authorship) ? { authorship: parsed.authorship } : {}),
+        ...(typeof parsed.styleNote === 'string' && parsed.styleNote.trim() ? { styleNote: parsed.styleNote } : {}),
+      },
       hash: sidecarHash(raw),
     }
   } catch {
@@ -56,4 +62,21 @@ export async function writeSidecar(
   const content = JSON.stringify({ ...sidecar, version: 1 }, null, 2) + '\n'
   await writeStateFileAt(root, ['drafts', `${id}.json`], content)
   return { ok: true, hash: sidecarHash(content) }
+}
+
+/** The library's default style note (Settings → Writing), in `.newt/style.json` */
+export async function readDefaultStyleNote(root: string): Promise<string> {
+  try {
+    const raw = JSON.parse(await readFile(join(root, WRITING_STATE_FOLDER, 'style.json'), 'utf8')) as { note?: unknown }
+    return typeof raw.note === 'string' ? raw.note : DEFAULT_STYLE_NOTE
+  } catch {
+    return DEFAULT_STYLE_NOTE
+  }
+}
+
+/** Saves the default style note; an empty one goes back to the seed */
+export async function writeDefaultStyleNote(root: string, note: string): Promise<string> {
+  const value = note.trim().slice(0, 1000) || DEFAULT_STYLE_NOTE
+  await writeStateFileAt(root, ['style.json'], JSON.stringify({ note: value }, null, 2) + '\n')
+  return value
 }

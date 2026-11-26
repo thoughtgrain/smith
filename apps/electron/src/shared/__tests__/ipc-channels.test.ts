@@ -401,6 +401,7 @@ const EXPECTED_CHANNELS: string[] = [
   'writing:getLibrary',
   'writing:getRoot',
   'writing:getSidecar',
+  'writing:getStyle',
   'writing:marginTurn',
   'writing:move',
   'writing:quickAction',
@@ -410,6 +411,7 @@ const EXPECTED_CHANNELS: string[] = [
   'writing:setDailyPrompt',
   'writing:setFlags',
   'writing:setRoot',
+  'writing:setStyle',
   'writing:trash',
   'writing:write',
 ]

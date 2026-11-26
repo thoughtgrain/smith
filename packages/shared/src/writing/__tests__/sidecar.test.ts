@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { anchorFor, readSidecar, reanchor, reanchorSidecar, writeSidecar, type MarginSidecar } from '../sidecar'
+import { anchorFor, countWordsIn, DEFAULT_STYLE_NOTE, readDefaultStyleNote, readSidecar, reanchor, reanchorSidecar, writeDefaultStyleNote, writeSidecar, type MarginSidecar } from '../sidecar'
 
 const DOC = 'Running a crew on a laptop does not work. Five agents share one memory budget, so they take turns.'
 
@@ -69,5 +69,35 @@ describe('sidecar files', () => {
   it('refuses ids that could leave the folder', async () => {
     await expect(readSidecar(root, '../etc')).resolves.toMatchObject({ hash: null })
     await expect(writeSidecar(root, '../etc', { version: 1, threads: [], proposals: [] }, null)).rejects.toThrow()
+  })
+})
+
+describe('authorship and style', () => {
+  it('reanchors helper spans and drops the ones that are gone', () => {
+    const doc = 'Mine. Helper wrote this. Mine again.'
+    const span = anchorFor(doc, 6, 24)
+    const out = reanchorSidecar('Intro. ' + doc, { version: 1, threads: [], proposals: [], authorship: [span, anchorFor(doc, 0, 4)], styleNote: 'Plain.' })
+    expect(out.authorship!.map(a => a.text)).toEqual(['Helper wrote this.', 'Mine'])
+    expect(out.authorship![0]!.from).toBe(13)
+    expect(reanchorSidecar('Nothing left.', { version: 1, threads: [], proposals: [], authorship: [span] }).authorship).toEqual([])
+    expect(out.styleNote).toBe('Plain.')
+  })
+
+  it('counts words like the status bar', () => {
+    expect(countWordsIn("It's a mark — two words, not 12.")).toBe(7)
+  })
+})
+
+describe('default style note', () => {
+  let root: string
+  beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'newt-style-')) })
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  it('starts from my rules, saves, and goes back to them when emptied', async () => {
+    expect(await readDefaultStyleNote(root)).toBe(DEFAULT_STYLE_NOTE)
+    expect(DEFAULT_STYLE_NOTE).toContain('First person')
+    await writeDefaultStyleNote(root, 'Short sentences.')
+    expect(await readDefaultStyleNote(root)).toBe('Short sentences.')
+    expect(await writeDefaultStyleNote(root, '  ')).toBe(DEFAULT_STYLE_NOTE)
   })
 })

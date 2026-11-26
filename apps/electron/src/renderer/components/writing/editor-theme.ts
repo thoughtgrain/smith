@@ -61,6 +61,13 @@ export const writingTheme: Extension = EditorView.theme({
     fontStyle: 'normal !important', lineHeight: '1.5 !important', color: 'var(--text-tertiary) !important', textDecoration: 'none !important',
   },
 
+  // Authorship (authorship.ts): the helper's text in a lighter weight with a dotted underline,
+  // never told apart by colour
+  '.cm-newt-helper': {
+    fontWeight: '300', textDecoration: 'underline dotted', textDecorationThickness: '1.5px',
+    textDecorationColor: 'var(--text-tertiary)', textUnderlineOffset: '5px',
+  },
+
   // Margin passages (threads.ts): a dotted mark-blue underline and a numbered pin
   '.cm-newt-anchor': {
     textDecoration: 'underline dotted', textDecorationColor: 'var(--mark-text)', textDecorationThickness: '2px', textUnderlineOffset: '4px',

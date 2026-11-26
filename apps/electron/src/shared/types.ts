@@ -820,6 +820,9 @@ export interface ElectronAPI {
   getWritingSidecar(id: string): Promise<{ sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
   /** Saves it unless it changed since `baseHash` */
   saveWritingSidecar(id: string, sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null): Promise<{ ok: true; hash: string } | { ok: false; current: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
+  /** The library's default style note, and setting it (empty goes back to the seed from my rules) */
+  getWritingStyle(): Promise<string>
+  setWritingStyle(note: string): Promise<string>
   /** One Margin turn on the local writing model: a reply, or a proposal for the passage */
   runMarginTurn(req: import('@craft-agent/shared/writing/margin').MarginTurnRequest): Promise<import('@craft-agent/shared/writing/margin').MarginTurnResult>
   /** A quick action on the local writing model; the text comes back as a proposal, never written */

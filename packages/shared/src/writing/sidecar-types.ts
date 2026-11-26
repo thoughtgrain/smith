@@ -53,6 +53,22 @@ export interface MarginSidecar {
   version: 1
   threads: MarginThread[]
   proposals: StoredProposal[]
+  /** Authorship: the passages that came from an accepted proposal (the rest is mine) */
+  authorship?: Anchor[]
+  /** This draft's style note; without one, the library's default goes with requests */
+  styleNote?: string
+}
+
+/**
+ * The default style note, from my own rules (writing-focus.md, "Style notes"). It's the
+ * library's default until I change it in Settings → Writing.
+ */
+export const DEFAULT_STYLE_NOTE = 'First person. Casual, and technical when it needs to be, always explaining the how and why. Plain words, short sentences. Never use "honest" or "honestly".'
+
+/** Words in a string, the same count the status bar uses */
+export function countWordsIn(text: string): number {
+  const words = text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)
+  return words ? words.length : 0
 }
 
 /** How much text either side an anchor keeps */
@@ -109,10 +125,15 @@ export function reanchor(doc: string, anchor: Anchor): Anchor | null {
   return anchorFor(doc, best, best + anchor.text.length)
 }
 
-/** Checks every thread and proposal against the text: moved ones follow, lost threads are marked, lost proposals go */
+/** Checks every thread, proposal and authorship span against the text: moved ones follow, lost threads are marked, the rest go */
 export function reanchorSidecar(doc: string, sidecar: MarginSidecar): MarginSidecar {
   return {
+    ...sidecar,
     version: 1,
+    authorship: (sidecar.authorship ?? []).flatMap(a => {
+      const found = reanchor(doc, a)
+      return found && found.to > found.from ? [found] : []
+    }),
     threads: sidecar.threads.map(t => {
       const a = reanchor(doc, t.anchor)
       return a ? { ...t, anchor: a, lost: undefined } : { ...t, lost: true }

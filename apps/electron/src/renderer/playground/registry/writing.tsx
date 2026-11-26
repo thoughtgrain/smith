@@ -9,7 +9,7 @@ import { WritingSurface } from '@/components/writing/WritingPage'
 import { WritingCalendar } from '@/components/writing/WritingCalendar'
 import { DailyPromptCard } from '@/components/writing/DailyPromptCard'
 import type { DailyPromptResult } from '@craft-agent/shared/writing/types'
-import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
+import { DEFAULT_STYLE_NOTE, type MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
 import type { MarginTurnRequest, MarginTurnResult } from '@craft-agent/shared/writing/margin'
 import WritingSettingsPage from '@/pages/settings/WritingSettingsPage'
 
@@ -82,6 +82,7 @@ function WritingSurfaceDemo({ conflict = false, focus = false, starred = false }
           return { ok: true, text: canned[req.action] ?? req.text, model: 'qwen3-8b' }
         }}
         margin={playgroundMargin}
+        defaultStyleNote={DEFAULT_STYLE_NOTE}
         atContext={{
           docPath: 'daily/2026-11-25.md',
           drafts: [
@@ -144,6 +145,8 @@ function WritingSettingsDemo({ localModels = true }: { localModels?: boolean }) 
   api.getWritingRoot = async () => '/Users/brian/knowledge/writing'
   api.setWritingRoot = async (path: string | null) => path ?? '/Users/brian/knowledge/writing'
   api.listLlmConnections = async () => connections
+  api.getWritingStyle = async () => DEFAULT_STYLE_NOTE
+  api.setWritingStyle = async (note: string) => note.trim() || DEFAULT_STYLE_NOTE
   api.getWritingConnection = async () => ({ picked: state.current.picked, effective: effective() })
   api.setWritingConnection = async (slug: string | null) => { state.current.picked = slug; return { picked: slug, effective: effective() } }
   return (

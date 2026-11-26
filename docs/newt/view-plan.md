@@ -45,6 +45,10 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
   - **The @ menu** (`at-menu.ts`, CodeMirror's autocomplete): the three days and the newest matching drafts, inserted as plain relative Markdown links. **Ask for help** joins it with the Margin in step 6.
   - **Settings → Writing** (25 Nov): the library folder (Choose…, Use default) and the writing model. Only local connections are listed; Automatic means the first one, and with none the page links to Settings → AI. `writing:getConnection` and `writing:setConnection` refuse anything that isn't localhost.
   - I haven't run a real local model here, since this container has none.
+- **Step 7, authorship and style notes:** done 25 Nov.
+  - **Authorship** (`authorship.ts`): accepting a proposal marks what it inserted as the writing helper's; anything I type is mine, even inside helper text, which splits around it. **Authorship** in the header shows the helper's text in a lighter weight with a dotted underline, never colour alone, and the status says "All mine" or "12 words from the writing helper".
+  - **Style notes:** each draft can carry one (**Style** in the header), and the library has a default in Settings → Writing, seeded from my rules (first person, casual, technical when needed, never "honest"). The draft's note, else the default, goes with every quick action and Margin request.
+  - Both live in the draft's sidecar. The first helper text or style note gives the draft its `id`, as comments do.
 - **Step 6, the Margin:** done 25 Nov (77b9b19, 2a4be5c and the UI commit after them), as planned below. The front matter block now shows as quiet monospaced metadata, so an `id` line never reads as a heading. The playground's writing column has a stand-in model: a question gets a reply, anything else a proposal.
 - **Step 5, quick actions:** done 25 Nov (0a05f36, 3bee4ca and the UI commit after them), as planned below. The playground's writing column fakes the model so the whole flow can be tried there.
 

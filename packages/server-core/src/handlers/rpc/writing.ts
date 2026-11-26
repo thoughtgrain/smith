@@ -38,6 +38,8 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.writing.GET_SIDECAR,
   RPC_CHANNELS.writing.SAVE_SIDECAR,
   RPC_CHANNELS.writing.MARGIN_TURN,
+  RPC_CHANNELS.writing.GET_STYLE,
+  RPC_CHANNELS.writing.SET_STYLE,
 ] as const
 
 const CHANGE_DEBOUNCE_MS = 250
@@ -296,6 +298,11 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
       return { ok: false, reason: 'error', message: err instanceof Error ? err.message : String(err) }
     }
   })
+
+  // The library's default style note (Settings → Writing); a draft's own note is in its sidecar
+  server.handle(RPC_CHANNELS.writing.GET_STYLE, async () => withRoot(async root => (await lib()).readDefaultStyleNote(root)))
+  server.handle(RPC_CHANNELS.writing.SET_STYLE, async (_ctx, note: string) =>
+    withRoot(async root => (await lib()).writeDefaultStyleNote(root, typeof note === 'string' ? note : '')))
 
   // Hide for today, show again, or set what prompts should be about (Customize)
   server.handle(RPC_CHANNELS.writing.SET_DAILY_PROMPT, async (_ctx, day: string, change: { hidden?: boolean; instructions?: string | null }) => {

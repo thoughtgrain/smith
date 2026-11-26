@@ -46,15 +46,18 @@ export default function WritingSettingsPage() {
   const [isDefaultRoot, setIsDefaultRoot] = useState(true)
   const [connections, setConnections] = useState<LlmConnection[]>([])
   const [setting, setSetting] = useState<WritingConnectionSetting>({ picked: null, effective: null })
+  const [styleNote, setStyleNote] = useState('')
+  const [savedStyleNote, setSavedStyleNote] = useState('')
 
   useEffect(() => {
     let live = true
     void (async () => {
       try {
-        const [path, all, current] = await Promise.all([
+        const [path, all, current, style] = await Promise.all([
           window.electronAPI.getWritingRoot(),
           window.electronAPI.listLlmConnections(),
           window.electronAPI.getWritingConnection(),
+          window.electronAPI.getWritingStyle(),
         ])
         if (!live) return
         setRoot(path)
@@ -62,6 +65,8 @@ export default function WritingSettingsPage() {
         setIsDefaultRoot(/[/\\]knowledge[/\\]writing$/.test(path))
         setConnections(all)
         setSetting(current)
+        setStyleNote(style)
+        setSavedStyleNote(style)
       } catch (error) {
         console.error('[Writing settings] load failed:', error)
       }
@@ -97,6 +102,16 @@ export default function WritingSettingsPage() {
       toast.error(t('settings.writing.modelFailed'), { description: error instanceof Error ? error.message : undefined })
     }
   }, [t])
+
+  const saveStyle = useCallback(async () => {
+    try {
+      const saved = await window.electronAPI.setWritingStyle(styleNote)
+      setStyleNote(saved)
+      setSavedStyleNote(saved)
+    } catch (error) {
+      toast.error(t('settings.writing.styleFailed'), { description: error instanceof Error ? error.message : undefined })
+    }
+  }, [styleNote, t])
 
   const modelLine = (c: LlmConnection) => [c.defaultModel, c.baseUrl].filter(Boolean).join(' · ')
 
@@ -144,6 +159,25 @@ export default function WritingSettingsPage() {
               ]}
             />
           )}
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection title={t('settings.writing.style')} description={t('settings.writing.styleDesc')}>
+        <SettingsCard>
+          <div className="flex flex-col gap-2 px-4 py-3">
+            <label htmlFor="newt-style-note" className="text-label font-medium text-foreground">{t('settings.writing.styleLabel')}</label>
+            <textarea
+              id="newt-style-note"
+              rows={4}
+              maxLength={1000}
+              value={styleNote}
+              onChange={e => setStyleNote(e.target.value)}
+              className="resize-y rounded-md bg-[var(--fill-hover)] px-2.5 py-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            />
+            <div className="flex justify-end">
+              <Button variant="secondary" size="sm" disabled={styleNote === savedStyleNote} onClick={() => void saveStyle()}>{t('settings.writing.saveStyle')}</Button>
+            </div>
+          </div>
         </SettingsCard>
       </SettingsSection>
     </SettingsPage>

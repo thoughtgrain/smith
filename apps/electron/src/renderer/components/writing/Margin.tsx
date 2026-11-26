@@ -21,6 +21,7 @@ import { Glyph } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'
 import {
   anchorFor,
+  countWordsIn,
   reanchorSidecar,
   type MarginMessage,
   type MarginSidecar,
@@ -30,6 +31,7 @@ import type { MarginTurnRequest, MarginTurnResult } from '@craft-agent/shared/wr
 import type { WritingEditorHandle } from './WritingEditor'
 import type { Proposal } from './proposals'
 import type { ThreadRange } from './threads'
+import type { Span } from './authorship'
 
 export interface MarginIO {
   /** Library path of the draft */
@@ -57,7 +59,7 @@ function mergeThreads(ours: MarginThread[], theirs: MarginThread[]): MarginThrea
   return [...byId.values()]
 }
 
-export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, io: MarginIO | undefined, docKey: string) {
+export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, io: MarginIO | undefined, docKey: string, defaultStyleNote?: string | null) {
   const { t } = useTranslation()
   const [threads, setThreadsState] = React.useState<MarginThread[]>([])
   const [openId, setOpenId] = React.useState<string | null>(null)
@@ -68,6 +70,12 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
   const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const threadsRef = React.useRef(threads)
   threadsRef.current = threads
+  // Authorship spans (authorship.ts) and this draft's style note live in the same sidecar
+  const spans = React.useRef<readonly Span[]>([])
+  const [helperWords, setHelperWords] = React.useState(0)
+  const [styleNote, setStyleNoteState] = React.useState<string | null>(null)
+  const styleNoteRef = React.useRef<string | null>(null)
+  styleNoteRef.current = styleNote
 
   // Pins in the text follow the threads that aren't resolved or lost, numbered by position
   const pushRanges = React.useCallback((list: MarginThread[]) => {
@@ -87,7 +95,14 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(async () => {
       if (!io || !id.current) return
-      const sidecar: MarginSidecar = { version: 1, threads: threadsRef.current.filter(th => th.messages.length > 0), proposals: [] }
+      const doc = editor.current?.docText() ?? ''
+      const sidecar: MarginSidecar = {
+        version: 1,
+        threads: threadsRef.current.filter(th => th.messages.length > 0),
+        proposals: [],
+        ...(spans.current.length ? { authorship: spans.current.map(s => anchorFor(doc, s.from, s.to)) } : {}),
+        ...(styleNoteRef.current ? { styleNote: styleNoteRef.current } : {}),
+      }
       try {
         let result = await io.save(id.current, sidecar, hash.current)
         if (!result.ok) {
@@ -107,6 +122,9 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
   React.useEffect(() => {
     let live = true
     setThreadsState([])
+    setStyleNoteState(null)
+    setHelperWords(0)
+    spans.current = []
     hash.current = null
     id.current = io?.docId(false) ?? null
     if (!io || !id.current) return
@@ -114,7 +132,13 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
       if (!live) return
       hash.current = h
       const doc = editor.current?.docText() ?? ''
-      setThreads(reanchorSidecar(doc, sidecar).threads)
+      const placed = reanchorSidecar(doc, sidecar)
+      setThreads(placed.threads)
+      setStyleNoteState(placed.styleNote ?? null)
+      const restored = (placed.authorship ?? []).map(a => ({ from: a.from, to: a.to }))
+      spans.current = restored
+      editor.current?.setAuthorshipSpans(restored)
+      setHelperWords(restored.reduce((n, s) => n + countWordsIn(doc.slice(s.from, s.to)), 0))
     })
     return () => {
       live = false
@@ -133,6 +157,29 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
     }))
     save()
   }, [editor, save])
+
+  /** The helper's spans changed: count their words, give the draft an id if it needs one, save */
+  const onAuthorship = React.useCallback((next: readonly Span[]) => {
+    spans.current = next
+    const doc = editor.current?.docText() ?? ''
+    setHelperWords(next.reduce((n, s) => n + countWordsIn(doc.slice(s.from, s.to)), 0))
+    if (!io) return
+    // Not inside the editor's own update: adding the id is an edit of its own
+    setTimeout(() => {
+      if (spans.current.length && !id.current) id.current = io.docId(true)
+      if (id.current) save()
+    }, 0)
+  }, [editor, io, save])
+
+  /** This draft's style note; null goes back to the library's default */
+  const setStyleNote = React.useCallback((note: string | null) => {
+    const value = note?.trim() ? note.trim().slice(0, 1000) : null
+    setStyleNoteState(value)
+    styleNoteRef.current = value
+    if (!io) return
+    if (!id.current && value) id.current = io.docId(true)
+    if (id.current) save()
+  }, [io, save])
 
   const open = React.useCallback((threadId: string | null) => {
     setOpenId(threadId)
@@ -172,6 +219,7 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
       const anchor = range ? anchorFor(doc, range.from, range.to) : th.anchor
       const result = await io.runTurn({
         path: io.path,
+        ...(styleNoteRef.current || defaultStyleNote ? { styleNote: styleNoteRef.current ?? defaultStyleNote ?? undefined } : {}),
         document: doc,
         passage: { text: anchor.text, before: anchor.before, after: anchor.after },
         messages: messages.map(m => ({ role: m.role, text: m.proposal ? `${m.text}\n(Proposed: ${m.proposal})` : m.text })),
@@ -194,7 +242,7 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
     } finally {
       setBusy(prev => { const next = new Set(prev); next.delete(threadId); return next })
     }
-  }, [editor, io, save, setThreads, t])
+  }, [editor, io, save, setThreads, t, defaultStyleNote])
 
   /** A proposal left the text: record whether it was accepted (the passage now reads as proposed) */
   const onProposals = React.useCallback((pending: readonly Proposal[]) => {
@@ -235,7 +283,13 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
     setThreads(prev => prev.filter(x => x.id !== threadId || x.messages.length > 0))
   }, [setThreads])
 
-  return { threads, openId, busy, composerFocus, open, startComment, send, resolve, reshow, onThreadsMoved, onProposals, discardDraftThread, enabled: !!io }
+  return {
+    threads, openId, busy, composerFocus, open, startComment, send, resolve, reshow, onThreadsMoved, onProposals, discardDraftThread,
+    onAuthorship, helperWords, styleNote, setStyleNote,
+    /** What goes with a request: this draft's note, else the library's default */
+    effectiveStyleNote: styleNote ?? defaultStyleNote ?? undefined,
+    enabled: !!io,
+  }
 }
 
 export type MarginState = ReturnType<typeof useMargin>
