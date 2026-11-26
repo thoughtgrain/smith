@@ -18,6 +18,7 @@ import { FormatBar } from './FormatBar'
 import { DailyPromptCard } from './DailyPromptCard'
 import { ProposalCard } from './ProposalCard'
 import { StyleNoteButton } from './StyleNote'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu'
 import { Margin, useMargin, type MarginIO } from './Margin'
 import { ensureFrontMatterId, parseFrontMatter } from '@craft-agent/shared/writing/front-matter'
 import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
@@ -103,11 +104,22 @@ const LABEL_KEYS: Record<QuickAction, string> = {
  * The writing column with its header and format bar, without loading or saving: WritingPage
  * gives it a draft, the playground gives it local text.
  */
+// Typewriter scrolling is a habit, not a property of a draft, so it's remembered for the app.
+// Storage can be unavailable (a locked-down profile); then it just starts off each time.
+const TYPEWRITER_KEY = 'newt.typewriter'
+function readTypewriter(): boolean {
+  try { return window.localStorage.getItem(TYPEWRITER_KEY) === '1' } catch { return false }
+}
+function writeTypewriter(on: boolean): void {
+  try { window.localStorage.setItem(TYPEWRITER_KEY, on ? '1' : '0') } catch { /* not remembered */ }
+}
+
 export function WritingSurface({ docKey, title, text, onChange, status, starred, onToggleStar, conflict, defaultFocusMode = false, before, atContext, runQuickAction, margin: marginBase, defaultStyleNote = null }: WritingSurfaceProps) {
   const { t } = useTranslation()
   const editor = React.useRef<WritingEditorHandle>(null)
   const bar = React.useRef<HTMLDivElement>(null)
   const [focusMode, setFocusMode] = React.useState(defaultFocusMode)
+  const [typewriter, setTypewriter] = React.useState(readTypewriter)
   const { navigate } = useNavigation()
   const [busy, setBusy] = React.useState<QuickAction | null>(null)
   const [pendingList, setPendingList] = React.useState<readonly Proposal[]>([])
@@ -295,13 +307,40 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
           type="button"
           aria-pressed={focusMode}
           aria-keyshortcuts="Shift+Meta+F"
-          title={`${t('writing.focus')} ⇧⌘F`}
+          title={t('writing.focusHint')}
           onClick={() => setFocusMode(f => !f)}
           className={cn('inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay', focusMode && 'bg-foreground/[0.06]')}
         >
           <Glyph name="focus" size={14} />
           {t('writing.focus')}
         </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay"
+            >
+              <Glyph name="display" size={14} />
+              {t('writing.view.button')}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" onCloseAutoFocus={e => e.preventDefault()}>
+            <DropdownMenuCheckboxItem
+              checked={typewriter}
+              onCheckedChange={on => { setTypewriter(on); writeTypewriter(on); editor.current?.focus() }}
+              title={t('writing.view.typewriterHint')}
+            >
+              {t('writing.view.typewriter')}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={margin.monospace}
+              onCheckedChange={on => { margin.setMonospace(on); editor.current?.focus() }}
+              title={t('writing.view.monospaceHint')}
+            >
+              {t('writing.view.monospace')}
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         {margin.enabled && (
           <StyleNoteButton note={margin.styleNote} defaultNote={defaultStyleNote} onSave={margin.setStyleNote} />
         )}
@@ -353,6 +392,8 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         onChange={onChange}
         onSelection={onSelection}
         focus={focusMode}
+        typewriter={typewriter}
+        monospace={margin.monospace}
         label={t('writing.editorLabel', { title })}
         atContext={atContext}
         proposalConfig={proposalConfig}

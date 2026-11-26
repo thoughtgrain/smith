@@ -25,7 +25,7 @@ Writing is the part of the app I use every day, and it's the part the Bench plan
 
 > The AI proposes, I dispose.
 
-Select some text to see the format bar, press \`⇧⌘F\` for Focus, or type @ to link a day or a draft.
+Select some text to see the format bar, press Shift-Command-F for Focus, or type @ to link a day or a draft.
 `
 
 // The Margin in the playground: storage in memory, and a stand-in for the model that answers a

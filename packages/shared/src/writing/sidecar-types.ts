@@ -57,6 +57,8 @@ export interface MarginSidecar {
   authorship?: Anchor[]
   /** This draft's style note; without one, the library's default goes with requests */
   styleNote?: string
+  /** This draft is shown in SF Mono */
+  monospace?: boolean
 }
 
 /**

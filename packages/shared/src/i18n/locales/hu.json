@@ -2258,6 +2258,7 @@
   "writing.emptyDraft": "Válassz egy piszkozatot a megnyitásához.",
   "writing.emptySection": "Itt még nincs semmi.",
   "writing.focus": "Fókusz",
+  "writing.focusHint": "Fókusz mód (Shift-Command-F)",
   "writing.folders": "Mappák",
   "writing.format.body": "Törzsszöveg",
   "writing.format.bold": "Félkövér",
@@ -2283,6 +2284,8 @@
   "writing.frontMatter.chip": "Metaadatok",
   "writing.frontMatter.hint": "Kattints a szerkesztéshez. Az alatta lévő sorból a felfelé nyíl is megnyitja.",
   "writing.frontMatter.label": "Metaadatok: {{fields}}. Megnyitás szerkesztéshez",
+  "writing.keys.command": "Command",
+  "writing.keys.shift": "Shift",
   "writing.libraryError": "Nem sikerült megnyitni az írási könyvtárat",
   "writing.libraryPending": "A piszkozataid itt jelennek meg, amint az írási könyvtár csatlakozik.",
   "writing.margin.accepted": "Elfogadva",
@@ -2378,6 +2381,11 @@
   "writing.today": "Ma",
   "writing.unstar": "Csillagozva",
   "writing.untitled": "Névtelen",
+  "writing.view.button": "Nézet",
+  "writing.view.monospace": "Fix szélességű betű ennél a piszkozatnál",
+  "writing.view.monospaceHint": "Ezt a piszkozatot SF Mono betűvel mutatja; a többi megtartja a saját beállítását",
+  "writing.view.typewriter": "Írógépszerű görgetés",
+  "writing.view.typewriterHint": "Az éppen írt sort az ablak közepén tartja",
   "writing.words_one": "{{count}} szó",
   "writing.words_other": "{{count}} szó"
 }

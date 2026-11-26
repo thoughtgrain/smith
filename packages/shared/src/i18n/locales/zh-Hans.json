@@ -2258,6 +2258,7 @@
   "writing.emptyDraft": "选择一份草稿以打开。",
   "writing.emptySection": "这里还没有内容。",
   "writing.focus": "专注",
+  "writing.focusHint": "专注模式（Shift-Command-F）",
   "writing.folders": "文件夹",
   "writing.format.body": "正文",
   "writing.format.bold": "粗体",
@@ -2283,6 +2284,8 @@
   "writing.frontMatter.chip": "前置元数据",
   "writing.frontMatter.hint": "点击即可编辑。在下一行按上箭头键也能打开。",
   "writing.frontMatter.label": "前置元数据：{{fields}}。打开以编辑",
+  "writing.keys.command": "Command",
+  "writing.keys.shift": "Shift",
   "writing.libraryError": "无法打开写作库",
   "writing.libraryPending": "连接写作库后，你的草稿会显示在这里。",
   "writing.margin.accepted": "已接受",
@@ -2378,6 +2381,11 @@
   "writing.today": "今天",
   "writing.unstar": "已加星标",
   "writing.untitled": "未命名",
+  "writing.view.button": "显示",
+  "writing.view.monospace": "此草稿使用等宽字体",
+  "writing.view.monospaceHint": "用 SF Mono 显示此草稿；其他草稿保留各自的设置",
+  "writing.view.typewriter": "打字机滚动",
+  "writing.view.typewriterHint": "让你正在写的那一行保持在窗口中间",
   "writing.words_one": "{{count}} 个字",
   "writing.words_other": "{{count}} 个字"
 }

@@ -12,7 +12,7 @@ import { Annotation, EditorState, Compartment } from '@codemirror/state'
 import { EditorView, keymap, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
-import { writingTheme, writingHighlight, focusMode, frontMatter } from './editor-theme'
+import { writingTheme, writingHighlight, focusMode, frontMatter, typewriter as typewriterScrolling, monospace as monospaceText } from './editor-theme'
 import { findFrontMatter, frontMatterChip } from './front-matter'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
 import { atMenu, type AtMenuContext } from './at-menu'
@@ -67,6 +67,10 @@ export interface WritingEditorProps {
   /** Called with the selection whenever it changes (empty when only a cursor) */
   onSelection?(sel: Selection, hasFocus: boolean): void
   focus?: boolean
+  /** Typewriter scrolling: the current line stays in the middle */
+  typewriter?: boolean
+  /** The whole draft in SF Mono (a per-draft choice) */
+  monospace?: boolean
   label: string
   className?: string
   /** What the @ menu offers (dates and drafts); without it, `@` is just a character */
@@ -84,12 +88,14 @@ export interface WritingEditorProps {
 }
 
 export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditorProps>(function WritingEditor(
-  { docKey, value, onChange, onSelection, focus = false, label, className, atContext, proposalConfig, onProposals, threadConfig, onThreadsMoved, onAuthorship },
+  { docKey, value, onChange, onSelection, focus = false, typewriter = false, monospace = false, label, className, atContext, proposalConfig, onProposals, threadConfig, onThreadsMoved, onAuthorship },
   ref,
 ) {
   const host = React.useRef<HTMLDivElement>(null)
   const view = React.useRef<EditorView | null>(null)
   const focusSlot = React.useRef(new Compartment())
+  const typewriterSlot = React.useRef(new Compartment())
+  const monospaceSlot = React.useRef(new Compartment())
   const onChangeRef = React.useRef(onChange)
   const onSelectionRef = React.useRef(onSelection)
   const atContextRef = React.useRef(atContext)
@@ -220,6 +226,8 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           frontMatter,
           frontMatterChip(),
           focusSlot.current.of(focus ? focusMode : []),
+          typewriterSlot.current.of(typewriter ? typewriterScrolling : []),
+          monospaceSlot.current.of(monospace ? monospaceText : []),
           EditorView.updateListener.of(update => {
             if (update.docChanged && !update.transactions.some(tr => tr.annotation(outsideChange))) {
               onChangeRef.current(update.state.doc.toString())
@@ -262,6 +270,18 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
   React.useEffect(() => {
     view.current?.dispatch({ effects: focusSlot.current.reconfigure(focus ? focusMode : []) })
   }, [focus])
+
+  React.useEffect(() => {
+    const v = view.current
+    if (!v) return
+    v.dispatch({ effects: typewriterSlot.current.reconfigure(typewriter ? typewriterScrolling : []) })
+    // Turning it on centres the line I'm on straight away
+    if (typewriter && v.hasFocus) v.dispatch({ effects: EditorView.scrollIntoView(v.state.selection.main.head, { y: 'center' }) })
+  }, [typewriter])
+
+  React.useEffect(() => {
+    view.current?.dispatch({ effects: monospaceSlot.current.reconfigure(monospace ? monospaceText : []) })
+  }, [monospace])
 
   return <div ref={host} className={className} data-newt-editor="" />
 })

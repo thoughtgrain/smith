@@ -2258,6 +2258,7 @@
   "writing.emptyDraft": "Elige un borrador para abrirlo.",
   "writing.emptySection": "Aún no hay nada aquí.",
   "writing.focus": "Enfoque",
+  "writing.focusHint": "Modo concentración (Mayúsculas-Comando-F)",
   "writing.folders": "Carpetas",
   "writing.format.body": "Cuerpo",
   "writing.format.bold": "Negrita",
@@ -2283,6 +2284,8 @@
   "writing.frontMatter.chip": "Metadatos",
   "writing.frontMatter.hint": "Haz clic para editar. La flecha arriba desde la línea de abajo también lo abre.",
   "writing.frontMatter.label": "Metadatos: {{fields}}. Abrir para editar",
+  "writing.keys.command": "Comando",
+  "writing.keys.shift": "Mayúsculas",
   "writing.libraryError": "No se pudo abrir la biblioteca de escritura",
   "writing.libraryPending": "Tus borradores aparecerán aquí cuando la biblioteca de escritura esté conectada.",
   "writing.margin.accepted": "Aceptada",
@@ -2378,6 +2381,11 @@
   "writing.today": "Hoy",
   "writing.unstar": "Destacado",
   "writing.untitled": "Sin título",
+  "writing.view.button": "Vista",
+  "writing.view.monospace": "Monoespaciado en este borrador",
+  "writing.view.monospaceHint": "Muestra este borrador en SF Mono; los demás conservan su ajuste",
+  "writing.view.typewriter": "Desplazamiento de máquina de escribir",
+  "writing.view.typewriterHint": "Mantiene la línea que escribes en el centro de la ventana",
   "writing.words_one": "{{count}} palabra",
   "writing.words_other": "{{count}} palabras"
 }

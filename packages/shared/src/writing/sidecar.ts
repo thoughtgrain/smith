@@ -42,6 +42,7 @@ export async function readSidecar(root: string, id: string): Promise<{ sidecar: 
         proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
         ...(Array.isArray(parsed.authorship) ? { authorship: parsed.authorship } : {}),
         ...(typeof parsed.styleNote === 'string' && parsed.styleNote.trim() ? { styleNote: parsed.styleNote } : {}),
+        ...(parsed.monospace === true ? { monospace: true } : {}),
       },
       hash: sidecarHash(raw),
     }

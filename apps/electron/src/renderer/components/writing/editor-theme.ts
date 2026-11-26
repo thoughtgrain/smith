@@ -10,7 +10,7 @@
 
 import { EditorView, Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { RangeSetBuilder, type Extension } from '@codemirror/state'
+import { EditorState, RangeSetBuilder, type Extension } from '@codemirror/state'
 import { tags } from '@lezer/highlight'
 
 const PROSE = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif'
@@ -63,7 +63,7 @@ export const writingTheme: Extension = EditorView.theme({
     display: 'inline-flex', alignItems: 'center', gap: '6px', maxWidth: '100%',
     padding: '2px 8px', borderRadius: '6px', border: '1px solid var(--border-control)',
     background: 'transparent', color: 'var(--text-tertiary)', cursor: 'pointer',
-    fontFamily: 'inherit', fontSize: '12px', lineHeight: '18px',
+    fontFamily: PROSE, fontSize: '12px', lineHeight: '18px',
   },
   '.cm-newt-fm-chip > span': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   '.cm-newt-fm-chip:hover': { color: 'var(--text-secondary)', borderColor: 'var(--text-tertiary)' },
@@ -201,3 +201,24 @@ export const frontMatter: Extension = ViewPlugin.fromClass(class {
     if (update.docChanged) this.decorations = frontMatterDecorations(update.view)
   }
 }, { decorations: v => v.decorations })
+
+/**
+ * Typewriter scrolling: the line I'm writing stays in the middle of the window, so my eyes stay
+ * in one place and the text moves instead. Only typing, deleting and keyboard moves re-centre;
+ * a click or a drag doesn't, since jumping the page under the pointer would lose my place. The
+ * bottom padding lets the last line reach the middle too. The scroll is instant, never animated,
+ * so Reduce Motion has nothing to skip.
+ */
+export const typewriter: Extension = [
+  EditorState.transactionExtender.of(tr => {
+    if (!tr.docChanged && !tr.selection) return null
+    if (tr.isUserEvent('select.pointer') || !(tr.isUserEvent('input') || tr.isUserEvent('delete') || tr.isUserEvent('select') || tr.isUserEvent('undo') || tr.isUserEvent('redo'))) return null
+    return { effects: EditorView.scrollIntoView(tr.newSelection.main.head, { y: 'center' }) }
+  }),
+  EditorView.theme({ '.cm-content': { paddingBottom: '50vh' } }),
+]
+
+/** Monospace, per draft: the whole text in SF Mono, a size down so the measure stays near 64 */
+export const monospace: Extension = EditorView.theme({
+  '.cm-content': { fontFamily: MONO, fontSize: '15px' },
+})

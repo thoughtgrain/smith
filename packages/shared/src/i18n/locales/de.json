@@ -2258,6 +2258,7 @@
   "writing.emptyDraft": "Wähle einen Entwurf, um ihn zu öffnen.",
   "writing.emptySection": "Hier ist noch nichts.",
   "writing.focus": "Fokus",
+  "writing.focusHint": "Fokusmodus (Umschalt-Befehl-F)",
   "writing.folders": "Ordner",
   "writing.format.body": "Fließtext",
   "writing.format.bold": "Fett",
@@ -2283,6 +2284,8 @@
   "writing.frontMatter.chip": "Front Matter",
   "writing.frontMatter.hint": "Zum Bearbeiten klicken. Auch die Aufwärtspfeiltaste in der Zeile darunter öffnet es.",
   "writing.frontMatter.label": "Front Matter: {{fields}}. Zum Bearbeiten öffnen",
+  "writing.keys.command": "Befehl",
+  "writing.keys.shift": "Umschalt",
   "writing.libraryError": "Die Schreibbibliothek konnte nicht geöffnet werden",
   "writing.libraryPending": "Deine Entwürfe erscheinen hier, sobald die Schreibbibliothek verbunden ist.",
   "writing.margin.accepted": "Übernommen",
@@ -2378,6 +2381,11 @@
   "writing.today": "Heute",
   "writing.unstar": "Markiert",
   "writing.untitled": "Ohne Titel",
+  "writing.view.button": "Ansicht",
+  "writing.view.monospace": "Monospace für diesen Entwurf",
+  "writing.view.monospaceHint": "Zeigt diesen Entwurf in SF Mono; andere Entwürfe behalten ihre Einstellung",
+  "writing.view.typewriter": "Schreibmaschinen-Scrollen",
+  "writing.view.typewriterHint": "Hält die Zeile, in der du schreibst, in der Fenstermitte",
   "writing.words_one": "{{count}} Wort",
   "writing.words_other": "{{count}} Wörter"
 }

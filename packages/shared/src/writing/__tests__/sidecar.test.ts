@@ -66,6 +66,16 @@ describe('sidecar files', () => {
     expect(read.hash).toBe(first.ok ? first.hash : '')
   })
 
+  it('keeps waiting proposals and the monospace choice', async () => {
+    const doc = 'One two three.'
+    const proposal = { id: 'p1', text: 'One.', label: 'Shorten', model: 'm', anchor: anchorFor(doc, 0, 14) }
+    await writeSidecar(root, 'draft9', { version: 1, threads: [], proposals: [proposal], monospace: true }, null)
+    const { sidecar } = await readSidecar(root, 'draft9')
+    expect(sidecar.proposals).toEqual([proposal])
+    expect(sidecar.monospace).toBe(true)
+    expect(reanchorSidecar('Intro. ' + doc, sidecar).proposals[0]!.anchor.from).toBe(7)
+  })
+
   it('refuses ids that could leave the folder', async () => {
     await expect(readSidecar(root, '../etc')).resolves.toMatchObject({ hash: null })
     await expect(writeSidecar(root, '../etc', { version: 1, threads: [], proposals: [] }, null)).rejects.toThrow()

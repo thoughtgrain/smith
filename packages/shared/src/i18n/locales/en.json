@@ -2258,6 +2258,7 @@
   "writing.emptyDraft": "Pick a draft to open it.",
   "writing.emptySection": "Nothing here yet.",
   "writing.focus": "Focus",
+  "writing.focusHint": "Focus mode (Shift-Command-F)",
   "writing.folders": "Folders",
   "writing.format.body": "Body",
   "writing.format.bold": "Bold",
@@ -2283,6 +2284,8 @@
   "writing.frontMatter.chip": "Front matter",
   "writing.frontMatter.hint": "Click to edit. The Up arrow from the line below opens it too.",
   "writing.frontMatter.label": "Front matter: {{fields}}. Open to edit",
+  "writing.keys.command": "Command",
+  "writing.keys.shift": "Shift",
   "writing.libraryError": "Couldn't open the writing library",
   "writing.libraryPending": "Your drafts show up here once the writing library is connected.",
   "writing.margin.accepted": "Accepted",
@@ -2378,6 +2381,11 @@
   "writing.today": "Today",
   "writing.unstar": "Starred",
   "writing.untitled": "Untitled",
+  "writing.view.button": "View",
+  "writing.view.monospace": "Monospace for this draft",
+  "writing.view.monospaceHint": "Shows this draft in SF Mono; other drafts keep their own setting",
+  "writing.view.typewriter": "Typewriter scrolling",
+  "writing.view.typewriterHint": "Keeps the line you are writing in the middle of the window",
   "writing.words_one": "{{count}} word",
   "writing.words_other": "{{count}} words"
 }

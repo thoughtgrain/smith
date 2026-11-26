@@ -77,10 +77,10 @@ const STYLES: Array<{ style: BlockStyle; key: string }> = [
 ]
 
 const MARKS: Array<{ mark: InlineMark; glyph: GlyphName; key: string; keys: string }> = [
-  { mark: 'bold', glyph: 'bold', key: 'writing.format.bold', keys: '⌘B' },
-  { mark: 'italic', glyph: 'italic', key: 'writing.format.italic', keys: '⌘I' },
-  { mark: 'strikethrough', glyph: 'strikethrough', key: 'writing.format.strikethrough', keys: '⇧⌘X' },
-  { mark: 'code', glyph: 'code', key: 'writing.format.code', keys: '⌘E' },
+  { mark: 'bold', glyph: 'bold', key: 'writing.format.bold', keys: 'Meta+B' },
+  { mark: 'italic', glyph: 'italic', key: 'writing.format.italic', keys: 'Meta+I' },
+  { mark: 'strikethrough', glyph: 'strikethrough', key: 'writing.format.strikethrough', keys: 'Shift+Meta+X' },
+  { mark: 'code', glyph: 'code', key: 'writing.format.code', keys: 'Meta+E' },
 ]
 
 const INSERTS: Array<{ block: InsertBlock; glyph: GlyphName; key: string }> = [
@@ -106,13 +106,16 @@ export const FormatBar = React.forwardRef<HTMLDivElement, FormatBarProps>(functi
   const top = anchor.top - BAR_HEIGHT - GAP < 8 ? anchor.top + 28 : anchor.top - BAR_HEIGHT - GAP
   const left = Math.max(8, anchor.left - 8)
 
+  // Shortcuts in words, never key symbols: "Shift-Command-X" from the aria form "Shift+Meta+X"
+  const shortcutWords = (keys: string) => keys.split('+').map(k => (k === 'Meta' ? t('writing.keys.command') : k === 'Shift' ? t('writing.keys.shift') : k)).join('-')
+
   const tool = (glyph: GlyphName, label: string, keys: string | null, onClick: () => void) => (
     <Tooltip key={label}>
       <TooltipTrigger asChild>
         <button
           type="button"
           aria-label={label}
-          aria-keyshortcuts={keys ? keys.replace('⇧', 'Shift+').replace('⌘', 'Meta+') : undefined}
+          aria-keyshortcuts={keys ?? undefined}
           onMouseDown={e => e.preventDefault()}
           onClick={onClick}
           className="inline-flex size-[30px] items-center justify-center rounded-md bg-transparent text-foreground state-overlay motion-press"
@@ -120,7 +123,7 @@ export const FormatBar = React.forwardRef<HTMLDivElement, FormatBarProps>(functi
           <Glyph name={glyph} size={16} />
         </button>
       </TooltipTrigger>
-      <TooltipContent>{keys ? `${label} ${keys}` : label}</TooltipContent>
+      <TooltipContent>{keys ? `${label} (${shortcutWords(keys)})` : label}</TooltipContent>
     </Tooltip>
   )
 
@@ -162,7 +165,7 @@ export const FormatBar = React.forwardRef<HTMLDivElement, FormatBarProps>(functi
       </DropdownMenu>
       <span aria-hidden="true" className="mx-1 h-[18px] w-px bg-border" />
       {MARKS.map(m => tool(m.glyph, t(m.key), m.keys, () => apply((tx, s) => toggleInlineMark(tx, s, m.mark))))}
-      {tool('link', t('writing.format.link'), '⌘K', () => apply(insertLink))}
+      {tool('link', t('writing.format.link'), 'Meta+K', () => apply(insertLink))}
       <span aria-hidden="true" className="mx-1 h-[18px] w-px bg-border" />
       <DropdownMenu onOpenChange={open => onFocusWithin?.(open)}>
         <DropdownMenuTrigger asChild>

@@ -35,7 +35,7 @@ Newt becomes one view inside Craft: a **Writing** item in the sidebar, with Newt
   - Focus mode uses ⇧⌘F, and Star is in the header.
   - Autosave refuses to write over a change on disk and asks which version to keep.
   - You can try it all in the playground's **Writing** category.
-  - Typewriter scrolling and the per-draft SF Mono option are still to do.
+  - Typewriter scrolling and the per-draft SF Mono option are in a **View** menu in the header (26 Nov). Typewriter scrolling is remembered for the app; SF Mono is saved in the draft's sidecar. Typing, deleting and keyboard moves keep the line in the middle; a click doesn't, so the page never jumps under the pointer.
   - CodeMirror was added to `package.json`, but this container couldn't refresh `bun.lock`: two WhatsApp packages come from GitHub tarballs the proxy blocks. Run `bun install` on the Mac before building.
 - **Step 4, Today:** done 25 Nov (c17433f, f177e47, and the @ menu after them):
   - **The month** (`WritingCalendar`): each day's bar is as long as that day's writing against the busiest day in view, in one tone, and each day's button says it in words. It uses the date-grid keyboard (arrows, Home/End, Page Up/Down, Shift for a year), and weeks start where the reader's locale starts them.

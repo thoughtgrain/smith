@@ -81,6 +81,9 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
   const [styleNote, setStyleNoteState] = React.useState<string | null>(null)
   const styleNoteRef = React.useRef<string | null>(null)
   styleNoteRef.current = styleNote
+  const [monospace, setMonospaceState] = React.useState(false)
+  const monospaceRef = React.useRef(false)
+  monospaceRef.current = monospace
 
   // Pins in the text follow the threads that aren't resolved or lost, numbered by position
   const pushRanges = React.useCallback((list: MarginThread[]) => {
@@ -116,6 +119,7 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
         })),
         ...(spans.current.length ? { authorship: spans.current.map(s => anchorFor(doc, s.from, s.to)) } : {}),
         ...(styleNoteRef.current ? { styleNote: styleNoteRef.current } : {}),
+        ...(monospaceRef.current ? { monospace: true } : {}),
       }
       try {
         let result = await io.save(id.current, sidecar, hash.current)
@@ -137,6 +141,7 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
     let live = true
     setThreadsState([])
     setStyleNoteState(null)
+    setMonospaceState(false)
     setHelperWords(0)
     spans.current = []
     hash.current = null
@@ -152,6 +157,7 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
       threadsRef.current = placed.threads
       setThreads(placed.threads)
       setStyleNoteState(placed.styleNote ?? null)
+      setMonospaceState(placed.monospace === true)
       const restored = (placed.authorship ?? []).map(a => ({ from: a.from, to: a.to }))
       spans.current = restored
       editor.current?.setAuthorshipSpans(restored)
@@ -195,6 +201,15 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
     styleNoteRef.current = value
     if (!io) return
     if (!id.current && value) id.current = io.docId(true)
+    if (id.current) save()
+  }, [io, save])
+
+  /** SF Mono for this draft; kept in its sidecar, so the draft gets an id the first time */
+  const setMonospace = React.useCallback((on: boolean) => {
+    setMonospaceState(on)
+    monospaceRef.current = on
+    if (!io) return
+    if (!id.current && on) id.current = io.docId(true)
     if (id.current) save()
   }, [io, save])
 
@@ -309,7 +324,7 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
 
   return {
     threads, openId, busy, composerFocus, open, startComment, send, resolve, reshow, onThreadsMoved, onProposals, discardDraftThread,
-    onAuthorship, helperWords, styleNote, setStyleNote,
+    onAuthorship, helperWords, styleNote, setStyleNote, monospace, setMonospace,
     /** What goes with a request: this draft's note, else the library's default */
     effectiveStyleNote: styleNote ?? defaultStyleNote ?? undefined,
     enabled: !!io,

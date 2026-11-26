@@ -2258,6 +2258,7 @@
   "writing.emptyDraft": "下書きを選ぶと開きます。",
   "writing.emptySection": "まだ何もありません。",
   "writing.focus": "フォーカス",
+  "writing.focusHint": "フォーカスモード（Shift-Command-F）",
   "writing.folders": "フォルダ",
   "writing.format.body": "本文",
   "writing.format.bold": "太字",
@@ -2283,6 +2284,8 @@
   "writing.frontMatter.chip": "フロントマター",
   "writing.frontMatter.hint": "クリックして編集します。下の行から上矢印キーでも開きます。",
   "writing.frontMatter.label": "フロントマター: {{fields}}。開いて編集",
+  "writing.keys.command": "Command",
+  "writing.keys.shift": "Shift",
   "writing.libraryError": "執筆ライブラリを開けませんでした",
   "writing.libraryPending": "執筆ライブラリが接続されると、下書きがここに表示されます。",
   "writing.margin.accepted": "適用済み",
@@ -2378,6 +2381,11 @@
   "writing.today": "今日",
   "writing.unstar": "スター付き",
   "writing.untitled": "無題",
+  "writing.view.button": "表示",
+  "writing.view.monospace": "この下書きを等幅で表示",
+  "writing.view.monospaceHint": "この下書きを SF Mono で表示します。他の下書きはそれぞれの設定のままです",
+  "writing.view.typewriter": "タイプライタースクロール",
+  "writing.view.typewriterHint": "入力中の行をウインドウの中央に保ちます",
   "writing.words_one": "{{count}} 語",
   "writing.words_other": "{{count}} 語"
 }
