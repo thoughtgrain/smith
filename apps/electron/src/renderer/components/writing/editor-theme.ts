@@ -56,6 +56,18 @@ export const writingTheme: Extension = EditorView.theme({
 
   // Front matter: quiet, monospaced, never read as a heading (Markdown would make `id: …` over
   // its closing `---` a level-two heading)
+  // The folded front matter (front-matter.ts): a quiet chip, outlined so it reads as a control
+  // (--border-control, 3:1) and not as text, with the words in tertiary text (AA on every preset)
+  '.cm-newt-fm-row': { padding: '2px 0 10px' },
+  '.cm-newt-fm-chip': {
+    display: 'inline-flex', alignItems: 'center', gap: '6px', maxWidth: '100%',
+    padding: '2px 8px', borderRadius: '6px', border: '1px solid var(--border-control)',
+    background: 'transparent', color: 'var(--text-tertiary)', cursor: 'pointer',
+    fontFamily: 'inherit', fontSize: '12px', lineHeight: '18px',
+  },
+  '.cm-newt-fm-chip > span': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  '.cm-newt-fm-chip:hover': { color: 'var(--text-secondary)', borderColor: 'var(--text-tertiary)' },
+  '.cm-newt-fm-chip:focus-visible': { outline: '2px solid var(--focus-ring, var(--accent))', outlineOffset: '2px' },
   '.cm-newt-frontmatter, .cm-newt-frontmatter *': {
     fontFamily: `${MONO} !important`, fontSize: '13px !important', fontWeight: '400 !important',
     fontStyle: 'normal !important', lineHeight: '1.5 !important', color: 'var(--text-tertiary) !important', textDecoration: 'none !important',

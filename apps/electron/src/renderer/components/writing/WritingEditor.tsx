@@ -13,6 +13,7 @@ import { EditorView, keymap, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
 import { writingTheme, writingHighlight, focusMode, frontMatter } from './editor-theme'
+import { findFrontMatter, frontMatterChip } from './front-matter'
 import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from './markdown-format'
 import { atMenu, type AtMenuContext } from './at-menu'
 import { authorship, authorshipField, setAuthorship as setAuthorshipEffect, showAuthorship as showAuthorshipEffect, type Span } from './authorship'
@@ -186,6 +187,8 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
       parent: host.current,
       state: EditorState.create({
         doc: value,
+        // Start under the front matter, which shows folded as a chip
+        selection: { anchor: Math.min(value.length, (findFrontMatter(value)?.to ?? -1) + 1) },
         extensions: [
           history(),
           drawSelection(),
@@ -215,6 +218,7 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
           writingTheme,
           writingHighlight,
           frontMatter,
+          frontMatterChip(),
           focusSlot.current.of(focus ? focusMode : []),
           EditorView.updateListener.of(update => {
             if (update.docChanged && !update.transactions.some(tr => tr.annotation(outsideChange))) {

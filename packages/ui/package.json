@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./glyphs": "./src/components/icons/lucide-compat.generated.tsx",
+    "./glyph": "./src/components/icons/Glyph.tsx",
     "./chat": "./src/components/chat/index.ts",
     "./chat/SessionViewer": "./src/components/chat/SessionViewer.tsx",
     "./chat/TurnCard": "./src/components/chat/TurnCard.tsx",
