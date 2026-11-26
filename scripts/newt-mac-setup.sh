@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# newt-mac-setup.sh: build Craft Agents (with Newt, the writing view) on my Mac and install it.
+#
+#   scripts/newt-mac-setup.sh               check, install dependencies, build, install the app
+#   scripts/newt-mac-setup.sh --dry-run     print what would happen, change nothing
+#   scripts/newt-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
+#   scripts/newt-mac-setup.sh --yes         don't ask before replacing an installed copy
+#
+# mac-setup.sh runs this from its `--with newt` section, so the steps live next to the code they
+# build and change with it. It's also fine to run by hand from anywhere.
+#
+# What it does, in order:
+#   1. Checks: Apple Silicon, macOS 26+ (Apple's on-device model needs it; the rest runs on 15),
+#      and whether Xcode 26 is the active developer directory (only the on-device addon needs it).
+#   2. bun: uses the one on PATH, or installs it with mise (or Homebrew without mise).
+#   3. `bun install --frozen-lockfile`, so the build uses exactly what bun.lock pins.
+#   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, Newt still
+#      works with a local model from Settings → Writing, so that's a warning, not a stop.
+#   5. An unsigned build of the app for this Mac (electron-builder --dir, no DMG), copied to
+#      ~/Applications/Craft Agents.app. The copy it replaces is moved to the Trash, not deleted.
+#
+# Safe to run again: each step checks before it acts. Written for the bash 3.2 macOS ships.
+
+set -euo pipefail
+
+DRY_RUN=0
+BUILD_APP=1
+ASSUME_YES=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY_RUN=1 ;;
+    --no-app) BUILD_APP=0 ;;
+    --yes|-y) ASSUME_YES=1 ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
+    *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
+  esac
+done
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP_NAME="Craft Agents"
+INSTALL_DIR="$HOME/Applications"
+ADDON="$ROOT/apps/electron/dist/native/on-device-model.node"
+
+if [[ -t 1 ]]; then BOLD=$'\033[1m'; YELLOW=$'\033[33m'; GREEN=$'\033[32m'; RESET=$'\033[0m'; else BOLD=""; YELLOW=""; GREEN=""; RESET=""; fi
+step() { printf '\n%s== %s%s\n' "$BOLD" "$*" "$RESET"; }
+info() { printf '   %s\n' "$*"; }
+ok()   { printf '   %sok%s  %s\n' "$GREEN" "$RESET" "$*"; }
+warn() { printf '   %s!!%s  %s\n' "$YELLOW" "$RESET" "$*"; WARNINGS+=("$*"); }
+die()  { printf '   %s!!%s  %s\n' "$YELLOW" "$RESET" "$*" >&2; exit 1; }
+has()  { command -v "$1" >/dev/null 2>&1; }
+run() {
+  if (( DRY_RUN )); then info "[dry run] $*"; return 0; fi
+  info "\$ $*"
+  "$@"
+}
+WARNINGS=()
+
+# ---------------------------------------------------------------------------------------------------
+step "Checks"
+[[ "$(uname -s)" == Darwin ]] || die "This is for macOS."
+[[ "$(uname -m)" == arm64 ]] || die "This builds for Apple Silicon only."
+MACOS_MAJOR="$(sw_vers -productVersion | cut -d. -f1)"
+ok "macOS $(sw_vers -productVersion) on Apple Silicon"
+
+# The on-device addon needs Xcode 26's SDK (the FoundationModels framework). Anything else here
+# only needs the Command Line Tools.
+ON_DEVICE=1
+if (( MACOS_MAJOR < 26 )); then
+  warn "macOS $MACOS_MAJOR can't run Apple's on-device model (it needs 26); Newt will use a local model."
+  ON_DEVICE=0
+fi
+SDK="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+if [[ -z "$SDK" ]]; then
+  die "No macOS SDK. Install the Command Line Tools (xcode-select --install), or Xcode with: mac-setup.sh --with xcode"
+fi
+if [[ ! -d "$SDK/System/Library/Frameworks/FoundationModels.framework" ]]; then
+  if (( ON_DEVICE )); then
+    warn "The active SDK has no FoundationModels (Xcode 26 or newer needed: mac-setup.sh --with xcode); the addon is skipped."
+  fi
+  ON_DEVICE=0
+else
+  ok "SDK with FoundationModels: $(xcodebuild -version 2>/dev/null | head -1 || echo 'Command Line Tools')"
+fi
+
+# ---------------------------------------------------------------------------------------------------
+step "bun"
+if has bun; then
+  ok "bun $(bun --version) at $(command -v bun)"
+elif has mise; then
+  run mise use -g bun@latest
+  (( DRY_RUN )) || eval "$(mise env -s bash)"
+elif has brew; then
+  run brew install oven-sh/bun/bun
+else
+  die "No bun, and neither mise nor Homebrew to install it with. Run mac-setup.sh first."
+fi
+(( DRY_RUN )) || has bun || die "bun still isn't on PATH. Open a new terminal and run this again."
+
+# ---------------------------------------------------------------------------------------------------
+step "Dependencies (bun.lock)"
+cd "$ROOT"
+run bun install --frozen-lockfile
+
+# ---------------------------------------------------------------------------------------------------
+step "Apple's on-device model addon"
+if (( ON_DEVICE )); then
+  if run bun run electron:build:on-device; then
+    (( DRY_RUN )) || ok "Built $(basename "$ADDON") ($(lipo -archs "$ADDON" 2>/dev/null || echo '?'))"
+  else
+    warn "The on-device addon didn't build (see the output above). Newt still works with a local model."
+  fi
+else
+  info "Skipped: see the checks above."
+fi
+
+# ---------------------------------------------------------------------------------------------------
+if (( BUILD_APP )); then
+  step "Build $APP_NAME"
+  # Unsigned, like `electron:dist:dev:mac`, but only the .app (--dir): no DMG or zip to clean up.
+  # electron:build compiles the addon again; with it already built that's a few seconds.
+  run env CSC_IDENTITY_AUTO_DISCOVERY=false CRAFT_DEV_RUNTIME=1 bun run electron:build
+  run bash -c "cd apps/electron && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config electron-builder.yml --mac --dir --arm64"
+  BUILT="$ROOT/apps/electron/release/mac-arm64/$APP_NAME.app"
+  (( DRY_RUN )) || [[ -d "$BUILT" ]] || die "No app at $BUILT after the build."
+  if (( ON_DEVICE && ! DRY_RUN )); then
+    if [[ -f "$BUILT/Contents/Resources/app/dist/native/on-device-model.node" ]]; then
+      ok "The app carries the on-device addon"
+    else
+      warn "The app was built without the on-device addon; Newt will use a local model."
+    fi
+  fi
+
+  step "Install to $INSTALL_DIR"
+  TARGET="$INSTALL_DIR/$APP_NAME.app"
+  if [[ -d "$TARGET" ]]; then
+    if (( ! ASSUME_YES && ! DRY_RUN )); then
+      read -r -p "   Replace the installed $APP_NAME? Its old copy goes to the Trash. [y/N] " answer
+      [[ "$answer" == [yY]* ]] || { info "Left the installed copy alone."; exit 0; }
+    fi
+    if pgrep -xq "$APP_NAME" 2>/dev/null || pgrep -fq "$TARGET/Contents/MacOS/" 2>/dev/null; then
+      run osascript -e "quit app \"$APP_NAME\""
+      (( DRY_RUN )) || sleep 2
+    fi
+    # The Trash, not rm: undoing a bad build is dragging it back. A dated name, so two runs in a
+    # row don't collide; moved directly, so Finder doesn't ask for Automation access.
+    run mv "$TARGET" "$HOME/.Trash/$APP_NAME $(date +%Y-%m-%d\ %H.%M.%S).app"
+  fi
+  run mkdir -p "$INSTALL_DIR"
+  run ditto "$BUILT" "$TARGET"
+  # Unsigned and built here, so there's no quarantine to clear; this keeps Gatekeeper quiet if a
+  # copy came from elsewhere
+  run xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
+  (( DRY_RUN )) || ok "Installed $TARGET"
+fi
+
+# ---------------------------------------------------------------------------------------------------
+step "Done"
+if (( ${#WARNINGS[@]} )); then
+  for w in "${WARNINGS[@]}"; do printf '   %s!!%s  %s\n' "$YELLOW" "$RESET" "$w"; done
+fi
+info "Next: open $APP_NAME, go to Settings → Writing, and check that the model shows as ready."
+info "For Apple's model, turn on Apple Intelligence in System Settings → Apple Intelligence & Siri."

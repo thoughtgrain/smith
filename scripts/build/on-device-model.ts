@@ -62,3 +62,14 @@ export async function compileOnDeviceModel(rootDir: string): Promise<string> {
   if (!existsSync(output)) throw new Error(`No ${output} was produced`)
   return output
 }
+
+// `bun run electron:build:on-device` (scripts/newt-mac-setup.sh uses it): build only the addon
+if (import.meta.main) {
+  const root = join(import.meta.dir, '..', '..')
+  try {
+    console.log(`Built ${await compileOnDeviceModel(root)}`)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exit(1)
+  }
+}

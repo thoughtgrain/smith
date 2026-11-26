@@ -174,7 +174,7 @@ A native bridge so quick actions, the daily prompt and the Margin can run on App
 - **The engine order** (`rpc/writing.ts` `writingEngine`): the model I picked in Settings → Writing, else the on-device model when it's ready, else the first local model. The on-device model gets smaller budgets (4,000 characters of notes, 5,000 of draft) because its context is a quarter of a local model's.
 - **Settings → Writing** lists "Apple on-device model" with its state in words: ready, Apple Intelligence off, downloading, or this Mac can't run it.
 
-**On the Mac:** `bun run electron:dev` builds the addon. Then check that Settings → Writing shows the model as ready, run a quick action, the daily prompt and a Margin request on it, and try a draft long enough to hit the context limit (it should come back as "too long for the on-device model", not a crash).
+**On the Mac:** `scripts/newt-mac-setup.sh` (or `mac-setup.sh --with newt`) checks for Xcode 26, installs bun and the locked dependencies, builds the addon and installs an unsigned app in `~/Applications`; `--no-app` stops after the addon, for `bun run electron:dev`. Then check that Settings → Writing shows the model as ready, run a quick action, the daily prompt and a Margin request on it, and try a draft long enough to hit the context limit (it should come back as "too long for the on-device model", not a crash).
 
 ## Accessibility checks at every step
 
