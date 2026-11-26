@@ -112,6 +112,7 @@ async function getExpectedCoreChannels(): Promise<Set<string>> {
     codingRepos,
     icons,
     writing,
+    feed,
   ] = await Promise.all([
     import('@craft-agent/server-core/handlers/rpc/auth'),
     import('@craft-agent/server-core/handlers/rpc/automations'),
@@ -137,6 +138,7 @@ async function getExpectedCoreChannels(): Promise<Set<string>> {
     import('@craft-agent/server-core/handlers/rpc/coding-repos'),
     import('@craft-agent/server-core/handlers/rpc/icons'),
     import('@craft-agent/server-core/handlers/rpc/writing'),
+    import('@craft-agent/server-core/handlers/rpc/feed'),
   ])
 
   return new Set([
@@ -164,6 +166,7 @@ async function getExpectedCoreChannels(): Promise<Set<string>> {
     ...codingRepos.HANDLED_CHANNELS,
     ...icons.HANDLED_CHANNELS,
     ...writing.HANDLED_CHANNELS,
+    ...feed.HANDLED_CHANNELS,
   ])
 }
 

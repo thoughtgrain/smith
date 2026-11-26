@@ -15,6 +15,9 @@
 //       0  plain text
 //       1  a Margin action as JSON, any of search / reply / propose (guided generation)
 //       2  the same without search, for the last call of a Margin turn
+//       3  Feed: an item rated signal or hype, with why
+//       4  Feed: a search query for earlier items about the same development
+//       5  Feed: whether the item continues one of those (a pattern id, new, or none)
 //     Guided generation makes the model fill a fixed structure instead of writing JSON itself,
 //     which a ~3B model gets wrong more often than the local models do. The JSON it comes back
 //     as is the same shape `parseMarginAction` (packages/shared/src/writing/margin.ts) reads.
@@ -131,6 +134,46 @@ struct MarginFinalAnswer {
   var note: String
 }
 
+// Feed (packages/shared/src/feed/rating.ts reads these as JSON)
+
+@available(macOS 26.0, *)
+@Generable
+struct FeedRatingAnswer {
+  @Guide(description: "signal when it is concrete and credible, hype when it is loud with little substance yet", .anyOf(["signal", "hype"]))
+  var rating: String
+  @Guide(description: "One plain sentence, at most 25 words, on what makes it so.")
+  var why: String
+}
+
+@available(macOS 26.0, *)
+@Generable
+struct FeedQueryAnswer {
+  @Guide(description: "Two to five plain words naming the development the item is about.")
+  var query: String
+}
+
+@available(macOS 26.0, *)
+@Generable
+struct FeedPatternAnswer {
+  @Guide(description: "An existing pattern id from the list, new, or none.")
+  var pattern: String
+  @Guide(description: "For new: two to four words naming the development. Empty otherwise.")
+  var name: String
+  @Guide(description: "The numbers of the earlier items the new item continues.")
+  var matches: [Int]
+  @Guide(description: "One plain sentence.")
+  var why: String
+}
+
+/// Any answer as JSON, for the shapes whose fields aren't all strings
+private func json(_ object: [String: Any]) -> String {
+  guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
+        let text = String(data: data, encoding: .utf8) else {
+    return "{}"
+  }
+  return text
+}
+
 /// The action as the JSON `parseMarginAction` reads
 private func actionJSON(_ fields: [String: String]) -> String {
   let kept = fields.filter { !$0.value.isEmpty || $0.key == "action" }
@@ -176,6 +219,15 @@ private func generate(prompt: String, instructions: String?, maxTokens: Int32, s
   case 2:
     let answer = try await session.respond(to: prompt, generating: MarginFinalAnswer.self, options: options).content
     return actionJSON(["action": answer.action, "text": answer.text, "note": answer.note])
+  case 3:
+    let answer = try await session.respond(to: prompt, generating: FeedRatingAnswer.self, options: options).content
+    return json(["rating": answer.rating, "why": answer.why])
+  case 4:
+    let answer = try await session.respond(to: prompt, generating: FeedQueryAnswer.self, options: options).content
+    return json(["query": answer.query])
+  case 5:
+    let answer = try await session.respond(to: prompt, generating: FeedPatternAnswer.self, options: options).content
+    return json(["pattern": answer.pattern, "name": answer.name, "matches": answer.matches, "why": answer.why])
   default:
     return try await session.respond(to: prompt, options: options).content
   }

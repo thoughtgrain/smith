@@ -18,7 +18,7 @@ export interface OnDeviceAddon {
   cancel(id: number): void
 }
 
-const SHAPES: Record<OnDeviceShape, number> = { text: 0, marginAction: 1, marginFinal: 2 }
+const SHAPES: Record<OnDeviceShape, number> = { text: 0, marginAction: 1, marginFinal: 2, feedRating: 3, feedQuery: 4, feedPattern: 5 }
 let nextRequest = 0
 
 const CODES: Record<number, OnDeviceAvailability> = {

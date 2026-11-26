@@ -12,12 +12,10 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, getWorkspaces, isLocalConnection, getMiniModel } from '@craft-agent/shared/config'
-import { ON_DEVICE_WRITING_MODEL, type DailyPromptResult, type WritingConnectionSetting } from '@craft-agent/shared/writing/types'
-import type { LlmConnection } from '@craft-agent/shared/config'
-import type { OnDeviceModel, OnDeviceShape } from '../../runtime/platform'
+import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, isLocalConnection } from '@craft-agent/shared/config'
+import type { DailyPromptResult, WritingConnectionSetting } from '@craft-agent/shared/writing/types'
 import type { QuickActionRequest, QuickActionResult } from '@craft-agent/shared/writing/quick-actions'
-import { buildBackendHostRuntimeContext } from '../utils'
+import { createLocalModel, ON_DEVICE_SLUG } from './local-model'
 import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
@@ -150,65 +148,12 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
 
   const inFlight = new Map<string, Promise<DailyPromptResult>>()
 
-  /**
-   * The writing model, always on this machine:
-   * - the picked one: Apple's on-device model, or a local (loopback) connection;
-   * - Automatic: the on-device model when it's ready, else the first local connection.
-   * A picked model that isn't usable falls back the same way, so a request never stalls.
-   */
-  type Engine = { kind: 'onDevice'; model: OnDeviceModel } | { kind: 'connection'; connection: LlmConnection }
-  function writingEngine(): Engine | null {
-    const local = getLlmConnections().filter(c => isLocalConnection(c))
-    const picked = getWritingConnection()
-    const onDevice = deps.platform.onDeviceModel
-    const onDeviceReady = onDevice?.availability() === 'available'
-    const pickedConnection = local.find(c => c.slug === picked)
-    if (pickedConnection) return { kind: 'connection', connection: pickedConnection }
-    if (onDevice && onDeviceReady) return { kind: 'onDevice', model: onDevice }
-    return local[0] ? { kind: 'connection', connection: local[0] } : null
-  }
-  const engineSlug = (engine: Engine | null) => (engine?.kind === 'onDevice' ? ON_DEVICE_SLUG : engine?.connection.slug ?? null)
-  /** The on-device model has a 4,096-token context, so prompts to it get smaller budgets */
-  const smallContext = () => writingEngine()?.kind === 'onDevice'
-
-  /** `shape` only matters on the on-device model, which can fill a Margin action through guided generation */
-  async function askLocalModel(prompt: string, purpose: string, shape: OnDeviceShape = 'text'): Promise<{ text: string | null; model: string } | null> {
-    const engine = writingEngine()
-    if (!engine) return null
-    if (engine.kind === 'onDevice') {
-      // On a timeout the request is cancelled on the model too, so it's free for the next one
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(new Error('The on-device model took too long to answer')), PROMPT_TIMEOUT_MS)
-      try {
-        const text = await engine.model.respond(prompt, { maxTokens: ON_DEVICE_MAX_TOKENS, shape, signal: controller.signal })
-        return { text, model: engine.model.name }
-      } finally {
-        clearTimeout(timer)
-      }
-    }
-    const connection = engine.connection
-    const workspace = getWorkspaces()[0]
-    if (!workspace) return null
-    const model = getMiniModel(connection) ?? connection.defaultModel
-    const { createBackendFromConnection } = await import('@craft-agent/shared/agent/backend')
-    const agent = createBackendFromConnection(connection.slug, {
-      workspace,
-      model,
-      miniModel: model,
-      session: { id: `writing-${purpose}`, workspaceRootPath: workspace.rootPath, llmConnection: connection.slug, createdAt: Date.now(), lastUsedAt: Date.now() },
-      isHeadless: true,
-    }, buildBackendHostRuntimeContext(deps.platform))
-    try {
-      await agent.postInit()
-      const reply = await Promise.race([
-        agent.runMiniCompletion(prompt),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The writing model took too long to answer')), PROMPT_TIMEOUT_MS)),
-      ])
-      return { text: reply, model: model ?? connection.name }
-    } finally {
-      agent.destroy()
-    }
-  }
+  // The writing model (local-model.ts): the picked one, else on device, else the first local connection
+  const localModel = createLocalModel(deps)
+  const writingEngine = localModel.engine
+  const engineSlug = localModel.engineSlug
+  const smallContext = localModel.smallContext
+  const askLocalModel = localModel.ask
 
   async function dailyPrompt(day: string, refresh: boolean): Promise<DailyPromptResult> {
     const root = await currentRoot()
@@ -357,12 +302,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   })
 }
 
-/** Settings → Writing's value for Apple's on-device model */
-const ON_DEVICE_SLUG = ON_DEVICE_WRITING_MODEL
 /** The on-device model's budgets: its context is 4,096 tokens, prompt and answer together */
-const ON_DEVICE_MAX_TOKENS = 700
 const ON_DEVICE_NOTES_MAX_CHARS = 4000
 const ON_DEVICE_QUICK_MAX_CHARS = 5000
 
-/** A small local model can be slow on first load; past this the card offers to try again */
-const PROMPT_TIMEOUT_MS = 90_000

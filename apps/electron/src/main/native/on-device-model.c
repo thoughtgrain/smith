@@ -5,7 +5,8 @@
 //   cancel(id): void                 // stops a running request; its promise rejects
 //
 // `id` is a number the caller picks per request (unique while it runs); `shape` is 0 for text,
-// 1 or 2 for a Margin action as JSON (see on-device-model.swift).
+// 1 or 2 for a Margin action, 3 to 5 for Feed's rating, query and pattern, as JSON (see
+// on-device-model.swift).
 //
 // The Swift side answers on a background thread, so the result crosses back to JavaScript
 // through a thread-safe function, which resolves or rejects the promise on the main thread.

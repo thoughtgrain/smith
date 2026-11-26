@@ -829,6 +829,23 @@ export interface ElectronAPI {
   runQuickAction(req: import('@craft-agent/shared/writing/quick-actions').QuickActionRequest): Promise<import('@craft-agent/shared/writing/quick-actions').QuickActionResult>
   onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void
 
+  // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
+  getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>
+  listFeed(section: import('@craft-agent/shared/feed/types').FeedSection): Promise<import('@craft-agent/shared/feed/types').FeedList>
+  refreshFeed(options?: { force?: boolean }): Promise<import('@craft-agent/shared/feed/types').FeedOverview>
+  getFeedArticle(url: string): Promise<import('@craft-agent/shared/feed/types').ArticleResult>
+  setFeedRead(ids: string[], read: boolean): Promise<void>
+  setFeedStarred(id: string, starred: boolean): Promise<void>
+  getFeedTopic(slug: string): Promise<import('@craft-agent/shared/feed/types').FeedTopicDetail | null>
+  getFeedRating(id: string): Promise<import('@craft-agent/shared/feed/types').DeviceRating | null>
+  /** Rates one item on the local model: hype or signal, and for signal the pattern search */
+  rateFeedItem(id: string): Promise<import('@craft-agent/shared/feed/types').RateResult>
+  /** My correction of an on-device rating: keep it, or make it signal or hype */
+  correctFeedRating(id: string, rating: 'keep' | 'signal' | 'hype'): Promise<void>
+  /** A Writing draft or a knowledge note from an item (a project session is started in the renderer) */
+  saveFeedItem(id: string, target: 'draft' | 'knowledge'): Promise<import('@craft-agent/shared/feed/types').SaveResult>
+  onFeedChanged(callback: (event: import('@craft-agent/shared/feed/types').FeedChangedEvent) => void): () => void
+
   // Automations
   getAutomations(workspaceId: string): Promise<unknown>
 

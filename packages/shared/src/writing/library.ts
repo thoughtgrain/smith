@@ -350,11 +350,14 @@ async function uniquePath(root: string, folder: string, fileName: string): Promi
   throw new Error(`No free name for ${fileName}`)
 }
 
-/** Creates a new draft with its title as the first heading. Returns its path. */
-export async function createWritingDraft(root: string, title: string, folder = '', now: Date = new Date()): Promise<string> {
+/**
+ * Creates a new draft with its title as the first heading, or with `content` when it's given
+ * (Feed's Save to writes the source's front matter and a quote). Returns its path.
+ */
+export async function createWritingDraft(root: string, title: string, folder = '', now: Date = new Date(), content?: string): Promise<string> {
   if (folder) resolveInLibrary(root, folder)
   const rel = await uniquePath(root, folder, fileNameForTitle(title))
-  const result = await writeWritingFile(root, rel, `# ${title.trim() || 'Untitled'}\n\n`, null, now)
+  const result = await writeWritingFile(root, rel, content ?? `# ${title.trim() || 'Untitled'}\n\n`, null, now)
   if (!result.ok) throw new Error(`Couldn't create ${rel}`)
   return rel
 }

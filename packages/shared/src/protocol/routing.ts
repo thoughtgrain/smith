@@ -91,6 +91,20 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.writing.SET_STYLE,
   RPC_CHANNELS.writing.CHANGED,
 
+  // feed — feeds.opml, ~/knowledge/topics and Feed's cache are on this machine
+  RPC_CHANNELS.feed.GET_OVERVIEW,
+  RPC_CHANNELS.feed.LIST,
+  RPC_CHANNELS.feed.REFRESH,
+  RPC_CHANNELS.feed.GET_ARTICLE,
+  RPC_CHANNELS.feed.SET_READ,
+  RPC_CHANNELS.feed.SET_STARRED,
+  RPC_CHANNELS.feed.GET_TOPIC,
+  RPC_CHANNELS.feed.GET_RATING,
+  RPC_CHANNELS.feed.RATE,
+  RPC_CHANNELS.feed.CORRECT,
+  RPC_CHANNELS.feed.SAVE,
+  RPC_CHANNELS.feed.CHANGED,
+
   // theme — app/OS-level preferences, not workspace content
   RPC_CHANNELS.theme.GET_SYSTEM_PREFERENCE,
   RPC_CHANNELS.theme.SYSTEM_CHANGED,

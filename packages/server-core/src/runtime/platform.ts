@@ -49,7 +49,7 @@ export type OnDeviceAvailability =
  * Apple's on-device model (Foundation Models), provided by the Electron host on macOS 26+.
  * The writing handlers use it for the daily prompt, quick actions and the Margin.
  */
-export type OnDeviceShape = 'text' | 'marginAction' | 'marginFinal'
+export type OnDeviceShape = 'text' | 'marginAction' | 'marginFinal' | 'feedRating' | 'feedQuery' | 'feedPattern'
 
 export interface OnDeviceModel {
   /** Shown as the model's name (a tooltip on the writing helper's replies) */
@@ -58,7 +58,8 @@ export interface OnDeviceModel {
   /**
    * One turn in a fresh session; rejects with a short sentence on failure.
    * - `shape`: 'text' (default), or a Margin action as JSON through guided generation:
-   *   'marginAction' (search, reply or propose) or 'marginFinal' (reply or propose).
+   *   'marginAction' (search, reply or propose) or 'marginFinal' (reply or propose); for Feed,
+   *   'feedRating', 'feedQuery' and 'feedPattern' (packages/shared/src/feed/rating.ts).
    * - `signal`: aborting it cancels the request on the model and rejects with the signal's reason.
    */
   respond(prompt: string, options?: { instructions?: string; maxTokens?: number; shape?: OnDeviceShape; signal?: AbortSignal }): Promise<string>

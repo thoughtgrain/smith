@@ -9,6 +9,7 @@ import type { LoadedSkill } from '../skills/types'
 import type { LoadedProject } from '../projects/types'
 import type { LoadedPage } from '../pages/types'
 import type { WritingChangedEvent } from '../writing/types'
+import type { FeedChangedEvent } from '../feed/types'
 import type { PrWatchSessionState } from './pr-watch'
 import { RPC_CHANNELS } from './channels'
 import type {
@@ -42,6 +43,8 @@ export interface BroadcastEventMap {
 
   // The writing library changed on disk (global: the library is per machine)
   [RPC_CHANNELS.writing.CHANGED]: [event: WritingChangedEvent]
+  // Feed refreshed, its state changed, or an item was rated on device (global, per machine)
+  [RPC_CHANNELS.feed.CHANGED]: [event: FeedChangedEvent]
 
   // Theme broadcasts (global)
   [RPC_CHANNELS.theme.APP_CHANGED]: [theme: ThemeOverrides | null]

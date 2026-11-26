@@ -471,6 +471,20 @@ export const CHANNEL_MAP = {
   setWritingStyle: invoke(RPC_CHANNELS.writing.SET_STYLE),
   onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
 
+  // Feed
+  getFeedOverview: invoke(RPC_CHANNELS.feed.GET_OVERVIEW),
+  listFeed: invoke(RPC_CHANNELS.feed.LIST),
+  refreshFeed: invoke(RPC_CHANNELS.feed.REFRESH),
+  getFeedArticle: invoke(RPC_CHANNELS.feed.GET_ARTICLE),
+  setFeedRead: invoke(RPC_CHANNELS.feed.SET_READ),
+  setFeedStarred: invoke(RPC_CHANNELS.feed.SET_STARRED),
+  getFeedTopic: invoke(RPC_CHANNELS.feed.GET_TOPIC),
+  getFeedRating: invoke(RPC_CHANNELS.feed.GET_RATING),
+  rateFeedItem: invoke(RPC_CHANNELS.feed.RATE),
+  correctFeedRating: invoke(RPC_CHANNELS.feed.CORRECT),
+  saveFeedItem: invoke(RPC_CHANNELS.feed.SAVE),
+  onFeedChanged: listener(RPC_CHANNELS.feed.CHANGED),
+
   // Automations
   getAutomations: invoke(RPC_CHANNELS.automations.GET),
   testAutomation: invoke(RPC_CHANNELS.automations.TEST),

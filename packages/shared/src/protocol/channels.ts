@@ -496,6 +496,21 @@ export const RPC_CHANNELS = {
     SET_STYLE: 'writing:setStyle',
     CHANGED: 'writing:changed',
   },
+  // Feed (docs/feed/plan.md): Lookout's feeds and Scout's topics, read on this machine
+  feed: {
+    GET_OVERVIEW: 'feed:getOverview',
+    LIST: 'feed:list',
+    REFRESH: 'feed:refresh',
+    GET_ARTICLE: 'feed:getArticle',
+    SET_READ: 'feed:setRead',
+    SET_STARRED: 'feed:setStarred',
+    GET_TOPIC: 'feed:getTopic',
+    GET_RATING: 'feed:getRating',
+    RATE: 'feed:rate',
+    CORRECT: 'feed:correct',
+    SAVE: 'feed:save',
+    CHANGED: 'feed:changed',
+  },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)
     WA_REGISTER: 'messaging:wa:register',
