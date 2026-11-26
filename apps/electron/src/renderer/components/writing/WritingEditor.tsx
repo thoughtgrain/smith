@@ -17,7 +17,7 @@ import { toggleInlineMark, insertLink, type FormatEdit, type Selection } from '.
 import { atMenu, type AtMenuContext } from './at-menu'
 import { authorship, authorshipField, setAuthorship as setAuthorshipEffect, showAuthorship as showAuthorshipEffect, type Span } from './authorship'
 import { threads, threadField, setThreads as setThreadsEffect, setActiveThread as setActiveThreadEffect, type ThreadRange, type ThreadConfig } from './threads'
-import { overlapsProposal, proposalField, proposals, propose as addProposalTo, acceptProposal, discardProposal, moveToProposal, type Proposal, type ProposalConfig } from './proposals'
+import { overlapsProposal, proposalField, proposals, propose as addProposalTo, restoreProposals as restoreProposalsIn, acceptProposal, discardProposal, moveToProposal, type Proposal, type ProposalConfig } from './proposals'
 
 /** Marks the reload of an outside change, so it isn't reported back as an edit */
 const outsideChange = Annotation.define<boolean>()
@@ -32,6 +32,10 @@ export interface WritingEditorHandle {
   selectionContext(): { from: number; to: number; text: string; before: string; after: string }
   /** Shows a proposal; false when one already covers that text */
   propose(proposal: Proposal): boolean
+  /** The proposals in the text now, where they are now */
+  pendingProposals(): readonly Proposal[]
+  /** Puts back saved proposals without moving the cursor; returns the ones that fit */
+  restoreProposals(list: readonly Proposal[]): Proposal[]
   /** Whether a proposal already covers this range */
   hasProposalAt(from: number, to: number): boolean
   acceptProposal(id?: string): boolean
@@ -141,6 +145,8 @@ export const WritingEditor = React.forwardRef<WritingEditorHandle, WritingEditor
       addProposalTo(v, proposal)
       return true
     },
+    pendingProposals: () => view.current?.state.field(proposalField) ?? [],
+    restoreProposals: list => (view.current ? restoreProposalsIn(view.current, list) : []),
     hasProposalAt: (from, to) => !!view.current && overlapsProposal(view.current.state.field(proposalField), from, to),
     acceptProposal: id => !!view.current && acceptProposal(view.current, id),
     discardProposal: id => !!view.current && discardProposal(view.current, id),

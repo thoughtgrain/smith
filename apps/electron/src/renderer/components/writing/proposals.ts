@@ -206,6 +206,17 @@ export function moveToProposal(view: EditorView, direction: 1 | -1): boolean {
 }
 
 /** Adds a proposal and reads it out */
+/** Puts back proposals saved with the draft: no cursor move and nothing read out, since I didn't just ask for them */
+export function restoreProposals(view: EditorView, list: readonly Proposal[]): Proposal[] {
+  const placed: Proposal[] = []
+  for (const proposal of list) {
+    if (proposal.from < 0 || proposal.to > view.state.doc.length || overlapsProposal(view.state.field(proposalField), proposal.from, proposal.to)) continue
+    view.dispatch({ effects: addProposal.of(proposal) })
+    placed.push(proposal)
+  }
+  return placed
+}
+
 export function propose(view: EditorView, proposal: Proposal): void {
   // The cursor moves to the proposal, so its card shows (the format bar gives way) and the keys act on it
   view.dispatch({ effects: addProposal.of(proposal), selection: { anchor: proposal.to } })

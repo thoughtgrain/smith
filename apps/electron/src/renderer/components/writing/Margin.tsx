@@ -59,6 +59,11 @@ function mergeThreads(ours: MarginThread[], theirs: MarginThread[]): MarginThrea
   return [...byId.values()]
 }
 
+/** The thread whose message put a proposal in the text */
+function threadFor(threads: readonly MarginThread[], proposalId: string): string | undefined {
+  return threads.find(th => th.messages.some(m => m.proposalId === proposalId))?.id
+}
+
 export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, io: MarginIO | undefined, docKey: string, defaultStyleNote?: string | null) {
   const { t } = useTranslation()
   const [threads, setThreadsState] = React.useState<MarginThread[]>([])
@@ -99,7 +104,16 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
       const sidecar: MarginSidecar = {
         version: 1,
         threads: threadsRef.current.filter(th => th.messages.length > 0),
-        proposals: [],
+        // Proposals still waiting in the text (quick actions and Margin requests), so a reload
+        // or a restart doesn't lose them; each one remembers its thread, if it has one
+        proposals: (editor.current?.pendingProposals() ?? []).map(p => ({
+          id: p.id,
+          text: p.text,
+          label: p.label,
+          model: p.model,
+          ...(threadFor(threadsRef.current, p.id) ? { threadId: threadFor(threadsRef.current, p.id) } : {}),
+          anchor: anchorFor(doc, p.from, p.to),
+        })),
         ...(spans.current.length ? { authorship: spans.current.map(s => anchorFor(doc, s.from, s.to)) } : {}),
         ...(styleNoteRef.current ? { styleNote: styleNoteRef.current } : {}),
       }
@@ -133,6 +147,9 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
       hash.current = h
       const doc = editor.current?.docText() ?? ''
       const placed = reanchorSidecar(doc, sidecar)
+      // Proposals first, so the thread messages that point at them stay "in the text"
+      editor.current?.restoreProposals(placed.proposals.map(p => ({ id: p.id, from: p.anchor.from, to: p.anchor.to, text: p.text, label: p.label, model: p.model })))
+      threadsRef.current = placed.threads
       setThreads(placed.threads)
       setStyleNoteState(placed.styleNote ?? null)
       const restored = (placed.authorship ?? []).map(a => ({ from: a.from, to: a.to }))
@@ -258,8 +275,15 @@ export function useMargin(editor: React.RefObject<WritingEditorHandle | null>, i
         return { ...m, proposalId: undefined, settled: accepted ? 'accepted' as const : 'discarded' as const }
       }),
     }))
-    if (changed) { setThreads(next); save() }
-  }, [editor, save, setThreads])
+    if (changed) setThreads(next)
+    // Any change to the waiting proposals is saved; a draft gets its id with its first proposal,
+    // outside the editor's own update (adding the id is an edit of its own)
+    if (!io) return
+    setTimeout(() => {
+      if (pending.length && !id.current) id.current = io.docId(true)
+      if (id.current) save()
+    }, 0)
+  }, [editor, io, save, setThreads])
 
   /** Shows a proposal from the thread in the text again (after a reload or a discard) */
   const reshow = React.useCallback((threadId: string, messageId: string) => {
