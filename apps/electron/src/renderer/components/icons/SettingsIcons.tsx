@@ -26,8 +26,8 @@ type IconProps = { className?: string }
 export const AppSettingsIcon = ({ className }: IconProps) => <ToggleRight className={className} />
 export const AiSettingsIcon = ({ className }: IconProps) => <Sparkles className={className} />
 export const AppearanceIcon = ({ className }: IconProps) => <Palette className={className} />
-const NewtGlyph = glyphIcon('newt', 'NewtGlyph')
-export const WritingSettingsIcon = ({ className }: IconProps) => <NewtGlyph className={className} />
+const WritingGlyph = glyphIcon('pen', 'WritingGlyph')
+export const WritingSettingsIcon = ({ className }: IconProps) => <WritingGlyph className={className} />
 export const InputIcon = ({ className }: IconProps) => <Keyboard className={className} />
 export const WorkspaceIcon = ({ className }: IconProps) => <Building2 className={className} />
 export const PermissionsIcon = ({ className }: IconProps) => <ShieldCheck className={className} />

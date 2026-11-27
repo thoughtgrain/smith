@@ -2334,7 +2334,7 @@ function AppShellContent({
     {
       id: "nav:writing",
       title: t("sidebar.writing"),
-      icon: <Glyph name="newt" className="h-3.5 w-3.5" />,
+      icon: <Glyph name="pen" className="h-3.5 w-3.5" />,
       // Highlight on the view itself; a section row highlights when it's the one open
       variant: (isWritingNavigation(navState) && navState.section === 'today' && !navState.details) ? "default" : "ghost",
       onClick: () => navigate(routes.view.writing()),

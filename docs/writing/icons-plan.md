@@ -14,7 +14,7 @@ The full map is `design/icon-map.py`: 225 names in all. It's the single source f
 ## What stays as it is
 
 - **Brand marks** stay. A provider or service's own logo is how you recognise it, and redrawing it as a glyph would be a fake logo. Two marks need your call:
-  - **The Craft Agents mark** (app icon, logo, symbol). Their trademark policy doesn't let a build we share keep it. I'd swap in the `newt` glyph, but that's your choice.
+  - **The Craft Agents mark** (app icon, logo, symbol). Their trademark policy doesn't let a build we share keep it. I'd swap in the `newt` glyph, but that's your choice. (The `newt` glyph has since been retired from the library.)
   - **The MCP mark** stays as MCP's own logo.
 - **The spinner** (`Loader2`) becomes Craft's CSS spinner, which isn't a glyph.
 - **User-picked emoji** stay.

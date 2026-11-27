@@ -20,7 +20,7 @@ OUT = HERE.parent / 'packages' / 'ui' / 'src' / 'components' / 'icons' / 'lucide
 STATUS_OUT = HERE.parent / 'packages' / 'shared' / 'src' / 'statuses' / 'default-icons.ts'
 DOCS_OUT = HERE.parent / 'apps' / 'electron' / 'resources' / 'docs' / 'glyphs.md'
 # Not entity icons: keyboard keys, the app marks, the animated spinner (matches glyph-picker.tsx)
-NOT_PICKABLE = ('key-', 'lookout', 'newt', 'spinner')
+NOT_PICKABLE = ('key-', 'lookout', 'spinner')
 
 # Default status icons Craft writes into a workspace's statuses/icons/ when missing
 STATUS_GLYPHS = [

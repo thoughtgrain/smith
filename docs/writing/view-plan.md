@@ -10,13 +10,13 @@ The Writing view becomes one view inside Craft: a **Writing** item in the sideba
 2. **Where drafts live.**
    - **My recommendation: a folder you pick**, defaulting to `~/knowledge/writing`. That's where Lookout's drafts are today, so `kb` keeps finding them.
    - The alternative is a `writing/` folder in each Craft workspace, which is simpler but splits your writing across workspaces.
-3. **The app mark.** Craft's trademark policy rules out shipping their logo in a build we share (this is also in the icons plan). I'd use the `newt` glyph.
+3. **The app mark.** Craft's trademark policy rules out shipping their logo in a build we share (this is also in the icons plan). I'd use the `newt` glyph. (Since retired: the Writing view uses `pen`.)
 
 ## How it fits Craft
 
 | The design | In Craft |
 |---|---|
-| Sidebar: Today, Drafts, Daily notes, Starred, Pinned, Recent, Folders | One expandable sidebar item, **Writing** (the `newt` glyph), with those as children. This is the same pattern as Projects and Pages in `AppShell.tsx` |
+| Sidebar: Today, Drafts, Daily notes, Starred, Pinned, Recent, Folders | One expandable sidebar item, **Writing** (the `pen` glyph; it was `newt` until that glyph was retired), with those as children. This is the same pattern as Projects and Pages in `AppShell.tsx` |
 | Middle column: the month on Today, a list everywhere else | A navigator panel, `WritingNavigator`, which keeps its width (unlike Pages, which collapses it) |
 | The writing column, daily prompt, format bar, @ menu | The detail page, `WritingPage` |
 | Files on disk | A server-side library behind `writing:*` RPC channels, so it also works in Craft's server mode and web UI. Craft's existing `drafts:*` channels are the chat composer's, so the name stays clear of them |
