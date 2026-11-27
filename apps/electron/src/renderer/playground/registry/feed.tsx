@@ -189,7 +189,9 @@ function FeedDemo({ section = 'unread', open = 'scoutPattern', scout = true, thi
   return (
     <ActionRegistryProvider>
       <div key={`${section}-${open}-${scout}-${thin}`} data-feed-demo="" className="flex h-[760px] w-[1060px] shrink-0 overflow-hidden rounded-xl bg-background shadow-elev-1">
-        <div className="flex w-[360px] shrink-0 flex-col bg-background pt-3">
+        {/* As in the shell (PanelStackContainer): the list is a paper card with the elev-0 ring,
+            and its right edge is the hairline between the list and the page */}
+        <div className="relative z-[2] flex w-[360px] shrink-0 flex-col bg-paper pt-3 shadow-elev-0">
           <FeedNavigator navState={navState} />
         </div>
         <div className="min-w-0 flex-1 bg-paper">
