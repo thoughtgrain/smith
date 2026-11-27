@@ -33,7 +33,8 @@ export function RatingChip({ rating, by, seen, className }: RatingChipProps) {
           rating === 'hype' && 'bg-foreground-5 text-secondary',
         )}
       >
-        {rating === 'pattern' && <Glyph name="pattern" size={11} />}
+        {/* 13, not 11: below that the pattern tile's quadrants close up */}
+        {rating === 'pattern' && <Glyph name="pattern" size={13} />}
         {rating === 'signal' && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />}
         {label}
       </span>
