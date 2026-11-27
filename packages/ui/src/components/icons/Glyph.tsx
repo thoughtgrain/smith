@@ -1,9 +1,11 @@
 import * as React from 'react'
-import { GLYPHS, GLYPH_NAMES, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
+import { GLYPHS, GLYPHS_SMALL, GLYPH_NAMES, GLYPH_SMALL_MAX_PX, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
 
 /**
  * A Lookout glyph: the one icon set for Craft and the Writing view, drawn from Icons/lookout_icons.py
  * (see Icons/make_react.py for how the table is generated).
+ *
+ * Small drawings: a few glyphs (GLYPHS_SMALL) draw with fewer marks at 16 px and under.
  *
  * Size: the `size` prop in px, or else the Tailwind size in `className` (`size-4`, `h-3.5`,
  * `size-[18px]`…, the last one wins), or else 16. The stroke follows the library's rule for
@@ -29,14 +31,22 @@ export interface GlyphProps extends Omit<React.SVGProps<SVGSVGElement>, 'stroke'
   scaling?: boolean
 }
 
-const scalingMarkup = new Map<GlyphName, string>()
-function markupFor(name: GlyphName, scaling: boolean): string | undefined {
-  const markup = GLYPHS[name]
+/**
+ * The drawing for a size: a few glyphs have a small one with fewer marks, used at
+ * GLYPH_SMALL_MAX_PX and under (Icons/lookout_icons.py SMALL), where the full one closes up.
+ */
+function drawingFor(name: GlyphName, px: number): string | undefined {
+  return (px <= GLYPH_SMALL_MAX_PX ? GLYPHS_SMALL[name] : undefined) ?? GLYPHS[name]
+}
+
+const scalingMarkup = new Map<string, string>()
+function markupFor(name: GlyphName, px: number, scaling: boolean): string | undefined {
+  const markup = drawingFor(name, px)
   if (!scaling || markup === undefined) return markup
-  let scaled = scalingMarkup.get(name)
+  let scaled = scalingMarkup.get(markup)
   if (scaled === undefined) {
     scaled = markup.replace(/ vector-effect="non-scaling-stroke"/g, '')
-    scalingMarkup.set(name, scaled)
+    scalingMarkup.set(markup, scaled)
   }
   return scaled
 }
@@ -56,7 +66,7 @@ export function glyphSvg(name: string, px: number, className = ''): string {
   if (!isGlyphName(name)) return ''
   const viewWidth = GLYPH_WIDTHS[name] ?? 24
   const cls = className ? ` class="${className.replace(/"/g, '')}"` : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" data-glyph="${name}" width="${Math.round((px * viewWidth) / 24)}" height="${px}" viewBox="0 0 ${viewWidth} 24" fill="none" stroke="currentColor" stroke-width="${glyphStroke(px)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${cls}>${GLYPHS[name]}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" data-glyph="${name}" width="${Math.round((px * viewWidth) / 24)}" height="${px}" viewBox="0 0 ${viewWidth} 24" fill="none" stroke="currentColor" stroke-width="${glyphStroke(px)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${cls}>${drawingFor(name, px)}</svg>`
 }
 
 const TAILWIND_SIZE = /(?:^|\s)(?:[a-z0-9-]+:)*(?:size|h|w)-(\d+(?:\.\d+)?|\[(\d+(?:\.\d+)?)px\])(?=\s|$)/g
@@ -81,12 +91,12 @@ export const Glyph = React.forwardRef<SVGSVGElement, GlyphProps>(function Glyph(
   { name, size, label, strokePx, scaling = false, className, style, ...rest },
   ref,
 ) {
-  const markup = markupFor(name, scaling)
+  const px = sizeFromProp(size) ?? sizeFromClassName(className) ?? 16
+  const markup = markupFor(name, px, scaling)
   if (markup === undefined) {
     if (process.env.NODE_ENV !== 'production') console.warn(`[Glyph] no glyph named "${name}"`)
     return null
   }
-  const px = sizeFromProp(size) ?? sizeFromClassName(className) ?? 16
   const viewWidth = GLYPH_WIDTHS[name] ?? 24
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true as const }
   return (

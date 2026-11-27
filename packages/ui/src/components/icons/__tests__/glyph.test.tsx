@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'bun:test'
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Glyph, sizeFromClassName } from '../Glyph'
-import { GLYPHS, GLYPH_NAMES, glyphStroke } from '../glyphs.generated'
+import { Glyph, glyphSvg, sizeFromClassName } from '../Glyph'
+import { GLYPHS, GLYPHS_SMALL, GLYPH_NAMES, GLYPH_SMALL_MAX_PX, glyphStroke } from '../glyphs.generated'
 
 const render = (el: React.ReactElement) => renderToStaticMarkup(el)
 
@@ -69,5 +69,28 @@ describe('<Glyph>', () => {
   it('renders nothing for an unknown name', () => {
     // @ts-expect-error: not a glyph name
     expect(render(<Glyph name="no-such-glyph" />)).toBe('')
+  })
+})
+
+describe('small drawings', () => {
+  const small = GLYPHS_SMALL.pattern!
+  const marks = (markup: string) => (markup.match(/<(path|circle|rect)/g) ?? []).length
+
+  it('has fewer marks than the full drawing', () => {
+    expect(small).toBeDefined()
+    expect(marks(small)).toBeLessThan(marks(GLYPHS.pattern))
+  })
+
+  it('switches at the small size and back above it', () => {
+    expect(render(<Glyph name="pattern" size={13} />)).toContain(small)
+    expect(render(<Glyph name="pattern" size={GLYPH_SMALL_MAX_PX} />)).toContain(small)
+    expect(render(<Glyph name="pattern" size={20} />)).toContain(GLYPHS.pattern)
+    expect(render(<Glyph name="pattern" className="size-3.5" />)).toContain(small)
+    expect(glyphSvg('pattern', 12)).toContain(small)
+    expect(glyphSvg('pattern', 24)).toContain(GLYPHS.pattern)
+  })
+
+  it('leaves glyphs without one alone', () => {
+    expect(render(<Glyph name="check" size={12} />)).toContain(GLYPHS.check)
   })
 })
