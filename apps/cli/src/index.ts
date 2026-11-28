@@ -9,6 +9,7 @@
 
 import { resolve } from 'path'
 import { CliRpcClient } from './client.ts'
+import { DEFAULT_PORT, NodBridge, craftConnector, startNodBridge } from './nod-bridge.ts'
 
 // ---------------------------------------------------------------------------
 // Arg parsing
@@ -1960,6 +1961,9 @@ Commands:
   cancel <id>            Cancel in-progress processing
   invoke <channel> [...] Raw RPC call with JSON args
   listen <channel>       Subscribe to push events (Ctrl+C to stop)
+  nod-bridge             Serve Craft to Nod as an MCP server on 127.0.0.1
+                         --port <n>          Port (default: 8791)
+                         Needs $NOD_BRIDGE_TOKEN (24+ characters), which Nod sends
   --validate-server      Multi-step server integration test
                          --verbose, -v       Show server stderr output
 
@@ -1980,6 +1984,38 @@ Examples:
   craft-cli invoke system:homeDir
   craft-cli --json workspaces | jq '.[].name'
 `)
+}
+
+// ---------------------------------------------------------------------------
+// nod-bridge
+// ---------------------------------------------------------------------------
+
+/**
+ * Serves Craft to Nod as an MCP server on 127.0.0.1 (see nod-bridge.ts). The token comes from
+ * $NOD_BRIDGE_TOKEN rather than a flag, so it never shows in the process list.
+ */
+async function cmdNodBridge(args: CliArgs): Promise<void> {
+  let port = DEFAULT_PORT
+  for (let i = 0; i < args.rest.length; i++) {
+    if (args.rest[i] === '--port') port = Number(args.rest[++i])
+  }
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+    err('--port must be a number from 1024 to 65535')
+    process.exit(1)
+  }
+  const token = process.env.NOD_BRIDGE_TOKEN ?? ''
+  const bridge = new NodBridge(craftConnector(args.url, args.token || undefined, args.workspace))
+  try {
+    const { url, stop } = startNodBridge({ port, token, bridge })
+    out(`Craft is available to Nod at ${url}. In Nod: Apps > Connect MCP, this address, and $NOD_BRIDGE_TOKEN as the access token.`, false)
+    const quit = () => { stop(); process.exit(0) }
+    process.on('SIGINT', quit)
+    process.on('SIGTERM', quit)
+    await new Promise(() => {})
+  } catch (e) {
+    err(e instanceof Error ? e.message : String(e))
+    process.exit(1)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2021,6 +2057,12 @@ export async function main(argv: string[] = process.argv): Promise<void> {
   if (!args.url) {
     err('No server URL. Use --url <ws://...> or set $CRAFT_SERVER_URL')
     process.exit(1)
+  }
+
+  // nod-bridge keeps running and opens its own connection to Craft when Nod first calls it
+  if (args.command === 'nod-bridge') {
+    await cmdNodBridge(args)
+    return
   }
 
   const client = new CliRpcClient(args.url, {

@@ -193,6 +193,50 @@ Runs a 21-step integration test covering the full server lifecycle including sou
 
 **Note:** This test mutates workspace state — it creates and deletes a temporary session, source, and skill. All resources are cleaned up on completion. Continues on failure and reports a summary. Use `--json` for machine-readable output.
 
+### Nod Bridge
+
+`nod-bridge` lets Nod, n8n's personal agent, hand work to Craft. Nod is good at errands on websites and in apps, and Craft is where I do writing and code, so the bridge gives Nod a way to say "here's what I gathered, now draft the reply" without me copying things between them. It's an MCP server, because Nod can connect to any MCP server I point it at, and in Nod's desktop app an address I type myself, like `127.0.0.1`, is this Mac.
+
+How it fits together:
+
+```
+Nod  --MCP over HTTP, bearer token-->  craft-cli nod-bridge (127.0.0.1:8791)  --WebSocket-->  Craft's server mode
+```
+
+To set it up:
+
+1. In Craft, turn on server mode (Settings > Server) and copy its address and token.
+2. Make a token for the bridge, then start it:
+
+   ```bash
+   export CRAFT_SERVER_URL=ws://127.0.0.1:9100 CRAFT_SERVER_TOKEN=<from Craft>
+   export NOD_BRIDGE_TOKEN="$(openssl rand -hex 24)"
+   craft-cli nod-bridge            # or --port <n>; the default is 8791
+   ```
+
+3. In Nod: Apps > Connect MCP, name it Craft, use `http://127.0.0.1:8791/mcp`, choose an access token and paste `$NOD_BRIDGE_TOKEN`. Nod keeps it in its Vault, so the model never sees it.
+
+Nod gets four tools:
+
+| Tool | What it does |
+|------|--------------|
+| `craft_start_task` | Starts a session named `Nod: <title>`, sends the task and waits up to `wait_seconds` (default 60, at most 300) for the answer |
+| `craft_send_message` | Sends a follow-up to one of those sessions, once its last message is done |
+| `craft_read_session` | Reads the latest messages of one of those sessions |
+| `craft_list_sessions` | Lists the sessions Nod started, and whether each is still working |
+
+The limits, and why:
+
+- **Nod only sees its own sessions.** Everything is scoped to sessions whose names start with `Nod: `. Asking for any other session gets the same "no session that Nod started" answer whether it exists or not, so Nod can't read my other chats or find out they exist.
+- **Never Allow All.** A task runs in Ask mode (the default), which stops for my approval in Craft before anything changes, or in Explore (`mode: "safe"`), which only reads. The tool refuses anything else.
+- **Local only.** The bridge binds to 127.0.0.1, wants the token on every request (as a bearer token or an `X-API-Key` header, compared in constant time), refuses tokens under 24 characters, and refuses any Host header other than `127.0.0.1` or `localhost` on its port, so a web page can't reach it through DNS rebinding.
+- **Token out of the process list.** It reads the token from `$NOD_BRIDGE_TOKEN` and never from a flag.
+- **Nod still asks me.** Reading is marked read-only and starting or following up is marked as a write, so Nod's trust check asks before it hands Craft a task unless I asked for that in my own words.
+
+When a task runs longer than `wait_seconds`, the tool returns "still working" and Nod reads the session later. That's also what it says when the session is waiting for my approval in Craft.
+
+The bridge opens its connection to Craft on first use and opens it again if Craft restarted, so it can start before Craft does. If Craft isn't open, the tools say so instead of hanging.
+
 ## Scripting Patterns
 
 ```bash
