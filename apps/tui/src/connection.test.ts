@@ -11,13 +11,13 @@ const dirWith = (info: unknown) => {
 }
 
 describe('findEndpoint', () => {
-  it('prefers flags, then the environment, then the running Craft', () => {
+  it('prefers flags, then the environment, then the running Smith', () => {
     const dir = dirWith({ url: 'ws://127.0.0.1:9', token: 't', pid: process.pid })
     expect(findEndpoint({ url: 'ws://x', token: 'f', configDir: dir, env: {} }).source).toBe('flags')
     expect(findEndpoint({ configDir: dir, env: { CRAFT_SERVER_URL: 'ws://e' } }).source).toBe('environment')
     expect(findEndpoint({ configDir: dir, env: {} })).toEqual({ url: 'ws://127.0.0.1:9', token: 't', source: 'craft' })
   })
-  it("says Craft isn't running when there's no file or its process is gone", () => {
+  it("says Smith isn't running when there's no file or its process is gone", () => {
     expect(() => findEndpoint({ configDir: dirWith(undefined), env: {} })).toThrow(NotRunningError)
     expect(() => findEndpoint({ configDir: dirWith({ url: 'ws://127.0.0.1:9', token: 't', pid: 999999 }), env: {} })).toThrow("isn't running")
   })

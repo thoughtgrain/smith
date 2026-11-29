@@ -1,5 +1,5 @@
 /**
- * The Crafty glow's colors: the theme accent with its two neighbours on the color wheel, so it
+ * The Quick Ask glow's colors: the theme accent with its two neighbours on the color wheel, so it
  * reads like Ultrathink's cyan-magenta-orange glow but in the theme's own colors.
  */
 

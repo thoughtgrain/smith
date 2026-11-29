@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * craft: Craft in the terminal.
+ * craft: Smith in the terminal.
  *
  *   craft                 a new session in this folder (Coding mode, Ask)
  *   craft --continue      the latest session in this folder
@@ -8,7 +8,7 @@
  *   craft --plain         one line after another, for screen readers and pipes
  *   craft --theme light   or dark; otherwise it follows the terminal or macOS
  *
- * It talks to the Craft app that's running on this Mac, so sessions, models, sources, skills
+ * It talks to the Smith app that's running on this Mac, so sessions, models, sources, skills
  * and approvals are the app's own; a session started here is in the app's list too.
  */
 
@@ -34,7 +34,7 @@ interface Args {
   prompt?: string
 }
 
-const USAGE = `craft: Craft in the terminal
+const USAGE = `craft: Smith in the terminal
 
   craft [message]           start a session in this folder; the message is sent first
   craft --continue          pick up the latest session in this folder
@@ -42,9 +42,9 @@ const USAGE = `craft: Craft in the terminal
   craft --mode <mode>       explore, ask (default) or execute for a new session
   craft --plain             plain line-by-line output, for screen readers and pipes
   craft --theme <name>      dark or light (default: follow the terminal or macOS)
-  craft --workspace <name>  a Craft workspace other than the first
+  craft --workspace <name>  a Smith workspace other than the first
 
-Craft must be open. In a session, type /help for keys and commands.`
+Smith must be open. In a session, type /help for keys and commands.`
 
 function parseArgs(argv: string[]): Args {
   const a: Args = { plain: false, continue: false, help: false }
@@ -78,7 +78,7 @@ async function main() {
     console.log(USAGE)
     return
   }
-  // Craft compares folders as written, so use the real path (right case, no symlinks)
+  // Smith compares folders as written, so use the real path (right case, no symlinks)
   const folder = realpathSync(process.cwd())
 
   let controller: SessionController

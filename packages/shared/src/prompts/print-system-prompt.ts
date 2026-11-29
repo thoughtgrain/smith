@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Debug script to print the full Craft Agent system prompt with annotations.
+ * Debug script to print the full Smith system prompt with annotations.
  * Shows both the static system prompt and dynamic user message context components.
  *
  * Run with: bun run print:system-prompt
@@ -58,7 +58,7 @@ printAnnotation('Built once per session, passed to SDK, enables prompt caching')
 printAnnotation('The SDK also uses preset: "claude_code" which adds Claude Code\'s base system prompt');
 printAnnotation('');
 printAnnotation('Composed of:');
-printAnnotation('  1. Craft Agent Environment Marker - version, platform, arch');
+printAnnotation('  1. Smith Environment Marker - version, platform, arch');
 printAnnotation('  2. Core Instructions - capabilities, sources, guidelines');
 printAnnotation('  3. Configuration Documentation Refs - permissions, skills, themes, statuses');
 printAnnotation('  4. Permission Modes Documentation - inlined in system prompt');
@@ -74,7 +74,7 @@ if (agentProfile === 'coding') printAnnotation('Agent profile: coding (coding mo
 const systemPrompt = getSystemPrompt(
   undefined, // No pinned preferences (use current from disk)
   { enabled: false }, // Debug mode disabled for cleaner output
-  '/Users/example/.craft-agent/workspaces/abc123', // Example workspace path
+  '/Users/example/.smith/workspaces/abc123', // Example workspace path
   undefined, undefined, undefined, undefined, undefined,
   agentProfile,
 );
@@ -87,7 +87,7 @@ console.log(`\n${colors.bold}Static System Prompt Length: ${systemPrompt.length.
 const systemPromptWithDebug = getSystemPrompt(
   undefined,
   { enabled: true, logFilePath: '~/Library/Logs/@craft-agent/electron/main.log' },
-  '/Users/example/.craft-agent/workspaces/abc123',
+  '/Users/example/.smith/workspaces/abc123',
   undefined, undefined, undefined, undefined, undefined,
   agentProfile,
 );
@@ -115,7 +115,7 @@ printAnnotation('Added first to user message for prompt caching optimization');
 // 2. Session State
 const sessionState = formatSessionState('260121-example-session', {
   plansFolderPath:
-    '/Users/example/.craft-agent/workspaces/abc123/sessions/260121-example-session/plans',
+    '/Users/example/.smith/workspaces/abc123/sessions/260121-example-session/plans',
 });
 printSection('2. SESSION STATE - formatSessionState()', sessionState, colors.magenta);
 printAnnotation('Contains: sessionId, permissionMode, modeTransition/modeChangedBy/modeChangedAt/modeVersion (when available), plansFolderPath');
@@ -230,10 +230,10 @@ ${colors.bgMagenta}${colors.bold}                                               
 
 ${colors.bold}SDK Configuration:${colors.reset}
   systemPrompt.preset: 'claude_code'     ${colors.dim}// Claude Code's base system prompt${colors.reset}
-  systemPrompt.append: getSystemPrompt() ${colors.dim}// Craft Agent additions (static, cacheable)${colors.reset}
+  systemPrompt.append: getSystemPrompt() ${colors.dim}// Smith additions (static, cacheable)${colors.reset}
 
 ${colors.bold}Static System Prompt Components:${colors.reset}
-  1. Craft Agent Environment Marker      ${colors.dim}// Version, platform, arch${colors.reset}
+  1. Smith Environment Marker      ${colors.dim}// Version, platform, arch${colors.reset}
   2. Core Instructions                   ${colors.dim}// Capabilities, sources, guidelines${colors.reset}
   3. Configuration Documentation Refs    ${colors.dim}// Permissions, skills, themes, statuses${colors.reset}
   4. Permission Modes Documentation      ${colors.dim}// Inlined in system prompt${colors.reset}

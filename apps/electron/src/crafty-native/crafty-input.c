@@ -1,5 +1,5 @@
 /*
- * Crafty native input (spike): an N-API addon, loaded by Crafty's native host (host.ts) from
+ * Quick Ask native input (spike): an N-API addon, loaded by Quick Ask's native host (host.ts) from
  * dist/native/crafty-input.node. macOS only. Built with crafty-pasteboard.m by
  * scripts/build/crafty-input.ts (compileCraftyInput), from scripts/electron-build-main.ts and
  * scripts/electron-dev.ts.
@@ -21,8 +21,8 @@
  * warp(x, y)         Moves the pointer (global coordinates, points). No event is posted.
  * focusedEditable(pid)  Whether the app's focused element takes text, for Replace vs Copy. Asked
  *                    of the app itself: a helper process can't read the system-wide focused element
- *                    (kAXErrorCannotComplete), and an app keeps its own focus while a Crafty panel
- *                    is key, so the answer holds after Crafty opens.
+ *                    (kAXErrorCannotComplete), and an app keeps its own focus while a Quick Ask panel
+ *                    is key, so the answer holds after Quick Ask opens.
  * copySelection(timeoutMs)  ⌘C to the frontmost app, for a selection Accessibility can't read: the
  *                    text counts only if the pasteboard changed after it, and the previous
  *                    clipboard is put back (crafty-pasteboard.m).
@@ -341,7 +341,7 @@ static napi_value FocusedEditable(napi_env env, napi_callback_info info) {
   AXError error = kAXErrorAPIDisabled;
   if (AXIsProcessTrusted()) {
     AXUIElementRef app = AXUIElementCreateApplication((pid_t)pid);
-    /* Its elements inherit it; a busy app answers "cannot complete" instead of stalling Crafty */
+    /* Its elements inherit it; a busy app answers "cannot complete" instead of stalling Quick Ask */
     AXUIElementSetMessagingTimeout(app, 0.25f);
     CFTypeRef focused = NULL;
     error = AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute, &focused);

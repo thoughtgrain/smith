@@ -1754,12 +1754,12 @@ export function getPathHint(targetPath: string, plansFolderPath: string, dataFol
   }
 
   // Case: Writing to workspace root instead of session
-  if (normalizedTarget.includes('/.craft-agent/workspaces/') && !normalizedTarget.includes('/sessions/')) {
+  if (normalizedTarget.includes('/.smith/workspaces/') && !normalizedTarget.includes('/sessions/')) {
     return 'Hint: Write to the session plans or data folder, not the workspace root.';
   }
 
-  // Case: Writing outside .craft-agent entirely
-  if (!normalizedTarget.includes('/.craft-agent/')) {
+  // Case: Writing outside .smith entirely
+  if (!normalizedTarget.includes('/.smith/')) {
     return 'Hint: Files must be written to the session plans or data folder. Use plansFolderPath or dataFolderPath from <session_state>.';
   }
 
@@ -1826,7 +1826,7 @@ export function isApiEndpointAllowed(
 /**
  * Tools Explore mode runs as they are: they read, or touch only the session's own state (its task
  * list, its background tasks). Explore blocks every tool shouldAllowToolInMode does not handle, so
- * one Craft does not know (Claude Code adds tools with its releases: EnterWorktree creates git
+ * one Smith does not know (Claude Code adds tools with its releases: EnterWorktree creates git
  * worktrees, CronCreate schedules prompts) does not run there just because nothing checked it.
  * Left out on purpose: SendMessage (it reaches other Claude sessions on the machine, whose calls
  * Explore does not check) and Workflow (its agents can run in git worktrees).
@@ -1917,7 +1917,7 @@ export function shouldAllowToolInMode(
   }
 
   // A subagent's own calls get these checks too, but not in a git worktree (a write to the repository)
-  // or a cloud environment (whose calls Craft never sees)
+  // or a cloud environment (whose calls Smith never sees)
   if (toolName === 'Agent' || toolName === 'Task') {
     const isolation = (toolInput as Record<string, unknown> | null)?.isolation;
     if (!isolation) return { allowed: true };

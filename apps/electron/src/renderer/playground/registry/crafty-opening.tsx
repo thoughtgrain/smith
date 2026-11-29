@@ -1,8 +1,8 @@
 /**
- * Playground: ways for the Crafty panel to open out of the pointer. Design examples only; the
- * Crafty window still runs "Today" (renderer/crafty/crafty.css).
+ * Playground: ways for the Quick Ask panel to open out of the pointer. Design examples only; the
+ * Quick Ask window still runs "Today" (renderer/crafty/crafty.css).
  *
- * Every opening starts the way Crafty's panel does: the trigger pops the companion dot at the
+ * Every opening starts the way Quick Ask's panel does: the trigger pops the companion dot at the
  * pointer, and the panel opens when the selection arrives (SELECTION_S here; CraftyApp waits up to
  * 350 ms). Motion follows the repo's rules: transform and opacity (plus a clip-path for Reveal),
  * the named springs and tweens, and only the content-less material is ever scaled.
@@ -51,7 +51,7 @@ const ms = (seconds: number, k: number) => seconds * 1000 * k
 export interface OpeningPanelProps {
   opening: OpeningStyle
   geometry: StageGeometry
-  /** Where Crafty was summoned, in stage coordinates. */
+  /** Where Quick Ask was summoned, in stage coordinates. */
   pointer: Point
   /** Slow motion: 1 is real time, 4 a quarter of the speed. */
   k: number
@@ -64,7 +64,7 @@ export interface OpeningPanelProps {
   onClose: () => void
   turn?: DemoTurn | null
   /**
-   * The dot is already on screen and Crafty already has the selection (the circular menu hands
+   * The dot is already on screen and Quick Ask already has the selection (the circular menu hands
    * over): open right away, growing out of the dot at its full size.
    */
   handoff?: boolean
@@ -472,7 +472,7 @@ function CraftyOpeningDemo({ opening = 'morph', stagger = true, glow = false, sp
         <Button size="sm" variant="secondary" onClick={replay}>
           <RotateCcw /> Replay
         </Button>
-        <span className="text-label-sm text-tertiary">Click anywhere on the desktop to open Crafty there; click again (or Esc) to close it.</span>
+        <span className="text-label-sm text-tertiary">Click anywhere on the desktop to open Quick Ask there; click again (or Esc) to close it.</span>
       </div>
     </div>
   )
@@ -481,10 +481,10 @@ function CraftyOpeningDemo({ opening = 'morph', stagger = true, glow = false, sp
 export const craftyOpeningComponents: ComponentEntry[] = [
   {
     id: 'crafty-opening',
-    name: 'Crafty · Opening from the cursor',
-    category: 'Crafty',
+    name: 'Quick Ask · Opening from the cursor',
+    category: 'Quick Ask',
     description:
-      'Design examples, not wired in: how the panel could come out of the pointer after Crafty\'s trigger. Today scales the whole panel up from 40%, so the text zooms in. Morph makes the dot the panel\'s material (dot → pill → panel) and fades the content in once there\'s room. Fly first jumps the dot to the selection, where the panel opens. Reveal uncovers the panel through a circle that grows from the pointer, so nothing scales. Reduced motion gets the fade. The glow is the composer\'s Ultrathink border, once.',
+      'Design examples, not wired in: how the panel could come out of the pointer after Quick Ask\'s trigger. Today scales the whole panel up from 40%, so the text zooms in. Morph makes the dot the panel\'s material (dot → pill → panel) and fades the content in once there\'s room. Fly first jumps the dot to the selection, where the panel opens. Reveal uncovers the panel through a circle that grows from the pointer, so nothing scales. Reduced motion gets the fade. The glow is the composer\'s Ultrathink border, once.',
     component: CraftyOpeningDemo,
     layout: 'centered',
     props: [
@@ -512,7 +512,7 @@ export const craftyOpeningComponents: ComponentEntry[] = [
       { name: 'Morph', description: 'Dot → pill → panel; the content fades up after the material', props: { opening: 'morph', stagger: true, glow: false, speed: '1' } },
       { name: 'Fly', description: 'The dot jumps from the pointer to the panel\'s corner, then unfolds', props: { opening: 'fly', stagger: true, glow: false, speed: '1' } },
       { name: 'Reveal', description: 'A circle from the pointer uncovers the panel; nothing scales', props: { opening: 'reveal', stagger: false, glow: false, speed: '1' } },
-      { name: 'Morph with the glow', description: 'For a moment that deserves it (a first open, sending Crafty to a session)', props: { opening: 'morph', stagger: true, glow: true, speed: '1' } },
+      { name: 'Morph with the glow', description: 'For a moment that deserves it (a first open, sending Quick Ask to a session)', props: { opening: 'morph', stagger: true, glow: true, speed: '1' } },
       { name: 'Morph at ¼ speed', description: 'To see the pill phase and the radius correction', props: { opening: 'morph', stagger: true, glow: false, speed: '4' } },
     ],
   },

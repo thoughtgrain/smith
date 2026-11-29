@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { createEditToolDefinition } from '@earendil-works/pi-coding-agent';
 import { allowCraftMetadataProperties, stripCraftMetadata } from './craft-metadata-schema.ts';
 
-describe('Craft metadata schema compatibility for Pi tools', () => {
-  it('widens a strict Edit-like schema with optional Craft metadata properties', () => {
+describe('Smith metadata schema compatibility for Pi tools', () => {
+  it('widens a strict Edit-like schema with optional Smith metadata properties', () => {
     const schema = {
       type: 'object',
       additionalProperties: false,

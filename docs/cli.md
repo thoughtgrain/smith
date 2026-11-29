@@ -1,12 +1,12 @@
-# craft-cli — CLI Reference
+# smith-cli — CLI Reference
 
-Terminal client for Craft Agent server. Connects over WebSocket (`ws://` or `wss://`) to a running headless server.
+Terminal client for Smith server. Connects over WebSocket (`ws://` or `wss://`) to a running headless server.
 
 ## Prerequisites
 
 - [Bun](https://bun.sh/) runtime installed
 - For `run` and `--validate-server`: an API key via `--api-key`, `$LLM_API_KEY`, or a provider-specific env var (e.g., `$ANTHROPIC_API_KEY`)
-- For all other commands: a running Craft Agent headless server with URL and token
+- For all other commands: a running Smith headless server with URL and token
 
 ## Installation
 
@@ -21,9 +21,9 @@ bun install
 # Option A: Run directly
 bun run apps/cli/src/index.ts <command>
 
-# Option B: Link globally (adds craft-cli to PATH)
+# Option B: Link globally (adds smith-cli to PATH)
 cd apps/cli && bun link
-craft-cli <command>
+smith-cli <command>
 ```
 
 ### Quick Start
@@ -54,40 +54,40 @@ Flags take precedence over environment variables. If `--workspace` is omitted, t
 ### Info & Health
 
 ```bash
-craft-cli ping              # Verify connectivity (clientId + latency)
-craft-cli health            # Check credential store health
-craft-cli versions          # Show server runtime versions
+smith-cli ping              # Verify connectivity (clientId + latency)
+smith-cli health            # Check credential store health
+smith-cli versions          # Show server runtime versions
 ```
 
 ### Resource Listing
 
 ```bash
-craft-cli workspaces        # List all workspaces
-craft-cli sessions          # List sessions in workspace
-craft-cli connections       # List LLM connections
-craft-cli sources           # List configured sources
+smith-cli workspaces        # List all workspaces
+smith-cli sessions          # List sessions in workspace
+smith-cli connections       # List LLM connections
+smith-cli sources           # List configured sources
 ```
 
 ### Session Operations
 
 ```bash
-craft-cli session create [--name <n>] [--mode <m>]  # Create session
-craft-cli session messages <id>                       # Print message history
-craft-cli session delete <id>                         # Delete session
-craft-cli cancel <id>                                 # Cancel processing
+smith-cli session create [--name <n>] [--mode <m>]  # Create session
+smith-cli session messages <id>                       # Print message history
+smith-cli session delete <id>                         # Delete session
+smith-cli cancel <id>                                 # Cancel processing
 ```
 
 ### Send Message (Streaming)
 
 ```bash
 # Send a message and stream the AI response in real time
-craft-cli send <session-id> <message>
+smith-cli send <session-id> <message>
 
 # Pipe text from stdin
-echo "Summarize this file" | craft-cli send <session-id>
+echo "Summarize this file" | smith-cli send <session-id>
 
 # Read from stdin explicitly
-cat document.txt | craft-cli send <session-id> --stdin
+cat document.txt | smith-cli send <session-id> --stdin
 ```
 
 The `send` command subscribes to session events and streams them to stdout:
@@ -102,24 +102,24 @@ The `send` command subscribes to session events and streams them to stdout:
 
 ```bash
 # Raw RPC call — send any channel with JSON args
-craft-cli invoke <channel> [json-args...]
+smith-cli invoke <channel> [json-args...]
 
 # Subscribe to push events (Ctrl+C to stop)
-craft-cli listen <channel>
+smith-cli listen <channel>
 ```
 
 Examples:
 ```bash
-craft-cli invoke system:homeDir
-craft-cli invoke sessions:get '"workspace-123"'
-craft-cli listen session:event
+smith-cli invoke system:homeDir
+smith-cli invoke sessions:get '"workspace-123"'
+smith-cli listen session:event
 ```
 
 ### Run (Self-Contained)
 
 ```bash
-craft-cli run <prompt>
-craft-cli run --workspace-dir ./project --source github "List open PRs"
+smith-cli run <prompt>
+smith-cli run --workspace-dir ./project --source github "List open PRs"
 ```
 
 The `run` command is fully self-contained — it spawns a headless server, creates a session, sends the prompt, streams the response, and exits. No separate server setup needed. An API key is resolved from `--api-key`, `$LLM_API_KEY`, or a provider-specific env var (e.g., `$ANTHROPIC_API_KEY`, `$OPENAI_API_KEY`).
@@ -144,25 +144,25 @@ The `run` command is fully self-contained — it spawns a headless server, creat
 
 ```bash
 # Multi-provider examples
-craft-cli run --provider openai --model gpt-4o "Summarize this repo"
-GOOGLE_API_KEY=... craft-cli run --provider google --model gemini-2.0-flash "Hello"
-craft-cli run --provider anthropic --base-url https://openrouter.ai/api/v1 --api-key $OR_KEY "Hello"
+smith-cli run --provider openai --model gpt-4o "Summarize this repo"
+GOOGLE_API_KEY=... smith-cli run --provider google --model gemini-2.0-flash "Hello"
+smith-cli run --provider anthropic --base-url https://openrouter.ai/api/v1 --api-key $OR_KEY "Hello"
 ```
 
 Prompt can also be piped via stdin:
 ```bash
-echo "Summarize this file" | craft-cli run
-cat error.log | craft-cli run "What's causing these errors?"
+echo "Summarize this file" | smith-cli run
+cat error.log | smith-cli run "What's causing these errors?"
 ```
 
 ### Validate Server
 
 ```bash
 # Against a running server
-craft-cli --validate-server --url ws://127.0.0.1:9100 --token <token>
+smith-cli --validate-server --url ws://127.0.0.1:9100 --token <token>
 
 # Self-contained (auto-spawns a server)
-craft-cli --validate-server
+smith-cli --validate-server
 ```
 
 When no `--url` is provided, `--validate-server` automatically spawns a local headless server (same as the `run` command), runs the validation, and shuts it down.
@@ -195,26 +195,26 @@ Runs a 21-step integration test covering the full server lifecycle including sou
 
 ### Nod Bridge
 
-`nod-bridge` lets Nod, n8n's personal agent, hand work to Craft. Nod is good at errands on websites and in apps, and Craft is where I do writing and code, so the bridge gives Nod a way to say "here's what I gathered, now draft the reply" without me copying things between them. It's an MCP server, because Nod can connect to any MCP server I point it at, and in Nod's desktop app an address I type myself, like `127.0.0.1`, is this Mac.
+`nod-bridge` lets Nod, n8n's personal agent, hand work to Smith. Nod is good at errands on websites and in apps, and Smith is where I do writing and code, so the bridge gives Nod a way to say "here's what I gathered, now draft the reply" without me copying things between them. It's an MCP server, because Nod can connect to any MCP server I point it at, and in Nod's desktop app an address I type myself, like `127.0.0.1`, is this Mac.
 
 How it fits together:
 
 ```
-Nod  --MCP over HTTP, bearer token-->  craft-cli nod-bridge (127.0.0.1:8791)  --WebSocket-->  Craft's server mode
+Nod  --MCP over HTTP, bearer token-->  smith-cli nod-bridge (127.0.0.1:8791)  --WebSocket-->  Smith's server mode
 ```
 
 To set it up:
 
-1. In Craft, turn on server mode (Settings > Server) and copy its address and token.
+1. In Smith, turn on server mode (Settings > Server) and copy its address and token.
 2. Make a token for the bridge, then start it:
 
    ```bash
-   export CRAFT_SERVER_URL=ws://127.0.0.1:9100 CRAFT_SERVER_TOKEN=<from Craft>
+   export CRAFT_SERVER_URL=ws://127.0.0.1:9100 CRAFT_SERVER_TOKEN=<from Smith>
    export NOD_BRIDGE_TOKEN="$(openssl rand -hex 24)"
-   craft-cli nod-bridge            # or --port <n>; the default is 8791
+   smith-cli nod-bridge            # or --port <n>; the default is 8791
    ```
 
-3. In Nod: Apps > Connect MCP, name it Craft, use `http://127.0.0.1:8791/mcp`, choose an access token and paste `$NOD_BRIDGE_TOKEN`. Nod keeps it in its Vault, so the model never sees it.
+3. In Nod: Apps > Connect MCP, name it Smith, use `http://127.0.0.1:8791/mcp`, choose an access token and paste `$NOD_BRIDGE_TOKEN`. Nod keeps it in its Vault, so the model never sees it.
 
 Nod gets four tools:
 
@@ -228,35 +228,35 @@ Nod gets four tools:
 The limits, and why:
 
 - **Nod only sees its own sessions.** Everything is scoped to sessions whose names start with `Nod: `. Asking for any other session gets the same "no session that Nod started" answer whether it exists or not, so Nod can't read my other chats or find out they exist.
-- **Never Allow All.** A task runs in Ask mode (the default), which stops for my approval in Craft before anything changes, or in Explore (`mode: "safe"`), which only reads. The tool refuses anything else.
+- **Never Allow All.** A task runs in Ask mode (the default), which stops for my approval in Smith before anything changes, or in Explore (`mode: "safe"`), which only reads. The tool refuses anything else.
 - **Local only.** The bridge binds to 127.0.0.1, wants the token on every request (as a bearer token or an `X-API-Key` header, compared in constant time), refuses tokens under 24 characters, and refuses any Host header other than `127.0.0.1` or `localhost` on its port, so a web page can't reach it through DNS rebinding.
 - **Token out of the process list.** It reads the token from `$NOD_BRIDGE_TOKEN` and never from a flag.
-- **Nod still asks me.** Reading is marked read-only and starting or following up is marked as a write, so Nod's trust check asks before it hands Craft a task unless I asked for that in my own words.
+- **Nod still asks me.** Reading is marked read-only and starting or following up is marked as a write, so Nod's trust check asks before it hands Smith a task unless I asked for that in my own words.
 
-When a task runs longer than `wait_seconds`, the tool returns "still working" and Nod reads the session later. That's also what it says when the session is waiting for my approval in Craft.
+When a task runs longer than `wait_seconds`, the tool returns "still working" and Nod reads the session later. That's also what it says when the session is waiting for my approval in Smith.
 
-The bridge opens its connection to Craft on first use and opens it again if Craft restarted, so it can start before Craft does. If Craft isn't open, the tools say so instead of hanging.
+The bridge opens its connection to Smith on first use and opens it again if Smith restarted, so it can start before Smith does. If Smith isn't open, the tools say so instead of hanging.
 
 ## Scripting Patterns
 
 ```bash
 # Get workspace IDs
-WORKSPACES=$(craft-cli --json workspaces | jq -r '.[].id')
+WORKSPACES=$(smith-cli --json workspaces | jq -r '.[].id')
 
 # Count sessions per workspace
 for ws in $WORKSPACES; do
-  COUNT=$(craft-cli --json --workspace "$ws" sessions | jq length)
+  COUNT=$(smith-cli --json --workspace "$ws" sessions | jq length)
   echo "$ws: $COUNT sessions"
 done
 
 # Create a session and capture its ID
-SESSION_ID=$(craft-cli --json session create --name "CI Run" | jq -r '.id')
+SESSION_ID=$(smith-cli --json session create --name "CI Run" | jq -r '.id')
 
 # Send a message and wait for completion
-craft-cli send "$SESSION_ID" "Run the test suite and report results"
+smith-cli send "$SESSION_ID" "Run the test suite and report results"
 
 # Clean up
-craft-cli session delete "$SESSION_ID"
+smith-cli session delete "$SESSION_ID"
 ```
 
 ## TLS / wss://
@@ -265,10 +265,10 @@ For remote servers with TLS:
 
 ```bash
 # Trusted certificate (Let's Encrypt, etc.)
-craft-cli --url wss://server.example.com:9100 ping
+smith-cli --url wss://server.example.com:9100 ping
 
 # Self-signed certificate
-craft-cli --url wss://server.example.com:9100 --tls-ca /path/to/ca.pem ping
+smith-cli --url wss://server.example.com:9100 --tls-ca /path/to/ca.pem ping
 ```
 
 The `--tls-ca` flag sets `NODE_EXTRA_CA_CERTS` before connecting. You can also set `CRAFT_TLS_CA` in your environment.

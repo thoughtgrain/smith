@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * Pi `agentDir` for Craft sessions.
+ * Pi `agentDir` for Smith sessions.
  *
  * The SDK default (`~/.pi/agent`) holds the user's global Pi setup: extensions
  * (code that runs in this process and can hook every provider request), skills,
- * prompts and `SYSTEM.md`. None of it belongs in a Craft session, so every Pi
+ * prompts and `SYSTEM.md`. None of it belongs in a Smith session, so every Pi
  * session in this subprocess — the main chat and the utility sessions behind
  * `call_llm`, titles and summaries — resolves resources against an empty folder
  * under its own session path. A host-provided `agentDir` wins; sessionless agents

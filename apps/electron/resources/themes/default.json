@@ -1,7 +1,7 @@
 {
-  "name": "Craft Agents",
-  "description": "Cool neutrals from the Craft app with the Craft Agents purple",
-  "author": "Craft Agent",
+  "name": "Smith",
+  "description": "Cool neutrals with a violet accent",
+  "author": "Smith",
   "license": "MIT",
   "supportedModes": ["light", "dark"],
   "shikiTheme": {

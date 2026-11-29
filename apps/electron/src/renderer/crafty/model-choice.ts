@@ -1,9 +1,9 @@
 /**
- * Which connection, model and thinking level a Crafty question runs on. Pure, so it's tested
+ * Which connection, model and thinking level a Quick Ask question runs on. Pure, so it's tested
  * without a window (`__tests__/model-choice.test.ts`); `useCraftyModel` feeds it.
  *
- * A new Crafty session starts like a new session in Craft: the workspace's defaults. The panel's
- * model menu changes that, and the last pick is remembered on this device for the next time Crafty
+ * A new Quick Ask session starts like a new session in Smith: the workspace's defaults. The panel's
+ * model menu changes that, and the last pick is remembered on this device for the next time Quick Ask
  * opens.
  */
 
@@ -46,7 +46,7 @@ const isModelId = (model: string | undefined): model is string => !!model && mod
 
 /**
  * What the menu shows: the live session's settings once it exists, else the pick, else the
- * workspace defaults. A model left unset is the connection's default, as in Craft's composer.
+ * workspace defaults. A model left unset is the connection's default, as in Smith's composer.
  */
 export function resolveCraftyModel({ connections, defaults, choice, session }: {
   connections: LlmConnectionWithStatus[]

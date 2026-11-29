@@ -1,10 +1,10 @@
 /**
- * The selection read (spike): Accessibility through selection-hook, then Crafty's own ⌘C
+ * The selection read (spike): Accessibility through selection-hook, then Quick Ask's own ⌘C
  * (`copySelection`, crafty-pasteboard.m) for apps whose selection Accessibility can't read. Pure
  * over its readers, so it's tested without the native modules (host.ts passes the real ones).
  *
  * selection-hook's own ⌘C fallback stays off (host.ts): it returns the clipboard as the selection,
- * without copying, whenever the clipboard changed since the last mouse-down it saw. Crafty never
+ * without copying, whenever the clipboard changed since the last mouse-down it saw. Quick Ask never
  * starts selection-hook's input hooks, so it never sees one, and whatever was copied last came back
  * as the selection on every later open.
  */

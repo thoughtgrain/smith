@@ -1,8 +1,8 @@
 /**
- * Playground: what a session shows while it's Crafty's target ("Send Crafty Here"): the glow over
- * the composer, which moves as the session becomes the target and then stays still, and the Crafty
+ * Playground: what a session shows while it's Quick Ask's target ("Send Quick Ask Here"): the glow over
+ * the composer, which moves as the session becomes the target and then stays still, and the Quick Ask
  * chip in its toolbar, whose click stops it. The card stands in for the composer (the app takes
- * both from Crafty's target store, which the playground lacks).
+ * both from Quick Ask's target store, which the playground lacks).
  */
 
 import * as React from 'react'
@@ -14,7 +14,7 @@ import { craftyOpeningComponents } from './crafty-opening'
 import { craftyRadialComponents } from './crafty-radial'
 
 interface CraftyTargetDemoProps {
-  /** Start as Crafty's target, the glow moving */
+  /** Start as Quick Ask's target, the glow moving */
   autoplay?: boolean
 }
 
@@ -40,7 +40,7 @@ function CraftyTargetDemo({ autoplay = true }: CraftyTargetDemoProps) {
           setPlayKey(key => key + 1)
         }}
       >
-        Send Crafty here
+        Send Quick Ask here
       </Button>
     </div>
   )
@@ -51,15 +51,15 @@ export const craftyComponents: ComponentEntry[] = [
   ...craftyRadialComponents,
   {
     id: 'crafty-target',
-    name: 'Crafty · Send Crafty Here',
-    category: 'Crafty',
+    name: 'Quick Ask · Send Quick Ask Here',
+    category: 'Quick Ask',
     description:
-      'A session while it\'s Crafty\'s target: Ultrathink\'s pulsing border moves over the composer as it becomes the target (not under reduced motion), then stays still, in the theme accent\'s colors, until the Crafty chip in the toolbar is clicked.',
+      'A session while it\'s Quick Ask\'s target: Ultrathink\'s pulsing border moves over the composer as it becomes the target (not under reduced motion), then stays still, in the theme accent\'s colors, until the Quick Ask chip in the toolbar is clicked.',
     component: CraftyTargetDemo,
     layout: 'centered',
     previewOverflow: 'visible',
     props: [
-      { name: 'autoplay', description: 'Start as Crafty\'s target, the glow moving', control: { type: 'boolean' }, defaultValue: true },
+      { name: 'autoplay', description: 'Start as Quick Ask\'s target, the glow moving', control: { type: 'boolean' }, defaultValue: true },
     ],
   },
 ]

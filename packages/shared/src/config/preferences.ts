@@ -47,18 +47,18 @@ export interface UserPreferences {
    */
   defaultZoomLevel?: number;
   /**
-   * Internal: Crafty, the system-wide helper (Settings → App → Crafty; macOS, desktop only).
+   * Internal: Quick Ask, the system-wide helper (Settings → App → Quick Ask; macOS, desktop only).
    * A per-device switch maintained by the Electron main process (`crafty:setEnabled` IPC), so it
    * lives here and never on a remote server. Not exposed to the agent. Default off.
    */
   craftyEnabled?: boolean;
   /**
-   * Internal: the session Crafty sends to ("Send Crafty here"), per device like `craftyEnabled`.
+   * Internal: the session Quick Ask sends to ("Send Quick Ask here"), per device like `craftyEnabled`.
    * Unset means a new session for each question. Maintained by the Electron main process.
    */
   craftyTarget?: { workspaceId: string; sessionId: string };
   /**
-   * Internal: how Crafty opens, per device like `craftyEnabled` (Settings → App → Crafty).
+   * Internal: how Quick Ask opens, per device like `craftyEnabled` (Settings → App → Quick Ask).
    * `craftyDoubleTap` is the left modifier whose double-tap opens it, or 'off' to leave only
    * ⌃⌥Space (default 'command'). `craftyOpenWith` is what opens: the pie or the panel (default
    * 'pie'). Maintained by the Electron main process.
@@ -157,7 +157,7 @@ export function setPersistedDefaultZoomLevel(level: number): void {
   savePreferences({ ...current, defaultZoomLevel: level });
 }
 
-/** Whether Crafty is switched on for this device (default off). */
+/** Whether Quick Ask is switched on for this device (default off). */
 export function getPersistedCraftyEnabled(): boolean {
   return loadPreferences().craftyEnabled === true;
 }
@@ -173,7 +173,7 @@ export type CraftyOpenWith = 'pie' | 'panel';
 export const CRAFTY_DOUBLE_TAP_VALUES: readonly CraftyDoubleTap[] = ['command', 'option', 'control', 'off'];
 export const CRAFTY_OPEN_WITH_VALUES: readonly CraftyOpenWith[] = ['pie', 'panel'];
 
-/** The left modifier whose double-tap opens Crafty, or 'off' (default the left ⌘). */
+/** The left modifier whose double-tap opens Quick Ask, or 'off' (default the left ⌘). */
 export function getPersistedCraftyDoubleTap(): CraftyDoubleTap {
   const value = loadPreferences().craftyDoubleTap;
   return value && CRAFTY_DOUBLE_TAP_VALUES.includes(value) ? value : 'command';
@@ -185,7 +185,7 @@ export function setPersistedCraftyDoubleTap(value: CraftyDoubleTap): void {
   savePreferences({ ...current, craftyDoubleTap: value });
 }
 
-/** What Crafty's triggers open (default the pie). */
+/** What Quick Ask's triggers open (default the pie). */
 export function getPersistedCraftyOpenWith(): CraftyOpenWith {
   return loadPreferences().craftyOpenWith === 'panel' ? 'panel' : 'pie';
 }
@@ -214,7 +214,7 @@ export function rememberCraftyLanguage(code: string): void {
   savePreferences({ ...current, craftyRecentLanguages: next });
 }
 
-/** The session Crafty sends to, or null for a new session each time. */
+/** The session Quick Ask sends to, or null for a new session each time. */
 export function getPersistedCraftyTarget(): { workspaceId: string; sessionId: string } | null {
   const target = loadPreferences().craftyTarget;
   return target && typeof target.workspaceId === 'string' && typeof target.sessionId === 'string'

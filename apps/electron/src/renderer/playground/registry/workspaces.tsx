@@ -7,7 +7,7 @@ const localWorkspace: Workspace = {
   id: 'ws-research',
   name: 'Research',
   slug: 'research',
-  rootPath: '/Users/you/.craft-agent/workspaces/research',
+  rootPath: '/Users/you/.smith/workspaces/research',
   createdAt: 0,
 }
 
@@ -16,7 +16,7 @@ const remoteWorkspace: Workspace = {
   id: 'ws-team',
   name: 'Team server',
   slug: 'team',
-  rootPath: '/Users/you/.craft-agent/workspaces/team',
+  rootPath: '/Users/you/.smith/workspaces/team',
   remoteServer: { url: 'wss://agents.example.com:9100', token: 'playground', remoteWorkspaceId: 'w1' },
 }
 
@@ -39,7 +39,7 @@ export const workspaceComponents: ComponentEntry[] = [
           workspace: {
             ...localWorkspace,
             name: 'Quarterly planning and research notes for the platform team',
-            rootPath: '/Users/you/Library/Mobile Documents/com~apple~CloudDocs/Work/Craft Agents/workspaces/quarterly-planning-research',
+            rootPath: '/Users/you/Library/Mobile Documents/com~apple~CloudDocs/Work/Smith/workspaces/quarterly-planning-research',
           },
         },
       },

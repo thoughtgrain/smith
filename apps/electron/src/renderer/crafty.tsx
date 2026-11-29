@@ -1,5 +1,5 @@
 /**
- * Crafty window — React entry point (crafty.html).
+ * Quick Ask window — React entry point (crafty.html).
  *
  * A transparent, click-through window over the pointer's display that shows the companion and the
  * panel. It talks to the main-process controller over `window.electronAPI.crafty` and to sessions

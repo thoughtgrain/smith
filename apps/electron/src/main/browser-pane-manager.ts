@@ -65,7 +65,7 @@ const THEME_OBSERVER_MIN_INTERVAL_MS = 120
 const EARLY_THEME_EXTRACTION_DELAY_MS = 100
 const BROWSER_EMPTY_STATE_PAGE = 'browser-empty-state.html'
 
-const CRAFT_DEEPLINK_SCHEME_PREFIX = `${process.env.CRAFT_DEEPLINK_SCHEME || 'craftagents'}://`
+const CRAFT_DEEPLINK_SCHEME_PREFIX = `${process.env.CRAFT_DEEPLINK_SCHEME || 'smith'}://`
 
 /** A URL's origin ("null" for opaque ones such as about:blank and file:). */
 function originOf(url: string): string {
@@ -91,7 +91,7 @@ export function isSignInPopupUrl(url: string): boolean {
 
 /**
  * Keep a browser window or popup out of the macOS Window menu, which lists the app windows
- * (`menu.ts`). These windows carry no title of their own, so they would show as "Craft Agents".
+ * (`menu.ts`). These windows carry no title of their own, so they would show as "Smith".
  */
 function excludeFromWindowsMenu(window: BrowserWindow): void {
   if (process.platform === 'darwin') window.excludedFromShownWindowsMenu = true

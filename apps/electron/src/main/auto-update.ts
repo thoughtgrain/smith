@@ -2,8 +2,8 @@
  * Auto-update module using electron-updater
  *
  * Handles checking for updates, downloading, and installing via the standard
- * electron-updater library. Updates are served from https://thecraftagents.com/electron/latest
- * using the generic provider (YAML manifests + binaries on R2/S3).
+ * electron-updater library. Turned off in Smith (UPDATES_ENABLED below): upstream served
+ * updates from its own feed, and Smith has none.
  *
  * Platform behavior:
  * - macOS: Downloads zip, extracts and swaps app bundle atomically
@@ -356,7 +356,11 @@ function checkForExistingDownload(): { exists: boolean; version?: string } {
  *
  * @param options.autoDownload - If false, only checks without downloading (for manual "Check Now")
  */
+/** Smith builds come from my own checkout; there is no update server to ask. */
+const UPDATES_ENABLED = false
+
 export async function checkForUpdates(options: CheckOptions = {}): Promise<UpdateInfo> {
+  if (!UPDATES_ENABLED) return getUpdateInfo()
   const { autoDownload = true } = options
 
   // Temporarily override autoDownload for this check if needed

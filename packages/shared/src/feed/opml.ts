@@ -1,6 +1,6 @@
 /**
  * The feeds I follow, in `~/.config/lookout/feeds.opml`: the file Lookout's Reader keeps, and
- * the format every feed reader imports and exports, so the list moves between Lookout, Craft,
+ * the format every feed reader imports and exports, so the list moves between Lookout, Smith,
  * NetNewsWire and Reeder untouched. Every <outline> with an xmlUrl counts, at any depth
  * (readers nest feeds in folders); duplicates keep the first.
  */

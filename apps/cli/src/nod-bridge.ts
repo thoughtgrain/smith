@@ -1,15 +1,15 @@
 /**
- * craft-cli nod-bridge: a small MCP server that lets Nod (n8n's personal agent) hand work to Craft.
+ * smith-cli nod-bridge: a small MCP server that lets Nod (n8n's personal agent) hand work to Smith.
  *
  * Nod connects to MCP servers over Streamable HTTP, and in its desktop app an address you type
  * yourself, like http://127.0.0.1:8791/mcp, is this Mac. So the bridge listens on 127.0.0.1 only,
- * wants a token on every request (Nod keeps it in its Vault), and talks to Craft through Craft's
- * own server mode, the same WebSocket the rest of craft-cli uses.
+ * wants a token on every request (Nod keeps it in its Vault), and talks to Smith through Smith's
+ * own server mode, the same WebSocket the rest of smith-cli uses.
  *
  * Four tools: list the sessions Nod started, read one, start a task, and follow up on one. Nod only
  * ever sees sessions it started itself (their names start with "Nod: "), so it can't read or steer
- * anything else in Craft, and a session it starts runs in Explore or Ask mode, never Allow All:
- * anything that changes files waits for me in Craft.
+ * anything else in Smith, and a session it starts runs in Explore or Ask mode, never Allow All:
+ * anything that changes files waits for me in Smith.
  */
 
 import { timingSafeEqual } from 'crypto'
@@ -25,18 +25,18 @@ import { CliRpcClient } from './client.ts'
 /** Every session the bridge starts is named "Nod: <title>", and it only touches those. */
 export const NOD_PREFIX = 'Nod: '
 export const DEFAULT_PORT = 8791
-/** Shorter tokens are refused: the token is the only thing between Nod's tools and Craft. */
+/** Shorter tokens are refused: the token is the only thing between Nod's tools and Smith. */
 export const MIN_TOKEN_LENGTH = 24
 const MAX_WAIT_SECONDS = 300
 const MAX_MESSAGE_CHARS = 4000
 const MAX_TASK_CHARS = 20_000
 
-/** Explore is read-only; Ask stops for my approval in Craft before anything changes. */
+/** Explore is read-only; Ask stops for my approval in Smith before anything changes. */
 export const BRIDGE_MODES = ['safe', 'ask'] as const
 export type BridgeMode = (typeof BRIDGE_MODES)[number]
 
 // ---------------------------------------------------------------------------
-// Craft connection
+// Smith connection
 // ---------------------------------------------------------------------------
 
 /** The part of CliRpcClient the bridge uses, so tests can hand it a fake. */
@@ -53,8 +53,8 @@ export interface CraftConnection {
 export type Connect = () => Promise<CraftConnection>
 
 /**
- * One connection to Craft, opened on first use and opened again if Craft restarted since.
- * Without a workspace ID it uses Craft's first workspace, like the rest of craft-cli.
+ * One connection to Smith, opened on first use and opened again if Smith restarted since.
+ * Without a workspace ID it uses Smith's first workspace, like the rest of smith-cli.
  */
 export function craftConnector(url: string, token: string | undefined, workspace?: string): Connect {
   let current: { client: CliRpcClient; workspaceId: string } | null = null
@@ -66,7 +66,7 @@ export function craftConnector(url: string, token: string | undefined, workspace
       await client.connect()
     } catch (e) {
       client.destroy()
-      throw new Error(`Craft isn't reachable at ${url}: ${message(e)}. Is Craft open, with server mode on?`)
+      throw new Error(`Smith isn't reachable at ${url}: ${message(e)}. Is Smith open, with server mode on?`)
     }
     let workspaceId = workspace
     if (!workspaceId) {
@@ -75,7 +75,7 @@ export function craftConnector(url: string, token: string | undefined, workspace
     }
     if (!workspaceId) {
       client.destroy()
-      throw new Error('Craft has no workspace yet. Open Craft and create one first.')
+      throw new Error('Smith has no workspace yet. Open Smith and create one first.')
     }
     // Binds this client to the workspace, so its session events reach us
     await client.invoke('window:switchWorkspace', workspaceId).catch(() => {})
@@ -121,7 +121,7 @@ export class NodBridge {
       .filter(s => s.name?.startsWith(NOD_PREFIX))
       .sort((a, b) => (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0))
       .slice(0, limit)
-    if (mine.length === 0) return 'No Craft sessions started from Nod yet.'
+    if (mine.length === 0) return 'No Smith sessions started from Nod yet.'
     return mine
       .map(s => `${s.id}  ${s.name}  (${s.isProcessing ? 'working' : 'idle'})${s.preview ? `\n  ${clip(s.preview, 140)}` : ''}`)
       .join('\n')
@@ -134,7 +134,7 @@ export class NodBridge {
     return formatSession(session, last)
   }
 
-  /** Starts a session for a task and sends it. Waits up to waitSeconds for Craft's answer. */
+  /** Starts a session for a task and sends it. Waits up to waitSeconds for Smith's answer. */
   async startTask(title: string, task: string, mode: BridgeMode = 'ask', waitSeconds = 60): Promise<string> {
     const { rpc, workspaceId } = await this.connect()
     const session = (await rpc.invoke('sessions:create', workspaceId, {
@@ -160,7 +160,7 @@ export class NodBridge {
     const session = (await rpc.invoke('sessions:getMessages', sessionId).catch(() => null)) as StoredSession | null
     // Same answer whether it doesn't exist or isn't Nod's, so Nod can't probe for other sessions
     if (!session || !session.name?.startsWith(NOD_PREFIX)) {
-      throw new Error(`No Craft session ${sessionId} that Nod started.`)
+      throw new Error(`No Smith session ${sessionId} that Nod started.`)
     }
     return session
   }
@@ -194,11 +194,11 @@ export class NodBridge {
 
   private async result(rpc: CraftRpc, sessionId: string, outcome: WaitOutcome): Promise<string> {
     if (outcome === 'working') {
-      return 'Craft is still working on it (or waiting for approval in Craft). Read the session later with craft_read_session.'
+      return 'Smith is still working on it (or waiting for approval in Smith). Read the session later with craft_read_session.'
     }
     const session = (await rpc.invoke('sessions:getMessages', sessionId)) as StoredSession
     const reply = [...(session.messages ?? [])].reverse().find(m => m.role === 'assistant' || m.role === 'error')
-    const head = outcome === 'done' ? 'Craft finished.' : outcome === 'interrupted' ? 'The task was stopped in Craft.' : 'Craft hit an error.'
+    const head = outcome === 'done' ? 'Smith finished.' : outcome === 'interrupted' ? 'The task was stopped in Smith.' : 'Smith hit an error.'
     return reply?.content ? `${head}\n\n${clip(reply.content, MAX_MESSAGE_CHARS)}` : head
   }
 }
@@ -219,7 +219,7 @@ export function formatSession(session: StoredSession, last: number): string {
 const read = { readOnlyHint: true, openWorldHint: false }
 const write = { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
 const waitField = z.number().int().min(0).max(MAX_WAIT_SECONDS).optional()
-  .describe(`Seconds to wait for Craft's answer before returning (0 to ${MAX_WAIT_SECONDS}, default 60). Read the session later if it isn't done.`)
+  .describe(`Seconds to wait for Smith's answer before returning (0 to ${MAX_WAIT_SECONDS}, default 60). Read the session later if it isn't done.`)
 
 export function createMcpServer(bridge: NodBridge): McpServer {
   const server = new McpServer({ name: 'craft', version: '0.1.0' })
@@ -227,15 +227,15 @@ export function createMcpServer(bridge: NodBridge): McpServer {
   const run = (f: () => Promise<string>) => f().then(text, (e: unknown) => ({ ...text(message(e)), isError: true }))
 
   server.registerTool('craft_list_sessions', {
-    title: 'List Craft sessions',
-    description: 'Lists the Craft sessions Nod started, newest first, with whether each is still working.',
+    title: 'List Smith sessions',
+    description: 'Lists the Smith sessions Nod started, newest first, with whether each is still working.',
     inputSchema: { limit: z.number().int().min(1).max(50).optional().describe('How many (default 20)') },
     annotations: read,
   }, ({ limit }) => run(() => bridge.listSessions(limit)))
 
   server.registerTool('craft_read_session', {
-    title: 'Read a Craft session',
-    description: "Reads the latest messages of a Craft session Nod started: the task, Craft's answers and any errors.",
+    title: 'Read a Smith session',
+    description: "Reads the latest messages of a Smith session Nod started: the task, Smith's answers and any errors.",
     inputSchema: {
       session_id: z.string().min(1).describe('From craft_start_task or craft_list_sessions'),
       last: z.number().int().min(1).max(50).optional().describe('How many messages (default 10)'),
@@ -244,13 +244,13 @@ export function createMcpServer(bridge: NodBridge): McpServer {
   }, ({ session_id, last }) => run(() => bridge.readSession(session_id, last)))
 
   server.registerTool('craft_start_task', {
-    title: 'Start a task in Craft',
-    description: 'Hands a writing, research or coding task to Craft in a new session named "Nod: <title>". '
-      + 'Include everything Craft needs, such as text you gathered or file paths on this Mac. '
-      + 'Explore mode only reads; Ask mode (the default) stops for approval in Craft before changing anything.',
+    title: 'Start a task in Smith',
+    description: 'Hands a writing, research or coding task to Smith in a new session named "Nod: <title>". '
+      + 'Include everything Smith needs, such as text you gathered or file paths on this Mac. '
+      + 'Explore mode only reads; Ask mode (the default) stops for approval in Smith before changing anything.',
     inputSchema: {
       title: z.string().min(1).max(80).describe('Short session title'),
-      task: z.string().min(1).max(MAX_TASK_CHARS).describe('What Craft should do, with the material it needs'),
+      task: z.string().min(1).max(MAX_TASK_CHARS).describe('What Smith should do, with the material it needs'),
       mode: z.enum(BRIDGE_MODES).optional().describe('safe = Explore (read-only), ask = Ask before changes (default)'),
       wait_seconds: waitField,
     },
@@ -258,8 +258,8 @@ export function createMcpServer(bridge: NodBridge): McpServer {
   }, ({ title, task, mode, wait_seconds }) => run(() => bridge.startTask(title, task, mode, wait_seconds ?? 60)))
 
   server.registerTool('craft_send_message', {
-    title: 'Follow up in Craft',
-    description: 'Sends a follow-up message to a Craft session Nod started, once its last message is done.',
+    title: 'Follow up in Smith',
+    description: 'Sends a follow-up message to a Smith session Nod started, once its last message is done.',
     inputSchema: {
       session_id: z.string().min(1),
       message: z.string().min(1).max(MAX_TASK_CHARS),

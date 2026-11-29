@@ -1,5 +1,5 @@
 /**
- * Crafty (spike): the double-tap trigger's rules, fed with the input addon's modifier changes
+ * Quick Ask (spike): the double-tap trigger's rules, fed with the input addon's modifier changes
  * (`crafty-native/protocol.ts`, `InputEvent` of type `flags`). Pure, so it's unit-tested, and the
  * playground could feed it DOM key events.
  *
@@ -10,7 +10,7 @@
  * - no key press or click came since the first press, so a quick ⌘C ⌘V never counts. The addon
  *   doesn't watch keys for this: each event says when the last key press and click happened.
  *
- * The second press fires `press` at once, so Crafty opens while the key is still down, and its
+ * The second press fires `press` at once, so Quick Ask opens while the key is still down, and its
  * release fires `release`. Whether that was a tap (the pie stays open) or a hold-flick-release (a
  * pick) is for the pie to say, from where the pointer is.
  */

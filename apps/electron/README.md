@@ -1,6 +1,6 @@
-# Craft Agents Electron App
+# Smith Electron App
 
-The primary desktop interface for Craft Agents, built with Electron + React. Provides a multi-session inbox with chat interface for interacting with Claude via Craft workspaces.
+The primary desktop interface for Smith, built with Electron + React. Provides a multi-session inbox with chat interface for interacting with Claude via Smith workspaces.
 
 ## Quick Start
 
@@ -240,14 +240,14 @@ navigate(routes.sidebar.flagged())        // Show flagged
 
 ### Deep Links
 
-External apps can navigate using `craftagents://` URLs:
+External apps can navigate using `smith://` URLs:
 
 ```
-craftagents://settings
-craftagents://allSessions/session/session123
-craftagents://sources/source/github
-craftagents://action/new-chat
-craftagents://workspace/{id}/allSessions/session/abc123
+smith://settings
+smith://allSessions/session/session123
+smith://sources/source/github
+smith://action/new-chat
+smith://workspace/{id}/allSessions/session/abc123
 ```
 
 See `CLAUDE.md` for complete route reference.

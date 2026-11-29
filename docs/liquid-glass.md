@@ -1,6 +1,6 @@
 # Liquid Glass on macOS 26
 
-On macOS 26 and later, Craft Agents' windows use Liquid Glass. Everywhere else (older macOS, Windows, Linux, the web UI) nothing changes. This doc covers where the glass goes, how it's made, how it follows the system's settings, and what I couldn't test without a Mac.
+On macOS 26 and later, Smith's windows use Liquid Glass. Everywhere else (older macOS, Windows, Linux, the web UI) nothing changes. This doc covers where the glass goes, how it's made, how it follows the system's settings, and what I couldn't test without a Mac.
 
 ## Where the glass goes
 
@@ -24,12 +24,12 @@ The real thing matters most where it's biggest. The system draws `NSGlassEffectV
 
 ### The native part
 
-`apps/electron/src/main/native/window-glass.m` is a small N-API addon. It's built exactly like Crafty's input addon: plain clang, universal, macOS 12 minimum, no node-gyp (`scripts/build/window-glass.ts`).
+`apps/electron/src/main/native/window-glass.m` is a small N-API addon. It's built exactly like Quick Ask's input addon: plain clang, universal, macOS 12 minimum, no node-gyp (`scripts/build/window-glass.ts`).
 
 - It uses only public AppKit. It looks up `NSGlassEffectView` by name at runtime instead of linking it, so it builds against any SDK, and on macOS before 26 `isAvailable()` just returns false.
 - The window is still created with `vibrancy: 'under-window'`. I tried a `transparent: true` window first, but Electron's docs say transparent windows aren't resizable and lose the native shadow on macOS. A main window can't ship like that. With vibrancy, Electron makes the web contents see-through and keeps the native frame. The addon then puts the glass directly above Electron's `NSVisualEffectView` and hides that view, since glass over a blur reads flat.
 - The window's own frame rounds and clips the corners, so the glass doesn't need a radius.
-- If the addon is missing or `attach` fails, the vibrancy view simply stays. A Mac release build fails without the addon, the same rule as Crafty's addon, while dev builds just warn.
+- If the addon is missing or `attach` fails, the vibrancy view simply stays. A Mac release build fails without the addon, the same rule as Quick Ask's addon, while dev builds just warn.
 
 `apps/electron/src/main/window-glass.ts` loads the addon, attaches it in `WindowManager.createWindow`, and handles the system settings.
 
@@ -41,7 +41,7 @@ The real thing matters most where it's biggest. The system draws `NSGlassEffectV
 | Reduce Transparency | The system makes it opaque | Solid `--surface-floating`, no blur. The canvas goes solid too |
 | Increase Contrast | The system handles it | Solid fill plus a 1px `--border-control` outline (3:1), so an edge never depends on what's behind it |
 | Light / dark | Follows it | Follows it (`.dark` tokens) |
-| Reduce Motion | Nothing animates | Unchanged; Craft's existing motion rules apply |
+| Reduce Motion | Nothing animates | Unchanged; Smith's existing motion rules apply |
 
 The main process reads `nativeTheme.prefersReducedTransparency` and `nativeTheme.shouldUseHighContrastColors`. It passes them to the window as a launch argument, so the first paint is right, and pushes changes on `nativeTheme`'s `updated` event over a window-local IPC channel (`window:appearance`). This is the same pattern as `getWindowVibrancy`: no server round-trip, because these settings belong to the window, not the workspace. `ThemeContext` turns them into `data-reduce-transparency` and `data-contrast="more"` on `<html>`. The CSS also listens to `prefers-reduced-transparency` and `prefers-contrast` as a backstop.
 

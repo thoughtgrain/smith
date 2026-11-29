@@ -1,10 +1,10 @@
 # Sources Configuration Guide
 
-This guide explains how to configure sources (MCP servers, APIs, local filesystems) in Craft Agent.
+This guide explains how to configure sources (MCP servers, APIs, local filesystems) in Smith.
 
-> **CLI-first workflow (recommended):** Use `craft-agent source ...` commands instead of editing source config files directly.
-> - `craft-agent source --help`
-> - Canonical command reference: [craft-cli.md](./craft-cli.md)
+> **CLI-first workflow (recommended):** Use `smith-agent source ...` commands instead of editing source config files directly.
+> - `smith-agent source --help`
+> - Canonical command reference: [smith-cli.md](./smith-cli.md)
 
 ## Source Setup Process
 
@@ -14,7 +14,7 @@ When a user wants to add a new source, follow this conversational setup process 
 
 **Before doing anything else**, check the product documentation at https://thecraftagents.com/docs for a service-specific setup guide (fetch pages with your web tools, e.g. search for "{service} source setup").
 
-**Available guides:** GitHub, Linear, Slack, Gmail, Google Calendar, Google Drive, Google Docs, Google Sheets, Outlook, Microsoft Calendar, Teams, SharePoint, Craft, Filesystem, Brave Search, Memory
+**Available guides:** GitHub, Linear, Slack, Gmail, Google Calendar, Google Drive, Google Docs, Google Sheets, Outlook, Microsoft Calendar, Teams, SharePoint, Smith, Filesystem, Brave Search, Memory
 
 **If a guide exists for the service:**
 1. **Read the guide content** carefully
@@ -78,7 +78,7 @@ Based on research and user intent, create `config.json` with **ALL required fiel
 **Core fields:**
 - `id` - **REQUIRED**: Unique identifier string. Format: `{slug}_{random}` (e.g., `linear_a1b2c3d4`). Generate the random part with any method (e.g., 8 hex chars).
 - `name`, `slug`, `provider`, `type` - Basic identification
-- `icon` - **RECOMMENDED**: URL to the service's favicon, logo, or app icon. The icon is auto-downloaded and cached locally. When there's no logo to use (a local folder, an internal API), use a Lookout glyph: `"glyph:<name>"` with a name from `~/.craft-agent/docs/glyphs.md`. Don't use emoji.
+- `icon` - **RECOMMENDED**: URL to the service's favicon, logo, or app icon. The icon is auto-downloaded and cached locally. When there's no logo to use (a local folder, an internal API), use a Lookout glyph: `"glyph:<name>"` with a name from `~/.smith/docs/glyphs.md`. Don't use emoji.
 - `tagline` - **RECOMMENDED**: Short description for agent context (e.g., "Issue tracking, sprint planning, and project management")
 - Type-specific config (`mcp`, `api`, or `local`)
 - Authentication method appropriate for the service
@@ -237,7 +237,7 @@ Would you like me to show you what issues are currently open?
 ## Overview
 
 Sources are stored as folders under:
-- `~/.craft-agent/workspaces/{workspaceId}/sources/{sourceSlug}/`
+- `~/.smith/workspaces/{workspaceId}/sources/{sourceSlug}/`
 
 Each source folder contains:
 - `config.json` - Source configuration (required)
@@ -790,7 +790,7 @@ The `config.icon` field controls the source icon. Resolution follows this priori
 
 | `config.icon` value | Behavior |
 |---------------------|----------|
-| Glyph `"glyph:<name>"` | Draws that Lookout glyph in the source's colour (names in `~/.craft-agent/docs/glyphs.md`) |
+| Glyph `"glyph:<name>"` | Draws that Lookout glyph in the source's colour (names in `~/.smith/docs/glyphs.md`) |
 | Emoji (e.g., `"🔧"`) | Rendered as emoji text (still read; prefer a glyph) |
 | Local path `"./icon.svg"` | Loads from `sources/{slug}/icon.svg` |
 | URL `"https://..."` | Auto-downloaded to local `icon.*` file by `source_test` |
@@ -817,7 +817,7 @@ The `config.icon` field controls the source icon. Resolution follows this priori
 ## Provider Domain Cache
 
 For favicon resolution, a cache maps provider names to their canonical domains at:
-`~/.craft-agent/provider-domains.json`
+`~/.smith/provider-domains.json`
 
 **Format:**
 ```json
@@ -886,7 +886,7 @@ Technical steps:
 
 1. Create the source folder:
    ```bash
-   mkdir -p ~/.craft-agent/workspaces/{ws}/sources/my-source
+   mkdir -p ~/.smith/workspaces/{ws}/sources/my-source
    ```
 
 2. Write `config.json` with appropriate settings (see schemas above)

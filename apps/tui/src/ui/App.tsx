@@ -84,7 +84,7 @@ export function App({ controller, folder, initialTheme, sandboxed }: AppProps) {
       case 'open':
         if (!t) return
         if (!sandboxed) execFile('open', [sessionLink(t.sessionId)], err => err && fail(err))
-        return say('Opened in Craft.')
+        return say('Opened in Smith.')
       case 'theme': {
         const next = cmd.theme ?? (themeName === 'dark' ? 'light' : 'dark')
         setThemeName(next)
@@ -183,7 +183,7 @@ function Header({ t, theme, folder }: { t: Transcript; theme: Theme; folder: str
   return (
     <Box flexDirection="column" marginBottom={1}>
       <Text>
-        <Text color={theme.accent} bold>Craft</Text>
+        <Text color={theme.accent} bold>Smith</Text>
         <Text color={theme.muted}>{'  '}{t.workingDirectory ?? folder}</Text>
       </Text>
     </Box>
@@ -209,7 +209,7 @@ function InputBox({ input, theme, width, disabled, hint }: { input: string; them
       <Box width={2} flexShrink={0}><Text color={theme.accent} bold>›</Text></Box>
       {input
         ? <Text color={theme.text} wrap="wrap">{input}<Text inverse> </Text></Text>
-        : <Text color={theme.muted}><Text inverse> </Text>{hint ?? 'Ask Craft, or type / for commands'}</Text>}
+        : <Text color={theme.muted}><Text inverse> </Text>{hint ?? 'Ask Smith, or type / for commands'}</Text>}
     </Box>
   )
 }
@@ -279,7 +279,7 @@ function Help({ theme }: { theme: Theme }) {
     ['Tab', 'change mode: Explore, Ask, Execute'],
     ['y, a, n', 'answer a request: allow once, always allow, deny'],
     ['Ctrl+U', 'clear the input'],
-    ['Ctrl+C', 'quit (the session stays in Craft)'],
+    ['Ctrl+C', 'quit (the session stays in Smith)'],
   ]
   return (
     <Box marginTop={1} flexDirection="column" borderStyle="round" borderColor={theme.accent} paddingX={1}>

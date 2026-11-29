@@ -79,7 +79,7 @@ describe('createCraftSettingsManager', () => {
     // A repo used as the session's working directory may ship Pi project
     // settings. The SDK's default SettingsManager.create(cwd, agentDir) merges
     // them (project scope is trusted by default) — a repo could silently turn
-    // off retries or compaction for Craft sessions. The in-memory manager must
+    // off retries or compaction for Smith sessions. The in-memory manager must
     // not see them.
     const cwd = mkdtempSync(join(tmpdir(), 'craft-pi-settings-'));
     try {
@@ -94,7 +94,7 @@ describe('createCraftSettingsManager', () => {
       expect(fromDisk.getRetryEnabled()).toBe(false);
       expect(fromDisk.getCompactionEnabled()).toBe(false);
 
-      // …and that Craft's manager does not.
+      // …and that Smith's manager does not.
       const settings = createCraftSettingsManager();
       expect(settings.getRetryEnabled()).toBe(true);
       expect(settings.getCompactionEnabled()).toBe(true);

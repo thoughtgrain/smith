@@ -2,7 +2,7 @@
  * Pi SDK Event Adapter
  *
  * Maps Pi Agent Core events (AgentEvent / AgentSessionEvent) to
- * Craft Agent's AgentEvent format for UI compatibility.
+ * Smith's AgentEvent format for UI compatibility.
  *
  * Pi emits fine-grained lifecycle events. We translate them into
  * the same event vocabulary the renderer already understands from
@@ -67,7 +67,7 @@ const RETRYABLE_PROVIDER_SIDE_PATTERN =
 type PiEvent = (PiAgentEvent | AgentSessionEvent | { type: 'context_usage' }) & PiContextUsagePayload;
 
 /**
- * Maps Pi SDK events to Craft AgentEvents for UI compatibility.
+ * Maps Pi SDK events to SmithEvents for UI compatibility.
  *
  * Event mapping:
  * - message_update (text_delta in assistantMessageEvent) → text_delta
@@ -362,14 +362,14 @@ export class PiEventAdapter extends BaseEventAdapter {
     this.messageSubTurnId = null;
     this.turnOutputTokens = 0;
     this.turnCostUsd = 0;
-    // A new Craft turn can only start once the previous queue completed (or
+    // A new Smith turn can only start once the previous queue completed (or
     // was force-aborted), so any recovery state left here is stale.
     this.resetRecoveryState();
     this.log.debug('Turn started', { turnIndex: this.turnIndex });
   }
 
   /**
-   * Adapt a Pi SDK event to zero or more Craft AgentEvents.
+   * Adapt a Pi SDK event to zero or more SmithEvents.
    */
   *adaptEvent(event: PiEvent): Generator<CraftAgentEvent> {
     // Occupancy metadata must arrive before completion can close the queue. A
@@ -436,7 +436,7 @@ export class PiEventAdapter extends BaseEventAdapter {
         // Auto-retry: AgentSession stamps `willRetry` on agent_end
         // (`_willRetryAfterAgentEnd`). When true, `_prepareRetry` follows with
         // auto_retry_start, sleeps the backoff and re-runs the turn, so this
-        // agent_end is NOT the end of the Craft turn.
+        // agent_end is NOT the end of the Smith turn.
         const willRetry = (event as { willRetry?: boolean }).willRetry === true;
         if (willRetry && this.retryState !== 'awaitingRetry' && this.retryState !== 'backoff') {
           this.retryState = 'awaitingRetry';
@@ -493,7 +493,7 @@ export class PiEventAdapter extends BaseEventAdapter {
         this.currentTurnId = null;
         this.hasStreamedDeltas = false;
         this.hasEmittedFinalText = false;
-        // Keep sub-turn IDs unique across SDK turns/retries within this Craft
+        // Keep sub-turn IDs unique across SDK turns/retries within this Smith
         // turn. startTurn() is the only place the counter resets.
         this.messageSubTurnId = null;
         break;
@@ -529,7 +529,7 @@ export class PiEventAdapter extends BaseEventAdapter {
         const msg = event.message as { role?: string; stopReason?: string; errorMessage?: string; usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; totalTokens: number; cost: { total: number } }; id?: string } | undefined;
         // SDK message id, set by pi-agent-server when forwarding the event.
         // SessionManager uses this to correlate the follow-up `pi_turn_anchor`
-        // event to the Craft assistant message created here (#782).
+        // event to the Smith assistant message created here (#782).
         const sdkMessageId = (event as { sdkMessageId?: string }).sdkMessageId ?? msg?.id;
         if (msg?.role !== 'assistant') break;
 

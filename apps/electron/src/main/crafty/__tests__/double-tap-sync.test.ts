@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { afterTapRefused } from '../double-tap-sync'
 
 describe('afterTapRefused', () => {
-  it('waits while Craft Agents has no Accessibility', () => {
+  it('waits while Smith has no Accessibility', () => {
     expect(afterTapRefused({ mainTrusted: false, restarted: false, busy: false })).toEqual({ action: 'wait', restarted: false })
   })
 

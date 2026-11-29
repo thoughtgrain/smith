@@ -1,10 +1,10 @@
-# How local AI works in Craft Agents
+# How local AI works in Smith
 
 I traced this through the code before planning the Writing view's AI, because the plan depends on it.
 
 ## Three kinds of connection
 
-Every model Craft talks to is an **LLM connection** (`packages/shared/src/config/llm-connections.ts`). Its `providerType` picks the engine:
+Every model Smith talks to is an **LLM connection** (`packages/shared/src/config/llm-connections.ts`). Its `providerType` picks the engine:
 
 | providerType | Engine | What it's for |
 |---|---|---|
@@ -20,25 +20,25 @@ So local AI is `pi_compat`: a base URL plus a `customEndpoint` that says which w
 - `isLocalConnection()` treats `localhost`, `127.0.0.1` and `::1` as local, and the model picker labels those connections as local.
 - Anything else that serves the OpenAI chat-completions API on localhost works the same way: oMLX, Splash, LM Studio, llama.cpp's server, vLLM. I'd point it at the server's own port; Ollama's is the only default the UI knows.
 - Two settings on the endpoint matter for small local models:
-  - `supportsImages`: Craft never guesses it. It's off unless I set it, so screenshots aren't sent to a text-only model.
+  - `supportsImages`: Smith never guesses it. It's off unless I set it, so screenshots aren't sent to a text-only model.
   - `maxTokens`: the output cap, 8192 by default. Pi also uses it to bound compaction summaries, so long sessions with a small cap can fail to compact.
 
-## Where the model runs inside Craft
+## Where the model runs inside Smith
 
-- **Chats (sessions)** run in `packages/pi-agent-server`, a child process that wraps Pi's coding-agent SDK. It's a full agent loop with tools: read, write, edit, bash, grep, find and ls, plus Craft's session tools and any MCP sources I've connected. That means a local model has to **handle tool calls** through the OpenAI-compatible API, and needs a big enough context. Qwen3 models do both. A model without tool calling can chat but can't act.
+- **Chats (sessions)** run in `packages/pi-agent-server`, a child process that wraps Pi's coding-agent SDK. It's a full agent loop with tools: read, write, edit, bash, grep, find and ls, plus Smith's session tools and any MCP sources I've connected. That means a local model has to **handle tool calls** through the OpenAI-compatible API, and needs a big enough context. Qwen3 models do both. A model without tool calling can chat but can't act.
 - **Utility calls** (session titles, summaries and the like) go through `queryMiniModel()`. When the session's connection is a custom endpoint, these prefer that endpoint too, so a local-only setup doesn't quietly reach for a cloud model.
 - **Each session picks its own connection.** I can keep chats on Claude and point a writing session at the local model, or the other way round.
-- In **server mode** (Craft's remote server), the model calls happen wherever the server runs, so "local" means local to that machine.
+- In **server mode** (Smith's remote server), the model calls happen wherever the server runs, so "local" means local to that machine.
 
 ## What's not there
 
-- **Apple Foundation Models.** Craft has no path to them. They're a Swift-only framework with no HTTP server. The Writing plan wanted them for quick actions, so that would take a native bridge like the Liquid Glass addon (Swift or Objective-C → N-API). That's step 8 in the view plan, and it's written: `src/main/on-device-model.ts` loads the addon and server-core picks it when no local model is chosen. It still has to be built and tried on the Mac with Xcode 26, since a Linux container can't compile Swift against Apple's SDK.
-- **Model management.** Craft doesn't download, start or stop models. The local server (oMLX, Splash, Ollama) owns that.
+- **Apple Foundation Models.** Smith has no path to them. They're a Swift-only framework with no HTTP server. The Writing plan wanted them for quick actions, so that would take a native bridge like the Liquid Glass addon (Swift or Objective-C → N-API). That's step 8 in the view plan, and it's written: `src/main/on-device-model.ts` loads the addon and server-core picks it when no local model is chosen. It still has to be built and tried on the Mac with Xcode 26, since a Linux container can't compile Swift against Apple's SDK.
+- **Model management.** Smith doesn't download, start or stop models. The local server (oMLX, Splash, Ollama) owns that.
 
 ## What this means for the Writing view
 
 The Writing view's AI can be built on what's here without new model plumbing:
 
 - **Writing model:** a `pi_compat` connection to oMLX or Splash on localhost, chosen in a Writing settings page.
-- **The Margin and quick actions:** hidden Craft sessions on that connection, given only the Writing view's own tools (read the document, read the selection, search the library, propose a tracked change). That's the same pattern `tasks:generate` uses to run a turn and wait for the reply.
+- **The Margin and quick actions:** hidden Smith sessions on that connection, given only the Writing view's own tools (read the document, read the selection, search the library, propose a tracked change). That's the same pattern `tasks:generate` uses to run a turn and wait for the reply.
 - Nothing the model writes reaches the file until I accept it, as the Writing plan says.

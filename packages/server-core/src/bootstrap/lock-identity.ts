@@ -50,5 +50,5 @@ export function lockHolderMatchesLock(
     return liveExecName.toLowerCase() === lock.execName.toLowerCase()
   }
   if (!liveCommandLine) return false
-  return /craft/i.test(liveCommandLine)
+  return /craft|smith/i.test(liveCommandLine)
 }

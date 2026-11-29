@@ -309,7 +309,7 @@ export interface ElectronAPI {
   getDefaultZoomLevel?(): Promise<number>
   /** Saves and applies the default zoom; resolves to the stored (snapped) level. */
   setDefaultZoomLevel?(level: number): Promise<number>
-  /** Crafty, the system-wide helper (Electron on macOS only; see `shared/crafty.ts`). */
+  /** Quick Ask, the system-wide helper (Electron on macOS only; see `shared/crafty.ts`). */
   crafty?: import('./crafty').CraftyApi
   invokeOnServer(url: string, token: string, channel: string, ...args: any[]): Promise<any>
 
@@ -450,7 +450,7 @@ export interface ElectronAPI {
   onMenuToggleFocusMode(callback: () => void): () => void
   onMenuToggleSidebar(callback: () => void): () => void
 
-  // Deep link navigation listener (for external craftagents:// URLs)
+  // Deep link navigation listener (for external smith:// URLs)
   onDeepLinkNavigate(callback: (nav: DeepLinkNavigation) => void): () => void
 
   // Auth

@@ -115,7 +115,7 @@ function itemsFor(sub: PieSub | null, capture: PieCapture, target: CraftySession
 const quantize = (aim: number | null) => (aim === null ? null : Math.round(aim / AIM_STEP) * AIM_STEP)
 
 /**
- * The pie around the pointer: what the trigger opens (Settings → Crafty → Opens). The gesture's
+ * The pie around the pointer: what the trigger opens (Settings → Quick Ask → Opens). The gesture's
  * rules are in `gesture.ts` and the slots in `slots.ts`; this wires them to the window's pointer,
  * keys and the trigger's release. While it's open the whole window takes the mouse, so every click
  * lands here: a click outside closes the pie without reaching the app (the selection stays).
@@ -160,7 +160,7 @@ export function CraftyPie({ invocation, selection, provenance, recentScreenshot,
   // The handlers below run from window listeners: they read the current state through refs
   const latest = useRef({ items, level, capture, languages, drawn, waiting, onAction, onCancel })
   latest.current = { items, level, capture, languages, drawn, waiting, onAction, onCancel }
-  /** What a click on the hub does other than ask (set with the hub below), e.g. the Craft mark's. */
+  /** What a click on the hub does other than ask (set with the hub below), e.g. the Smith mark's. */
   const hubClickRef = useRef<HubClick | null>(null)
 
   const metric = useCallback((kind: string, fields: Record<string, unknown>) => {
@@ -419,7 +419,7 @@ export function CraftyPie({ invocation, selection, provenance, recentScreenshot,
       const p = { x: e.clientX, y: e.clientY }
       apply(pieMove(g, p, e.timeStamp))
       scheduleDwell()
-      // A hub with a click of its own (the Craft mark, "Click to allow Accessibility") is a button
+      // A hub with a click of its own (the Smith mark, "Click to allow Accessibility") is a button
       const overButton = hubClickRef.current !== null && hitTest(latest.current.level.ring, p).kind === 'hub'
       document.documentElement.style.cursor = overButton ? 'pointer' : ''
     }

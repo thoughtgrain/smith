@@ -70,7 +70,7 @@ export function InputContainer({
   const [structuredHeight, setStructuredHeight] = React.useState<number | null>(null)
   const [isFocused, setIsFocused] = React.useState(false)
   const hasInitializedRef = React.useRef(false)
-  // Shows while this session is Crafty's target ("Send Crafty Here"), moving as it becomes it
+  // Shows while this session is Quick Ask's target ("Send Quick Ask Here"), moving as it becomes it
   const craftyGlow = useCraftyGlow(freeFormProps.sessionId, freeFormProps.workspaceId)
 
   // Create a stable key for the current content

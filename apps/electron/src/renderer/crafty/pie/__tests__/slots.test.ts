@@ -93,7 +93,7 @@ describe('mainItems', () => {
 describe('captureHub', () => {
   it('says what goes along, like the panel\'s chip', () => {
     expect(captureHub(capture({}))).toEqual({ primary: '18 characters', secondary: 'from Slack' })
-    // No selection (yet): the Craft mark alone, nothing written under it; the label is for VoiceOver
+    // No selection (yet): the Smith mark alone, nothing written under it; the label is for VoiceOver
     expect(captureHub(capture({ selection: null }))).toEqual({ mark: true, label: 'Reading the selection' })
     expect(captureHub(capture({ selection: NOTHING }))).toEqual({ mark: true, label: 'Nothing selected in Slack' })
     expect(captureHub(capture({ selection: NOTHING, provenance: provenance({ url: 'https://example.com' }) })))

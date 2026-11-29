@@ -321,14 +321,14 @@ describe('BrowserPaneManager', () => {
     const openHandler = instance.pageView.webContents.setWindowOpenHandler.mock.calls[0][0]
 
     const result = openHandler({
-      url: 'craftagents://settings',
+      url: 'smith://settings',
       disposition: 'new-popup',
       frameName: '',
     })
 
     expect(result).toEqual({ action: 'deny' })
     await Bun.sleep(0)
-    expect(mockShellOpenExternal).toHaveBeenCalledWith('craftagents://settings')
+    expect(mockShellOpenExternal).toHaveBeenCalledWith('smith://settings')
   })
 
   it('destroys child popups when parent instance is destroyed', () => {
@@ -839,7 +839,7 @@ describe('BrowserPaneManager', () => {
     const instance = (manager as any).instances.get('toolbar-finish-load-replay')
 
     instance.currentUrl = 'https://craft.do'
-    instance.title = 'Craft'
+    instance.title = 'Smith'
     instance.isLoading = true
     instance.canGoBack = true
     instance.canGoForward = true
@@ -855,7 +855,7 @@ describe('BrowserPaneManager', () => {
       'browser-toolbar:state-update',
       {
         url: 'https://craft.do',
-        title: 'Craft',
+        title: 'Smith',
         isLoading: true,
         canGoBack: true,
         canGoForward: true,

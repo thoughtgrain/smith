@@ -2,7 +2,7 @@
 
     python3 craft-agents/design/make_glyph_compat.py
 
-Every Lucide name Craft used becomes a component of the same name that draws its Lookout glyph,
+Every Lucide name Smith used becomes a component of the same name that draws its Lookout glyph,
 so swapping the icon set is one import line per file (`lucide-react` → `@craft-agent/ui/glyphs`)
 and `import * as Icons` / `Icons[name]` (the app menu) keep working. Brand marks stay with
 their own components; this module never draws them. Never edit the output by hand.
@@ -22,7 +22,7 @@ DOCS_OUT = HERE.parent / 'apps' / 'electron' / 'resources' / 'docs' / 'glyphs.md
 # Not entity icons: keyboard keys, the app marks, the animated spinner (matches glyph-picker.tsx)
 NOT_PICKABLE = ('key-', 'lookout', 'spinner')
 
-# Default status icons Craft writes into a workspace's statuses/icons/ when missing
+# Default status icons Smith writes into a workspace's statuses/icons/ when missing
 STATUS_GLYPHS = [
     ('backlog', 'circle-dashed', 'Backlog: a dashed ring, not yet planned'),
     ('todo', 'circle', 'Todo: an empty ring, ready to work on'),

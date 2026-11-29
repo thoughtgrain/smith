@@ -119,7 +119,7 @@ export function pieRelease(g: PieGesture, interrupted: boolean): PieStep {
 
 /**
  * What a press on the hub does: a sub-pie's goes back; the main pie's asks, except a click on a hub
- * that does something else (`hubClick`: the Craft mark opens Craft Agents, "Click to allow
+ * that does something else (`hubClick`: the Smith mark opens Smith, "Click to allow
  * Accessibility" its settings). ↵ keeps asking.
  */
 export function hubPress(press: { inSub: boolean; how: PieHow; click: HubClick | null }): 'back' | 'ask' | HubClick {

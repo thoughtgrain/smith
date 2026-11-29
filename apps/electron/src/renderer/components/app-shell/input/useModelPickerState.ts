@@ -39,7 +39,7 @@ export interface ModelPickerState {
 /**
  * What the model picker shows, derived from the connections and the session's choice. Shared by
  * the desktop menu (`FreeFormInput` → `ComposerModelMenu`), the compact drawer
- * (`CompactModelSelector`) and Crafty's panel, so they can't disagree.
+ * (`CompactModelSelector`) and Quick Ask's panel, so they can't disagree.
  */
 export function useModelPickerState({
   llmConnections,

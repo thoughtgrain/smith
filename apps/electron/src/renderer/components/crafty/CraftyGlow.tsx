@@ -6,8 +6,8 @@ import { isCraftyTarget, useCraftyTarget } from '@/hooks/useCraftyTarget'
 import { craftyGlowColors } from './glow-colors'
 
 /**
- * `CraftyGlow`'s props for a composer. `active`: its session is Crafty's target, so the glow stays
- * until Crafty is sent elsewhere or stopped. `playKey`: a new value each time the session becomes
+ * `CraftyGlow`'s props for a composer. `active`: its session is Quick Ask's target, so the glow stays
+ * until Quick Ask is sent elsewhere or stopped. `playKey`: a new value each time the session becomes
  * the target while it shows, which plays the glow moving; not for main's first answer, and not for
  * opening a session that already is the target (that one just shows the glow).
  */
@@ -24,7 +24,7 @@ export function useCraftyGlow(sessionId: string | undefined, workspaceId: string
   return { active: loaded && isTarget, playKey }
 }
 
-/** How long the glow moves when a session becomes Crafty's target. */
+/** How long the glow moves when a session becomes Quick Ask's target. */
 const GLOW_MS = 2400
 /** Ultrathink's speed. At 0 the shader stops its frame loop and draws only when a prop or its size changes. */
 const SPEED = 0.96
@@ -40,7 +40,7 @@ interface GlowLook {
  * Ultrathink's pulsing border (the removed `UltrathinkGlow`, same shader and settings) over the
  * composer, in the theme accent's colors. Each new `playKey` plays it moving for GLOW_MS (0 never
  * plays; not under reduced motion). While `active` it then stays, still: a held glow draws only
- * when the card's size changes, so hours as Crafty's target cost nothing per frame, unlike
+ * when the card's size changes, so hours as Quick Ask's target cost nothing per frame, unlike
  * Ultrathink's steady glow. Without `active` it fades out once it has played. Colors are read when
  * it appears, so a theme switch shows the next time.
  */

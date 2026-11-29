@@ -1,12 +1,12 @@
 /*
- * Crafty's ⌘C fallback (spike), compiled into crafty-input.node with crafty-input.c, which exports
+ * Quick Ask's ⌘C fallback (spike), compiled into crafty-input.node with crafty-input.c, which exports
  * it as copySelection (scripts/build/crafty-input.ts). For apps whose selection Accessibility
  * can't read.
  *
  * It takes text only when the pasteboard changed after its own ⌘C, so whatever was on the
  * clipboard before never passes for the selection. selection-hook's fallback, which it replaces,
  * reads the clipboard without copying whenever it changed since the last mouse-down it saw;
- * Crafty never starts selection-hook's input hooks, so it never sees one, and the last thing
+ * Quick Ask never starts selection-hook's input hooks, so it never sees one, and the last thing
  * copied came back as the selection on every later open.
  *
  * The ⌘C and the restore follow selection-hook's (src/mac/core/engine.mm): every type of every

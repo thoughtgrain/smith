@@ -154,7 +154,7 @@ export function SessionMenu({
       {/* Connect to Messaging — pairing code flow */}
       <MessagingSessionMenuItem sessionId={sessionId} />
 
-      {/* Crafty (macOS, when switched on): its questions land in this session */}
+      {/* Quick Ask (macOS, when switched on): its questions land in this session */}
       <SendCraftyHereMenuItem sessionId={sessionId} workspaceId={item.workspaceId} isArchived={isArchived} />
 
       <Separator />

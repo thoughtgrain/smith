@@ -269,7 +269,7 @@ type OutboundMessage =
 // ============================================================
 
 let piSession: AgentSession | null = null;
-// Forces Craft's system prompt onto piSession (see system-prompt-override.ts);
+// Forces Smith's system prompt onto piSession (see system-prompt-override.ts);
 // recreated together with the session.
 let piSessionPromptOverride: SystemPromptOverride | null = null;
 // A stop must also cancel a manual compact still waiting for auto-compaction.
@@ -768,7 +768,7 @@ async function ensureSession(): Promise<AgentSession> {
     sessionOptions.thinkingLevel = piThinkingLevel;
   }
 
-  // Craft's system prompt is forced through a before_agent_start extension
+  // Smith's system prompt is forced through a before_agent_start extension
   // registered on the resource loader (see system-prompt-override.ts). The
   // loader otherwise mirrors the one createAgentSession would build itself.
   const systemPromptOverride = createSystemPromptOverride();
@@ -864,7 +864,7 @@ function wrapSingleTool(tool: ToolDefinition<any, any>): ToolDefinition<any, any
     // Send to main process for permission checking + transforms
     inputObj = await requestPreToolUseApproval(sdkToolName, inputObj, toolCallId);
 
-    // Metadata is for Craft UI only. Keep a final defensive strip here so the
+    // Metadata is for Smith UI only. Keep a final defensive strip here so the
     // upstream Pi tool implementation always receives clean executable args,
     // even if a future pre-tool-use path returns `allow` without modification.
     inputObj = stripCraftMetadata(inputObj);
@@ -934,7 +934,7 @@ function wrapSingleTool(tool: ToolDefinition<any, any>): ToolDefinition<any, any
 /**
  * A main-process tool result as a Pi tool result. Failures are flagged with
  * `isError` (Pi >=0.99) so the model gets an error tool result and
- * `tool_execution_end.isError` marks the call failed in Craft, as a thrown error
+ * `tool_execution_end.isError` marks the call failed in Smith, as a thrown error
  * would; before, they reached both as successes.
  */
 function proxyToolResult(result: { content: string; isError: boolean }): AgentToolResult<undefined> {
@@ -1383,7 +1383,7 @@ function applyProviderEndpointEnv(config: InitMessage): void {
   }
 }
 
-/** Craft wire auth with the provider id the Pi SDK knows (see pi-provider-ids.ts). */
+/** Smith wire auth with the provider id the Pi SDK knows (see pi-provider-ids.ts). */
 function toPiAuth(piAuth: NonNullable<InitMessage['piAuth']>): NonNullable<InitMessage['piAuth']> {
   return { ...piAuth, provider: toPiProviderId(piAuth.provider) };
 }
@@ -1410,7 +1410,7 @@ async function handleInit(msg: Extract<InboundMessage, { type: 'init' }>): Promi
   moduleRuntimePromise = null;
   piModelRegistry = null;
 
-  // Craft's stored provider ids → Pi SDK ids, once, so every consumer below
+  // Smith's stored provider ids → Pi SDK ids, once, so every consumer below
   // (credential store, model resolution, search) sees the SDK's id.
   initConfig = msg.piAuth ? { ...msg, piAuth: toPiAuth(msg.piAuth) } : msg;
   applyProviderEndpointEnv(initConfig);
@@ -1483,7 +1483,7 @@ async function handlePrompt(msg: Extract<InboundMessage, { type: 'prompt' }>): P
     // calls agent.continue() to retry once. Running our own session.compact()
     // in parallel raced against the SDK and is the documented cause of the
     // AbortController crash in `_runAutoCompaction` (see
-    // plans/fix-pi-gpt-compaction.md). PiEventAdapter holds the Craft event
+    // plans/fix-pi-gpt-compaction.md). PiEventAdapter holds the Smith event
     // queue open across the SDK's recovery flow so the recovered turn
     // reaches the UI.
 

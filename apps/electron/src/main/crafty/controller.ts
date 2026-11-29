@@ -64,15 +64,15 @@ const FORCED_HIDE_MS = 400
 /** The target menu's rows; its search looks through these. */
 const MAX_LISTED_SESSIONS = 200
 
-/** A trigger this soon after Crafty opened doesn't close it: a held ⌃⌥Space must never toggle it shut. */
+/** A trigger this soon after Quick Ask opened doesn't close it: a held ⌃⌥Space must never toggle it shut. */
 const REPEAT_GUARD_MS = 400
 
 /** While the double-tap is on but its tap can't run (no Accessibility yet), try again this often. */
 const INPUT_RETRY_MS = 5000
 
 /**
- * In the Crafty window ⌘ only goes with these keys: editing in the composer, and the pie's keys
- * while ⌘ is held. Any other ⌘ shortcut would reach Craft's menu: ⌘Q quits Craft, ⌘W closes the
+ * In the Quick Ask window ⌘ only goes with these keys: editing in the composer, and the pie's keys
+ * while ⌘ is held. Any other ⌘ shortcut would reach Smith's menu: ⌘Q quits Smith, ⌘W closes the
  * window.
  */
 const META_KEYS_ALLOWED = new Set([
@@ -107,11 +107,11 @@ const PERMISSION_PANES: Record<CraftyPermissionKind, string> = {
 
 export interface CraftyDeps {
   windowManager: WindowManager
-  /** Null in thin-client mode, where Crafty is unavailable. */
+  /** Null in thin-client mode, where Quick Ask is unavailable. */
   sessionManager: SessionManager | null
-  /** Focus the session in a main window (deep link), Craft in front. */
+  /** Focus the session in a main window (deep link), Smith in front. */
   openSession(workspaceId: string, sessionId: string): Promise<void>
-  /** Bring up the workspace's main window as it is (else the last one used), Craft in front. */
+  /** Bring up the workspace's main window as it is (else the last one used), Smith in front. */
   openCraft(workspaceId: string | null): Promise<void>
 }
 
@@ -126,12 +126,12 @@ interface Invocation {
   /** The `invoke` event is in the queue: a release before it waits in `pendingRelease`. */
   invokePushed: boolean
   pendingRelease: { heldMs: number; interrupted: boolean } | null
-  /** The double-tap's key went up (a later release belongs to a press that closed Crafty). */
+  /** The double-tap's key went up (a later release belongs to a press that closed Quick Ask). */
   released: boolean
 }
 
 /**
- * A single-consumer queue the Crafty window drains with `crafty:nextEvent` (a long poll), so main
+ * A single-consumer queue the Quick Ask window drains with `crafty:nextEvent` (a long poll), so main
  * never has to push into the window.
  */
 class EventQueue {
@@ -166,7 +166,7 @@ class EventQueue {
 }
 
 /**
- * Crafty (spike): the system-wide helper. Owns the global shortcut, the overlay window (one
+ * Quick Ask (spike): the system-wide helper. Owns the global shortcut, the overlay window (one
  * transparent, non-activating panel covering the pointer's display), the native host and the
  * metrics log. See `shared/crafty.ts` for the protocol with the window.
  */
@@ -214,8 +214,8 @@ export class CraftyController {
   // ---------------------------------------------------------------------------
 
   get unavailableReason(): string | undefined {
-    if (process.platform !== 'darwin') return 'Crafty is available on macOS only.'
-    if (!this.deps.sessionManager) return 'Crafty needs the local server; it is off in thin-client mode.'
+    if (process.platform !== 'darwin') return 'Quick Ask is available on macOS only.'
+    if (!this.deps.sessionManager) return 'Quick Ask needs the local server; it is off in thin-client mode.'
     return undefined
   }
 
@@ -296,7 +296,7 @@ export class CraftyController {
     }
   }
 
-  /** Settings → Crafty → Double-tap to open. */
+  /** Settings → Quick Ask → Double-tap to open. */
   async setDoubleTap(value: CraftyDoubleTap): Promise<CraftyStatus> {
     setPersistedCraftyDoubleTap(value)
     this.doubleTap = value
@@ -304,7 +304,7 @@ export class CraftyController {
     return this.status()
   }
 
-  /** Settings → Crafty → Opens: the pie or the panel. */
+  /** Settings → Quick Ask → Opens: the pie or the panel. */
   setOpenWith(value: CraftyOpenWith): CraftyStatus {
     setPersistedCraftyOpenWith(value)
     this.metrics.record('open-with', { value })
@@ -342,12 +342,12 @@ export class CraftyController {
       let problem: CraftyStatus['doubleTapProblem']
       try {
         const status = await this.native.inputStatus()
-        // Stopped meanwhile: starting the tap now would start a new helper for a Crafty that's off
+        // Stopped meanwhile: starting the tap now would start a new helper for a Quick Ask that's off
         if (runId !== this.runId) return
         if (!status.available) {
           // Not built (dev without the Xcode tools) or failed to load: it won't come back by retrying
           problem = 'unavailable'
-          mainLog.warn('[crafty] input addon unavailable; only the shortcut opens Crafty', status.error)
+          mainLog.warn('[crafty] input addon unavailable; only the shortcut opens Quick Ask', status.error)
         } else {
           running = status.running || await this.native.startInput()
           if (!running && runId === this.runId) {
@@ -420,10 +420,10 @@ export class CraftyController {
   }
 
   // ---------------------------------------------------------------------------
-  // Target ("Send Crafty here")
+  // Target ("Send Quick Ask here")
   // ---------------------------------------------------------------------------
 
-  /** The session behind a target, if it can still take Crafty's questions (local, not archived). */
+  /** The session behind a target, if it can still take Quick Ask's questions (local, not archived). */
   private async findSession(ref: CraftyTargetRef): Promise<CraftySessionSummary | null> {
     const sessionManager = this.deps.sessionManager
     const workspace = getWorkspaceByNameOrId(ref.workspaceId)
@@ -435,7 +435,7 @@ export class CraftyController {
     return summarize(session)
   }
 
-  /** Store it and tell Craft's windows (the session menu's check, the composer chip) and the panel. */
+  /** Store it and tell Smith's windows (the session menu's check, the composer chip) and the panel. */
   private storeTarget(target: CraftyTargetRef | null, summary: CraftySessionSummary | null, reason: string): void {
     const previous = getPersistedCraftyTarget()
     setPersistedCraftyTarget(target)
@@ -445,7 +445,7 @@ export class CraftyController {
     this.metrics.record('target', { reason, attached: !!target })
   }
 
-  /** Craft's windows show the target while Crafty is on; switched off, no session is its target. */
+  /** Smith's windows show the target while Quick Ask is on; switched off, no session is its target. */
   broadcastTarget(): void {
     const enabled = getPersistedCraftyEnabled()
     const state: CraftyTargetState = { enabled, target: enabled ? getPersistedCraftyTarget() : null }
@@ -455,14 +455,14 @@ export class CraftyController {
     }
   }
 
-  /** "Send Crafty here", or null for a new session each time. Refuses a session that can't take it. */
+  /** "Send Quick Ask here", or null for a new session each time. Refuses a session that can't take it. */
   async setTarget(target: CraftyTargetRef | null, reason: string): Promise<CraftyTargetRef | null> {
     if (!target) {
       this.storeTarget(null, null, reason)
       return null
     }
     const summary = await this.findSession(target)
-    if (!summary) throw new Error('Crafty can only send to a session of a local workspace that isn\'t archived.')
+    if (!summary) throw new Error('Quick Ask can only send to a session of a local workspace that isn\'t archived.')
     this.storeTarget(target, summary, reason)
     return target
   }
@@ -491,7 +491,7 @@ export class CraftyController {
     return systemPreferences.isTrustedAccessibilityClient(true)
   }
 
-  /** Answers the preload's `__get-workspace-id` for the Crafty window. */
+  /** Answers the preload's `__get-workspace-id` for the Quick Ask window. */
   workspaceForWebContents(webContentsId: number): string | null {
     const window = this.window
     if (!window || window.isDestroyed() || window.webContents.id !== webContentsId) return null
@@ -507,7 +507,7 @@ export class CraftyController {
   // Window
   // ---------------------------------------------------------------------------
 
-  /** The workspace of the last focused Craft window, if it is local; else the first local one. */
+  /** The workspace of the last focused Smith window, if it is local; else the first local one. */
   private resolveWorkspaceId(): string | null {
     const isLocal = (id: string | null) => {
       if (!id) return false
@@ -546,7 +546,7 @@ export class CraftyController {
     const window = new BrowserWindow({
       ...display.bounds,
       // NSPanel with NSWindowStyleMaskNonactivatingPanel: it can become key without activating
-      // Craft, so the app you came from keeps its caret and menu bar.
+      // Smith, so the app you came from keeps its caret and menu bar.
       type: 'panel',
       show: false,
       frame: false,
@@ -563,7 +563,7 @@ export class CraftyController {
       roundedCorners: false,
       enableLargerThanScreen: true,
       alwaysOnTop: true,
-      title: 'Crafty',
+      title: 'Quick Ask',
       webPreferences: {
         preload: join(__dirname, 'bootstrap-preload.cjs'),
         contextIsolation: true,
@@ -632,14 +632,14 @@ export class CraftyController {
     window.setIgnoreMouseEvents(true, { forward: true })
   }
 
-  /** `toCraft`: a Craft window takes over, so the others stay focusable for it. */
+  /** `toCraft`: a Smith window takes over, so the others stay focusable for it. */
   private hideWindow(reason: string, { toCraft = false }: { toCraft?: boolean } = {}): void {
     this.clearForcedHide()
     const window = this.window
     if (!window || window.isDestroyed() || !this.shown) return
-    // Cherry Studio: while the panel resigns key, keep macOS from making another Craft window
-    // key, which would activate Craft and raise the main window over the app you came from.
-    // Not when opening Craft: a window made unfocusable for those 50 ms ignores focus().
+    // Cherry Studio: while the panel resigns key, keep macOS from making another Smith window
+    // key, which would activate Smith and raise the main window over the app you came from.
+    // Not when opening Smith: a window made unfocusable for those 50 ms ignores focus().
     const others = toCraft ? [] : BrowserWindow.getAllWindows().filter(w => w !== window && !w.isDestroyed() && w.isFocusable())
     for (const other of others) other.setFocusable(false)
     window.setIgnoreMouseEvents(true, { forward: true })
@@ -703,7 +703,7 @@ export class CraftyController {
     this.panelOpen = true
     const surface = getPersistedCraftyOpenWith()
 
-    // A target takes Crafty to its workspace; the window reloads for it if it was on another
+    // A target takes Quick Ask to its workspace; the window reloads for it if it was on another
     const target = await this.currentTarget()
     const workspaceId = target?.workspaceId ?? this.resolveWorkspaceId()
     if (this.invocation?.id === id) this.invocation.workspaceId = workspaceId
@@ -825,10 +825,10 @@ export class CraftyController {
 
   /**
    * Whether the source app's focused element takes text, so the pie offers Replace and not only
-   * Copy. Asked of the app by pid, which holds while Crafty's panel is key.
+   * Copy. Asked of the app by pid, which holds while Quick Ask's panel is key.
    */
   private async checkEditable(invocationId: string, pid: number | null): Promise<void> {
-    // Crafty called from Craft itself: its focused element becomes the panel's composer
+    // Quick Ask called from Smith itself: its focused element becomes the panel's composer
     if (!pid || pid === process.pid) {
       this.events.push({ type: 'editable', invocationId, editable: false })
       return
@@ -845,7 +845,7 @@ export class CraftyController {
   }
 
   // ---------------------------------------------------------------------------
-  // Window requests (crafty:* IPC, Crafty window only)
+  // Window requests (crafty:* IPC, Quick Ask window only)
   // ---------------------------------------------------------------------------
 
   nextEvent(): Promise<CraftyEvent> {
@@ -865,7 +865,7 @@ export class CraftyController {
   }
 
   /**
-   * Make the panel the key window so you can type, without activating Craft. Then check which
+   * Make the panel the key window so you can type, without activating Smith. Then check which
    * app macOS considers frontmost: the spike's pass condition is that it's still the source app.
    */
   focusPanel(invocationId: string): void {
@@ -935,7 +935,7 @@ export class CraftyController {
   /** `model` is the panel's pick; unset fields take the workspace's defaults, like any new session. */
   async createSession(invocationId: string, model: CraftySessionModel = {}): Promise<CraftyCreateSessionResult> {
     const sessionManager = this.deps.sessionManager
-    if (!sessionManager) throw new Error('Crafty needs the local server.')
+    if (!sessionManager) throw new Error('Quick Ask needs the local server.')
     const workspaceId = this.invocation?.id === invocationId ? this.invocation.workspaceId : this.windowWorkspaceId
     if (!workspaceId) throw new Error('No local workspace to create the session in.')
     const workspace = getWorkspaceByNameOrId(workspaceId)
@@ -947,7 +947,7 @@ export class CraftyController {
       mainLog.warn('[crafty] could not ensure the crafty label', error)
     }
     // Created here rather than over the sessions:create RPC, which announces the session to no
-    // window; this way the main window lists it right away and "Open in Craft" finds it.
+    // window; this way the main window lists it right away and "Open in Smith" finds it.
     const session = await sessionManager.createSession(workspaceId, { labels, ...model })
     // The model goes in the measurements: first-token latency depends on it
     this.metrics.record('session', {
@@ -968,7 +968,7 @@ export class CraftyController {
     }
   }
 
-  /** The invocation's workspace sessions that can take Crafty's questions, most recent first. */
+  /** The invocation's workspace sessions that can take Quick Ask's questions, most recent first. */
   async listSessions(invocationId: string): Promise<CraftySessionSummary[]> {
     const sessionManager = this.deps.sessionManager
     const workspaceId = this.invocation?.id === invocationId ? this.invocation.workspaceId : this.windowWorkspaceId
@@ -1069,7 +1069,7 @@ export class CraftyController {
     await this.deps.openSession(workspaceId, sessionId)
   }
 
-  /** The pie hub's Craft mark: Craft Agents itself, in Crafty's workspace, showing what it showed. */
+  /** The pie hub's Smith mark: Smith itself, in Quick Ask's workspace, showing what it showed. */
   async openCraft(invocationId: string): Promise<void> {
     const workspaceId = (this.invocation?.id === invocationId ? this.invocation.workspaceId : null) ?? this.resolveWorkspaceId()
     this.panelOpen = false
@@ -1095,7 +1095,7 @@ export class CraftyController {
   /** Rewrite or translate the selection: one completion on a throwaway agent, no session. */
   async transform(request: CraftyTransformRequest): Promise<CraftyTransformResult> {
     const sessionManager = this.deps.sessionManager
-    if (!sessionManager) throw new Error('Crafty needs the local server.')
+    if (!sessionManager) throw new Error('Quick Ask needs the local server.')
     const workspaceId = this.invocation?.id === request.invocationId ? this.invocation.workspaceId : this.windowWorkspaceId
     if (!workspaceId) throw new Error('No local workspace to run it in.')
     const started = Date.now()

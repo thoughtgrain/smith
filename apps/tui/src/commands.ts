@@ -11,12 +11,12 @@ export interface CommandInfo {
 export const COMMANDS: CommandInfo[] = [
   { name: 'new', help: 'Start a new session in this folder' },
   { name: 'sessions', help: 'Switch to another session' },
-  { name: 'mode', args: 'explore | ask | execute', help: 'Change what Craft may do without asking' },
+  { name: 'mode', args: 'explore | ask | execute', help: 'Change what Smith may do without asking' },
   { name: 'stop', help: 'Stop the current reply' },
-  { name: 'open', help: 'Open this session in the Craft app' },
+  { name: 'open', help: 'Open this session in the Smith app' },
   { name: 'theme', args: 'dark | light', help: 'Switch colours' },
   { name: 'help', help: 'Keys and commands' },
-  { name: 'quit', help: 'Leave (the session stays in Craft)' },
+  { name: 'quit', help: 'Leave (the session stays in Smith)' },
 ]
 
 export type Command =

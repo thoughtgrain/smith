@@ -134,7 +134,7 @@ describe('handoff summary agent', () => {
     ] as never
     const calls: string[] = []
     let authInjected = false
-    // The one-shot agent handoff summaries share with Crafty's Rewrite/Translate
+    // The one-shot agent handoff summaries share with Quick Ask's Rewrite/Translate
     ;(sm as any).createUtilityAgent = () => ({
       postInit: async () => {
         calls.push('postInit')

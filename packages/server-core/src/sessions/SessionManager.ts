@@ -475,7 +475,7 @@ async function getBrowserToolIconDataUrl(): Promise<string | undefined> {
   try {
     const iconCandidates = [
       join(getToolIconsDir(), BROWSER_TOOL_ICON_FILENAME),
-      // Dev fallback (before sync to ~/.craft-agent/tool-icons)
+      // Dev fallback (before sync to ~/.smith/tool-icons)
       join(process.cwd(), 'apps', 'electron', 'resources', 'tool-icons', BROWSER_TOOL_ICON_FILENAME),
       // Packaged fallback (app resources)
       join(process.resourcesPath, 'tool-icons', BROWSER_TOOL_ICON_FILENAME),
@@ -606,7 +606,7 @@ async function resolveToolDisplayMeta(
 
   // CLI tool icon resolution for Bash commands
   // Parses the command string to detect known tools (git, npm, docker, etc.)
-  // and resolves their brand icon from ~/.craft-agent/tool-icons/
+  // and resolves their brand icon from ~/.smith/tool-icons/
   if (toolName === 'Bash' && toolInput?.command) {
     try {
       const toolIconsDir = getToolIconsDir()
@@ -965,7 +965,7 @@ interface ManagedSession {
   // Ephemeral — not persisted to disk. Cleared after one-shot injection.
   wasInterrupted?: boolean
   /**
-   * Runtime-only: Pi SDK message id → Craft assistant message id.
+   * Runtime-only: Pi SDK message id → Smith assistant message id.
    * Populated when a `text_complete` arrives carrying `sdkMessageId`, and read
    * when the follow-up `pi_turn_anchor` event arrives (deferred by one microtask
    * so the SDK's session-manager has updated its leaf — see craft-agents-oss#782).
@@ -1242,7 +1242,7 @@ interface AdmissionSlot {
 export function labelSystemNotice(text: string): string {
   return [
     '<system-notification>',
-    'Sent by Craft Agents automatically, not typed by the user. It is not a reply to, or approval of, anything you asked.',
+    'Sent by Smith automatically, not typed by the user. It is not a reply to, or approval of, anything you asked.',
     text,
     '</system-notification>',
   ].join('\n')
@@ -5810,6 +5810,8 @@ export class SessionManager implements ISessionManager {
    * Uploads session data and returns shareable URL
    */
   async shareToViewer(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {
+    const { SESSION_SHARING_ENABLED } = await import('@craft-agent/shared/branding')
+    if (!SESSION_SHARING_ENABLED) return { success: false, error: 'Sharing sessions is turned off in Smith.' }
     const managed = this.sessions.get(sessionId)
     if (!managed) {
       return { success: false, error: 'Session not found' }
@@ -5871,6 +5873,8 @@ export class SessionManager implements ISessionManager {
    * Re-uploads session data to the same URL
    */
   async updateShare(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {
+    const { SESSION_SHARING_ENABLED } = await import('@craft-agent/shared/branding')
+    if (!SESSION_SHARING_ENABLED) return { success: false, error: 'Sharing sessions is turned off in Smith.' }
     const managed = this.sessions.get(sessionId)
     if (!managed) {
       return { success: false, error: 'Session not found' }
@@ -8973,7 +8977,7 @@ export class SessionManager implements ISessionManager {
 
   /**
    * Start a turn in an idle session with an app-generated notice: hidden (never a transcript bubble)
-   * and labelled as sent by Craft Agents, not the user — the same path background-task completions
+   * and labelled as sent by Smith, not the user — the same path background-task completions
    * use. Returns false, sending nothing, when the session is missing or busy, so the caller can retry.
    */
   wakeIdleSessionWithNotice(sessionId: string, text: string): boolean {
@@ -9196,7 +9200,7 @@ export class SessionManager implements ISessionManager {
             }
           }
 
-          // Pi branch-cutoff support: remember the SDK message id → Craft
+          // Pi branch-cutoff support: remember the SDK message id → Smith
           // assistant message id mapping. The actual anchor arrives as a
           // separate `pi_turn_anchor` event one microtask later — the SDK
           // updates its leaf only AFTER firing message_end (see #782).
@@ -9227,7 +9231,7 @@ export class SessionManager implements ISessionManager {
         // Follow-up to a `text_complete` from the Pi backend, carrying the
         // correct leaf id captured AFTER the SDK appended its assistant entry
         // (the synchronous `message_end` listener could not see it — #782).
-        // Look up the Craft assistant message id by SDK message id and
+        // Look up the Smith assistant message id by SDK message id and
         // persist the anchor to the sidecar.
         const cache = managed.piSdkMessageToCraftMessage
         const craftMessageId = cache?.get(event.sdkMessageId)
@@ -10331,7 +10335,7 @@ export class SessionManager implements ISessionManager {
   }
 
   /**
-   * One completion outside any session, for Crafty's Rewrite and Translate: a throwaway agent on
+   * One completion outside any session, for Quick Ask's Rewrite and Translate: a throwaway agent on
    * the given connection (else the workspace's default) and its mini model, with no tools,
    * destroyed after. Nothing is stored, and no session appears in the list.
    */
@@ -10356,7 +10360,7 @@ export class SessionManager implements ISessionManager {
   }
 
   /**
-   * A throwaway agent for one completion (a handoff summary, Crafty's one-shots): the connection
+   * A throwaway agent for one completion (a handoff summary, Quick Ask's one-shots): the connection
    * resolved as for a session, its mini model, headless. `managed` is the session it works for,
    * if any (its folders and permission mode). The caller runs `postInit()` and destroys it.
    */

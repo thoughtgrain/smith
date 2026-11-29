@@ -321,7 +321,7 @@ export function FreeFormInput({
   const llmConnections = appShellCtx?.llmConnections ?? []
   const workspaceDefaultConnection = appShellCtx?.workspaceDefaultLlmConnection
 
-  // What the model picker shows (shared with the compact drawer and Crafty). The `switcher`
+  // What the model picker shows (shared with the compact drawer and Quick Ask). The `switcher`
   // wins over `locked-single`, so a single-model pi_compat default can still reach the connection
   // list on a fresh session (#727).
   const {
@@ -1574,7 +1574,7 @@ export function FreeFormInput({
             `displayLabel`, and `displayLabelKey` reach the popover. The previous
             cherry-pick dropped `inlineExecution: true`, which made the popover
             fall back to the same-window deep-link path; that worked inside
-            Electron but launched the desktop app from the WebUI via `craftagents://`.
+            Electron but launched the desktop app from the WebUI via `smith://`.
             Match the AppShell pattern (which already uses spread). */}
         {addLabelEditConfig && (
           <EditPopover
@@ -1751,7 +1751,7 @@ export function FreeFormInput({
             />
           )}
 
-          {/* Crafty chip — only in the session Crafty sends to (macOS) */}
+          {/* Quick Ask chip — only in the session Quick Ask sends to (macOS) */}
           <CraftyComposerChip sessionId={sessionId} workspaceId={workspaceId} />
           </div>
 

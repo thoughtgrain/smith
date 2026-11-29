@@ -211,7 +211,7 @@ async function buildWhatsAppWorker(): Promise<void> {
       `--outfile=${WA_WORKER_OUTPUT}`,
       "--external:electron",
       // Baileys' runtime-optional features — wrapped in try/catch at the
-      // call site and not used by Craft Agent (we send text + documents, no
+      // call site and not used by Smith (we send text + documents, no
       // link previews, no inline image processing, no terminal QR).
       "--external:link-preview-js",
       "--external:qrcode-terminal",
@@ -236,12 +236,12 @@ async function buildWhatsAppWorker(): Promise<void> {
   console.log("✅ WhatsApp worker built successfully");
 }
 
-// Build Crafty's native host (spike): a utility process that loads the selection-hook N-API
+// Build Quick Ask's native host (spike): a utility process that loads the selection-hook N-API
 // module. The module stays external; electron-builder.yml ships it (and node-gyp-build, which
 // loads its prebuild) from the root node_modules into app/node_modules on macOS. It's declared in
 // the root package.json, not the app's, so @electron/rebuild never compiles it.
 async function buildCraftyNative(): Promise<void> {
-  console.log("🖱️  Building Crafty native host...");
+  console.log("🖱️  Building Quick Ask native host...");
 
   for (const pkg of ["selection-hook", "node-gyp-build"]) {
     if (!existsSync(join(ROOT_DIR, "node_modules", pkg, "package.json"))) {
@@ -268,34 +268,34 @@ async function buildCraftyNative(): Promise<void> {
 
   const exitCode = await proc.exited;
   if (exitCode !== 0) {
-    console.error("❌ Crafty native host build failed with exit code", exitCode);
+    console.error("❌ Quick Ask native host build failed with exit code", exitCode);
     process.exit(exitCode);
   }
 
   if (!existsSync(CRAFTY_NATIVE_OUTPUT)) {
-    console.error("❌ Crafty native host output not found at", CRAFTY_NATIVE_OUTPUT);
+    console.error("❌ Quick Ask native host output not found at", CRAFTY_NATIVE_OUTPUT);
     process.exit(1);
   }
 
-  console.log("✅ Crafty native host built successfully");
+  console.log("✅ Quick Ask native host built successfully");
 }
 
-// Crafty's native input addon (spike: the double-tap trigger), loaded by the native host. Without it
+// Quick Ask's native input addon (spike: the double-tap trigger), loaded by the native host. Without it
 // the double-tap is gone, so a Mac build fails rather than ship without it.
 async function buildCraftyInput(): Promise<void> {
   if (process.platform !== "darwin") return;
-  console.log("⌘  Building Crafty native input addon...");
+  console.log("⌘  Building Quick Ask native input addon...");
   try {
     await compileCraftyInput(ROOT_DIR);
   } catch (error) {
-    console.error("❌ Crafty native input addon build failed:", error instanceof Error ? error.message : error);
+    console.error("❌ Quick Ask native input addon build failed:", error instanceof Error ? error.message : error);
     process.exit(1);
   }
-  console.log("✅ Crafty native input addon built successfully");
+  console.log("✅ Quick Ask native input addon built successfully");
 }
 
 // Liquid Glass behind the window (macOS 26+). The app falls back to vibrancy without it, but a Mac
-// build fails rather than quietly ship without the glass, like the Crafty addon above.
+// build fails rather than quietly ship without the glass, like the Quick Ask addon above.
 async function buildWindowGlass(): Promise<void> {
   if (process.platform !== "darwin") return;
   console.log("⌘  Building Liquid Glass window addon...");
@@ -341,7 +341,7 @@ async function main(): Promise<void> {
   // Build WhatsApp worker (Baileys subprocess — optional package)
   await buildWhatsAppWorker();
 
-  // Build Crafty's native host (utility process with the selection-hook module)
+  // Build Quick Ask's native host (utility process with the selection-hook module)
   await buildCraftyNative();
   await buildCraftyInput();
   await buildWindowGlass();

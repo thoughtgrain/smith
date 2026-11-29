@@ -3,7 +3,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { NOD_PREFIX, NodBridge, bridgeHandler, formatSession, startNodBridge, type CraftRpc } from './nod-bridge.ts'
 
-/** A stand-in for Craft's server: two sessions, one of them Nod's, and replies on demand. */
+/** A stand-in for Smith's server: two sessions, one of them Nod's, and replies on demand. */
 function fakeCraft(opts: { reply?: string; finish?: 'complete' | 'error' | 'never' } = {}) {
   const sessions = new Map<string, any>([
     ['s-nod', { id: 's-nod', name: `${NOD_PREFIX}Old task`, isProcessing: false, lastMessageAt: 2, messages: [
@@ -58,8 +58,8 @@ describe('NodBridge', () => {
 
   it("won't read or message a session Nod didn't start, and doesn't say whether it exists", async () => {
     const { bridge, calls } = fakeCraft()
-    await expect(bridge.readSession('s-mine')).rejects.toThrow('No Craft session s-mine that Nod started.')
-    await expect(bridge.readSession('nope')).rejects.toThrow('No Craft session nope that Nod started.')
+    await expect(bridge.readSession('s-mine')).rejects.toThrow('No Smith session s-mine that Nod started.')
+    await expect(bridge.readSession('nope')).rejects.toThrow('No Smith session nope that Nod started.')
     await expect(bridge.sendMessage('s-mine', 'hi')).rejects.toThrow('that Nod started')
     expect(calls.some(([c]) => c === 'sessions:sendMessage')).toBe(false)
   })
@@ -70,19 +70,19 @@ describe('NodBridge', () => {
     const created = calls.find(([c]) => c === 'sessions:create')!
     expect(created[1][0]).toBe('ws1')
     expect(created[1][1]).toEqual({ name: `${NOD_PREFIX}Invoice reply`, permissionMode: 'ask' })
-    expect(out).toContain('Craft finished.')
+    expect(out).toContain('Smith finished.')
     expect(out).toContain('Draft is in ~/Documents/reply.md')
     expect([...sessions.values()].find(s => s.name === `${NOD_PREFIX}Invoice reply`)).toBeTruthy()
   })
 
-  it('reports an error from Craft', async () => {
+  it('reports an error from Smith', async () => {
     const { bridge } = fakeCraft({ finish: 'error', reply: 'No model connected' })
     const out = await bridge.startTask('T', 'x', 'safe', 5)
-    expect(out).toContain('Craft hit an error.')
+    expect(out).toContain('Smith hit an error.')
     expect(out).toContain('No model connected')
   })
 
-  it("returns while Craft is still working, and stops listening", async () => {
+  it("returns while Smith is still working, and stops listening", async () => {
     const { bridge, listeners } = fakeCraft({ finish: 'never' })
     const out = await bridge.startTask('T', 'x', 'ask', 0)
     expect(out).toContain('still working')

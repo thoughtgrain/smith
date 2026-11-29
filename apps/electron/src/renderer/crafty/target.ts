@@ -1,5 +1,5 @@
 /**
- * The panel's target ("Send Crafty here"), kept pure so it can be tested: how a session is named in
+ * The panel's target ("Send Quick Ask here"), kept pure so it can be tested: how a session is named in
  * the target menu, how old it reads, and the menu's search.
  */
 

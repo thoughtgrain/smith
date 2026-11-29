@@ -141,7 +141,7 @@ describe('sticky', () => {
     expect(pieClick(sticky, at(0, 300)).output).toEqual({ type: 'cancel', reason: 'outside' })
   })
 
-  it('runs the hub\'s own click (the Craft mark, allowing Accessibility); otherwise it asks, a sub-pie\'s goes back', () => {
+  it('runs the hub\'s own click (the Smith mark, allowing Accessibility); otherwise it asks, a sub-pie\'s goes back', () => {
     expect(hubPress({ inSub: false, how: 'click', click: 'open-craft' })).toBe('open-craft')
     expect(hubPress({ inSub: false, how: 'click', click: 'allow-accessibility' })).toBe('allow-accessibility')
     // Words in the hub without a click of their own (a selection, a reason): it asks

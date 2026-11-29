@@ -3,7 +3,7 @@
  *
  * CRUD operations for workspaces.
  * Workspaces can be stored anywhere on disk via rootPath.
- * Default location: ~/.craft-agent/workspaces/
+ * Default location: ~/.smith/workspaces/
  */
 
 import {
@@ -36,7 +36,7 @@ import type {
 
 const DEFAULT_WORKSPACES_DIR = join(CONFIG_DIR, 'workspaces');
 
-// One-time migration: v0.13.5 always stored workspaces in ~/.craft-agent/workspaces
+// One-time migration: v0.13.5 always stored workspaces in ~/.smith/workspaces
 // even when CRAFT_CONFIG_DIR was set. Copy on first access so the workspace list survives.
 const LEGACY_WORKSPACES_DIR = join(homedir(), DEFAULT_CONFIG_DIR_NAME, 'workspaces');
 function migrateWorkspacesIfNeeded(): void {
@@ -54,7 +54,7 @@ function migrateWorkspacesIfNeeded(): void {
 // ============================================================
 
 /**
- * Get the default workspaces directory (~/.craft-agent/workspaces/)
+ * Get the default workspaces directory (~/.smith/workspaces/)
  */
 export function getDefaultWorkspacesDir(): string {
   return DEFAULT_WORKSPACES_DIR;
@@ -277,7 +277,7 @@ export function generateSlug(name: string): string {
  * E.g., "my-workspace", "my-workspace-2", "my-workspace-3", ...
  *
  * @param name - Display name to derive the slug from
- * @param baseDir - Parent directory where workspace folders live (e.g., ~/.craft-agent/workspaces/)
+ * @param baseDir - Parent directory where workspace folders live (e.g., ~/.smith/workspaces/)
  * @returns Full path to a unique, non-existing folder
  */
 export function generateUniqueWorkspacePath(name: string, baseDir: string): string {
@@ -404,7 +404,7 @@ export function renameWorkspaceFolder(rootPath: string, newName: string): boolea
 
 /**
  * Discover workspace folders in the default location that have valid config.json
- * Returns paths to valid workspaces found in ~/.craft-agent/workspaces/
+ * Returns paths to valid workspaces found in ~/.smith/workspaces/
  */
 export function discoverWorkspacesInDefaultLocation(): string[] {
   const discovered: string[] = [];

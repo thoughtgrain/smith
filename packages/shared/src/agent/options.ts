@@ -235,7 +235,7 @@ export function buildClaudeSubprocessEnv(
 
     // SDK 0.3.268 (Claude Code 2.1.268) stopped offering the task-tracking tools
     // (TodoWrite and the Task* family) by default on Opus ≤4.7, Sonnet ≤4.6 and
-    // Haiku 4.5. Craft renders TodoWrite in the transcript regardless of model, so
+    // Haiku 4.5. Smith renders TodoWrite in the transcript regardless of model, so
     // keep the tools available everywhere. No-op on models that still get them.
     if (env.CLAUDE_CODE_ENABLE_TODO_TOOLS === undefined) {
         env.CLAUDE_CODE_ENABLE_TODO_TOOLS = '1';

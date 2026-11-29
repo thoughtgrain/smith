@@ -16,7 +16,7 @@ function writeDefaultPermissions(configDir: string) {
       {
         version: '2026-03-07',
         allowedBashPatterns: [
-          { pattern: '^craft-agent\\s+label\\s+list\\b', comment: 'craft-agent label read-only operations' },
+          { pattern: '^smith-agent\\s+label\\s+list\\b', comment: 'smith-agent label read-only operations' },
           { pattern: '^rg\\b', comment: 'Ripgrep search' },
         ],
         allowedMcpPatterns: [],
@@ -45,7 +45,7 @@ afterEach(() => {
 })
 
 describe('permissions config craft-agents-cli feature flag', () => {
-  it('skips compiling craft-agent bash allowlist patterns when feature is disabled', () => {
+  it('skips compiling smith-agent bash allowlist patterns when feature is disabled', () => {
     const tempConfigDir = mkdtempSync(join(tmpdir(), 'craft-permissions-'))
     try {
       process.env.CRAFT_CONFIG_DIR = tempConfigDir
@@ -58,14 +58,14 @@ describe('permissions config craft-agents-cli feature flag', () => {
       })
 
       const sources = merged.readOnlyBashPatterns.map(p => p.source)
-      expect(sources.some(source => source.startsWith('^craft-agent\\s'))).toBe(false)
+      expect(sources.some(source => source.startsWith('^smith-agent\\s'))).toBe(false)
       expect(sources).toContain('^rg\\b')
     } finally {
       rmSync(tempConfigDir, { recursive: true, force: true })
     }
   })
 
-  it('compiles craft-agent bash allowlist patterns when feature is enabled', () => {
+  it('compiles smith-agent bash allowlist patterns when feature is enabled', () => {
     const tempConfigDir = mkdtempSync(join(tmpdir(), 'craft-permissions-'))
     try {
       process.env.CRAFT_CONFIG_DIR = tempConfigDir
@@ -78,7 +78,7 @@ describe('permissions config craft-agents-cli feature flag', () => {
       })
 
       const sources = merged.readOnlyBashPatterns.map(p => p.source)
-      expect(sources).toContain('^craft-agent\\s+label\\s+list\\b')
+      expect(sources).toContain('^smith-agent\\s+label\\s+list\\b')
       expect(sources).toContain('^rg\\b')
     } finally {
       rmSync(tempConfigDir, { recursive: true, force: true })

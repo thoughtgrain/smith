@@ -2,7 +2,7 @@
   "name": "@craft-agent/tui",
   "version": "0.1.0",
   "license": "Apache-2.0",
-  "description": "craft: Craft in the terminal, on the same sessions, models and approvals as the app",
+  "description": "craft: Smith in the terminal, on the same sessions, models and approvals as the app",
   "type": "module",
   "main": "src/index.tsx",
   "bin": {

@@ -55,7 +55,7 @@ interface ThemeContextType {
   // Theme resolution (singleton - loaded once)
   /** Loaded preset theme file, null if default or loading */
   presetTheme: ThemeFile | null
-  /** Color overrides from ~/.craft-agent/theme.json (null when absent) */
+  /** Color overrides from ~/.smith/theme.json (null when absent) */
   appThemeOverrides: ThemeOverrides | null
   /** Fully resolved theme (preset merged with theme.json overrides) */
   resolvedTheme: ThemeOverrides
@@ -169,7 +169,7 @@ export function ThemeProvider({
   const [themeResolvedFrom, setThemeResolvedFrom] = useState<'none' | 'ipc' | 'fallback'>('none')
   const [themeLoadError, setThemeLoadError] = useState<string | null>(null)
 
-  // ~/.craft-agent/theme.json color overrides layer on top of the preset (or the default theme)
+  // ~/.smith/theme.json color overrides layer on top of the preset (or the default theme)
   const [appThemeOverrides, setAppThemeOverrides] = useState<ThemeOverrides | null>(null)
   useEffect(() => {
     window.electronAPI?.getAppTheme?.().then(setAppThemeOverrides).catch(() => {

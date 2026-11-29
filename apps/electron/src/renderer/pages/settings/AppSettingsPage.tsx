@@ -228,7 +228,7 @@ export default function AppSettingsPage() {
         />
       </SettingsCard>
 
-      {/* Crafty (spike): macOS desktop only, renders nothing elsewhere */}
+      {/* Quick Ask (spike): macOS desktop only, renders nothing elsewhere */}
       <CraftySettingsSection />
 
       {/* Network */}

@@ -3,12 +3,12 @@ const CRAFT_INTENT_KEY = '_intent';
 
 const CRAFT_DISPLAY_NAME_SCHEMA = {
   type: 'string',
-  description: 'Craft UI metadata: human-friendly action name for display only.',
+  description: 'Smith UI metadata: human-friendly action name for display only.',
 };
 
 const CRAFT_INTENT_SCHEMA = {
   type: 'string',
-  description: 'Craft UI metadata: concise tool-call intent for display only.',
+  description: 'Smith UI metadata: concise tool-call intent for display only.',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -22,9 +22,9 @@ function cloneWithDescriptors<T extends object>(value: T): T {
 }
 
 /**
- * Return a Pi tool schema that accepts Craft's root-level metadata fields.
+ * Return a Pi tool schema that accepts Smith's root-level metadata fields.
  *
- * Pi validates tool arguments before Craft's pre-tool-use hook can strip
+ * Pi validates tool arguments before Smith's pre-tool-use hook can strip
  * `_displayName` / `_intent`. Built-in Pi tools often use strict schemas with
  * `additionalProperties: false`, so we add those fields as optional root
  * properties at the adapter boundary. Unknown schema shapes are returned

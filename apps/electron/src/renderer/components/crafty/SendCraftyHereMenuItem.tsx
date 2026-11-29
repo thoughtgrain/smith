@@ -6,8 +6,8 @@ import { useOptionalAppShellContext } from '@/context/AppShellContext'
 import { isCraftyTarget, useCraftyTarget } from '@/hooks/useCraftyTarget'
 
 /**
- * "Send Crafty Here" in a session's menu (dropdown and right-click): Crafty's questions land in this
- * session until you stop it here, pick another one, or archive this one. Only while Crafty is on,
+ * "Send Quick Ask Here" in a session's menu (dropdown and right-click): Quick Ask's questions land in this
+ * session until you stop it here, pick another one, or archive this one. Only while Quick Ask is on,
  * and only for a local workspace's session, the one kind main accepts (a remote session runs on
  * another machine and carries that server's workspace id, which matches no local workspace).
  */

@@ -1,5 +1,5 @@
 """
-Lucide (and Craft's own icon components) → Lookout glyphs.
+Lucide (and Smith's own icon components) → Lookout glyphs.
 
 The single source for the swap: the plan's tables are printed from it, and the code change reads
 it too. Each entry is (lookout glyph, status), where status is:
@@ -115,7 +115,7 @@ MAP = {
   'Github': ('repo', H),  # repository rows in the coding-mode picker
 }
 
-# Craft's own icon components (apps/electron/src/renderer/components/icons, packages/ui/src/components/icons)
+# Smith's own icon components (apps/electron/src/renderer/components/icons, packages/ui/src/components/icons)
 CRAFT = {
   'PanelLeftRounded': ('sidebar', H), 'PanelRightRounded': ('sidebar-right', N),
   'SquarePenRounded': ('compose', N), 'McpIcon': ('mcp', B),

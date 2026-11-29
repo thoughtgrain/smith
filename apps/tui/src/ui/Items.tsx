@@ -69,7 +69,7 @@ function ApprovalCard({ item, theme, width, tool }: { item: Extract<Item, { kind
   const canRemember = r.canRemember !== false
   return (
     <Box marginTop={1} flexDirection="column" borderStyle="round" borderColor={theme.warning} paddingX={1} width={Math.min(width, 100)}>
-      <Text color={theme.warning} bold>Craft wants to use {r.toolName}</Text>
+      <Text color={theme.warning} bold>Smith wants to use {r.toolName}</Text>
       {r.description ? <Text color={theme.text} wrap="wrap">{r.description}</Text> : null}
       {r.command ? <Box marginTop={1}><Text color={theme.code} wrap="wrap">{r.command}</Text></Box> : null}
       {r.reason ? <Text color={theme.muted} wrap="wrap">Why: {r.reason}</Text> : null}

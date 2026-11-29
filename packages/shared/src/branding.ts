@@ -1,18 +1,21 @@
 /**
- * Centralized branding assets for Craft Agent
+ * Centralized branding assets for Smith
  * Used by OAuth callback pages
  */
 
 export const CRAFT_LOGO = [
-  '  ████████ █████████    ██████   ██████████ ██████████',
-  '██████████ ██████████ ██████████ █████████  ██████████',
-  '██████     ██████████ ██████████ ████████   ██████████',
-  '██████████ ████████   ██████████ ███████      ██████  ',
-  '  ████████ ████  ████ ████  ████ █████        ██████  ',
+  ' ████████ ███    ███ ████ ██████████ ███   ███',
+  '████      ████  ████ ████    ████    ███   ███',
+  ' ███████  ██████████ ████    ████    █████████',
+  '      ███ ███ ██ ███ ████    ████    ███   ███',
+  '████████  ███    ███ ████    ████    ███   ███',
 ] as const;
 
 /** Logo as a single string for HTML templates */
 export const CRAFT_LOGO_HTML = CRAFT_LOGO.map((line) => line.trimEnd()).join('\n');
 
-/** Session viewer base URL */
+/** Session viewer base URL (upstream's; Smith doesn't share sessions, see SESSION_SHARING_ENABLED) */
 export const VIEWER_URL = 'https://thecraftagents.com';
+
+/** Smith has no session viewer of its own, so sharing a session is turned off. */
+export const SESSION_SHARING_ENABLED = false;

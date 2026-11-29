@@ -1,6 +1,6 @@
 /**
- * Crafty (spike): the contract between the main-process controller (`main/crafty/`), the preload
- * (`window.electronAPI.crafty`) and the Crafty window (`renderer/crafty/`).
+ * Quick Ask (spike): the contract between the main-process controller (`main/crafty/`), the preload
+ * (`window.electronAPI.crafty`) and the Quick Ask window (`renderer/crafty/`).
  *
  * Everything travels over direct IPC with `invoke`. Main never pushes into the window: the window
  * pulls its events with a long poll (`crafty:nextEvent`), so no raw `webContents.send` is needed.
@@ -15,11 +15,11 @@ export type { CraftyDoubleTap, CraftyOpenWith }
 
 export const CRAFTY_SHORTCUT = 'Control+Alt+Space'
 
-/** What a trigger opens: the pie, or the panel (Settings → Crafty → Opens). */
+/** What a trigger opens: the pie, or the panel (Settings → Quick Ask → Opens). */
 export type CraftySurface = CraftyOpenWith
 
 /**
- * What opened Crafty. Both are held down when Crafty opens: a double-tap's second press reports
+ * What opened Quick Ask. Both are held down when Quick Ask opens: a double-tap's second press reports
  * its release (`trigger-release`), while ⌃⌥Space's release only shows in the window's own key and
  * pointer events (once the window is key).
  */
@@ -82,20 +82,20 @@ export interface CraftyRecentScreenshot {
   ageSeconds: number
 }
 
-/** The session Crafty sends to ("Send Crafty here"). None means a new session for each question. */
+/** The session Quick Ask sends to ("Send Quick Ask here"). None means a new session for each question. */
 export interface CraftyTargetRef {
   workspaceId: string
   sessionId: string
 }
 
-/** What Craft's windows show: whether Crafty is switched on, and its target while it is. */
+/** What Smith's windows show: whether Quick Ask is switched on, and its target while it is. */
 export interface CraftyTargetState {
   enabled: boolean
-  /** Null while Crafty is off, even with a stored target. */
+  /** Null while Quick Ask is off, even with a stored target. */
   target: CraftyTargetRef | null
 }
 
-/** A session Crafty can send to: the target, and the rows of the panel's target menu. */
+/** A session Quick Ask can send to: the target, and the rows of the panel's target menu. */
 export interface CraftySessionSummary extends CraftyTargetRef {
   /** The session's title; null until it has one. */
   name: string | null
@@ -113,7 +113,7 @@ export interface CraftyInvocation {
   id: string
   /** `Date.now()` in main when the shortcut fired; the window reports its first frame against it. */
   at: number
-  /** The target's workspace when there is a target, else the last focused Craft window's. */
+  /** The target's workspace when there is a target, else the last focused Smith window's. */
   workspaceId: string | null
   /** Where the question goes; null for a new session. Checked at the shortcut (archived → null). */
   target: CraftySessionSummary | null
@@ -121,7 +121,7 @@ export interface CraftyInvocation {
   windowSize: { width: number; height: number }
   /** True when the window had to reload for another workspace, which delays the first frame. */
   reloaded: boolean
-  /** Whether macOS lets Craft read selections and type into apps (Accessibility), at the shortcut. */
+  /** Whether macOS lets Smith read selections and type into apps (Accessibility), at the shortcut. */
   accessibility: boolean
   /** See `CraftyStatus.packaged`. */
   packaged: boolean
@@ -142,7 +142,7 @@ export type CraftyEvent =
   | { type: 'dismiss'; reason: string }
   /** The follow strategy changed (in Settings): track the pointer with it, or stop. */
   | { type: 'follow'; strategy: CraftyFollowStrategy }
-  /** The target changed (a session's menu in Craft, or it was archived); the panel updates its chip. */
+  /** The target changed (a session's menu in Smith, or it was archived); the panel updates its chip. */
   | { type: 'target'; target: CraftySessionSummary | null }
   /**
    * The double-tap's second press ended. `interrupted`: a key press or click came while it was
@@ -166,16 +166,16 @@ export interface CraftyStatus {
   screenRecording: string
   /**
    * False for a dev build. macOS gives a process the permissions of the app that launched it, so a
-   * dev build started from a terminal has the terminal's grants, not Craft Agents'.
+   * dev build started from a terminal has the terminal's grants, not Smith's.
    */
   packaged: boolean
   /** Spike item 3: keep the companion next to the pointer while the panel is closed, and how to track it. */
   follow: CraftyFollowStrategy
-  /** The session Crafty sends to, as stored (checked again at each shortcut). */
+  /** The session Quick Ask sends to, as stored (checked again at each shortcut). */
   target: CraftyTargetRef | null
   /** Where the spike writes its measurements. */
   metricsPath: string | null
-  /** Why Crafty can't run here (thin-client mode, another platform). */
+  /** Why Quick Ask can't run here (thin-client mode, another platform). */
   unavailableReason?: string
   doubleTap: CraftyDoubleTap
   openWith: CraftyOpenWith
@@ -270,16 +270,16 @@ export interface CraftyApi {
   requestAccessibility(): Promise<boolean>
   setFollow(strategy: CraftyFollowStrategy): Promise<void>
   /**
-   * "Send Crafty here" (a session's menu, the panel's target menu), or null for a new session each
+   * "Send Quick Ask here" (a session's menu, the panel's target menu), or null for a new session each
    * time. Rejects a session that can't take it (archived, hidden, in a remote workspace, not found).
    */
   setTarget(target: CraftyTargetRef | null): Promise<CraftyTargetRef | null>
-  /** Craft's windows follow the target (the session menu's item, the composer's Crafty chip). */
+  /** Smith's windows follow the target (the session menu's item, the composer's Quick Ask chip). */
   onTargetChanged(callback: (state: CraftyTargetState) => void): () => void
   setDoubleTap(value: CraftyDoubleTap): Promise<CraftyStatus>
   setOpenWith(value: CraftyOpenWith): Promise<CraftyStatus>
 
-  // Crafty window only
+  // Quick Ask window only
   nextEvent(): Promise<CraftyEvent>
   cursor(): Promise<CraftyPoint>
   setInteractive(interactive: boolean): Promise<void>
@@ -294,7 +294,7 @@ export interface CraftyApi {
   /** The recent screenshot the invocation offered (with its `provenance` event). */
   useRecentScreenshot(invocationId: string): Promise<CraftyScreenshot | null>
   openInCraft(workspaceId: string, sessionId: string): Promise<void>
-  /** Craft Agents itself, as you left it (the pie hub's Craft mark): Crafty hides, Craft comes forward. */
+  /** Smith itself, as you left it (the pie hub's Smith mark): Quick Ask hides, Smith comes forward. */
   openCraft(invocationId: string): Promise<void>
   metric(metric: CraftyMetric): Promise<void>
   /** Move the pointer to a point in the window (the pie moved in from an edge). */

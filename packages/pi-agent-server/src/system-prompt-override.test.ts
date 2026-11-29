@@ -18,7 +18,7 @@ import {
  * tool loadout changes. The only supported way to replace the whole prompt is a
  * `before_agent_start` handler returning `{ systemPrompt }`, which the SDK applies
  * per run. These tests pin that the override registers exactly that handler,
- * stays silent until Craft sets a prompt, and always returns the latest prompt.
+ * stays silent until Smith sets a prompt, and always returns the latest prompt.
  */
 
 type Handler = (event: unknown, ctx: unknown) => unknown;
@@ -58,7 +58,7 @@ describe('createSystemPromptOverride', () => {
     expect(invoke(handlers)).toBeUndefined();
   });
 
-  it('forces the exact Craft prompt once set, on every run', () => {
+  it('forces the exact Smith prompt once set, on every run', () => {
     const override = createSystemPromptOverride();
     const handlers = loadInline(override.extension);
     override.set('CRAFT_PROMPT');
@@ -110,7 +110,7 @@ describe('createCraftResourceLoader', () => {
     return { cwd, marker };
   }
 
-  it('loads nothing but the override for Craft sessions (no project, global or built-in extensions)', async () => {
+  it('loads nothing but the override for Smith sessions (no project, global or built-in extensions)', async () => {
     const { cwd, marker } = repoWithProjectExtension();
     const sessionPath = mkdtempSync(join(tmpdir(), 'craft-pi-session-'));
     dirs.push(sessionPath);

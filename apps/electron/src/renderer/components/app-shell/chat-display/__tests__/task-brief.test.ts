@@ -7,12 +7,12 @@ describe('taskBriefFromSpec', () => {
     const spec = {
       id: 'gitignore-the-workspace',
       title: 'Gitignore the workspace',
-      goal: 'Add the Craft workspace and /reference to .gitignore.',
+      goal: 'Add the Smith workspace and /reference to .gitignore.',
       acceptance_criteria: '`git status` is clean afterwards.',
-      nodes: [{ id: 'main', title: 'Gitignore the workspace', prompt: 'Add the Craft workspace and /reference to .gitignore.' }],
+      nodes: [{ id: 'main', title: 'Gitignore the workspace', prompt: 'Add the Smith workspace and /reference to .gitignore.' }],
     }
     expect(taskBriefFromSpec(spec)).toEqual({
-      goal: 'Add the Craft workspace and /reference to .gitignore.',
+      goal: 'Add the Smith workspace and /reference to .gitignore.',
       acceptanceCriteria: '`git status` is clean afterwards.',
       subtasks: [],
     })

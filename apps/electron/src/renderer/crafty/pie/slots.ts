@@ -49,7 +49,7 @@ export type PieAction =
   | { kind: 'transform'; transform: CraftyTransform; title: string; languageCode?: string }
   /** The capture as a message to a session; null for a new one. */
   | { kind: 'send'; session: CraftySessionSummary | null }
-  /** Craft Agents itself: a click on the hub's Craft mark. */
+  /** Smith itself: a click on the hub's Smith mark. */
   | { kind: 'open-craft' }
   /** macOS's Accessibility prompt and pane: a click on the hub while the selection can't be read. */
   | { kind: 'allow-accessibility' }
@@ -83,7 +83,7 @@ export interface PieCapture {
   selection: CraftySelectionResult | null
   /** Null until the frontmost app is known. */
   provenance: CraftyProvenance | null
-  /** Whether Craft had Accessibility at the trigger. */
+  /** Whether Smith had Accessibility at the trigger. */
   accessibility: boolean
   recentScreenshot: boolean
   /** The sessions Send to lists; null while they load. */
@@ -196,7 +196,7 @@ export function translateItems(languages: readonly TranslateLanguage[]): PieItem
   }))
 }
 
-/** The target first (it's where Crafty sends today), then the most recent sessions, then a new one. */
+/** The target first (it's where Quick Ask sends today), then the most recent sessions, then a new one. */
 export function sendItems(target: CraftySessionSummary | null, sessions: readonly CraftySessionSummary[]): PieItem[] {
   const others = sessions.filter(session => session.sessionId !== target?.sessionId)
   const listed = (target ? [target, ...others] : others).slice(0, SUB_PIE_MAX - 1)
@@ -215,8 +215,8 @@ export function sendItems(target: CraftySessionSummary | null, sessions: readonl
 export const BACK_ITEM: PieItem = { id: 'back', label: 'Back', icon: Undo2, back: true, availability: READY }
 
 /**
- * No selection (yet): the Craft mark alone, never with words under it. `label` is for VoiceOver.
- * A click on it opens Craft Agents.
+ * No selection (yet): the Smith mark alone, never with words under it. `label` is for VoiceOver.
+ * A click on it opens Smith.
  */
 export interface HubMark {
   mark: true
@@ -245,7 +245,7 @@ export function hubClick(hub: HubText): HubClick | null {
 
 /**
  * What the hub says with nothing aimed: the capture, as the panel's chip does. Until a selection
- * arrives it's the Craft mark, so the hub changes at most once; a problem the user can fix stays
+ * arrives it's the Smith mark, so the hub changes at most once; a problem the user can fix stays
  * in words.
  */
 export function captureHub(capture: PieCapture): HubText {

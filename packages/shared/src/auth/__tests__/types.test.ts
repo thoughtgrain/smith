@@ -5,14 +5,14 @@ describe('buildOAuthDeeplinkUrl', () => {
   it('returns deeplink URL when sessionId and deeplinkScheme are provided', () => {
     const ctx: OAuthSessionContext = {
       sessionId: '260209-swift-river',
-      deeplinkScheme: 'craftagents',
+      deeplinkScheme: 'smith',
     };
-    expect(buildOAuthDeeplinkUrl(ctx)).toBe('craftagents://allSessions/session/260209-swift-river');
+    expect(buildOAuthDeeplinkUrl(ctx)).toBe('smith://allSessions/session/260209-swift-river');
   });
 
   it('returns undefined when sessionId is missing', () => {
     const ctx: OAuthSessionContext = {
-      deeplinkScheme: 'craftagents',
+      deeplinkScheme: 'smith',
     };
     expect(buildOAuthDeeplinkUrl(ctx)).toBeUndefined();
   });
@@ -44,24 +44,24 @@ describe('buildOAuthDeeplinkUrl', () => {
   it('handles session ID with special characters (hyphens and numbers)', () => {
     const ctx: OAuthSessionContext = {
       sessionId: '260209-swift-river-42',
-      deeplinkScheme: 'craftagents',
+      deeplinkScheme: 'smith',
     };
-    expect(buildOAuthDeeplinkUrl(ctx)).toBe('craftagents://allSessions/session/260209-swift-river-42');
+    expect(buildOAuthDeeplinkUrl(ctx)).toBe('smith://allSessions/session/260209-swift-river-42');
   });
 
   it('handles session ID with URL-unsafe characters', () => {
     const ctx: OAuthSessionContext = {
       sessionId: 'session/with spaces&special=chars',
-      deeplinkScheme: 'craftagents',
+      deeplinkScheme: 'smith',
     };
     // The function does not encode - it passes through as-is
-    expect(buildOAuthDeeplinkUrl(ctx)).toBe('craftagents://allSessions/session/session/with spaces&special=chars');
+    expect(buildOAuthDeeplinkUrl(ctx)).toBe('smith://allSessions/session/session/with spaces&special=chars');
   });
 
   it('returns undefined when sessionId is empty string', () => {
     const ctx: OAuthSessionContext = {
       sessionId: '',
-      deeplinkScheme: 'craftagents',
+      deeplinkScheme: 'smith',
     };
     expect(buildOAuthDeeplinkUrl(ctx)).toBeUndefined();
   });

@@ -137,7 +137,7 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
       const m = e.message as StoredMessage & { id: string }
       const optimistic = e.optimisticMessageId as string | undefined
       let existing = t.items.findIndex(i => i.kind === 'user' && (i.id === m.id || i.id === optimistic))
-      // The terminal shows what I sent at once (id "local-…"); Craft's copy replaces it
+      // The terminal shows what I sent at once (id "local-…"); Smith's copy replaces it
       if (existing < 0) existing = t.items.findIndex(i => i.kind === 'user' && i.id.startsWith('local-') && i.text === (m.content ?? ''))
       const item: Item = { kind: 'user', id: m.id, text: m.content ?? '' }
       if (existing >= 0) t.items[existing] = item
@@ -254,11 +254,11 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
       break
     case 'plan_submitted':
       finishStreaming(t)
-      t.items.push({ kind: 'notice', id: noticeId(), level: 'warning', text: 'Craft has a plan ready for you. Review it in the app (/open).' })
+      t.items.push({ kind: 'notice', id: noticeId(), level: 'warning', text: 'Smith has a plan ready for you. Review it in the app (/open).' })
       break
     case 'credential_request':
     case 'auth_request':
-      t.items.push({ kind: 'notice', id: noticeId(), level: 'warning', text: 'Craft needs you to sign in or enter a credential. Do that in the app (/open).' })
+      t.items.push({ kind: 'notice', id: noticeId(), level: 'warning', text: 'Smith needs you to sign in or enter a credential. Do that in the app (/open).' })
       break
     case 'permission_mode_changed':
       t.mode = e.permissionMode

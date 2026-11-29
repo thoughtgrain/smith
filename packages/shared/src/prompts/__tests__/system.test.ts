@@ -22,7 +22,7 @@ import { getBrowserToolEnabled } from '../../config/storage.ts'
 import { DOC_REFS } from '../../docs/index.ts'
 
 const GIT_CONVENTIONS_HEADING = '## Git Conventions'
-const CO_AUTHOR_TRAILER = 'Co-Authored-By: Craft Agent <agents-noreply@craft.do>'
+const CO_AUTHOR_TRAILER = 'Co-Authored-By: Smith <smith@noreply.invalid>'
 
 describe('system prompt guidance', () => {
   it('keeps the default static prompt below the budget', () => {
@@ -33,7 +33,7 @@ describe('system prompt guidance', () => {
 
   it('limits subagents only where the Agent tool exists (Claude)', () => {
     const claude = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace')
-    const pi = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace', undefined, 'Craft Agents Backend')
+    const pi = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace', undefined, 'Smith Backend')
 
     expect(claude).toContain('## Subagents (Agent tool)')
     expect(claude).toContain('Use `Explore` for read-only searches')
@@ -68,7 +68,7 @@ describe('system prompt guidance', () => {
     const prompt = getMiniAgentSystemPrompt('/tmp/workspace')
 
     expect(prompt).toContain('MCP tool calls require _displayName and _intent metadata')
-    expect(prompt).toContain('read the matching local doc in ~/.craft-agent/docs/')
+    expect(prompt).toContain('read the matching local doc in ~/.smith/docs/')
   })
 
   it('keeps automations defined as a first-class feature area', () => {
@@ -76,7 +76,7 @@ describe('system prompt guidance', () => {
 
     expect(prompt).toContain('## Automations')
     expect(prompt).toContain('Automations run prompts, webhooks, or workspace-local scripts')
-    expect(prompt).toContain('Read `~/.craft-agent/docs/automations.md` before creating or modifying automations.')
+    expect(prompt).toContain('Read `~/.smith/docs/automations.md` before creating or modifying automations.')
     expect(prompt).toContain('Script actions run workspace-local scripts, not arbitrary shell snippets.')
   })
 
@@ -173,7 +173,7 @@ describe('includeCoAuthoredBy handling', () => {
       '/tmp/workspace',
       '/tmp/workspace',
       undefined,
-      'Craft Agents Backend'
+      'Smith Backend'
       // 7th arg omitted — must not regress to `true` default
     )
 
@@ -370,7 +370,7 @@ describe('coding agent profile', () => {
 
   it('gives the subagent guidance only to Claude, which has the Agent tool', () => {
     expect(coding()).toContain('## Subagents (Agent tool)')
-    const pi = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace', undefined, 'Craft Agents Backend', undefined, undefined, 'coding')
+    const pi = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace', undefined, 'Smith Backend', undefined, undefined, 'coding')
     expect(pi).not.toContain('## Subagents (Agent tool)')
   })
 

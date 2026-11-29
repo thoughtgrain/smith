@@ -1,8 +1,8 @@
 /**
- * Crafty (spike) — the on/off switch and the macOS permissions it needs, in App settings.
+ * Quick Ask (spike) — the on/off switch and the macOS permissions it needs, in App settings.
  *
  * The setting is per device (preferences.json over direct IPC, like the default zoom), so it only
- * appears in the desktop app on macOS. (The Crafty window itself is English only for the spike.)
+ * appears in the desktop app on macOS. (The Quick Ask window itself is English only for the spike.)
  */
 
 import { useCallback, useEffect, useState } from 'react'
@@ -13,7 +13,7 @@ import { getFileManagerName, isMac, isWebUI } from '@/lib/platform'
 import { SettingsCard, SettingsRow, SettingsSection, SettingsSegmentedControl, SettingsToggle } from '@/components/settings'
 import type { CraftyDoubleTap, CraftyFollowStrategy, CraftyOpenWith, CraftyPermissionKind, CraftyStatus } from '../../../shared/crafty'
 
-/** How often the section re-reads the status while Crafty waits on Accessibility. */
+/** How often the section re-reads the status while Quick Ask waits on Accessibility. */
 const WAITING_REFRESH_MS = 2000
 
 function PermissionState({ ok, label }: { ok: boolean; label: string }) {
@@ -55,7 +55,7 @@ export function CraftySettingsSection() {
     setStatus(current => current && { ...current, enabled })
     const next = await crafty.setEnabled(enabled)
     setStatus(next)
-    // macOS's own prompt, which also adds Craft Agents to the Accessibility list with its switch
+    // macOS's own prompt, which also adds Smith to the Accessibility list with its switch
     if (enabled && next.running && !next.accessibility) await crafty.requestAccessibility()
   }, [crafty])
 
@@ -80,7 +80,7 @@ export function CraftySettingsSection() {
 
   const openSettings = useCallback(async (kind: CraftyPermissionKind) => {
     if (!crafty) return
-    // The first request adds Craft Agents to the Accessibility list, so there's a switch to turn on
+    // The first request adds Smith to the Accessibility list, so there's a switch to turn on
     if (kind === 'accessibility') await crafty.requestAccessibility()
     await crafty.openPermissionSettings(kind)
   }, [crafty])
@@ -127,7 +127,7 @@ export function CraftySettingsSection() {
     <SettingsSection title={t('settings.app.crafty.title')} description={t('settings.app.crafty.description')}>
       <SettingsCard>
         <SettingsToggle
-          label="Crafty"
+          label="Quick Ask"
           description={status.unavailableReason ?? t('settings.app.crafty.toggleDescription')}
           checked={status.enabled && !blocked}
           disabled={blocked}

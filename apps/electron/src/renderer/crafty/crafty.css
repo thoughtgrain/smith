@@ -1,5 +1,5 @@
 /*
- * Crafty (spike): companion and panel motion. Transform and opacity only, on the repo's tokens:
+ * Quick Ask (spike): companion and panel motion. Transform and opacity only, on the repo's tokens:
  * the companion pops in on --spring-snap, the panel blooms out of it from the companion's point,
  * and both leave on the exit tween.
  */

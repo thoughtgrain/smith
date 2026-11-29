@@ -121,7 +121,7 @@ describe('updateLlmConnection – Anthropic OAuth identity (issue #838)', () => 
     oauthAccountUuid: 'acct-uuid-123',
     oauthAccountEmail: 'gyula@craft.do',
     oauthOrganizationUuid: 'org-uuid-456',
-    oauthOrganizationName: 'Craft',
+    oauthOrganizationName: 'Smith',
     oauthProfileVerifiedAt: 1_700_000_000_000,
   }
 

@@ -13,7 +13,7 @@ describe('local-server.json', () => {
     expect(statSync(localServerPath(dir)).mode & 0o777).toBe(0o600)
   })
 
-  it("only removes the file if it's still this Craft's", () => {
+  it("only removes the file if it's still this Smith's", () => {
     const dir = mkdtempSync(join(tmpdir(), 'craft-ls-'))
     writeFileSync(localServerPath(dir), JSON.stringify({ url: 'ws://127.0.0.1:1', token: 'x', pid: process.pid + 1 }))
     removeLocalServerInfo(dir)

@@ -1,6 +1,6 @@
 /**
- * Playground: a circular menu around the pointer, as a concept for Crafty. Design examples only,
- * not wired into the Crafty window; the pie Crafty ships (`renderer/crafty/pie/`) grew out of the
+ * Playground: a circular menu around the pointer, as a concept for Quick Ask. Design examples only,
+ * not wired into the Quick Ask window; the pie Quick Ask ships (`renderer/crafty/pie/`) grew out of the
  * Pie look here.
  *
  * The idea: a tap on the shortcut opens the panel; holding it opens a ring of actions around
@@ -820,10 +820,10 @@ const LOOK_OPTIONS = [
 export const craftyRadialComponents: ComponentEntry[] = [
   {
     id: 'crafty-radial',
-    name: 'Crafty · Circular menu (concept)',
-    category: 'Crafty',
+    name: 'Quick Ask · Circular menu (concept)',
+    category: 'Quick Ask',
     description:
-      'A concept, not wired in: Crafty\'s real pie (renderer/crafty/pie) grew out of its Pie look. The idea: tap the shortcut for the panel; hold it for a ring of actions around the pointer, move toward one and let go. It\'s a marking menu: the direction picks, not the distance, so a practised flick works without looking. A tap leaves it open for clicking. Questions open the panel with the answer; Screenshot and Send to session go to their next step. Near an edge, Shift moves the whole ring in and the pointer to its center (a pointer warp), so every action keeps its direction; Arc leaves the pointer alone and fans the actions away from the edge, which changes their directions.',
+      'A concept, not wired in: Quick Ask\'s real pie (renderer/crafty/pie) grew out of its Pie look. The idea: tap the shortcut for the panel; hold it for a ring of actions around the pointer, move toward one and let go. It\'s a marking menu: the direction picks, not the distance, so a practised flick works without looking. A tap leaves it open for clicking. Questions open the panel with the answer; Screenshot and Send to session go to their next step. Near an edge, Shift moves the whole ring in and the pointer to its center (a pointer warp), so every action keeps its direction; Arc leaves the pointer alone and fans the actions away from the edge, which changes their directions.',
     component: CraftyRadialDemo,
     layout: 'centered',
     props: [

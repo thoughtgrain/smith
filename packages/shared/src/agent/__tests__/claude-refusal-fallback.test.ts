@@ -1,5 +1,5 @@
 /**
- * What Craft shows when the model's safeguards stop a reply (stop_reason "refusal").
+ * What Smith shows when the model's safeguards stop a reply (stop_reason "refusal").
  *
  * The sequences are the ones Claude Code 2.1.316 sends (recorded against a local Messages API
  * stand-in): the first stopped reply stays and the CLI retries once on the same model with an

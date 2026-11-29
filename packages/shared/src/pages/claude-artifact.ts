@@ -10,7 +10,7 @@
  * The outcome is read from the tool's structured output (`tool_use_result.url` /
  * `artifact_id`), never from the model's text.
  *
- * The query authenticates like Craft's chats: the caller passes the Claude
+ * The query authenticates like Smith's chats: the caller passes the Claude
  * account connection's auth env (`CLAUDE_CODE_OAUTH_TOKEN`), and every other
  * Claude credential in the host env is dropped. SDK sessions get no Artifact
  * tool unless `CLAUDE_CODE_ARTIFACT=1` (Claude Code's `sdk_default_off` gate,
@@ -18,10 +18,10 @@
  * still decide whether the tool appears.
  *
  * The published copy is the page's index.html with a bridge shim injected as its
- * first script. On claude.ai there is no Craft host to answer the
+ * first script. On claude.ai there is no Smith host to answer the
  * `craft-pages/v1` bridge, so the shim plays that role: it answers `ready` with
  * the page's `init` (the current data snapshot, no grants), declines source
- * actions like Craft's public share does, and opens links in a new tab.
+ * actions like Smith's public share does, and opens links in a new tab.
  *
  * Node-only (SDK + fs): import from '@craft-agent/shared/pages/claude-artifact',
  * never from the pages barrel the renderer uses.
@@ -90,7 +90,7 @@ export function buildClaudeArtifactHtml(
   function deliver(type, payload) {
     window.dispatchEvent(new MessageEvent('message', { data: { protocol: P, type: type, payload: payload } }));
   }
-  // Published copy: no Craft host. Answer the bridge here, view-only.
+  // Published copy: no Smith host. Answer the bridge here, view-only.
   var host = {
     postMessage: function (msg) {
       if (!msg || msg.protocol !== P) return;
@@ -103,7 +103,7 @@ export function buildClaudeArtifactHtml(
     }
   };
   try { Object.defineProperty(window, 'parent', { value: host, configurable: true }); } catch (e) {}
-  // Like Craft's host, also deliver init once the page has loaded.
+  // Like Smith's host, also deliver init once the page has loaded.
   window.addEventListener('load', function () { setTimeout(function () { deliver('init', INIT); }, 0); });
 })();
 </script>`;
@@ -153,7 +153,7 @@ function buildPublishPrompt(request: ClaudeArtifactPublishRequest): string {
   ].join('\n');
 }
 
-/** Inherited when Craft itself runs inside a Claude Code session; they would make the CLI that session's child. */
+/** Inherited when Smith itself runs inside a Claude Code session; they would make the CLI that session's child. */
 const NESTED_SESSION_ENV_KEYS = ['CLAUDECODE', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID'] as const;
 
 /**

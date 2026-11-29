@@ -1,7 +1,7 @@
 /**
- * Finding and talking to the Craft on this Mac.
+ * Finding and talking to the Smith on this Mac.
  *
- * Craft writes its loopback address and token to ~/.craft-agent/local-server.json (0600) while
+ * Smith writes its loopback address and token to ~/.smith/local-server.json (0600) while
  * it runs, so the terminal connects without server mode and nothing goes over the network.
  * --url/--token or $CRAFT_SERVER_URL/$CRAFT_SERVER_TOKEN override it, for a headless server.
  */
@@ -31,11 +31,11 @@ export function findEndpoint(opts: { url?: string; token?: string; configDir?: s
   try {
     info = JSON.parse(readFileSync(path, 'utf8'))
   } catch {
-    throw new NotRunningError('Craft isn\'t running. Open Craft, then try again.')
+    throw new NotRunningError('Smith isn\'t running. Open Smith, then try again.')
   }
-  if (!info.url || !info.token) throw new NotRunningError(`${path} is incomplete. Quit and reopen Craft.`)
+  if (!info.url || !info.token) throw new NotRunningError(`${path} is incomplete. Quit and reopen Smith.`)
   if (typeof info.pid === 'number' && !alive(info.pid)) {
-    throw new NotRunningError('Craft isn\'t running (it seems to have quit without tidying up). Open Craft, then try again.')
+    throw new NotRunningError('Smith isn\'t running (it seems to have quit without tidying up). Open Smith, then try again.')
   }
   if (!/^wss?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(info.url)) {
     throw new NotRunningError(`${path} points somewhere other than this Mac (${info.url}); not connecting.`)
@@ -98,13 +98,13 @@ export class SessionController {
       await client.connect()
     } catch (e) {
       client.destroy()
-      throw new Error(`Couldn't reach Craft at ${endpoint.url}: ${e instanceof Error ? e.message : String(e)}`)
+      throw new Error(`Couldn't reach Smith at ${endpoint.url}: ${e instanceof Error ? e.message : String(e)}`)
     }
     const workspaces = ((await client.invoke('workspaces:get')) as Array<{ id: string; name?: string; slug?: string }>) ?? []
     const ws = workspace ? workspaces.find(w => w.id === workspace || w.slug === workspace || w.name === workspace) : workspaces[0]
     if (!ws) {
       client.destroy()
-      throw new Error(workspace ? `No Craft workspace called ${workspace}.` : 'Craft has no workspace yet. Create one in Craft first.')
+      throw new Error(workspace ? `No Smith workspace called ${workspace}.` : 'Smith has no workspace yet. Create one in Smith first.')
     }
     await client.invoke('window:switchWorkspace', ws.id).catch(() => {})
     const controller = new SessionController(client, ws.id)
@@ -171,7 +171,7 @@ export class SessionController {
   async answer(requestId: string, allowed: boolean, always = false): Promise<void> {
     const t = this.require()
     await this.rpc.invoke('sessions:respondToPermission', t.sessionId, requestId, allowed, always)
-    // Craft also sends permission_resolved; settle it here so the card closes at once
+    // Smith also sends permission_resolved; settle it here so the card closes at once
     this.set(applyEvent(t, { type: 'permission_resolved', sessionId: t.sessionId, requestId, allowed }))
   }
 
@@ -209,7 +209,7 @@ export function nextMode(mode: PermissionMode): PermissionMode {
   return MODES[(i + 1) % MODES.length]
 }
 
-/** craftagents:// link that opens this session in the app. */
+/** smith:// link that opens this session in the app. */
 export function sessionLink(sessionId: string): string {
-  return `craftagents://allSessions/session/${encodeURIComponent(sessionId)}`
+  return `smith://allSessions/session/${encodeURIComponent(sessionId)}`
 }

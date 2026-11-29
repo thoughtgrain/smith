@@ -1,11 +1,11 @@
-# Plan: Lookout glyphs everywhere in Craft
+# Plan: Lookout glyphs everywhere in Smith
 
 Every icon in the app becomes a glyph from `Icons/lookout_icons.py`, drawn the same way as in Lookout and the Writing view. Nothing is swapped in code until you've reviewed the new glyphs.
 
 ## What's there now
 
 - **Lucide**, the `lucide-react` package: 214 icons, 922 imports across 262 files. Eight files take the whole set (one is in the playground) (`import * as Icons`), and the app menu names its icons as strings (`icon: 'Undo2'` in `menu-schema.ts`), looked up as `Icons[name]`.
-- **Craft's own components:** the app mark, sidebar panels, a compose icon, settings icons (which wrap Lucide), the to-do status set (`TodoStateIcons.tsx`), and three in `packages/ui` (Folder, Home, Inbox).
+- **Smith's own components:** the app mark, sidebar panels, a compose icon, settings icons (which wrap Lucide), the to-do status set (`TodoStateIcons.tsx`), and three in `packages/ui` (Folder, Home, Inbox).
 - **Brand marks:** provider logos (Anthropic, OpenAI, Ollama…), source favicons, the MCP mark and GitHub's.
 - **Emoji** that people pick as icons for their own sources and skills. That's user content, not UI.
 
@@ -16,7 +16,7 @@ The full map is `design/icon-map.py`: 225 names in all. It's the single source f
 - **Brand marks** stay. A provider or service's own logo is how you recognise it, and redrawing it as a glyph would be a fake logo. Two marks need your call:
   - **The Craft Agents mark** (app icon, logo, symbol). Their trademark policy doesn't let a build we share keep it. I'd swap in the `newt` glyph, but that's your choice. (The `newt` glyph has since been retired from the library.)
   - **The MCP mark** stays as MCP's own logo.
-- **The spinner** (`Loader2`) becomes Craft's CSS spinner, which isn't a glyph.
+- **The spinner** (`Loader2`) becomes Smith's CSS spinner, which isn't a glyph.
 - **User-picked emoji** stay.
 
 ## Reuse: 72 glyphs we already have
@@ -98,7 +98,7 @@ The full map is `design/icon-map.py`: 225 names in all. It's the single source f
 
 ## New: 97 glyphs, drawn and waiting for review
 
-These go into the library first, drawn on the same 24-unit grid with the same stroke rules (1 px up to 16 pt, 1.25 at 20, 1.5 from 24), then go on a new **Craft** board on the Icons canvas for you to review. "Uses" is how many files import the Lucide icons each one replaces; a dash means it's only named by string (the app menu) or comes from one of Craft's own components.
+These go into the library first, drawn on the same 24-unit grid with the same stroke rules (1 px up to 16 pt, 1.25 at 20, 1.5 from 24), then go on a new **Smith** board on the Icons canvas for you to review. "Uses" is how many files import the Lucide icons each one replaces; a dash means it's only named by string (the app menu) or comes from one of Smith's own components.
 
 ### Status and state
 
@@ -241,7 +241,7 @@ These go into the library first, drawn on the same 24-unit grid with the same st
 
 - **Families drawn from one base**, so they read as a set: the status circles (13), cloud (5), pull request (3), shield (3), mail (2), eye (2), flag (2).
 - **Merged on purpose:** Lucide's five message-bubble icons become one `chat`. That's distinct from the Writing view's `comment`, so a chat never looks like a comment on a draft. `Zap` and `Workflow` both mean automations and become one `automation`.
-- **Craft-specific meanings:** `source` (Craft's data sources, a database with a bolt in Lucide), `slash-command`, `think` (the model's thinking level, a brain in Lucide), `agent` (a robot in Lucide).
+- **Craft-specific meanings:** `source` (Smith's data sources, a database with a bolt in Lucide), `slash-command`, `think` (the model's thinking level, a brain in Lucide), `agent` (a robot in Lucide).
 - **Remapped to existing glyphs:** What's New uses `feed` instead of a cake, `Briefcase` uses `project`, `Users` uses `crew` and the light-mode `Sun` uses `today` (it's already a sun).
 
 ## How the code change works (after your review)
@@ -253,7 +253,7 @@ The smallest change that's still clean:
    - **Size and stroke:** it reads its size from `size` or from the Tailwind size class (`size-4` is 16 pt) and picks the stroke the library rule gives for that size. It ignores Lucide's `strokeWidth`, so every icon follows one rule.
    - **Accessibility:** it's `aria-hidden` unless it gets a label, and `currentColor` like Lucide.
 3. **A compatibility module,** `@craft-agent/ui/glyphs`, exports every Lucide name in the map as a component that draws its Lookout glyph, plus a `LucideIcon` type. Most of the 262 files then change one line, the import path, so the diff is easy to review and the `Icons[name]` lookups keep working.
-4. **Craft's own icon components** are rewritten to draw glyphs. The to-do status set moves onto the status family.
+4. **Smith's own icon components** are rewritten to draw glyphs. The to-do status set moves onto the status family.
 5. **`lucide-react` comes out of the dependencies**, and a lint rule blocks it, so it can't creep back.
 6. **Checks:** typecheck and tests, a screenshot of every screen that has icons, and a contrast check on any glyph used as the only sign of a state (3:1).
 
@@ -261,11 +261,11 @@ Over time, call sites can move from the Lucide names to `<Glyph name>`, but that
 
 ## Order
 
-1. ~~Draw the glyphs in the library, in the groups above. Publish the **Craft** board on the Icons canvas.~~ Done 25 Nov: 97 glyphs, numbered C01–C97 on the board. **You review.**
+1. ~~Draw the glyphs in the library, in the groups above. Publish the **Smith** board on the Icons canvas.~~ Done 25 Nov: 97 glyphs, numbered C01–C97 on the board. **You review.**
 2. Fix what you flag; commit the library to `craft-agents` and to `claude/icon-library` (PR #2).
 3. ~~Then the code change (steps 1–6 above), in one commit, on `craft-agents`.~~ Done 25 Nov:
    - **Swap:** every Lucide import (262 files) now comes from `@craft-agent/ui/glyphs`, generated by `design/make_glyph_compat.py` from the map.
-   - **Craft's own icons:** the rounded panel and compose icons, the to-do states, `Icon_Folder`/`Home`/`Inbox` and the default status SVGs now draw glyphs.
+   - **Smith's own icons:** the rounded panel and compose icons, the to-do states, `Icon_Folder`/`Home`/`Inbox` and the default status SVGs now draw glyphs.
    - **Lucide** is out of `package.json` and blocked by the lint rule in both lint configs.
    - **Sizing:** glyphs sized only by a parent's CSS scale their stroke, which matches the library rule at 16, 20 and 24.
    - **Map changes:** GitHub's repo rows use `repo`, and the one spinner uses a new `spinner` glyph.
@@ -275,7 +275,7 @@ Over time, call sites can move from the Lucide names to `<Glyph name>`, but that
    - **Saving:** `icons:set` writes it. A source's goes into its `config.json` and a status's into `statuses/config.json`. A skill's goes into the one `icon:` line of `SKILL.md`, so the rest of a hand-written skill stays byte for byte. Only workspace skills can be changed, since project and global ones belong to a repo or to every workspace.
    - **The picker:** `components/ui/glyph-picker.tsx`, a searchable grid. I open it by clicking the icon on a source or skill page, or with **Change Icon...** on a status in the sidebar. Arrows move, Enter picks, Escape closes and focus goes back. VoiceOver hears each glyph's name and the match count, and the current glyph has a frame as well as a fill. The glyph names themselves are English for now.
    - **The agent:** `resources/docs/glyphs.md` lists the 214 pickable names. It's generated with the compat module, and the source, status and skill guides now point at it instead of emoji or downloaded icon sets. `skill_validate` stops asking for an icon file when the front matter names a glyph.
-   - **Hand-drawn leftovers:** the inline SVGs the Lucide swap couldn't see are glyphs now too. That covers file, folder and image badges; share; the permission modes; plan accept; the diff toggles and the table sort. The only ones left are the Craft marks, which go with the rebrand, and graphics that aren't icons.
+   - **Hand-drawn leftovers:** the inline SVGs the Lucide swap couldn't see are glyphs now too. That covers file, folder and image badges; share; the permission modes; plan accept; the diff toggles and the table sort. The only ones left are the Smith marks, which go with the rebrand, and graphics that aren't icons.
 
 ## Everything staying as it is
 - `app mark`: CraftAgentsLogo, CraftAgentsSymbol, CraftAppIcon

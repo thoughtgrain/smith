@@ -1,5 +1,5 @@
 /**
- * Crafty native host protocol (spike): what main (`main/crafty/native-host.ts`) and the utility
+ * Quick Ask native host protocol (spike): what main (`main/crafty/native-host.ts`) and the utility
  * process (`crafty-native/host.ts`) send each other over the parent port. Types only.
  *
  * - Requests: `{ id, method, params }` in, `{ id, result }` or `{ id, error }` out.

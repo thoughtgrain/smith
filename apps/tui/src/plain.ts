@@ -1,7 +1,7 @@
 /**
  * The plain view: one line after another, nothing redrawn, no colour unless asked for. Full-screen
  * terminal apps repaint as they go, which a screen reader reads as noise or not at all; here each
- * thing is printed once, in order, with words for what it is ("Craft:", "Step:", "Request:"),
+ * thing is printed once, in order, with words for what it is ("Smith:", "Step:", "Request:"),
  * so VoiceOver reads the conversation as it happens. It's also what runs when the output isn't a
  * terminal, so `craft --plain` works in pipes and logs.
  */
@@ -27,13 +27,13 @@ export function runPlain(controller: SessionController, folder: string, out: Nod
   const print = (item: Item, t: Transcript) => {
     switch (item.kind) {
       case 'user': write(`You: ${item.text}`); break
-      case 'assistant': write(`Craft: ${toPlain(item.text)}`); break
+      case 'assistant': write(`Smith: ${toPlain(item.text)}`); break
       case 'tool': write(item.status === 'failed' ? `Step failed: ${item.label}.` : `Step: ${item.label}.`); break
       case 'notice': write(`${item.level === 'error' ? 'Error' : item.level === 'warning' ? 'Warning' : 'Note'}: ${item.text}`); break
       case 'approval':
         if (item.status === 'pending') {
           const r = item.request
-          write(`Request: Craft wants to use ${r.toolName}. ${r.description}`)
+          write(`Request: Smith wants to use ${r.toolName}. ${r.description}`)
           if (r.command) write(`Command: ${r.command}`)
           write(`Type yes to allow once${r.canRemember !== false ? ', always to always allow' : ''}, or no to deny.`)
           answering = item.id
@@ -55,7 +55,7 @@ export function runPlain(controller: SessionController, folder: string, out: Nod
       // Streaming replies are printed as they arrive, then finished with a new line
       if (item.kind === 'assistant' && item.streaming) {
         const sent = streamed.get(id) ?? 0
-        if (sent === 0) out.write('Craft: ')
+        if (sent === 0) out.write('Smith: ')
         out.write(item.text.slice(sent))
         streamed.set(id, item.text.length)
         continue
@@ -81,7 +81,7 @@ export function runPlain(controller: SessionController, folder: string, out: Nod
   let wasProcessing = false
   controller.subscribe(t => {
     flush(t)
-    if (wasProcessing && !t.processing) write('Craft is done. Your turn.')
+    if (wasProcessing && !t.processing) write('Smith is done. Your turn.')
     wasProcessing = t.processing
   })
   if (controller.current) start(controller.current)
@@ -120,7 +120,7 @@ export function runPlain(controller: SessionController, folder: string, out: Nod
           case 'stop': return void (await controller.stop())
           case 'help': return COMMANDS.forEach(c => write(`/${c.name}${c.args ? ` ${c.args}` : ''}: ${c.help}`))
           case 'quit': return rl.close()
-          case 'open': return write(`Open this in Craft: craftagents://allSessions/session/${t?.sessionId}`)
+          case 'open': return write(`Open this in Smith: smith://allSessions/session/${t?.sessionId}`)
           case 'theme': return write('The plain view has no colours to change.')
           case 'unknown': {
             const m = /^\/open-session\s+(\d+)$/.exec(text)

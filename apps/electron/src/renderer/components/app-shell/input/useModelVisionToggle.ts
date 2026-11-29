@@ -24,7 +24,7 @@ export type ToggleModelVision = (
  * (drawer) model picker share one source of truth and stay aligned with
  * `setModelSupportsImages` / `modelSupportsImages` in `@config/llm-connections`.
  *
- * The connections come from the app shell, or from `source` in a window without one (Crafty).
+ * The connections come from the app shell, or from `source` in a window without one (Quick Ask).
  */
 export function useModelVisionToggle(source?: {
   llmConnections: LlmConnectionWithStatus[]

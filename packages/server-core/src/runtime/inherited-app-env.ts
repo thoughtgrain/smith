@@ -1,5 +1,5 @@
 /**
- * Guard a headless server against runtime paths inherited from a running Craft app.
+ * Guard a headless server against runtime paths inherited from a running Smith app.
  *
  * The desktop app publishes its own locations on `process.env` (CRAFT_APP_ROOT,
  * CRAFT_RESOURCES_BASE, CRAFT_UV, CRAFT_BUN, CRAFT_SCRIPTS, …) so the tools it spawns find

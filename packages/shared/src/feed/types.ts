@@ -1,11 +1,11 @@
 /**
- * Feed's types (docs/feed/plan.md): Lookout's Reader as a Craft view. Pure, so the renderer
+ * Feed's types (docs/feed/plan.md): Lookout's Reader as a Smith view. Pure, so the renderer
  * can import them.
  *
  * Feed reads what Lookout already keeps, so a feed added in either app shows up in both:
  * - Following: `~/.config/lookout/feeds.opml`;
  * - Topics: Scout's `~/knowledge/topics/<slug>/topic.md` and its nightly `digests/<date>.md`.
- * Entries, articles and Feed's own state (read, starred, on-device ratings) live in Craft's
+ * Entries, articles and Feed's own state (read, starred, on-device ratings) live in Smith's
  * config folder, under `feed/`.
  */
 

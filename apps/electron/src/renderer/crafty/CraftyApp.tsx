@@ -53,7 +53,7 @@ const NOTE_MS = 1800
 const NOTE_ERROR_MS = 4000
 
 /**
- * - `companion` → `panel`: the panel surface (Settings → Crafty → Opens).
+ * - `companion` → `panel`: the panel surface (Settings → Quick Ask → Opens).
  * - `pie`, then what its pick shows: `panel`, `capturing` (macOS's region picker runs), `preview`
  *   (a Rewrite or Translate), or `notice` (a line by the cursor after Send to or Replace).
  * - `closing`: whatever was up animates out (`closingFrom`).
@@ -133,7 +133,7 @@ function afterPaint(): Promise<void> {
 }
 
 /**
- * macOS's own prompt, which also adds Craft Agents to the Accessibility list so there's a switch to
+ * macOS's own prompt, which also adds Smith to the Accessibility list so there's a switch to
  * turn on, and the list itself. Call it with the window out of the way: it floats above System Settings.
  */
 async function askForAccessibility(): Promise<void> {
@@ -157,7 +157,7 @@ export function CraftyApp() {
   const [provenance, setProvenance] = useState<CraftyProvenance | null>(null)
   const [recentScreenshot, setRecentScreenshot] = useState<CraftyRecentScreenshot | null>(null)
   const [screenshots, setScreenshots] = useState<CraftyScreenshot[]>([])
-  /** Where the next question goes: an existing session, or null for a new one ("Send Crafty here"). */
+  /** Where the next question goes: an existing session, or null for a new one ("Send Quick Ask here"). */
   const [target, setTarget] = useState<CraftySessionSummary | null>(null)
   /** The session this panel's conversation is in, once it asked: the one it created, or the target. */
   const [session, setSession] = useState<CraftyCreateSessionResult | null>(null)
@@ -313,7 +313,7 @@ export function CraftyApp() {
         setFollow(event.strategy)
         break
       case 'target':
-        // Changed in Craft while the panel is open; a conversation already started stays where it is
+        // Changed in Smith while the panel is open; a conversation already started stays where it is
         if (!askedRef.current) followTarget(event.target)
         break
       case 'trigger-release':
@@ -670,7 +670,7 @@ export function CraftyApp() {
     pieResult({ result: 'copy', editable })
   }, [editable, oneShot?.result, pieResult])
 
-  /** Send to: the capture as a message, like a forward. The session answers; Craft notifies. */
+  /** Send to: the capture as a message, like a forward. The session answers; Smith notifies. */
   const sendCapture = useCallback(async (destination: CraftySessionSummary | null) => {
     const inv = invocationRef.current
     if (!inv) return
@@ -734,7 +734,7 @@ export function CraftyApp() {
         void sendCapture(action.session)
         return
       case 'open-craft':
-        // As the panel's Open in Craft: out of sight first, then main brings Craft forward
+        // As the panel's Open in Smith: out of sight first, then main brings Smith forward
         pieResult({ result: 'open-craft' })
         setPhase('hidden')
         void afterPaint().then(() => {
@@ -865,7 +865,7 @@ export function CraftyApp() {
                 <CraftyTargetMenu invocationId={invocation.id} target={target} disabled={!!turn?.streaming} onPick={next => void pickTarget(next)} />
               )}
               {openable && (
-                <IconButton aria-label="Open in Craft" tooltip size="sm" icon={<ExternalLink />} onClick={() => void openInCraft()} />
+                <IconButton aria-label="Open in Smith" tooltip size="sm" icon={<ExternalLink />} onClick={() => void openInCraft()} />
               )}
               <IconButton aria-label="Close" size="sm" icon={<X />} onClick={() => void close('close-button')} />
             </div>
@@ -876,8 +876,8 @@ export function CraftyApp() {
                 {noAccess && invocation ? (
                   <div className="rounded-lg bg-info-tint px-2.5 py-2 text-label-sm">
                     {invocation.packaged
-                      ? 'Crafty can\'t read your selection until Craft Agents has Accessibility access.'
-                      : 'Crafty can\'t read your selection until the app that started this dev build (your terminal) has Accessibility access.'}
+                      ? 'Quick Ask can\'t read your selection until Smith has Accessibility access.'
+                      : 'Quick Ask can\'t read your selection until the app that started this dev build (your terminal) has Accessibility access.'}
                     <div className="mt-1.5">
                       <Button size="sm" variant="secondary" onClick={() => void openAccessibilitySettings()}>Open Accessibility settings</Button>
                     </div>

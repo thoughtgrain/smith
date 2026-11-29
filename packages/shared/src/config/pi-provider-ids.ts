@@ -1,11 +1,11 @@
 /**
- * Craft ↔ Pi SDK provider ids.
+ * Smith ↔ Pi SDK provider ids.
  *
- * Craft keeps the provider ids it persists on LLM connections
+ * Smith keeps the provider ids it persists on LLM connections
  * (`LlmConnection.piAuthProvider`, the API-key presets) and translates them
  * where they cross into the Pi SDK, so an upstream rename never needs a config
- * migration and a downgrade keeps working. Craft's preset keys are already a
- * Craft namespace (`openai-eu`, `minimax-global`, …).
+ * migration and a downgrade keeps working. Smith's preset keys are already a
+ * Smith namespace (`openai-eu`, `minimax-global`, …).
  *
  * - `azure-openai-responses` → `azure` (Pi 1.0.3). Only the provider id moved;
  *   the API name `azure-openai-responses` and the `AZURE_OPENAI_*` env vars are
@@ -21,12 +21,12 @@ const PI_TO_CRAFT_PROVIDER_ID: Readonly<Record<string, string>> = Object.fromEnt
   Object.entries(CRAFT_TO_PI_PROVIDER_ID).map(([craftId, piId]) => [piId, craftId]),
 );
 
-/** The Pi SDK provider id for a provider id Craft stores. */
+/** The Pi SDK provider id for a provider id Smith stores. */
 export function toPiProviderId(craftProviderId: string): string {
   return CRAFT_TO_PI_PROVIDER_ID[craftProviderId] ?? craftProviderId;
 }
 
-/** The provider id Craft stores for a Pi SDK provider id. */
+/** The provider id Smith stores for a Pi SDK provider id. */
 export function fromPiProviderId(piProviderId: string): string {
   return PI_TO_CRAFT_PROVIDER_ID[piProviderId] ?? piProviderId;
 }

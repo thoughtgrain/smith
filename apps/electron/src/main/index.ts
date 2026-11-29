@@ -168,11 +168,11 @@ if (isDebugMode) {
     ? join(app.getAppPath(), 'packages', 'craft-agents-commands', 'src', 'main.ts')
     : join(process.cwd(), 'packages', 'craft-agents-commands', 'src', 'main.ts')
   process.env.CRAFT_CLI_ENTRY = app.isPackaged
-    ? join(app.getAppPath(), 'packages', 'craft-cli', 'src', 'cli.ts')
-    : join(process.cwd(), 'packages', 'craft-cli', 'src', 'cli.ts')
+    ? join(app.getAppPath(), 'packages', 'smith-cli', 'src', 'cli.ts')
+    : join(process.cwd(), 'packages', 'smith-cli', 'src', 'cli.ts')
   process.env.CRAFT_COMMANDS_DOC_PATH = app.isPackaged
-    ? join(resourcesBase, 'resources', 'docs', 'craft-cli.md')
-    : join(process.cwd(), 'apps', 'electron', 'resources', 'docs', 'craft-cli.md')
+    ? join(resourcesBase, 'resources', 'docs', 'smith-cli.md')
+    : join(process.cwd(), 'apps', 'electron', 'resources', 'docs', 'smith-cli.md')
   process.env.CRAFT_CLI_DOC_PATH = process.env.CRAFT_COMMANDS_DOC_PATH
   process.env.CRAFT_AGENT_VERSION = app.getVersion()
   // Prepend both generic wrappers dir and platform uv dir:
@@ -198,9 +198,9 @@ registerPiModelResolver((piAuthProvider) =>
   piAuthProvider ? getPiModelsForAuthProvider(piAuthProvider) : getAllPiModels()
 )
 
-// Custom URL scheme for deeplinks (e.g., craftagents://auth-complete)
+// Custom URL scheme for deeplinks (e.g., smith://auth-complete)
 // Supports multi-instance dev: CRAFT_DEEPLINK_SCHEME env var (craftagents1, craftagents2, etc.)
-const DEEPLINK_SCHEME = process.env.CRAFT_DEEPLINK_SCHEME || 'craftagents'
+const DEEPLINK_SCHEME = process.env.CRAFT_DEEPLINK_SCHEME || 'smith'
 
 let windowManager: WindowManager | null = null
 let sessionManager: SessionManager | null = null
@@ -221,10 +221,10 @@ let messagingHandle: MessagingBootstrapHandle | null = null
 let pendingDeepLink: string | null = null
 
 // Set app name early (before app.whenReady) to ensure correct macOS menu bar title
-// Supports multi-instance dev: CRAFT_APP_NAME env var (e.g., "Craft Agents [1]")
-app.setName(process.env.CRAFT_APP_NAME || 'Craft Agents')
+// Supports multi-instance dev: CRAFT_APP_NAME env var (e.g., "Smith [1]")
+app.setName(process.env.CRAFT_APP_NAME || 'Smith')
 
-// Register as default protocol client for craftagents:// URLs
+// Register as default protocol client for smith:// URLs
 // This must be done before app.whenReady() on some platforms
 if (process.defaultApp) {
   // Development mode: need to pass the app path
@@ -405,10 +405,10 @@ app.whenReady().then(async () => {
   // Ensure default permissions file exists (copies bundled default.json on first run)
   ensureDefaultPermissions()
 
-  // Seed tool icons to ~/.craft-agent/tool-icons/ (copies bundled SVGs on first run)
+  // Seed tool icons to ~/.smith/tool-icons/ (copies bundled SVGs on first run)
   ensureToolIcons()
 
-  // Seed preset themes to ~/.craft-agent/themes/ (copies bundled theme JSONs on first run)
+  // Seed preset themes to ~/.smith/themes/ (copies bundled theme JSONs on first run)
   ensurePresetThemes()
 
   // Register thumbnail:// protocol handler (scheme was registered earlier, before app.whenReady)
@@ -493,7 +493,7 @@ app.whenReady().then(async () => {
       e.returnValue = e.sender.id
     })
     ipcMain.on('__get-workspace-id', (e) => {
-      // The Crafty window isn't a managed window; its controller names its target workspace.
+      // The Quick Ask window isn't a managed window; its controller names its target workspace.
       e.returnValue = windowManager?.getWorkspaceForWindow(e.sender.id)
         ?? craftyController?.workspaceForWebContents(e.sender.id)
         ?? ''
@@ -683,7 +683,7 @@ app.whenReady().then(async () => {
               return ws ? join(ws.rootPath, 'messaging') : undefined
             },
             // Route messaging diagnostics through the dedicated messaging log
-            // at ~/.craft-agent/logs/messaging-gateway.log.
+            // at ~/.smith/logs/messaging-gateway.log.
             logger: messagingGatewayLog,
             // WhatsApp worker runs under Electron's embedded Node via
             // ELECTRON_RUN_AS_NODE (WhatsAppAdapter defaults nodeBin to
@@ -738,7 +738,7 @@ app.whenReady().then(async () => {
         },
       })
 
-      // Tell local clients (the craft terminal app) where this Craft is: loopback address, 0600 file
+      // Tell local clients (the craft terminal app) where this Smith is: loopback address, 0600 file
       try {
         writeLocalServerInfo({ port: instance.port, token: serverToken, version: app.getVersion(), tls: !!tls })
       } catch (err) {
@@ -1076,14 +1076,14 @@ app.whenReady().then(async () => {
       await createInitialWindows()
     }
 
-    // Crafty (spike): the system-wide helper, macOS desktop only. Registers its IPC either way so
+    // Quick Ask (spike): the system-wide helper, macOS desktop only. Registers its IPC either way so
     // Settings can show why it's unavailable; starts only when its setting is on.
     if (!isHeadless && process.platform === 'darwin') {
       craftyController = initCrafty({
         windowManager: windows,
         sessionManager,
         openSession: async (workspaceId, sessionId) => {
-          // A click in Crafty, whose window never activates Craft: bring Craft in front of the app you were in
+          // A click in Quick Ask, whose window never activates Smith: bring Smith in front of the app you were in
           app.focus({ steal: true })
           const url = `${DEEPLINK_SCHEME}://workspace/${workspaceId}/allSessions/session/${sessionId}`
           const result = await handleDeepLink(url, windows, moduleSink ?? undefined, moduleClientResolver ?? undefined)
@@ -1092,7 +1092,7 @@ app.whenReady().then(async () => {
         openCraft: async (workspaceId) => {
           const window = workspaceId ? windows.focusOrCreateWindow(workspaceId) : windows.getLastActiveWindow()
           if (!window || window.isDestroyed()) {
-            mainLog.warn('[crafty] no Craft window to open', { workspaceId })
+            mainLog.warn('[crafty] no Smith window to open', { workspaceId })
             return
           }
           if (window.isMinimized()) window.restore()
@@ -1172,7 +1172,7 @@ app.whenReady().then(async () => {
         type: 'error',
         title: 'Update failed',
         message: 'The update could not be installed.',
-        detail: 'Craft Agents will restart now. The update will be retried on the next launch.',
+        detail: 'Smith will restart now. The update will be retried on the next launch.',
       })
       app.relaunch()
       app.exit(0)
@@ -1278,7 +1278,7 @@ async function performQuitCleanup(): Promise<void> {
     sessionManager.cleanup()
   }
 
-  // Release Crafty's global shortcut, window and native host
+  // Release Quick Ask's global shortcut, window and native host
   craftyController?.dispose()
 
   // Clean up browser pane instances

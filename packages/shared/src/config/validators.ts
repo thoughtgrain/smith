@@ -127,7 +127,7 @@ export const UserPreferencesSchema = z.object({
   uiLanguage: z.enum([...SUPPORTED_LANGUAGE_CODES] as [LanguageCode, ...LanguageCode[]]).optional(),
   // Internal: Appearance → Default zoom, in percent. Not user-editable.
   defaultZoomLevel: z.number().positive().optional(),
-  // Internal: Settings → App → Crafty (per device). Not user-editable.
+  // Internal: Settings → App → Quick Ask (per device). Not user-editable.
   craftyEnabled: z.boolean().optional(),
   craftyTarget: z.object({ workspaceId: z.string(), sessionId: z.string() }).optional(),
   craftyDoubleTap: z.enum(['command', 'option', 'control', 'off']).optional(),
@@ -782,7 +782,7 @@ export function validateSkill(workspaceRoot: string, slug: string): ValidationRe
       path: 'icon',
       message: 'No icon found',
       severity: 'warning',
-      suggestion: `Add icon: "glyph:<name>" to the front matter, with a name from ~/.craft-agent/docs/glyphs.md that fits '${searchTerm}'. Use an icon.svg file only for a brand's own mark.`,
+      suggestion: `Add icon: "glyph:<name>" to the front matter, with a name from ~/.smith/docs/glyphs.md that fits '${searchTerm}'. Use an icon.svg file only for a brand's own mark.`,
     });
   }
 
@@ -836,7 +836,7 @@ export function validateSkillContent(markdownContent: string, slug: string): Val
         path: 'frontmatter',
         message: `Invalid YAML frontmatter: ${e instanceof Error ? e.message : 'Unknown error'}`,
         severity: 'error',
-        suggestion: 'See ~/.craft-agent/docs/skills.md for SKILL.md format reference',
+        suggestion: 'See ~/.smith/docs/skills.md for SKILL.md format reference',
       }],
       warnings: [],
     };
@@ -1610,7 +1610,7 @@ const ThemeDarkOverrideSchema = z.object({
 }).strict();
 
 /**
- * Zod schema for app-level theme override files (~/.craft-agent/theme.json).
+ * Zod schema for app-level theme override files (~/.smith/theme.json).
  * Allows partial overrides but rejects unknown keys.
  */
 export const ThemeOverrideSchema = z.object({
@@ -1979,7 +1979,7 @@ export function validateToolIcons(): ValidationResult {
               path: `tools[id=${tool.id}].icon`,
               message: `Icon file '${tool.icon}' not found in tool-icons directory`,
               severity: 'warning',
-              suggestion: `Place '${tool.icon}' in ~/.craft-agent/tool-icons/`,
+              suggestion: `Place '${tool.icon}' in ~/.smith/tool-icons/`,
             });
           }
         }
@@ -2126,11 +2126,11 @@ export function detectConfigFileType(filePath: string, workspaceRootPath: string
 
 /**
  * Detect if a file path corresponds to an app-level config file (outside workspace scope).
- * Checks paths relative to CONFIG_DIR (~/.craft-agent/).
+ * Checks paths relative to CONFIG_DIR (~/.smith/).
  * Returns null if the path is not a recognized app-level config file.
  *
  * Matches patterns:
- * - ~/.craft-agent/tool-icons/tool-icons.json → tool icon mappings
+ * - ~/.smith/tool-icons/tool-icons.json → tool icon mappings
  */
 export function detectAppConfigFileType(filePath: string): ConfigFileDetection | null {
   const normalizedPath = filePath.replace(/\\/g, '/');

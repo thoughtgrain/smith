@@ -1,5 +1,5 @@
 /**
- * Crafty (spike): compiles the native input addon (`apps/electron/src/crafty-native/crafty-input.c`,
+ * Quick Ask (spike): compiles the native input addon (`apps/electron/src/crafty-native/crafty-input.c`,
  * the double-tap trigger's event tap, plus `crafty-pasteboard.m`, the ⌘C fallback) to
  * `apps/electron/dist/native/crafty-input.node`, which electron-builder ships with the rest of
  * `dist/`. macOS only; needs the Xcode Command Line Tools.

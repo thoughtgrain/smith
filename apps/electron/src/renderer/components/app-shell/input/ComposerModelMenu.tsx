@@ -51,17 +51,17 @@ export interface ComposerModelMenuProps {
   thinkingLevel: ThinkingLevel
   thinkingDisabled: boolean
   onThinkingLevelChange?: (level: ThinkingLevel) => void
-  /** The context-usage footer; left out when not given (Crafty's short sessions). */
+  /** The context-usage footer; left out when not given (Quick Ask's short sessions). */
   contextDisplay?: ReturnType<typeof getContextDisplay>
   contextLabels?: ReturnType<typeof getContextDisplayLabels>
   isCompacting?: boolean
   /**
-   * Radix's modal menu blocks pointer events outside it. Crafty's click-through window passes
+   * Radix's modal menu blocks pointer events outside it. Quick Ask's click-through window passes
    * false: there, a blocked panel reads as the pointer leaving it, and the next click falls through
    * to the app underneath.
    */
   modal?: boolean
-  /** Restyles the trigger chip (Crafty's quieter, smaller one). */
+  /** Restyles the trigger chip (Quick Ask's quieter, smaller one). */
   triggerClassName?: string
 }
 

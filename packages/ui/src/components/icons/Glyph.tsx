@@ -2,7 +2,7 @@ import * as React from 'react'
 import { GLYPHS, GLYPHS_SMALL, GLYPH_NAMES, GLYPH_SMALL_MAX_PX, GLYPH_WIDTHS, glyphStroke, type GlyphName } from './glyphs.generated'
 
 /**
- * A Lookout glyph: the one icon set for Craft and the Writing view, drawn from Icons/lookout_icons.py
+ * A Lookout glyph: the one icon set for Smith and the Writing view, drawn from Icons/lookout_icons.py
  * (see Icons/make_react.py for how the table is generated).
  *
  * Small drawings: a few glyphs (GLYPHS_SMALL) draw with fewer marks at 16 px and under.

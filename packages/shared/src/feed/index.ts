@@ -1,4 +1,4 @@
-/** Feed (docs/feed/plan.md): Lookout's Reader as a Craft view. Node-side entry point. */
+/** Feed (docs/feed/plan.md): Lookout's Reader as a Smith view. Node-side entry point. */
 
 export * from './types.ts'
 export * from './topics.ts'

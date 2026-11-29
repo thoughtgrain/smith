@@ -183,7 +183,7 @@ export interface CoreBackendConfig {
 
   /**
    * Agent profile: `coding` = coding mode (lean system prompt, coding per-message context, coding
-   * session-tool set). Undefined/`default` keeps the full Craft Agent prompt and tools unchanged.
+   * session-tool set). Undefined/`default` keeps the full Smith prompt and tools unchanged.
    */
   agentProfile?: AgentProfile;
 

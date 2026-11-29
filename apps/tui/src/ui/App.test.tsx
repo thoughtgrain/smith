@@ -22,7 +22,7 @@ describe('App', () => {
   it('shows the conversation, the approval with its diff, and the mode', async () => {
     const { screen, app } = await setup()
     const s = screen()
-    expect(s).toContain('Craft wants to use Edit')
+    expect(s).toContain('Smith wants to use Edit')
     expect(s).toContain("+   await page.waitForEvent('session:ready')")
     expect(s).toContain('-   await sleep(200)')
     expect(s).toContain('Ask asks before changes')
@@ -35,7 +35,7 @@ describe('App', () => {
     app.stdin.write('a')
     await tick()
     expect(calls.find(([c]) => c === 'sessions:respondToPermission')?.[1]).toEqual(['s1', 'r1', true, true])
-    expect(screen()).not.toContain('Craft wants to use Edit')
+    expect(screen()).not.toContain('Smith wants to use Edit')
     app.unmount()
   })
 

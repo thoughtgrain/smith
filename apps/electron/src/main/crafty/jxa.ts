@@ -1,7 +1,7 @@
 import { execFile } from 'child_process'
 
 /**
- * Crafty's macOS helpers, written in JXA and run with `osascript` (spike-grade: a process launch
+ * Quick Ask's macOS helpers, written in JXA and run with `osascript` (spike-grade: a process launch
  * per call, roughly 60–150 ms). They reach AppKit, Accessibility and CoreGraphics through JXA's
  * ObjC bridge. A small N-API addon replaces them at beta if latency or reliability needs it.
  *

@@ -84,9 +84,9 @@ function detectInstance(): void {
     const instanceNum = match[1];
     process.env.CRAFT_INSTANCE_NUMBER = instanceNum;
     process.env.CRAFT_VITE_PORT = `${instanceNum}173`;
-    process.env.CRAFT_APP_NAME = `Craft Agents [${instanceNum}]`;
+    process.env.CRAFT_APP_NAME = `Smith [${instanceNum}]`;
     process.env.CRAFT_CONFIG_DIR = join(process.env.HOME || "", `.craft-agent-${instanceNum}`);
-    process.env.CRAFT_DEEPLINK_SCHEME = `craftagents${instanceNum}`;
+    process.env.CRAFT_DEEPLINK_SCHEME = `smith${instanceNum}`;
     console.log(`🔢 Instance ${instanceNum} detected: port=${process.env.CRAFT_VITE_PORT}, config=${process.env.CRAFT_CONFIG_DIR}`);
   }
 }
@@ -251,8 +251,8 @@ function getElectronEnv(): Record<string, string> {
     ...process.env as Record<string, string>,
     VITE_DEV_SERVER_URL: `http://localhost:${vitePort}`,
     CRAFT_CONFIG_DIR: process.env.CRAFT_CONFIG_DIR || "",
-    CRAFT_APP_NAME: process.env.CRAFT_APP_NAME || "Craft Agents",
-    CRAFT_DEEPLINK_SCHEME: process.env.CRAFT_DEEPLINK_SCHEME || "craftagents",
+    CRAFT_APP_NAME: process.env.CRAFT_APP_NAME || "Smith",
+    CRAFT_DEEPLINK_SCHEME: process.env.CRAFT_DEEPLINK_SCHEME || "smith",
     CRAFT_INSTANCE_NUMBER: process.env.CRAFT_INSTANCE_NUMBER || "",
   };
 }
@@ -269,7 +269,7 @@ function getElectronEnv(): Record<string, string> {
 //   and `apps/electron/package.json` build:main.
 const MAIN_BUNDLE_EXTERNALS = ["electron", "@anthropic-ai/claude-agent-sdk"];
 
-// Crafty's native host (spike): a utility process that loads the selection-hook N-API module,
+// Quick Ask's native host (spike): a utility process that loads the selection-hook N-API module,
 // which stays external (resolved from the root node_modules). Mirror of `buildCraftyNative` in
 // `scripts/electron-build-main.ts`.
 const CRAFTY_NATIVE_BUILD: esbuild.BuildOptions = {
@@ -481,18 +481,18 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Only loaded while Crafty is on, so a failure here doesn't stop the app from starting
+  // Only loaded while Quick Ask is on, so a failure here doesn't stop the app from starting
   try {
     await esbuild.build({ ...CRAFTY_NATIVE_BUILD, logLevel: "warning" });
   } catch (err) {
-    console.warn("⚠️  Crafty native host build failed (Crafty can't read selections):", err);
+    console.warn("⚠️  Quick Ask native host build failed (Quick Ask can't read selections):", err);
   }
   // Compiled once per run, not watched: the host loads it at start, so a change needs a restart anyway
   if (process.platform === "darwin") {
     try {
       await compileCraftyInput(ROOT_DIR);
     } catch (err) {
-      console.warn("⚠️  Crafty native input addon build failed (no double-tap trigger; ⌃⌥Space still works):", err instanceof Error ? err.message : err);
+      console.warn("⚠️  Quick Ask native input addon build failed (no double-tap trigger; ⌃⌥Space still works):", err instanceof Error ? err.message : err);
     }
   }
   // Liquid Glass behind the window; without it windows keep their vibrancy
@@ -577,11 +577,11 @@ async function main(): Promise<void> {
   esbuildContexts.push(toolbarPreloadContext);
   console.log("👀 Watching browser toolbar preload...");
 
-  // 5. Crafty native host watcher (a change takes effect when the app restarts)
+  // 5. Quick Ask native host watcher (a change takes effect when the app restarts)
   const craftyNativeContext = await esbuild.context({ ...CRAFTY_NATIVE_BUILD, logLevel: "info" });
   await craftyNativeContext.watch();
   esbuildContexts.push(craftyNativeContext);
-  console.log("👀 Watching Crafty native host...");
+  console.log("👀 Watching Quick Ask native host...");
 
   // 6. Start Electron (build already verified)
   console.log("🚀 Starting Electron...\n");

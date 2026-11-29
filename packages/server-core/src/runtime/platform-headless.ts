@@ -39,7 +39,7 @@ function createConsoleLogger(): Logger {
  * Environment variables:
  * - CRAFT_APP_ROOT — override appRootPath (default: cwd). Ignored, together with every CRAFT_*
  *   path inside it, when this server runs from a source checkout and the value points into
- *   another one: that is a running Craft app's root inherited through an agent shell
+ *   another one: that is a running Smith app's root inherited through an agent shell
  *   (see inherited-app-env.ts).
  * - CRAFT_RESOURCES_PATH — override resourcesPath (default: cwd/resources)
  * - CRAFT_IS_PACKAGED — 'true' for production (default: false)
@@ -54,7 +54,7 @@ export function createHeadlessPlatform(options?: { appVersion?: string }): Platf
     for (const key of inherited.dropKeys) delete process.env[key]
     logger.warn(
       `Ignoring CRAFT_APP_ROOT=${inherited.ignoredAppRoot}: it points outside this server's checkout (${sourceRoot}), ` +
-      `most likely inherited from a running Craft app. Dropped: ${inherited.dropKeys.join(', ')}. Using ${inherited.appRootPath}.`,
+      `most likely inherited from a running Smith app. Dropped: ${inherited.dropKeys.join(', ')}. Using ${inherited.appRootPath}.`,
     )
   }
   // Republish so tools this server spawns (agent shells, scripts) resolve the same root.

@@ -1,5 +1,5 @@
 /**
- * Feed's own files, in Craft's config folder under `feed/` (never in ~/knowledge, which Scout
+ * Feed's own files, in Smith's config folder under `feed/` (never in ~/knowledge, which Scout
  * owns, and never in Lookout's settings):
  *
  *   feed/cache/<slug>.json      entries per topic (and `~following`), 60 days, newest first
@@ -23,7 +23,7 @@ const MAX_ENTRIES_PER_SLUG = 600
 /** Feeds fetched at once */
 const AT_ONCE = 8
 const FETCH_TIMEOUT_MS = 20_000
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Craft-Feed/1.0'
+const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Smith-Feed/1.0'
 
 export interface FeedState {
   read: string[]

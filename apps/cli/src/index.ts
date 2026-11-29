@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * craft-cli — Terminal client for Craft Agent server.
+ * smith-cli — Terminal client for Smith server.
  *
- * Connects over WebSocket (ws:// or wss://) to a running Craft Agent server
+ * Connects over WebSocket (ws:// or wss://) to a running Smith server
  * and provides commands for listing resources, managing sessions, sending
  * messages with real-time streaming, and validating server health.
  */
@@ -1400,7 +1400,7 @@ export function getValidateSteps(): ValidateStep[] {
 mkdir -p "${skillDir}" && cat > "${skillDir}/SKILL.md" << 'SKILLEOF'
 ---
 name: "CLI Validate Skill"
-description: "Validation skill created by craft-cli"
+description: "Validation skill created by smith-cli"
 requiredSources:
   - "${sourceSlug}"
 ---
@@ -1919,9 +1919,9 @@ export async function runValidation(
 // ---------------------------------------------------------------------------
 
 function printHelp(): void {
-  process.stdout.write(`craft-cli — Terminal client for Craft Agent server
+  process.stdout.write(`smith-cli — Terminal client for Smith server
 
-Usage: craft-cli [options] <command> [args...]
+Usage: smith-cli [options] <command> [args...]
 
 Connection:
   --url <ws[s]://...>    Server URL (default: $CRAFT_SERVER_URL)
@@ -1961,28 +1961,28 @@ Commands:
   cancel <id>            Cancel in-progress processing
   invoke <channel> [...] Raw RPC call with JSON args
   listen <channel>       Subscribe to push events (Ctrl+C to stop)
-  nod-bridge             Serve Craft to Nod as an MCP server on 127.0.0.1
+  nod-bridge             Serve Smith to Nod as an MCP server on 127.0.0.1
                          --port <n>          Port (default: 8791)
                          Needs $NOD_BRIDGE_TOKEN (24+ characters), which Nod sends
   --validate-server      Multi-step server integration test
                          --verbose, -v       Show server stderr output
 
 Examples:
-  craft-cli run "What files are in the current directory?"
-  craft-cli run --source craft-kb "Summarize today's daily note"
-  craft-cli run --workspace-dir .github/agents --source craft-public "Read the doc"
-  craft-cli run --provider openai --model gpt-4o "Summarize this repo"
-  OPENAI_API_KEY=sk-... craft-cli run --provider openai "Hello"
-  GOOGLE_API_KEY=... craft-cli run --provider google --model gemini-2.0-flash "Hello"
-  DEEPSEEK_API_KEY=sk-... craft-cli run --provider deepseek --model deepseek-flash "Hello"
-  echo "Analyze this code" | craft-cli run
-  craft-cli ping
-  craft-cli sessions
-  craft-cli send abc-123 "What files are in the current directory?"
-  echo "Summarize this" | craft-cli send abc-123
-  craft-cli --validate-server
-  craft-cli invoke system:homeDir
-  craft-cli --json workspaces | jq '.[].name'
+  smith-cli run "What files are in the current directory?"
+  smith-cli run --source craft-kb "Summarize today's daily note"
+  smith-cli run --workspace-dir .github/agents --source craft-public "Read the doc"
+  smith-cli run --provider openai --model gpt-4o "Summarize this repo"
+  OPENAI_API_KEY=sk-... smith-cli run --provider openai "Hello"
+  GOOGLE_API_KEY=... smith-cli run --provider google --model gemini-2.0-flash "Hello"
+  DEEPSEEK_API_KEY=sk-... smith-cli run --provider deepseek --model deepseek-flash "Hello"
+  echo "Analyze this code" | smith-cli run
+  smith-cli ping
+  smith-cli sessions
+  smith-cli send abc-123 "What files are in the current directory?"
+  echo "Summarize this" | smith-cli send abc-123
+  smith-cli --validate-server
+  smith-cli invoke system:homeDir
+  smith-cli --json workspaces | jq '.[].name'
 `)
 }
 
@@ -1991,7 +1991,7 @@ Examples:
 // ---------------------------------------------------------------------------
 
 /**
- * Serves Craft to Nod as an MCP server on 127.0.0.1 (see nod-bridge.ts). The token comes from
+ * Serves Smith to Nod as an MCP server on 127.0.0.1 (see nod-bridge.ts). The token comes from
  * $NOD_BRIDGE_TOKEN rather than a flag, so it never shows in the process list.
  */
 async function cmdNodBridge(args: CliArgs): Promise<void> {
@@ -2007,7 +2007,7 @@ async function cmdNodBridge(args: CliArgs): Promise<void> {
   const bridge = new NodBridge(craftConnector(args.url, args.token || undefined, args.workspace))
   try {
     const { url, stop } = startNodBridge({ port, token, bridge })
-    out(`Craft is available to Nod at ${url}. In Nod: Apps > Connect MCP, this address, and $NOD_BRIDGE_TOKEN as the access token.`, false)
+    out(`Smith is available to Nod at ${url}. In Nod: Apps > Connect MCP, this address, and $NOD_BRIDGE_TOKEN as the access token.`, false)
     const quit = () => { stop(); process.exit(0) }
     process.on('SIGINT', quit)
     process.on('SIGTERM', quit)
@@ -2059,7 +2059,7 @@ export async function main(argv: string[] = process.argv): Promise<void> {
     process.exit(1)
   }
 
-  // nod-bridge keeps running and opens its own connection to Craft when Nod first calls it
+  // nod-bridge keeps running and opens its own connection to Smith when Nod first calls it
   if (args.command === 'nod-bridge') {
     await cmdNodBridge(args)
     return

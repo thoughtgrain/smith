@@ -64,8 +64,8 @@ function transformRequest(value: unknown): CraftyTransformRequest {
 }
 
 /**
- * Create the Crafty controller, register its `crafty:*` IPC (direct IPC, never on a remote
- * server: Crafty is a per-device feature) and start it when the setting is on.
+ * Create the Quick Ask controller, register its `crafty:*` IPC (direct IPC, never on a remote
+ * server: Quick Ask is a per-device feature) and start it when the setting is on.
  */
 export function initCrafty(deps: CraftyDeps): CraftyController {
   const crafty = new CraftyController(deps)
@@ -95,14 +95,14 @@ export function initCrafty(deps: CraftyDeps): CraftyController {
     if (!CRAFTY_OPEN_WITH_VALUES.includes(value as CraftyOpenWith)) throw new Error('Unknown surface')
     return crafty.setOpenWith(value as CraftyOpenWith)
   })
-  // A session's menu in Craft, or the panel's target menu
+  // A session's menu in Smith, or the panel's target menu
   ipcMain.handle('crafty:setTarget', (event, target: unknown) =>
     crafty.setTarget(targetRef(target), crafty.isCraftyWebContents(event.sender.id) ? 'panel' : 'session-menu'))
 
-  // The Crafty window only
+  // The Quick Ask window only
   const fromCrafty = <A extends unknown[], R>(channel: string, handler: (...args: A) => R) => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
-      if (!crafty.isCraftyWebContents(event.sender.id)) throw new Error(`${channel} is only for the Crafty window`)
+      if (!crafty.isCraftyWebContents(event.sender.id)) throw new Error(`${channel} is only for the Quick Ask window`)
       return handler(...(args as A))
     })
   }

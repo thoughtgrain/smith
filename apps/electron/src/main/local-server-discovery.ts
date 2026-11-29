@@ -1,11 +1,11 @@
 /**
- * Lets local clients on this Mac (the `craft` terminal app) find the running Craft without
- * server mode. Craft always runs its RPC server; without server mode it binds 127.0.0.1 on a
+ * Lets local clients on this Mac (the `craft` terminal app) find the running Smith without
+ * server mode. Smith always runs its RPC server; without server mode it binds 127.0.0.1 on a
  * random port with a random token, which no other program could know. This writes both to
- * ~/.craft-agent/local-server.json, readable only by me (0600), and removes it when Craft quits.
+ * ~/.smith/local-server.json, readable only by me (0600), and removes it when Smith quits.
  *
  * The address written is always the loopback one, even in server mode, so a local client never
- * talks to Craft over the network.
+ * talks to Smith over the network.
  */
 
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
@@ -47,7 +47,7 @@ export function writeLocalServerInfo(
   renameSync(tmp, path)
 }
 
-/** Removes the file, but only if it's still ours (a second Craft may have replaced it). */
+/** Removes the file, but only if it's still ours (a second Smith may have replaced it). */
 export function removeLocalServerInfo(configDir = CONFIG_DIR): void {
   const path = localServerPath(configDir)
   try {

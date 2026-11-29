@@ -6,7 +6,7 @@ import { Sun, Moon, X } from '@craft-agent/ui/glyphs'
 import { useTranslation } from 'react-i18next'
 
 /**
- * CraftAgentLogo - The Craft Agent "C" logo
+ * CraftAgentLogo - The Smith "C" logo
  */
 function CraftAgentLogo({ className }: { className?: string }) {
   return (
@@ -42,7 +42,7 @@ export function Header({ hasSession, sessionTitle, isDark, onToggleTheme, onClea
       <a
         href="https://thecraftagents.com"
         className="hover:opacity-80 transition-opacity"
-        title="Craft Agent"
+        title="Smith"
       >
         <CraftAgentLogo className="w-6 h-6 text-[#9570BE]" />
       </a>

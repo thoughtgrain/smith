@@ -1,5 +1,5 @@
 /**
- * A made-up session for tests and screenshots: a Craft stand-in that answers the few calls the
+ * A made-up session for tests and screenshots: a Smith stand-in that answers the few calls the
  * views make and lets a test push events. Not used by the app itself.
  */
 import { SessionController, type Rpc } from '../connection.ts'

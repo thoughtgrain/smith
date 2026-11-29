@@ -1,5 +1,5 @@
 /**
- * Crafty native host (spike). Runs in an Electron `utilityProcess`, built to `dist/crafty-native.cjs`.
+ * Quick Ask native host (spike). Runs in an Electron `utilityProcess`, built to `dist/crafty-native.cjs`.
  *
  * `selection-hook` reads the selection synchronously on the calling thread, through
  * Accessibility; for apps it can't read, the input addon's ⌘C fallback polls the clipboard for up
@@ -12,9 +12,9 @@
  * need them: "It works before start() as long as accessibility permission is granted"
  * (src/mac/selection_hook.mm). So selection-hook never listens to input, it only reads on a trigger.
  *
- * It also loads Crafty's own input addon (`crafty-input.c`, built to `dist/native/`): the
+ * It also loads Quick Ask's own input addon (`crafty-input.c`, built to `dist/native/`): the
  * double-tap trigger's event tap, which sees modifier changes only, plus the pointer warp, the
- * editable check and the ⌘C fallback. Optional: without it, only the shortcut opens Crafty, and
+ * editable check and the ⌘C fallback. Optional: without it, only the shortcut opens Quick Ask, and
  * only selections Accessibility can read reach it.
  *
  * Protocol: `protocol.ts`.
@@ -94,7 +94,7 @@ try {
 }
 
 function requireInput(): InputAddon {
-  if (!input) throw new Error(`Crafty's input addon isn't available: ${inputError ?? 'not loaded'}`)
+  if (!input) throw new Error(`Quick Ask's input addon isn't available: ${inputError ?? 'not loaded'}`)
   return input
 }
 

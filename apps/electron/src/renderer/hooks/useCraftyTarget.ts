@@ -1,7 +1,7 @@
 /**
- * Crafty's target in Craft's windows: the session its questions land in ("Send Crafty Here"). One
+ * Quick Ask's target in Smith's windows: the session its questions land in ("Send Quick Ask Here"). One
  * store per window, fed by `crafty:targetChanged` from main, shared by the session menus and the
- * composer's Crafty chip. Crafty is macOS desktop only: elsewhere (and in the Web UI, which has no
+ * composer's Quick Ask chip. Quick Ask is macOS desktop only: elsewhere (and in the Web UI, which has no
  * `electronAPI.crafty`) it stays unavailable and every caller renders nothing.
  */
 
@@ -11,9 +11,9 @@ import type { CraftyTargetRef } from '../../shared/crafty'
 export interface CraftyTargetSnapshot {
   /** Main has answered once. Before that `target` is unknown, not "none" (the glow waits for it). */
   loaded: boolean
-  /** Crafty runs here and is switched on: the session menus offer it. */
+  /** Quick Ask runs here and is switched on: the session menus offer it. */
   available: boolean
-  /** The session Crafty sends to; null while each question starts a new session. */
+  /** The session Quick Ask sends to; null while each question starts a new session. */
   target: CraftyTargetRef | null
 }
 
@@ -52,7 +52,7 @@ function start(): void {
   if (started) return
   started = true
   const crafty = window.electronAPI?.crafty
-  // A renderer hot-reloaded over an older preload has Crafty without the target calls: stay off
+  // A renderer hot-reloaded over an older preload has Quick Ask without the target calls: stay off
   if (typeof crafty?.onTargetChanged !== 'function') return
   crafty.onTargetChanged(({ enabled, target }) => publish({ loaded: true, available: supported && enabled, target }))
   void refreshCraftyTarget()

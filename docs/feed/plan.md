@@ -1,12 +1,12 @@
 # Plan: Feed
 
-Feed is Lookout's Reader brought into Craft as a view of its own: the feeds I follow and the ones Scout watches, read in one place, with Apple's on-device model sorting signal from hype as items arrive. Anything worth keeping becomes a Writing draft (or a knowledge note, or a session in a project) in one step.
+Feed is Lookout's Reader brought into Smith as a view of its own: the feeds I follow and the ones Scout watches, read in one place, with Apple's on-device model sorting signal from hype as items arrive. Anything worth keeping becomes a Writing draft (or a knowledge note, or a session in a project) in one step.
 
 ## Where it stands
 
 All four steps in **Order** below are built: the view, Save to…, on-device ratings, and the pattern search. The one piece left is Save to… a connected source such as Notion or Craft docs. Here's where things live, and the few calls I made along the way.
 
-- **Data:** `packages/shared/src/feed/` reads Lookout's files and keeps Feed's own cache and state under Craft's config folder (`feed/`). It's pure enough to test without a server, so 16 tests cover parsing, rows, ratings and drafts.
+- **Data:** `packages/shared/src/feed/` reads Lookout's files and keeps Feed's own cache and state under Smith's config folder (`feed/`). It's pure enough to test without a server, so 16 tests cover parsing, rows, ratings and drafts.
 - **Server:** `packages/server-core/src/handlers/rpc/feed.ts` answers the `feed:*` channels, all local-only. Ratings go through `local-model.ts`, the same model, budgets and timeouts as Writing's quick actions, so Settings → Writing picks the model for both.
 - **View:** `apps/electron/src/renderer/components/feed/`, with routes in `apps/electron/src/shared/feed-route.ts`. The playground has a Feed entry with the mock's content.
 - **Keys:** J, K, Space, O, M, S and R are actions in the registry (category Feed), so they show up on the shortcuts page and only fire while Feed is open and I'm not typing. The buttons say the key in their tooltips, in words.
@@ -22,7 +22,7 @@ Calls I made while building:
 
 ## Where it sits
 
-Feed is a **sidebar item with sections**, the same pattern as Sources (APIs, MCPs, Local Folders) and Writing (Today, Drafts, Daily notes…). So it's three columns, like the rest of Craft, and Cmd+1/2/3 move between them:
+Feed is a **sidebar item with sections**, the same pattern as Sources (APIs, MCPs, Local Folders) and Writing (Today, Drafts, Daily notes…). So it's three columns, like the rest of Smith, and Cmd+1/2/3 move between them:
 
 | Column | What's in it |
 |---|---|
@@ -30,17 +30,17 @@ Feed is a **sidebar item with sections**, the same pattern as Sources (APIs, MCP
 | Middle | Entries, grouped by day: rated items first (patterns, then signal), the rest after, hype folded under a count |
 | Detail | The article reduced to text, with the rating box on top and Save to… in the header |
 
-**Topics** is Lookout's overview of what Scout follows (proposals, two weeks of what stood out, a card per topic). In Craft it's the first section of Feed, not a separate place. Lookout gave the Reader its own window so it could live on another screen; I'm starting with a view and adding a window only if I miss that.
+**Topics** is Lookout's overview of what Scout follows (proposals, two weeks of what stood out, a card per topic). In Smith it's the first section of Feed, not a separate place. Lookout gave the Reader its own window so it could live on another screen; I'm starting with a view and adding a window only if I miss that.
 
 Keys carry over from the Reader: J and K move, Space pages on, O opens in the browser, M marks read, S stars, R refreshes. Each one also gets a menu entry and a tooltip in words, never only a key.
 
 ## Where the data comes from
 
-Craft reads what Lookout already keeps, rather than starting its own copy, so a feed added in either app shows up in both:
+Smith reads what Lookout already keeps, rather than starting its own copy, so a feed added in either app shows up in both:
 
 - **Following:** `~/.config/lookout/feeds.opml`, plain OPML, which is also how I import from Reeder or NetNewsWire.
 - **Topics:** Scout's files in `~/knowledge/topics/<slug>/`: `topic.md` (scope, feeds, what counts as signal and hype) and the dated digests with Scout's ratings and pattern ids.
-- **Entries:** fetched by Craft's server, every 30 minutes while Feed is open, and kept in a cache for 60 days. An article is fetched on this Mac and reduced to its text: no web view, no scripts, no ads. A page built by scripts comes back thin, and Feed says so and offers the browser.
+- **Entries:** fetched by Smith's server, every 30 minutes while Feed is open, and kept in a cache for 60 days. An article is fetched on this Mac and reduced to its text: no web view, no scripts, no ads. A page built by scripts comes back thin, and Feed says so and offers the browser.
 
 ## Ratings on device
 
@@ -51,7 +51,7 @@ The three ratings are Scout's: **hype** (loud, little substance yet), **signal**
 **Patterns, with a search the model writes.** A pattern needs history, and the history won't fit in 4,096 tokens, so the model asks for it:
 
 1. For an item rated signal, the model writes a short search query: `{query}`, through guided generation.
-2. Craft runs that query over Scout's digests and Feed's cache (the same ripgrep-style search `kb` uses), and keeps the top five as one line each: title, date, pattern id.
+2. Smith runs that query over Scout's digests and Feed's cache (the same ripgrep-style search `kb` uses), and keeps the top five as one line each: title, date, pattern id.
 3. A second call gets the item and those five lines, and answers `{pattern: id | new | none, why}`. A match reuses the id, so "seen 4 times" works across both apps.
 
 That's the same loop the Margin runs (ask, search, answer), with the search in TypeScript where Feed's data lives. Foundation Models' own tool calling could do steps 1 and 2 inside one session, but the search would then have to live in Swift, and the results would eat into the context. I'd only switch if the two-step version turns out too slow.

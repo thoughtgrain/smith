@@ -3,7 +3,7 @@
  *
  * The terminal paints its own background, so these are only foreground colours, each checked to
  * reach WCAG AA (4.5:1) against the backgrounds that mode is used on (see theme.test.ts). The
- * accent is Craft's own (accent-text from the app's tokens), so the terminal reads as the same
+ * accent is Smith's own (accent-text from the app's tokens), so the terminal reads as the same
  * product; everything else is warm neutrals, and status is never colour alone: every status
  * colour comes with a word.
  */

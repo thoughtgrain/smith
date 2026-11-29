@@ -1,13 +1,13 @@
 /**
  * What the double-tap does when its helper process refuses to start the tap for lack of
  * Accessibility. A running process gets its Accessibility answer from a cache, which a grant
- * doesn't refresh (a real Accessibility call does): after a grant made while Craft Agents runs,
+ * doesn't refresh (a real Accessibility call does): after a grant made while Smith runs,
  * the main process, which asks live, is allowed, and the helper, where the tap lives, still says
  * no. A new helper asks macOS again.
  */
 
 export interface TapRefusal {
-  /** The main process's live answer: Craft Agents has Accessibility. */
+  /** The main process's live answer: Smith has Accessibility. */
   mainTrusted: boolean
   /** The helper was already replaced for this grant. */
   restarted: boolean

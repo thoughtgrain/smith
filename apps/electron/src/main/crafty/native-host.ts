@@ -19,9 +19,9 @@ const INPUT_RESTARTS_PER_MINUTE = 3
 const INPUT_RESTART_DELAY_MS = 1000
 
 /**
- * The `utilityProcess` that hosts selection-hook and Crafty's input addon (`dist/crafty-native.cjs`).
+ * The `utilityProcess` that hosts selection-hook and Quick Ask's input addon (`dist/crafty-native.cjs`).
  * Started lazily, restarted on the next request after a crash (and at once while the input tap is
- * wanted), killed when Crafty stops.
+ * wanted), killed when Quick Ask stops.
  */
 export class CraftyNativeHost {
   private child: UtilityProcess | null = null
@@ -38,17 +38,17 @@ export class CraftyNativeHost {
     if (this.ready) return this.ready
     const entry = join(__dirname, 'crafty-native.cjs')
     if (!existsSync(entry)) {
-      return Promise.reject(new Error(`Crafty native host not built: ${entry}`))
+      return Promise.reject(new Error(`Quick Ask native host not built: ${entry}`))
     }
-    const child = utilityProcess.fork(entry, [], { serviceName: 'Crafty native host', stdio: 'pipe' })
+    const child = utilityProcess.fork(entry, [], { serviceName: 'Quick Ask native host', stdio: 'pipe' })
     this.child = child
     child.stdout?.on('data', (chunk: Buffer) => mainLog.info('[crafty-native]', chunk.toString().trim()))
     child.stderr?.on('data', (chunk: Buffer) => mainLog.warn('[crafty-native]', chunk.toString().trim()))
     this.ready = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
-        reject(new Error('Crafty native host did not start'))
+        reject(new Error('Quick Ask native host did not start'))
         // Else every later request would wait on this failed start
-        if (this.child === child) this.detach('Crafty native host did not start')
+        if (this.child === child) this.detach('Quick Ask native host did not start')
         child.kill()
       }, 10_000)
       child.on('message', (message: HostMessage) => {
@@ -72,11 +72,11 @@ export class CraftyNativeHost {
       })
       child.on('exit', (code) => {
         clearTimeout(timer)
-        reject(new Error(`Crafty native host exited (${code})`))
+        reject(new Error(`Quick Ask native host exited (${code})`))
         // Killed on purpose (restart, stop): its requests already failed, and its successor may be running
         if (this.child !== child) return
         mainLog.warn('[crafty] native host exited', { code })
-        this.detach(`Crafty native host exited (${code})`)
+        this.detach(`Quick Ask native host exited (${code})`)
         if (this.inputWanted) this.scheduleInputRestart()
       })
     })
@@ -101,7 +101,7 @@ export class CraftyNativeHost {
   async restart(): Promise<void> {
     const child = this.child
     if (child) {
-      this.detach('Crafty native host restarted')
+      this.detach('Quick Ask native host restarted')
       child.kill()
     }
     await this.start()
@@ -110,12 +110,12 @@ export class CraftyNativeHost {
   private async request<T>(method: HostMethod, params?: Record<string, unknown>): Promise<T> {
     await this.start()
     const child = this.child
-    if (!child) throw new Error('Crafty native host is not running')
+    if (!child) throw new Error('Quick Ask native host is not running')
     const id = this.nextId++
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        reject(new Error(`Crafty native host timed out on ${method}`))
+        reject(new Error(`Quick Ask native host timed out on ${method}`))
       }, REQUEST_TIMEOUT_MS)
       this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer })
       child.postMessage({ id, method, params })
@@ -192,7 +192,7 @@ export class CraftyNativeHost {
     const now = Date.now()
     this.inputRestarts = this.inputRestarts.filter(at => now - at < 60_000)
     if (this.inputRestarts.length >= INPUT_RESTARTS_PER_MINUTE) {
-      mainLog.warn('[crafty] native host keeps exiting; the input tap stays off until Crafty restarts')
+      mainLog.warn('[crafty] native host keeps exiting; the input tap stays off until Quick Ask restarts')
       this.inputWanted = false
       return
     }
@@ -215,13 +215,13 @@ export class CraftyNativeHost {
   /**
    * Kill the process, and the input tap with it. The host stays usable: the next request starts a
    * new process, and input listeners stay registered (the controller adds its listener once, and
-   * Crafty can be switched off and on again).
+   * Quick Ask can be switched off and on again).
    */
   stop(): void {
     this.inputWanted = false
     this.clearInputRestart()
     const child = this.child
-    this.detach('Crafty native host stopped')
+    this.detach('Quick Ask native host stopped')
     child?.kill()
   }
 }

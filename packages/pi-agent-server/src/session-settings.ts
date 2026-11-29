@@ -5,7 +5,7 @@
  * merges the *working directory's* `.pi/settings.json` (project scope, trusted by
  * default) on top of `agentDir/settings.json`, and persists every SDK-side
  * settings write (e.g. `setModel` → defaultProvider/defaultModel) into the
- * session's `.pi-agent/` folder. Neither is wanted here: Craft owns model,
+ * session's `.pi-agent/` folder. Neither is wanted here: Smith owns model,
  * thinking level and compaction for its sessions, a repo checked out as the
  * working directory must not be able to flip retry/compaction/tool defaults,
  * and nothing should be written next to the session transcript.
@@ -17,7 +17,7 @@
  * The working directory is never a trusted Pi project: trust would auto-load
  * `<cwd>/.pi/extensions` (code that runs in this process and can hook every
  * provider request), `.pi`/`.agents` skills, prompts and `SYSTEM.md` from
- * whatever repository the user opened. Craft owns the system prompt, skills
+ * whatever repository the user opened. Smith owns the system prompt, skills
  * and tools for its sessions, so none of that is wanted.
  */
 import { SettingsManager } from '@earendil-works/pi-coding-agent';
@@ -120,7 +120,7 @@ const isPositiveInt = (value: unknown): value is number =>
 
 /**
  * Pi compacts once context exceeds `contextWindow − reserveTokens` and has no
- * threshold setting of its own, so Craft's "Compact context at" (config.json
+ * threshold setting of its own, so Smith's "Compact context at" (config.json
  * `autoCompactWindow`) becomes a per-model reserve. Never below Pi's own
  * reserve: a window at or beyond the model's limit keeps Pi's default trigger.
  */
@@ -151,7 +151,7 @@ export function createCraftSettingsManager(
   if (!isPositiveInt(autoCompactWindow)) return manager;
 
   // The reserve depends on the active model's window, which can change mid-session.
-  // Every SDK compaction check (and Craft's context bar) reads it through
+  // Every SDK compaction check (and Smith's context bar) reads it through
   // getCompactionSettings(model), so this one hook covers all model switches.
   // SettingsManager has a private constructor, so it can't be subclassed instead.
   const getCompactionSettings = manager.getCompactionSettings.bind(manager);

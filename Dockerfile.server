@@ -1,5 +1,5 @@
 # =============================================================================
-# Craft Agents Server — multi-platform Docker image
+# Smith Server — multi-platform Docker image
 #
 # Build:
 #   docker buildx build -f Dockerfile.server -t craft-agent-server .
@@ -7,26 +7,26 @@
 # Run (use --user to match host UID/GID for volume permissions):
 #   docker run --rm -p 9100:9100 \
 #     --user $(id -u):$(id -g) \
-#     -e HOME=/home/craftagents \
+#     -e HOME=/home/smith \
 #     -e CRAFT_SERVER_TOKEN=<secret> \
 #     craft-agent-server
 #
 # Run with TLS + mounted config:
 #   docker run --rm -p 9100:9100 \
 #     --user $(id -u):$(id -g) \
-#     -e HOME=/home/craftagents \
+#     -e HOME=/home/smith \
 #     -e CRAFT_SERVER_TOKEN=<secret> \
 #     -e CRAFT_RPC_TLS_CERT=/certs/cert.pem \
 #     -e CRAFT_RPC_TLS_KEY=/certs/key.pem \
 #     -v /path/to/certs:/certs:ro \
-#     -v ~/.craft-agent:/home/craftagents/.craft-agent \
+#     -v ~/.smith:/home/smith/.smith \
 #     craft-agent-server
 # =============================================================================
 
 FROM oven/bun:1.3-slim
 
 LABEL org.opencontainers.image.source="https://github.com/craft-ai-agents/craft-agents-oss"
-LABEL org.opencontainers.image.description="Craft Agents Server — headless AI workflow server"
+LABEL org.opencontainers.image.description="Smith Server — headless AI workflow server"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # Install system deps + Node.js (required by the WhatsApp worker subprocess;
@@ -41,8 +41,8 @@ RUN apt-get update && \
 
 # Create non-root user (Claude Code SDK refuses to run as root).
 # At runtime, override with --user $(id -u):$(id -g) to match host permissions.
-RUN groupadd -r craftagents && \
-    useradd -r -g craftagents -m -d /home/craftagents -s /bin/bash craftagents
+RUN groupadd -r smith && \
+    useradd -r -g smith -m -d /home/smith -s /bin/bash smith
 
 WORKDIR /app
 
@@ -60,7 +60,7 @@ COPY packages/core/package.json packages/core/
 COPY packages/session-tools-core/package.json packages/session-tools-core/
 COPY packages/pi-agent-server/package.json packages/pi-agent-server/
 COPY packages/craft-agents-commands/package.json packages/craft-agents-commands/
-COPY packages/craft-cli/package.json packages/craft-cli/
+COPY packages/smith-cli/package.json packages/smith-cli/
 COPY packages/ui/package.json packages/ui/
 COPY packages/messaging-gateway/package.json packages/messaging-gateway/
 COPY packages/messaging-whatsapp-worker/package.json packages/messaging-whatsapp-worker/
@@ -88,17 +88,17 @@ RUN bun run scripts/build-wa-worker.ts
 # so low-RAM build hosts (e.g. 4GB VPS) can complete the build.
 RUN NODE_OPTIONS="--max-old-space-size=4096" bunx vite build --config apps/webui/vite.config.ts
 
-# Pre-create .craft-agent so Docker named volumes inherit the correct permissions.
-RUN mkdir -p /home/craftagents/.craft-agent
+# Pre-create .smith so Docker named volumes inherit the correct permissions.
+RUN mkdir -p /home/smith/.smith
 
-# Make app world-readable so any --user can run it. Home dir is writable for .craft-agent.
+# Make app world-readable so any --user can run it. Home dir is writable for .smith.
 # Use find to only touch files/dirs missing the read bit — much faster than chmod -R on the
 # entire tree (node_modules alone has hundreds of thousands of entries).
 RUN find /app -not -perm -o=r -exec chmod o+r {} + && \
     find /app -type d -not -perm -o=x -exec chmod o+x {} + && \
-    chmod -R 777 /home/craftagents
+    chmod -R 777 /home/smith
 
-USER craftagents
+USER smith
 
 ENV CRAFT_RPC_HOST=0.0.0.0
 ENV CRAFT_RPC_PORT=9100

@@ -28,7 +28,7 @@ export class CraftyMetrics {
 
   /**
    * Sample CPU and memory every second while the window is visible, then for 5 s after it hides,
-   * which shows what the hidden window costs. `webContents` identifies the Crafty renderer.
+   * which shows what the hidden window costs. `webContents` identifies the Quick Ask renderer.
    */
   startSampling(webContents: WebContents, label: () => string): void {
     this.samplerStopAt = 0
@@ -50,7 +50,7 @@ export class CraftyMetrics {
         crafty: pick(m => m.pid === rendererPid),
         main: pick(m => m.type === 'Browser'),
         gpu: pick(m => m.type === 'GPU'),
-        native: pick(m => m.type === 'Utility' && m.serviceName === 'Crafty native host'),
+        native: pick(m => m.type === 'Utility' && m.serviceName === 'Quick Ask native host'),
       })
     }, 1000)
   }

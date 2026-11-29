@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { getSystemPrompt } from '../prompts/system.ts';
 import { BaseAgent, type MiniAgentConfig, MINI_AGENT_TOOLS, MINI_AGENT_MCP_KEYS } from './base-agent.ts';
 import type { BackendConfig, PostInitResult, PermissionRequestType, SdkMcpServerConfig } from './backend/types.ts';
-// Plan types are used by UI components; not needed in craft-agent.ts since Safe Mode is user-controlled
+// Plan types are used by UI components; not needed in smith-agent.ts since Safe Mode is user-controlled
 import { parseError, type AgentError } from './errors.ts';
 import { mapClaudeSdkAssistantError, type ClaudeSdkApiError } from './claude-sdk-error-mapper.ts';
 import { runErrorDiagnostics } from './diagnostics.ts';
@@ -133,7 +133,7 @@ export {
   PERMISSION_MODE_ORDER,
   PERMISSION_MODE_CONFIG,
 } from './mode-manager.ts';
-// Documentation is served via local files at ~/.craft-agent/docs/
+// Documentation is served via local files at ~/.smith/docs/
 
 // Import and re-export AgentEvent from core (single source of truth)
 import type { AgentEvent } from '@craft-agent/core/types';
@@ -633,8 +633,8 @@ export class ClaudeAgent extends BaseAgent {
    * Apply this turn's model to the live persistent query: a model picked mid-session used to reach a
    * running Claude session only when its query restarted. Best effort and bounded like the thinking
    * update. When the CLI moves the session to a fallback model by itself (refusal fallback), that
-   * model becomes the session's model in Craft too (SessionManager, `model_refusal`), so the next
-   * turn sets it again as Craft passes it (with its 1M suffix).
+   * model becomes the session's model in Smith too (SessionManager, `model_refusal`), so the next
+   * turn sets it again as Smith passes it (with its 1M suffix).
    */
   private async syncPersistentModel(model: string | undefined): Promise<void> {
     const live = this.currentQuery;
@@ -1358,7 +1358,7 @@ export class ClaudeAgent extends BaseAgent {
       // without an explicit opt-in. The betas header only works for API key users;
       // for OAuth the [1m] model suffix is the way. Use the suffix unconditionally
       // since it works for both auth paths. See: anthropics/claude-agent-sdk-typescript#238
-      // Gated by enable1MContext in global config (~/.craft-agent/config.json).
+      // Gated by enable1MContext in global config (~/.smith/config.json).
       // The interceptor also reads this to strip the SDK-injected beta header.
       const use1M = this.config.enable1MContext !== false;
       const effectiveModel = use1M && getModelContextWindow(model) === 1_000_000
@@ -1426,7 +1426,7 @@ export class ClaudeAgent extends BaseAgent {
               preset: 'claude_code' as const,
               // Record the rendered system prompt once per SDK session and reuse it on
               // every later request and on resume (SDK ≥0.3.267 default, pinned here on
-              // purpose). Craft already pins the append's inputs per session (see the
+              // purpose). Smith already pins the append's inputs per session (see the
               // pinnedPreferencesPrompt drift notice) — a prompt that changes
               // mid-conversation invalidates the cache prefix and, on Opus 5.5 / Fable,
               // can invalidate earlier thinking blocks. Per-turn context travels on the
@@ -1707,7 +1707,7 @@ export class ClaudeAgent extends BaseAgent {
           // api-tools.ts already and come through unchanged.
           // No matcher on purpose: a PostToolUse hook that matches a tool also stops the CLI
           // (>=0.3.287) from detaching that call to the background when the user sends a message
-          // mid-turn. Craft never sees a detached call's late result (it reaches the model as a
+          // mid-turn. Smith never sees a detached call's late result (it reaches the model as a
           // queued task notification), so keep every tool attached. The event adapter still
           // renders a detached placeholder sensibly (`isDetachedToolCallResult`).
           // Coding mode: a Bash `gh pr create` pins the PR it opened (pinCreatedPrHook). Hooks
@@ -2459,7 +2459,7 @@ This is a branched conversation. All prior messages in this conversation are par
               message:
                 'The Claude Agent SDK binary expected on disk is not present. ' +
                 'This usually means the app bundle is incomplete (interrupted download, partial update, ' +
-                'or a security tool removed it). Reinstalling Craft Agents typically fixes this.',
+                'or a security tool removed it). Reinstalling Smith typically fixes this.',
               details: [
                 probedBinary ? `Expected binary: ${probedBinary}` : 'Binary path: unknown',
                 probedCwd ? `Subprocess cwd: ${probedCwd} (${cwdExists ? 'exists' : 'missing'})` : '',

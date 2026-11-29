@@ -11,7 +11,7 @@ describe('resolveInheritedAppEnv', () => {
       CRAFT_APP_ROOT: app,
       CRAFT_RESOURCES_BASE: `${app}/apps/electron`,
       CRAFT_UV: `${app}/apps/electron/resources/bin/darwin-arm64/uv`,
-      CRAFT_CLI_ENTRY: `${app}/packages/craft-cli/src/cli.ts`,
+      CRAFT_CLI_ENTRY: `${app}/packages/smith-cli/src/cli.ts`,
       CRAFT_SESSION_DIR: '/work/CraftAgentWS/sessions/261010-onyx-heron',
       CRAFT_CONFIG_DIR: '',
       CRAFT_DEBUG: '1',

@@ -447,8 +447,8 @@ async function runSourceOAuth(args: SourceOAuthArgs, signal: AbortSignal): Promi
 ;(api as ElectronAPI).removeWorkspace = (workspaceId: string) => ipcRenderer.invoke('workspace:remove', workspaceId)
 ;(api as ElectronAPI).getDefaultZoomLevel = () => ipcRenderer.invoke('zoom:getDefault')
 ;(api as ElectronAPI).setDefaultZoomLevel = (level: number) => ipcRenderer.invoke('zoom:setDefault', level)
-// Crafty (macOS): direct IPC to the main-process controller, never to a remote server.
-// The window-only calls are refused by main for any window but the Crafty window.
+// Quick Ask (macOS): direct IPC to the main-process controller, never to a remote server.
+// The window-only calls are refused by main for any window but the Quick Ask window.
 const crafty: CraftyApi = {
   getStatus: () => ipcRenderer.invoke('crafty:getStatus'),
   setEnabled: (enabled) => ipcRenderer.invoke('crafty:setEnabled', enabled),

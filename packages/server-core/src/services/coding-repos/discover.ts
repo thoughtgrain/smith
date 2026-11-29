@@ -7,7 +7,7 @@
  *
  * The scan (`findRepoDirs`) is breadth-first and bounded by depth, folder count and time. It stops
  * at each repo (nested and vendored repos are not entered), never follows symlinks, and skips
- * `node_modules`, macOS `Library`, every Craft workspace's data folder (`skipDirs`) and hidden
+ * `node_modules`, macOS `Library`, every Smith workspace's data folder (`skipDirs`) and hidden
  * folders, which it only checks for being a bare repo (`.bare`).
  */
 
@@ -35,7 +35,7 @@ export interface DiscoverInput {
   workspaceFolder?: string
   /** Recently used working folders, most recent first */
   recentDirs?: readonly string[]
-  /** Folders never scanned: Craft workspace data folders (sessions, sources), which hold no code */
+  /** Folders never scanned: Smith workspace data folders (sessions, sources), which hold no code */
   skipDirs?: readonly string[]
 }
 

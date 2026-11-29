@@ -4,8 +4,8 @@ Session statuses represent workflow states. Each workspace has its own status co
 
 ## Storage Locations
 
-- Config: `~/.craft-agent/workspaces/{id}/statuses/config.json`
-- Icons: `~/.craft-agent/workspaces/{id}/statuses/icons/`
+- Config: `~/.smith/workspaces/{id}/statuses/config.json`
+- Icons: `~/.smith/workspaces/{id}/statuses/icons/`
 
 ## Default Statuses
 
@@ -118,7 +118,7 @@ Icon resolution priority:
 3. **Emoji** - If `icon` field is an emoji string (e.g., `"🔥"`)
 4. **Fallback** - Bullet character if no icon found
 
-**Glyph icons (preferred):** a line glyph in the app's own style that takes the status colour. Use a name from `~/.craft-agent/docs/glyphs.md`, for example:
+**Glyph icons (preferred):** a line glyph in the app's own style that takes the status colour. Use a name from `~/.smith/docs/glyphs.md`, for example:
 ```json
 "icon": "glyph:waiting"
 ```

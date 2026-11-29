@@ -71,9 +71,10 @@ export function isEmbeddedServerEnabled(): boolean {
  * so this is opt-out: set CRAFT_FEATURE_PAGES_SHARING=0 to hide the Share UI.
  */
 export function isPagesSharingEnabled(): boolean {
+  // Smith: off unless asked for. Publishing uploads the page to upstream's server.
   const override = parseBooleanEnv(getEnv('CRAFT_FEATURE_PAGES_SHARING'));
   if (override !== undefined) return override;
-  return true;
+  return false;
 }
 
 export const FEATURE_FLAGS = {
@@ -89,7 +90,7 @@ export const FEATURE_FLAGS = {
     return isDeveloperFeedbackEnabled();
   },
   /**
-   * Enable craft-agent CLI guidance and guardrails.
+   * Enable smith-agent CLI guidance and guardrails.
    *
    * Defaults to disabled. Override with CRAFT_FEATURE_CRAFT_AGENTS_CLI=1|0.
    */

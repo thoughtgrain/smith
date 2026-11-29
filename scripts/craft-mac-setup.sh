@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# craft-mac-setup.sh: build Craft Agents (with its Writing view) on my Mac and install it.
+# craft-mac-setup.sh: build Smith (with its Writing view) on my Mac and install it.
 #
 #   scripts/craft-mac-setup.sh               check, install dependencies, build, install the app
 #   scripts/craft-mac-setup.sh --dry-run     print what would happen, change nothing
@@ -17,7 +17,7 @@
 #   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, the Writing view still
 #      works with a local model from Settings → Writing, so that's a warning, not a stop.
 #   5. An unsigned build of the app for this Mac (electron-builder --dir, no DMG), copied to
-#      ~/Applications/Craft Agents.app. The copy it replaces is moved to the Trash, not deleted.
+#      ~/Applications/Smith.app. The copy it replaces is moved to the Trash, not deleted.
 #
 # Safe to run again: each step checks before it acts. Written for the bash 3.2 macOS ships.
 
@@ -37,7 +37,7 @@ for arg in "$@"; do
 done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="Craft Agents"
+APP_NAME="Smith"
 INSTALL_DIR="$HOME/Applications"
 ADDON="$ROOT/apps/electron/dist/native/on-device-model.node"
 
@@ -102,7 +102,7 @@ cd "$ROOT"
 run bun install --frozen-lockfile
 
 # ---------------------------------------------------------------------------------------------------
-step "The craft command (Craft in the terminal)"
+step "The craft command (Smith in the terminal)"
 # A small launcher in ~/.local/bin that runs apps/tui from this checkout, so it's always the
 # version of the code I'm on. It finds bun at run time (directly or through mise), so a bun
 # upgrade doesn't break it.
@@ -113,16 +113,16 @@ else
   mkdir -p "$(dirname "$CRAFT_BIN")"
   cat > "$CRAFT_BIN" <<LAUNCHER
 #!/bin/bash
-# craft: Craft in the terminal. Written by craft-mac-setup.sh; runs $ROOT/apps/tui.
+# craft: Smith in the terminal. Written by craft-mac-setup.sh; runs $ROOT/apps/tui.
 entry="$ROOT/apps/tui/src/index.tsx"
-[[ -f "\$entry" ]] || { echo "craft: \$entry is missing. Is the Craft checkout still at $ROOT?" >&2; exit 1; }
+[[ -f "\$entry" ]] || { echo "craft: \$entry is missing. Is the Smith checkout still at $ROOT?" >&2; exit 1; }
 if command -v bun >/dev/null 2>&1; then exec bun "\$entry" "\$@"; fi
 if command -v mise >/dev/null 2>&1; then exec mise exec -- bun "\$entry" "\$@"; fi
 echo "craft: bun isn't installed (mac-setup's runtimes section installs it)." >&2
 exit 1
 LAUNCHER
   chmod 755 "$CRAFT_BIN"
-  ok "Wrote $CRAFT_BIN; run craft in a project folder while Craft is open"
+  ok "Wrote $CRAFT_BIN; run craft in a project folder while Smith is open"
 fi
 
 # ---------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 /**
  * The writing column's look, from the Writing design (docs/writing-focus.md, "Combined design"):
  * SF Pro Text 17 px at 1.65, a 64-character measure, Markdown marks kept visible in SF Mono at
- * secondary text. Colours are Craft's theme roles, which are solved for contrast in every
+ * secondary text. Colours are Smith's theme roles, which are solved for contrast in every
  * theme and mode, so the column passes 4.5:1 wherever it's drawn.
  *
  * Focus mode dims everything outside the paragraph being written to tertiary text (still

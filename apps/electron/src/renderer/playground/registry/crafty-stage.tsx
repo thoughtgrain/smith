@@ -1,7 +1,7 @@
 /**
- * Scaffolding for the Crafty concept demos (Crafty › Opening from the cursor, Crafty › Circular
- * menu): a slice of a desktop with a chat app and a selected message, which is what Crafty reads,
- * and a static copy of the Crafty panel as built. The real panel lives in its own click-through
+ * Scaffolding for the Quick Ask concept demos (Quick Ask › Opening from the cursor, Quick Ask › Circular
+ * menu): a slice of a desktop with a chat app and a selected message, which is what Quick Ask reads,
+ * and a static copy of the Quick Ask panel as built. The real panel lives in its own click-through
  * window (renderer/crafty/CraftyApp.tsx), which a playground preview can't host.
  */
 
@@ -17,7 +17,7 @@ import { ContextChip } from '@/crafty/ContextDetails'
 import { cn } from '@/lib/utils'
 import type { CraftyProvenance, CraftySelectionResult } from '../../../shared/crafty'
 
-/** The panel's width in the Crafty window (CraftyApp's PANEL_WIDTH). */
+/** The panel's width in the Quick Ask window (CraftyApp's PANEL_WIDTH). */
 export const PANEL_WIDTH = 400
 /** The companion dot's diameter (crafty.css). */
 export const DOT_SIZE = 18
@@ -289,7 +289,7 @@ export function panelRows({ turn, onClose }: { turn?: DemoTurn | null; onClose: 
             <span className="min-w-0 truncate">New session</span>
             <ChevronDown className="size-3.5 shrink-0" />
           </button>
-          {turn && <IconButton aria-label="Open in Craft" size="sm" icon={<ExternalLink />} />}
+          {turn && <IconButton aria-label="Open in Smith" size="sm" icon={<ExternalLink />} />}
           <IconButton aria-label="Close" size="sm" icon={<X />} onClick={onClose} />
         </div>
       ),

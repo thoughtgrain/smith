@@ -3,22 +3,20 @@ interface CraftAgentsSymbolProps {
 }
 
 /**
- * Craft Agents "E" symbol - the small pixel art icon
- * Uses accent color from theme (currentColor from className)
+ * Smith's mark: a pixel anvil.
+ * Drawn by scripts/rebrand/make_assets.py; the component keeps upstream's name so imports don't change.
+ * Uses the accent colour from the theme (currentColor from className).
  */
 export function CraftAgentsSymbol({ className }: CraftAgentsSymbolProps) {
   return (
     <svg
-      viewBox="452 368 115 129"
+      viewBox="0 0 16 8"
       className={className}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
     >
-      <path
-        d="M474.78218,393.8 L474.78218,368 L566.666667,368 L566.666667,393.8 L474.78218,393.8 Z M521.101,419.6 L521.102306,445.4 L452,445.4 L452,393.8 L566.666667,393.8 L566.666667,419.6 L521.101,419.6 Z M474.78218,497 L474.775667,471.2 L452,471.2 L452,445.4 L566.666667,445.4 L566.666667,497 L474.78218,497 Z"
-        fill="currentColor"
-        fillRule="nonzero"
-      />
+      <path d="M3 0h13v1h-13Z M0 1h16v1h-16Z M3 2h12v1h-12Z M6 3h7v1h-7Z M7 4h5v1h-5Z M7 5h5v1h-5Z M5 6h9v1h-9Z M4 7h11v1h-11Z" fill="currentColor" fillRule="nonzero" />
     </svg>
   )
 }

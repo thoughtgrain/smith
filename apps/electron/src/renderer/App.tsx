@@ -431,7 +431,7 @@ export default function App() {
     setSplashHidden(true)
   }, [])
 
-  // Theme state (ThemeProvider injects CSS variables, incl. ~/.craft-agent/theme.json overrides).
+  // Theme state (ThemeProvider injects CSS variables, incl. ~/.smith/theme.json overrides).
   // shikiTheme is passed to ShikiThemeProvider to ensure correct syntax highlighting
   // theme for dark-only themes in light system mode
   const { shikiTheme, isDark } = useTheme()

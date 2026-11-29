@@ -7,7 +7,7 @@ import { COMPOSER_CHIP } from '@/components/app-shell/input/composer-styles'
 import { isCraftyTarget, useCraftyTarget } from '@/hooks/useCraftyTarget'
 
 /**
- * Crafty's dot and name, as a composer toolbar chip (the label folds away in narrow panels, like
+ * Quick Ask's dot and name, as a composer toolbar chip (the label folds away in narrow panels, like
  * the other chips'). A click stops sending here.
  */
 export function CraftyChip({ onStop }: { onStop: () => void }) {
@@ -22,7 +22,7 @@ export function CraftyChip({ onStop }: { onStop: () => void }) {
           className={cn(COMPOSER_CHIP, 'shrink-0 gap-1.5 pl-2 pr-1.5')}
         >
           <span className="size-2 shrink-0 rounded-full bg-accent-solid" />
-          <span data-badge-label>Crafty</span>
+          <span data-badge-label>Quick Ask</span>
           <X className="size-3" />
         </button>
       </TooltipTrigger>
@@ -31,7 +31,7 @@ export function CraftyChip({ onStop }: { onStop: () => void }) {
   )
 }
 
-/** The chip in the composer of the session Crafty sends to; nothing in any other session. */
+/** The chip in the composer of the session Quick Ask sends to; nothing in any other session. */
 export function CraftyComposerChip({ sessionId, workspaceId }: { sessionId?: string; workspaceId?: string }) {
   const { target, setTarget } = useCraftyTarget()
   if (!isCraftyTarget(target, workspaceId, sessionId)) return null
