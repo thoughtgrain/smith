@@ -13,3 +13,16 @@ Commercial Terms of Service: https://www.anthropic.com/legal/commercial-terms
 
 Third-party dependencies are listed in package.json files and are subject
 to their respective licenses.
+
+---
+
+Smith
+Copyright 2026 Brian Hinton
+
+Smith is a modified version of Craft Agents (v0.16.0, commit ce04aa3 of
+https://github.com/craft-ai-agents/craft-agents-oss), distributed under the
+Apache License 2.0. Files have been changed from the original: the git
+history of https://github.com/thoughtgrain/smith records every change,
+README.md summarizes them, and scripts/rebrand/rules.py lists each change
+made to rename the app. Smith is not affiliated with or endorsed by Craft
+Docs Ltd.; "Craft" and "Craft Agents" are its trademarks.

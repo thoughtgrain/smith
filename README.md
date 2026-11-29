@@ -32,7 +32,7 @@ Craft Agents talks to Craft's servers for a few things. Smith doesn't:
 - **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`CRAFT_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
 - **Help links** go to this repo instead of Craft's site.
 
-One dependency stays for now: sign-ins for Google, Slack and Microsoft sources go through Craft's OAuth relay. Replacing it means registering my own OAuth apps.
+Nothing in the desktop app needs Craft's servers. The code still knows two Craft addresses, and neither is used unless I opt in: the OAuth relay at `thecraftagents.com/auth/callback`, which only the browser-based Web UI uses for source sign-ins (the desktop app signs in through a page on `localhost`), and upstream's docs, which the agent may read for setup guides. Google, Microsoft and Slack sources need OAuth client IDs, which Craft's official builds bake in and mine don't, so I'd register my own apps for those (`GOOGLE_OAUTH_CLIENT_ID` and the like, or a client ID in the source's settings). The Craft Docs source connects to Craft's MCP server, and only if I add it.
 
 ### Renamed
 

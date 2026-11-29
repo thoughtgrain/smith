@@ -39,7 +39,7 @@ There are five kinds of rule:
 - **Internal code names:** the `@craft-agent/*` packages, `CraftAgent` classes, the `crafty/` folders, and the `CRAFT_*` environment variables. Nobody sees these, and renaming them would turn every upstream update into thousands of conflicts. That's why the logo components keep their upstream names (`CraftAgentsSymbol`) even though they now draw an anvil.
 - **Craft Docs, the product.** Smith can still connect to a Craft space as a source, so "Craft MCP", `{source:Craft}`, "Connect to my Craft space" and the "Log In with Craft" screen keep the name. `KEEP` in `rules.py` lists these patterns, and any line that matches one is skipped by the word rules.
 - **History and legal text:** `LICENSE`, `NOTICE`, `TRADEMARK.md`, `PORTED.md`, release notes, and links to `craft-agents-oss`.
-- **The OAuth relay** at `thecraftagents.com/auth/callback`. Google, Slack and Microsoft sign-ins for sources still go through Craft's relay. Replacing it means registering my own OAuth apps, which is a separate decision.
+- **The OAuth relay** at `thecraftagents.com/auth/callback`. Only the Web UI uses it, to give Google and others one fixed redirect address; the desktop app signs in through `localhost`. I don't run the Web UI, so it's unused, and replacing it would mean hosting my own relay.
 - **Links to upstream's docs** in the agent's source-setup guides. They describe the same features, and Smith doesn't have its own copy yet.
 
 ## Running it
