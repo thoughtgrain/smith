@@ -1,0 +1,26 @@
+{
+  "name": "@craft-agent/tui",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "craft: Craft in the terminal, on the same sessions, models and approvals as the app",
+  "type": "module",
+  "main": "src/index.tsx",
+  "bin": {
+    "craft": "src/index.tsx"
+  },
+  "scripts": {
+    "start": "bun run src/index.tsx",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src/"
+  },
+  "dependencies": {
+    "@craft-agent/shared": "workspace:*",
+    "@craft-agent/cli": "workspace:*",
+    "ink": "5.2.1",
+    "react": "18.3.1"
+  },
+  "devDependencies": {
+    "ink-testing-library": "4.0.0",
+    "@types/react": "18.3.12"
+  }
+}

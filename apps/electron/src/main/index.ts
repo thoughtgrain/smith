@@ -60,6 +60,7 @@ Sentry.init({
 import { setupI18n, i18n, SUPPORTED_LANGUAGE_CODES, type LanguageCode } from '@craft-agent/shared/i18n'
 import { getPersistedUiLanguage, setPersistedUiLanguage } from '@craft-agent/shared/config'
 import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { removeLocalServerInfo, writeLocalServerInfo } from './local-server-discovery'
 import { registerDefaultZoomIpc } from './zoom'
 setupI18n()
 const persistedUiLanguage = getPersistedUiLanguage()
@@ -737,6 +738,13 @@ app.whenReady().then(async () => {
         },
       })
 
+      // Tell local clients (the craft terminal app) where this Craft is: loopback address, 0600 file
+      try {
+        writeLocalServerInfo({ port: instance.port, token: serverToken, version: app.getVersion(), tls: !!tls })
+      } catch (err) {
+        mainLog.warn('[local-server] could not write local-server.json:', err)
+      }
+
       // Capture module-level references for before-quit cleanup and deep-link handlers
       sessionManager = instance.sessionManager
       oauthFlowStore = instance.oauthFlowStore
@@ -1308,6 +1316,8 @@ app.on('before-quit', async (event) => {
   // Avoid re-entry when we call app.exit()
   if (isQuitting) return
   isQuitting = true
+
+  try { removeLocalServerInfo() } catch { /* best effort */ }
 
   // Ensure Cmd+Q/app quit bypasses layered window close interception (Cmd+W behavior).
   windowManager?.setAppQuitting(true)

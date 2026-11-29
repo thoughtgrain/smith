@@ -102,6 +102,30 @@ cd "$ROOT"
 run bun install --frozen-lockfile
 
 # ---------------------------------------------------------------------------------------------------
+step "The craft command (Craft in the terminal)"
+# A small launcher in ~/.local/bin that runs apps/tui from this checkout, so it's always the
+# version of the code I'm on. It finds bun at run time (directly or through mise), so a bun
+# upgrade doesn't break it.
+CRAFT_BIN="$HOME/.local/bin/craft"
+if (( DRY_RUN )); then
+  info "would write $CRAFT_BIN"
+else
+  mkdir -p "$(dirname "$CRAFT_BIN")"
+  cat > "$CRAFT_BIN" <<LAUNCHER
+#!/bin/bash
+# craft: Craft in the terminal. Written by craft-mac-setup.sh; runs $ROOT/apps/tui.
+entry="$ROOT/apps/tui/src/index.tsx"
+[[ -f "\$entry" ]] || { echo "craft: \$entry is missing. Is the Craft checkout still at $ROOT?" >&2; exit 1; }
+if command -v bun >/dev/null 2>&1; then exec bun "\$entry" "\$@"; fi
+if command -v mise >/dev/null 2>&1; then exec mise exec -- bun "\$entry" "\$@"; fi
+echo "craft: bun isn't installed (mac-setup's runtimes section installs it)." >&2
+exit 1
+LAUNCHER
+  chmod 755 "$CRAFT_BIN"
+  ok "Wrote $CRAFT_BIN; run craft in a project folder while Craft is open"
+fi
+
+# ---------------------------------------------------------------------------------------------------
 step "Apple's on-device model addon"
 if (( ON_DEVICE )); then
   if run bun run electron:build:on-device; then
