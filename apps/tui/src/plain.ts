@@ -3,7 +3,7 @@
  * terminal apps repaint as they go, which a screen reader reads as noise or not at all; here each
  * thing is printed once, in order, with words for what it is ("Smith:", "Step:", "Request:"),
  * so VoiceOver reads the conversation as it happens. It's also what runs when the output isn't a
- * terminal, so `craft --plain` works in pipes and logs.
+ * terminal, so `smith --plain` works in pipes and logs.
  */
 
 import { createInterface } from 'readline'

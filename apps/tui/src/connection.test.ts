@@ -5,7 +5,7 @@ import { join } from 'path'
 import { NotRunningError, findEndpoint } from './connection.ts'
 
 const dirWith = (info: unknown) => {
-  const dir = mkdtempSync(join(tmpdir(), 'craft-tui-'))
+  const dir = mkdtempSync(join(tmpdir(), 'smith-tui-'))
   if (info !== undefined) writeFileSync(join(dir, 'local-server.json'), JSON.stringify(info))
   return dir
 }
@@ -15,7 +15,7 @@ describe('findEndpoint', () => {
     const dir = dirWith({ url: 'ws://127.0.0.1:9', token: 't', pid: process.pid })
     expect(findEndpoint({ url: 'ws://x', token: 'f', configDir: dir, env: {} }).source).toBe('flags')
     expect(findEndpoint({ configDir: dir, env: { CRAFT_SERVER_URL: 'ws://e' } }).source).toBe('environment')
-    expect(findEndpoint({ configDir: dir, env: {} })).toEqual({ url: 'ws://127.0.0.1:9', token: 't', source: 'craft' })
+    expect(findEndpoint({ configDir: dir, env: {} })).toEqual({ url: 'ws://127.0.0.1:9', token: 't', source: 'smith' })
   })
   it("says Smith isn't running when there's no file or its process is gone", () => {
     expect(() => findEndpoint({ configDir: dirWith(undefined), env: {} })).toThrow(NotRunningError)

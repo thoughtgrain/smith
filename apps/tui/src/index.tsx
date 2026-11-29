@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 /**
- * craft: Smith in the terminal.
+ * smith: Smith in the terminal.
  *
- *   craft                 a new session in this folder (Coding mode, Ask)
- *   craft --continue      the latest session in this folder
- *   craft --resume <id>   a particular session
- *   craft --plain         one line after another, for screen readers and pipes
- *   craft --theme light   or dark; otherwise it follows the terminal or macOS
+ *   smith                 a new session in this folder (Coding mode, Ask)
+ *   smith --continue      the latest session in this folder
+ *   smith --resume <id>   a particular session
+ *   smith --plain         one line after another, for screen readers and pipes
+ *   smith --theme light   or dark; otherwise it follows the terminal or macOS
  *
  * It talks to the Smith app that's running on this Mac, so sessions, models, sources, skills
  * and approvals are the app's own; a session started here is in the app's list too.
@@ -34,15 +34,15 @@ interface Args {
   prompt?: string
 }
 
-const USAGE = `craft: Smith in the terminal
+const USAGE = `smith: Smith in the terminal
 
-  craft [message]           start a session in this folder; the message is sent first
-  craft --continue          pick up the latest session in this folder
-  craft --resume <id>       open a particular session
-  craft --mode <mode>       explore, ask (default) or execute for a new session
-  craft --plain             plain line-by-line output, for screen readers and pipes
-  craft --theme <name>      dark or light (default: follow the terminal or macOS)
-  craft --workspace <name>  a Smith workspace other than the first
+  smith [message]           start a session in this folder; the message is sent first
+  smith --continue          pick up the latest session in this folder
+  smith --resume <id>       open a particular session
+  smith --mode <mode>       explore, ask (default) or execute for a new session
+  smith --plain             plain line-by-line output, for screen readers and pipes
+  smith --theme <name>      dark or light (default: follow the terminal or macOS)
+  smith --workspace <name>  a Smith workspace other than the first
 
 Smith must be open. In a session, type /help for keys and commands.`
 

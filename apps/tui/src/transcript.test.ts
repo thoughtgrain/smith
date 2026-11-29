@@ -24,7 +24,7 @@ describe('transcript', () => {
     expect(done.items[1]).toMatchObject({ kind: 'assistant', id: 'm1', text: 'Hello there', streaming: false })
   })
 
-  it("replaces what I sent with Craft's copy instead of showing it twice", () => {
+  it("replaces what I sent with Smith's copy instead of showing it twice", () => {
     const start = { ...emptyTranscript(S), items: [{ kind: 'user' as const, id: 'local-1', text: 'Hi' }] }
     const t = run([{ type: 'user_message', message: { id: 'u9', role: 'user', content: 'Hi' }, status: 'accepted' }], start)
     expect(t.items).toEqual([{ kind: 'user', id: 'u9', text: 'Hi' }])

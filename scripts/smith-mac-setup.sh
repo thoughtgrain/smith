@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# craft-mac-setup.sh: build Smith (with its Writing view) on my Mac and install it.
+# smith-mac-setup.sh: build Smith (with its Writing view) on my Mac and install it.
 #
-#   scripts/craft-mac-setup.sh               check, install dependencies, build, install the app
-#   scripts/craft-mac-setup.sh --dry-run     print what would happen, change nothing
-#   scripts/craft-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
-#   scripts/craft-mac-setup.sh --yes         don't ask before replacing an installed copy
+#   scripts/smith-mac-setup.sh               check, install dependencies, build, install the app
+#   scripts/smith-mac-setup.sh --dry-run     print what would happen, change nothing
+#   scripts/smith-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
+#   scripts/smith-mac-setup.sh --yes         don't ask before replacing an installed copy
 #
-# mac-setup.sh runs this from its `--with craft` section, so the steps live next to the code they
+# mac-setup.sh runs this from its `--with smith` section, so the steps live next to the code they
 # build and change with it. It's also fine to run by hand from anywhere.
 #
 # What it does, in order:
@@ -102,27 +102,27 @@ cd "$ROOT"
 run bun install --frozen-lockfile
 
 # ---------------------------------------------------------------------------------------------------
-step "The craft command (Smith in the terminal)"
+step "The smith command (Smith in the terminal)"
 # A small launcher in ~/.local/bin that runs apps/tui from this checkout, so it's always the
 # version of the code I'm on. It finds bun at run time (directly or through mise), so a bun
 # upgrade doesn't break it.
-CRAFT_BIN="$HOME/.local/bin/craft"
+SMITH_BIN="$HOME/.local/bin/craft"
 if (( DRY_RUN )); then
-  info "would write $CRAFT_BIN"
+  info "would write $SMITH_BIN"
 else
-  mkdir -p "$(dirname "$CRAFT_BIN")"
-  cat > "$CRAFT_BIN" <<LAUNCHER
+  mkdir -p "$(dirname "$SMITH_BIN")"
+  cat > "$SMITH_BIN" <<LAUNCHER
 #!/bin/bash
-# craft: Smith in the terminal. Written by craft-mac-setup.sh; runs $ROOT/apps/tui.
+# smith: Smith in the terminal. Written by smith-mac-setup.sh; runs $ROOT/apps/tui.
 entry="$ROOT/apps/tui/src/index.tsx"
-[[ -f "\$entry" ]] || { echo "craft: \$entry is missing. Is the Smith checkout still at $ROOT?" >&2; exit 1; }
+[[ -f "\$entry" ]] || { echo "smith: \$entry is missing. Is the Smith checkout still at $ROOT?" >&2; exit 1; }
 if command -v bun >/dev/null 2>&1; then exec bun "\$entry" "\$@"; fi
 if command -v mise >/dev/null 2>&1; then exec mise exec -- bun "\$entry" "\$@"; fi
-echo "craft: bun isn't installed (mac-setup's runtimes section installs it)." >&2
+echo "smith: bun isn't installed (mac-setup's runtimes section installs it)." >&2
 exit 1
 LAUNCHER
-  chmod 755 "$CRAFT_BIN"
-  ok "Wrote $CRAFT_BIN; run craft in a project folder while Smith is open"
+  chmod 755 "$SMITH_BIN"
+  ok "Wrote $SMITH_BIN; run smith in a project folder while Smith is open"
 fi
 
 # ---------------------------------------------------------------------------------------------------

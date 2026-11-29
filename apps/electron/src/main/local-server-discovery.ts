@@ -1,5 +1,5 @@
 /**
- * Lets local clients on this Mac (the `craft` terminal app) find the running Smith without
+ * Lets local clients on this Mac (the `smith` terminal app) find the running Smith without
  * server mode. Smith always runs its RPC server; without server mode it binds 127.0.0.1 on a
  * random port with a random token, which no other program could know. This writes both to
  * ~/.smith/local-server.json, readable only by me (0600), and removes it when Smith quits.

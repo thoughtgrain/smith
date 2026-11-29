@@ -19,7 +19,7 @@ describe('palettes', () => {
 describe('detectTheme', () => {
   it('prefers an explicit choice, then the environment', () => {
     expect(detectTheme('light', { COLORFGBG: '15;0' })).toBe('light')
-    expect(detectTheme(undefined, { CRAFT_TUI_THEME: 'dark', COLORFGBG: '0;15' })).toBe('dark')
+    expect(detectTheme(undefined, { SMITH_TUI_THEME: 'dark', COLORFGBG: '0;15' })).toBe('dark')
   })
   it('reads COLORFGBG', () => {
     expect(detectTheme(undefined, { COLORFGBG: '0;15' })).toBe('light')

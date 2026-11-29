@@ -63,7 +63,7 @@ export async function compileOnDeviceModel(rootDir: string): Promise<string> {
   return output
 }
 
-// `bun run electron:build:on-device` (scripts/craft-mac-setup.sh uses it): build only the addon
+// `bun run electron:build:on-device` (scripts/smith-mac-setup.sh uses it): build only the addon
 if (import.meta.main) {
   const root = join(import.meta.dir, '..', '..')
   try {

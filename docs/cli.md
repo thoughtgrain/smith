@@ -220,10 +220,10 @@ Nod gets four tools:
 
 | Tool | What it does |
 |------|--------------|
-| `craft_start_task` | Starts a session named `Nod: <title>`, sends the task and waits up to `wait_seconds` (default 60, at most 300) for the answer |
-| `craft_send_message` | Sends a follow-up to one of those sessions, once its last message is done |
-| `craft_read_session` | Reads the latest messages of one of those sessions |
-| `craft_list_sessions` | Lists the sessions Nod started, and whether each is still working |
+| `smith_start_task` | Starts a session named `Nod: <title>`, sends the task and waits up to `wait_seconds` (default 60, at most 300) for the answer |
+| `smith_send_message` | Sends a follow-up to one of those sessions, once its last message is done |
+| `smith_read_session` | Reads the latest messages of one of those sessions |
+| `smith_list_sessions` | Lists the sessions Nod started, and whether each is still working |
 
 The limits, and why:
 

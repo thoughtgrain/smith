@@ -16,7 +16,7 @@ export interface Endpoint {
   url: string
   token?: string
   /** Where it came from, for messages */
-  source: 'flags' | 'environment' | 'craft'
+  source: 'flags' | 'environment' | 'smith'
 }
 
 export class NotRunningError extends Error {}
@@ -40,7 +40,7 @@ export function findEndpoint(opts: { url?: string; token?: string; configDir?: s
   if (!/^wss?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(info.url)) {
     throw new NotRunningError(`${path} points somewhere other than this Mac (${info.url}); not connecting.`)
   }
-  return { url: info.url, token: info.token, source: 'craft' }
+  return { url: info.url, token: info.token, source: 'smith' }
 }
 
 function alive(pid: number): boolean {

@@ -65,7 +65,7 @@
     "build:wa-worker": "bun run scripts/build-wa-worker.ts",
     "electron:build:assets": "cd apps/electron && bun scripts/copy-assets.ts",
     "electron:build:on-device": "bun run scripts/build/on-device-model.ts",
-    "craft:mac-setup": "bash scripts/craft-mac-setup.sh",
+    "smith:mac-setup": "bash scripts/smith-mac-setup.sh",
     "electron:build": "bun run electron:build:main && bun run electron:build:preload && bun run electron:build:renderer && bun run electron:build:resources && bun run electron:build:assets",
     "electron:start": "bun run electron:build && electron apps/electron",
     "electron:dev": "bun run scripts/electron-dev.ts",

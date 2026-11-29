@@ -68,12 +68,12 @@ export const CHECKED_BACKGROUNDS: Record<ThemeName, string[]> = {
 }
 
 /**
- * The theme to start in: an explicit choice wins (--theme or $CRAFT_TUI_THEME), then the
+ * The theme to start in: an explicit choice wins (--theme or $SMITH_TUI_THEME), then the
  * terminal's own hint ($COLORFGBG, set by many terminals), then macOS's appearance setting.
  */
 export function detectTheme(explicit?: string, env: NodeJS.ProcessEnv = process.env): ThemeName {
   const pick = (v?: string) => (v === 'dark' || v === 'light' ? v : undefined)
-  const chosen = pick(explicit) ?? pick(env.CRAFT_TUI_THEME)
+  const chosen = pick(explicit) ?? pick(env.SMITH_TUI_THEME)
   if (chosen) return chosen
 
   // COLORFGBG is "fg;bg" with ANSI colour numbers; a background of 7 or 15 is a light terminal

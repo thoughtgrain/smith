@@ -1,21 +1,21 @@
-# craft: Smith in the terminal
+# smith: Smith in the terminal
 
-`craft` is a terminal front end for the Smith app on my Mac. It isn't a second agent. Sessions, models (oMLX included), sources, skills, permission modes and approvals are all the app's own, so a session I start in the terminal is in the app's list, and the other way round. What it adds is a good way to work from a project folder without leaving the terminal.
+`smith` is a terminal front end for the Smith app on my Mac. It isn't a second agent. Sessions, models (oMLX included), sources, skills, permission modes and approvals are all the app's own, so a session I start in the terminal is in the app's list, and the other way round. What it adds is a good way to work from a project folder without leaving the terminal.
 
 ## Using it
 
 ```bash
 cd ~/projects/acme
-craft                      # a new session in this folder: Coding mode, Ask
-craft "why does login flake?"   # the same, with a first message
-craft --continue           # the latest session in this folder
-craft --resume <id>        # a particular session
-craft --mode explore       # or ask (the default) or execute, for a new session
-craft --plain              # line by line, for VoiceOver and pipes
-craft --theme light        # or dark; otherwise it follows the terminal or macOS
+smith                      # a new session in this folder: Coding mode, Ask
+smith "why does login flake?"   # the same, with a first message
+smith --continue           # the latest session in this folder
+smith --resume <id>        # a particular session
+smith --mode explore       # or ask (the default) or execute, for a new session
+smith --plain              # line by line, for VoiceOver and pipes
+smith --theme light        # or dark; otherwise it follows the terminal or macOS
 ```
 
-Smith has to be open. `craft-mac-setup.sh` writes the `craft` launcher to `~/.local/bin`, and it runs `apps/tui` from my checkout, so it's always the code I'm on.
+Smith has to be open. `smith-mac-setup.sh` writes the `smith` launcher to `~/.local/bin`, and it runs `apps/tui` from my checkout, so it's always the code I'm on.
 
 In a session:
 
@@ -38,7 +38,7 @@ Smith always runs its RPC server. Without server mode it listens on 127.0.0.1 on
 - the address is always the loopback one, even in server mode, so the terminal never talks to Smith over the network;
 - Smith removes it when it quits, and only if the file is still its own.
 
-`craft` reads that file, checks the process in it is still running and that the address is this Mac, and connects. `--url`/`--token` or `$CRAFT_SERVER_URL`/`$CRAFT_SERVER_TOKEN` point it at a headless server instead.
+`smith` reads that file, checks the process in it is still running and that the address is this Mac, and connects. `--url`/`--token` or `$CRAFT_SERVER_URL`/`$CRAFT_SERVER_TOKEN` point it at a headless server instead.
 
 This means the terminal doesn't need server mode at all, which matters: server mode listens on every network the Mac is on.
 
@@ -56,7 +56,7 @@ This means the terminal doesn't need server mode at all, which matters: server m
 
 `theme.ts` has a palette for each. The terminal paints its own background, so these are foreground colours only, and `theme.test.ts` checks every text colour reaches WCAG AA (4.5:1) against common backgrounds for that mode: black, the macOS Terminal and Ghostty defaults, and a few others. The accent is Smith's own accent text colour, so it reads as the same product; the rest are warm neutrals.
 
-The theme is picked in this order: `--theme`, then `$CRAFT_TUI_THEME`, then the terminal's `$COLORFGBG` hint, then macOS's appearance setting. `/theme` switches it while I work.
+The theme is picked in this order: `--theme`, then `$SMITH_TUI_THEME`, then the terminal's `$COLORFGBG` hint, then macOS's appearance setting. `/theme` switches it while I work.
 
 Status is never colour alone: tool steps say "running", "done" or "failed", notices start with "Error", "Warning" or "Note", diff lines keep their `+` and `-`, and the mode is a word.
 
@@ -66,7 +66,7 @@ Colours are 24-bit. Ghostty and iTerm show them exactly; a terminal with only 25
 
 Full-screen terminal apps redraw as they go, and VoiceOver reads that as noise or not at all. `--plain` prints each thing once, in order, with a word for what it is: "You:", "Smith:", "Step:", "Step failed:", "Request:". A reply is printed as it streams. Code blocks are introduced and closed in words ("Code (ts):" … "End of code."), so I can hear where they start and end. Requests are answered by typing yes, always or no.
 
-It's also what runs when the output isn't a terminal, so `craft --plain "…" > log.txt` works.
+It's also what runs when the output isn't a terminal, so `smith --plain "…" > log.txt` works.
 
 ## Tests and screenshots
 

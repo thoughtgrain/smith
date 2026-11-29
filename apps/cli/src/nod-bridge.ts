@@ -150,7 +150,7 @@ export class NodBridge {
     const { rpc } = await this.connect()
     const session = await this.nodSession(rpc, sessionId)
     if (session.isProcessing) {
-      return `Session ${sessionId} is still working on the last message. Read it later with craft_read_session.`
+      return `Session ${sessionId} is still working on the last message. Read it later with smith_read_session.`
     }
     const outcome = await this.sendAndWait(rpc, sessionId, text, waitSeconds)
     return this.result(rpc, sessionId, outcome)
@@ -194,7 +194,7 @@ export class NodBridge {
 
   private async result(rpc: CraftRpc, sessionId: string, outcome: WaitOutcome): Promise<string> {
     if (outcome === 'working') {
-      return 'Smith is still working on it (or waiting for approval in Smith). Read the session later with craft_read_session.'
+      return 'Smith is still working on it (or waiting for approval in Smith). Read the session later with smith_read_session.'
     }
     const session = (await rpc.invoke('sessions:getMessages', sessionId)) as StoredSession
     const reply = [...(session.messages ?? [])].reverse().find(m => m.role === 'assistant' || m.role === 'error')
@@ -222,28 +222,28 @@ const waitField = z.number().int().min(0).max(MAX_WAIT_SECONDS).optional()
   .describe(`Seconds to wait for Smith's answer before returning (0 to ${MAX_WAIT_SECONDS}, default 60). Read the session later if it isn't done.`)
 
 export function createMcpServer(bridge: NodBridge): McpServer {
-  const server = new McpServer({ name: 'craft', version: '0.1.0' })
+  const server = new McpServer({ name: 'smith', version: '0.1.0' })
   const text = (s: string) => ({ content: [{ type: 'text' as const, text: s }] })
   const run = (f: () => Promise<string>) => f().then(text, (e: unknown) => ({ ...text(message(e)), isError: true }))
 
-  server.registerTool('craft_list_sessions', {
+  server.registerTool('smith_list_sessions', {
     title: 'List Smith sessions',
     description: 'Lists the Smith sessions Nod started, newest first, with whether each is still working.',
     inputSchema: { limit: z.number().int().min(1).max(50).optional().describe('How many (default 20)') },
     annotations: read,
   }, ({ limit }) => run(() => bridge.listSessions(limit)))
 
-  server.registerTool('craft_read_session', {
+  server.registerTool('smith_read_session', {
     title: 'Read a Smith session',
     description: "Reads the latest messages of a Smith session Nod started: the task, Smith's answers and any errors.",
     inputSchema: {
-      session_id: z.string().min(1).describe('From craft_start_task or craft_list_sessions'),
+      session_id: z.string().min(1).describe('From smith_start_task or smith_list_sessions'),
       last: z.number().int().min(1).max(50).optional().describe('How many messages (default 10)'),
     },
     annotations: read,
   }, ({ session_id, last }) => run(() => bridge.readSession(session_id, last)))
 
-  server.registerTool('craft_start_task', {
+  server.registerTool('smith_start_task', {
     title: 'Start a task in Smith',
     description: 'Hands a writing, research or coding task to Smith in a new session named "Nod: <title>". '
       + 'Include everything Smith needs, such as text you gathered or file paths on this Mac. '
@@ -257,7 +257,7 @@ export function createMcpServer(bridge: NodBridge): McpServer {
     annotations: write,
   }, ({ title, task, mode, wait_seconds }) => run(() => bridge.startTask(title, task, mode, wait_seconds ?? 60)))
 
-  server.registerTool('craft_send_message', {
+  server.registerTool('smith_send_message', {
     title: 'Follow up in Smith',
     description: 'Sends a follow-up message to a Smith session Nod started, once its last message is done.',
     inputSchema: {
