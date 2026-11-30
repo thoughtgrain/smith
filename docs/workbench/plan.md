@@ -1,0 +1,192 @@
+# Plan: Workbench in Smith
+
+Workbench becomes a view inside Smith: a **Workbench** item in the sidebar that opens a design canvas, a layers list and an inspector, working directly on a project's code. A local model writes every change. Chats, Writing, Feed and the rest of Smith stay as they are.
+
+Until now Workbench was planned as its own native Mac app, in Swift with a WKWebView canvas ([build plan](https://claude.ai/artifact/NrThEGHhd3Q3oji4NewADd), [design canvas](https://claude.ai/artifact/VK4SipeBdqwQNm852Mt8Xe)). That app is off. Smith already has most of what the Swift app was going to build by hand (an agent loop, local model connections, a browser driven over CDP, repo worktrees, sandboxed HTML rendering), so Workbench lives here and the plan changes to match.
+
+## Decisions already made
+
+- **A view inside Smith, not a separate app.** No Swift shell, no second agent, no second browser.
+- **Everything runs on this Mac.** The Workbench view only lists local model connections (loopback, like Settings → Writing), and its settings refuse anything that isn't localhost.
+- **Every edit goes through a local model.** Canvas and inspector edits preview instantly, then the model writes them to source. That gives one path for every change, so there's one History and one Undo.
+- **New projects open on a blank canvas.** It asks no framework questions.
+- **Interactive components use what the project uses.** First the project's own components, then a library it already depends on, and Workbench's own dependency-free kit only when nothing covers the pattern. It never adds a library.
+- **History is jj, colocated with Git.** Each agent turn is a jj change with a `Workbench-Thread:` trailer, and threads anchor to layers by fingerprint. Spike 4 proved this.
+
+## How it fits Smith
+
+| Workbench plan | In Smith |
+|---|---|
+| The window: layers, canvas, inspector, ask bar | One sidebar item, **Workbench**, that renders full width like Pages (no navigator column). The page lays out layers, canvas and inspector itself |
+| Home: recent projects, new project, open a folder | The view's landing page, `workbench` |
+| The canvas (WKWebView plus a Core Animation overlay) | Frames render in **opaque sandboxed iframes**, the way `PageFrame` renders Pages. The selection, handles and guides are a React overlay above them |
+| AgentKit: loop, tools, transcripts, permissions | A Smith session with a new **`workbench` agent profile**: coding mode's tools plus Workbench's canvas tools |
+| InferenceKit and the model router | `pi_compat` connections to oMLX. **Settings → Workbench** picks two of them: the edit model (`gemma-dev`) and the agent model (`qwen-agent`), local only |
+| The TypeScript sidecar | A new workspace package, `packages/workbench`, called from server-core behind `workbench:*` RPC channels, so it also works in server mode |
+| The dev browser and capture | Smith's browser panes and `BrowserCDP`: DOM snapshot, computed styles, accessibility snapshot, element geometry, screenshots |
+| Opening repos | Coding mode's repo discovery and worktrees (`services/coding-repos/`) |
+| Background jobs | Smith sessions already run in the background and notify. Image, caption and video jobs get a small single-worker queue in server-core |
+| Native pieces | The native addon pattern `on-device-model.swift` uses, only where the web platform can't do the job (see Video) |
+| Icons | Lookout glyphs through `<Glyph>`, replacing the Workbench boards' own SVG set |
+| Colours and type | Smith's `packages/ui/src/styles/tokens.css` and its theme presets, replacing Workbench's `th-dark` and `th-light` tokens |
+| Glass | Smith's rule: the floating canvas toolbar and its popovers get `.glass-control`. The canvas, layers and inspector stay solid |
+| Panels and controls | Smith's own components (shadcn on Radix), the same "use what the project uses" rule Workbench applies to projects |
+
+## Architecture
+
+### The canvas
+
+Each frame is an iframe with `sandbox="allow-scripts"` and no `allow-same-origin`, rendered from `srcdoc`. That's the same trust model `page-bridge.ts` uses for Pages. A frame's HTML is project code, possibly written by a model, so it never gets the renderer's origin.
+
+An opaque iframe can't be read from outside, so a small **canvas runtime** injected into every frame reports back over `postMessage`. It sends each node's id and geometry when layout settles, plus hover, focus and text-edit events. A new protocol, `workbench-canvas/v1`, carries these messages, with a strict schema and size limits like the Pages bridge. The host only trusts a message whose `event.source` is that frame and whose origin is `'null'`.
+
+The overlay is React in the renderer, positioned from the geometry the frames report. It hit-tests against that cached geometry, so hover and drag never wait on a frame, and it tells the frame what changed afterwards. The frames sit inside one transformed container for pan and zoom.
+
+The overlay is real DOM, which makes VoiceOver much simpler than the Swift plan. Layers are a `tree` with `treeitem`s, and the overlay's selection mirrors it with `aria-activedescendant`. Tab moves between siblings, Return enters a group, arrows nudge, and Shift with arrows nudges 10 px. Every selection change is announced through a live region.
+
+### The code bridge
+
+`packages/workbench` holds the Workbench repo's `Sidecar/` code:
+
+- `src/ir/`: the design IR (node, layout, style as token references, `a11y`, `pattern`, children).
+- `src/adapters/react-jsx/`: `parse`, `print`, `patch`. Plain HTML, Vue and Svelte come after Phase 1.
+- `src/styling/tailwind/`: in-place class edits that read the project's `@theme`.
+- `src/anchors/`: layer fingerprints, re-anchoring and line maps.
+- `src/components/`: the component map, which scans a project and matches components to patterns.
+
+It runs in-process in server-core. The Swift plan needed a separate binary and JSON-RPC over stdio because Swift couldn't import it; here it's a normal import. The handler `packages/server-core/src/handlers/rpc/workbench.ts` answers `workbench:*`, confined to the open project's root, and writes only when asked.
+
+### The agent
+
+A Workbench turn is a Smith session with `profile: 'workbench'`:
+
+- It keeps coding mode's tool set (`CODING_PROFILE_TOOLS`): read, edit, bash with approval, grep and the project tools.
+- It adds Workbench-only tools in `session-tools-core`, registered for this profile alone: `canvas_read`, `canvas_patch` (one strict schema per op type, which Spike 2 showed matters), `create_variation`, `get_tokens`, `capture_to_canvas` and `a11y_audit`.
+- Code edits go through the `edit` tool as search and replace, never whole-file rewrites, so a small model can't silently drop code.
+- Each turn ends in the verify loop: typecheck, lint, the axe audit, the pattern keyboard checks and a screenshot of the affected route.
+- When the turn's edits land, server-core records it as a jj change described with the thread trailer.
+
+Small inspector edits don't need a full session. They take the quicker path Writing's quick actions use (`local-model.ts`): one completion on the edit model that calls `patch` through the sidecar. The edit queue batches what I do while a turn runs into the next turn.
+
+### History
+
+Server-core shells out to `jj` the same way coding mode shells out to `git`. Projects run jj colocated, so `.git` stays a normal repo and Smith's PR tools keep working. Workbench needs jj 0.45 or later on `PATH` (or `WORKBENCH_JJ`). `scripts/smith-mac-setup.sh` will check for it and say how to install it. Threads, turns and anchors live in a SQLite cache under `~/.smith/workbench/`, and all of it can be rebuilt from jj.
+
+### The browser
+
+I start with Smith's existing browser pane windows: open the project's dev server, inspect an element and capture it to the canvas. `BrowserCDP` already gives geometry, computed styles and the accessibility tree, which is what capture needs. A browser docked inside the Workbench view (a `WebContentsView` beside the canvas) comes later, and only if switching windows gets in the way.
+
+### Models
+
+**Settings → Workbench** has two pickers, each listing only local `pi_compat` connections:
+
+| Role | Default in oMLX | Used for |
+|---|---|---|
+| Edit model | `gemma-dev` (Gemma 4 26B-A4B, kept loaded) | Inspector and canvas edits, prototype wiring |
+| Agent model | `qwen-agent` (Qwen3.6 35B-A3B) | Page and project turns, new pages, illustrations as SVG |
+
+With no local connection, the page links to Settings → AI and the view still works as a canvas with AI off. That's the old boundary rule (only the agent talks to models), and Smith keeps it naturally.
+
+### Images, captions and video
+
+- **Generated images:** mflux (FLUX.2 Klein 4B) as a child process, queued one at a time and started only when memory allows, as before.
+- **Captions:** Parakeet or Whisper as a child process.
+- **Motion and recordings:** the timeline steps the animation clock in an offscreen `BrowserWindow` and captures each frame. Stepping instead of recording means the export matches the preview however slow the Mac is.
+- **The video editor** is the part that moves the most. The Swift plan used AVFoundation and an AppKit timeline. In Electron, preview and scrubbing would run on **WebCodecs** with a WebGL or WebGPU compositor in the renderer, and export through a native addon using `AVAssetWriter` for H.264, HEVC and ProRes. That's unproven, so Spike 5 checks it before any editor UI.
+
+## Accessibility
+
+Accessibility applies twice here, the same way it did in the Swift plan:
+
+- **The view itself:**
+  - The canvas is a keyboard-complete tree, as described above.
+  - Every tool and inspector control is a real control with a name.
+  - Selection is shown by outline weight and handles, not colour alone.
+  - It follows Reduce Motion, Increase Contrast and Reduce Transparency.
+  - New colours (selection, guides, the overlay) are added as theme roles and pass `apps/electron/scripts/contrast/` in every preset.
+- **The code it writes:**
+  - Token pairs are checked for contrast when they're defined.
+  - The inspector has a Semantics section.
+  - The axe audit runs in the verify loop.
+  - A target size check (24 by 24) and a keyboard script per component pattern run beside it.
+  - The adapter refuses to print a dialog without a title or an icon button without a label (`MISSING_ACCESSIBLE_NAME`).
+
+## Steps
+
+Each step builds, passes `bun run typecheck:all` and the tests, gets its screenshots compared with the boards (reskinned to Smith), gets the accessibility checks and is its own commit.
+
+### 0. Phase 0 again, in Smith
+
+The four bets get re-proved here before any product UI:
+
+1. **Canvas (redo).** 500 nodes across sandboxed iframes with the React overlay. Pass when the overlay's hit test plus paint is ≤ 4 ms p95 per event, frame intervals are p95 ≤ 1.5× the display's, and ≤ 5% of frames are dropped, on the Mac at 120 Hz. The bench drives hover, pan and zoom, and drag, like the Swift version did. It lives in the playground so it runs without a project.
+2. **Tool calls (rerun).** The Workbench harness against oMLX directly, then again through a real `workbench`-profile session. Gates as before: ≥ 95% schema-valid calls, ≥ 85% correct.
+3. **JSX patch (move).** The sidecar's 49 tests and its gate bench move into `packages/workbench` and run under Smith's `bun test`.
+4. **Layer history (move).** The jj gate moves the same way: all 29 checks, three runs in a row.
+5. **Video (new).** WebCodecs: three 1080p tracks scrub without dropped frames and play back at 60 fps. The export addon writes a 30-second H.264 file that matches the preview frame for frame.
+
+### 1. The view, empty
+
+The route, navigation state, sidebar item and an empty page, wired the way Feed is:
+
+- `apps/electron/src/shared/workbench-route.ts`: `workbench`, `workbench/project/<id>`, `workbench/project/<id>/page/<path>`, plus `…/thread/<id>`
+- `apps/electron/src/shared/types.ts`: `WorkbenchNavigationState`, `isWorkbenchNavigation`
+- `apps/electron/src/shared/route-parser.ts`, `routes.ts`, with round-trip tests in `__tests__/route-parser-workbench.test.ts`
+- `apps/electron/src/renderer/components/app-shell/AppShell.tsx` (the sidebar item, full width like Pages) and `MainContentPanel.tsx`
+- `apps/electron/src/renderer/components/workbench/WorkbenchPage.tsx`
+- A Workbench entry in the playground, with strings in Smith's i18n files
+
+### 2. Projects
+
+- Home: recent projects, New project, Open a folder.
+- Opening a folder reads it first and shows what it found: stack, styling, components, the component map, and whether jj is set up. It asks before adding jj.
+- A new project is a hidden working copy under `~/.smith/workbench/drafts/` until the first save.
+- Project settings live in `.workbench/project.json` in the repo.
+
+### 3. The canvas
+
+The canvas runtime, the `workbench-canvas/v1` protocol, the overlay, layers, selection, pan and zoom, and the keyboard tree, on frames rendered from the IR.
+
+### 4. The code bridge and the inspector
+
+- `packages/workbench` is wired into `workbench:*`.
+- The inspector's Design tab (layout, spacing, type, fill, with the class each control writes shown beside it) and its Code tab.
+- The edit queue with instant previews, written to source by the edit model.
+
+### 5. The agent
+
+The `workbench` profile and its tools, the ask bar at selection, page and project scope, the verify loop, and proposals that I keep or skip.
+
+### 6. History
+
+jj changes per turn, threads on layers, the orphaned tray, project history, and reverting one turn.
+
+### 7. The browser round trip
+
+Open the dev server in a browser pane, inspect an element, capture it to the canvas, edit it there, and see it change in the browser. This is the end-to-end slice Phase 1 has to prove.
+
+Later phases follow the build plan's order: pages and prototypes, play mode, the vector editor, generated images, motion, then the video editor once Spike 5 passes.
+
+## What carries over from the Workbench repo
+
+- **Kept as they are:** the sidecar code and tests, the jj layer-history spike, and the tool-call harness.
+- **Retired:** the Swift canvas spike and `run-phase0.sh`. Its Bun parts become `bun test` targets here.
+- **Design boards:** the 45 boards keep their layouts and flows. Each one gets reskinned to Smith's tokens, glyphs and glass rules as its step comes up, starting with Home, the empty canvas, the window, the inspector and the opened folder.
+
+## Risks
+
+| Risk | Why it bites | What I'll do |
+|---|---|---|
+| The overlay drifts from the frames | Geometry arrives asynchronously from sandboxed iframes, so a fast drag can run ahead of layout | The overlay moves from cached geometry and the frame catches up. Spike 1 measures the gap |
+| Chromium isn't Safari | Frames render in Chromium, so Safari-only bugs won't show on the canvas | Open the current route in Safari for a cross-check, and say so in the docs |
+| Memory | oMLX, the renderer, many iframes, a dev server and mflux share unified memory | One heavy job at a time, frames outside the viewport unloaded, memory shown in the view |
+| Upstream merges | Workbench touches `AppShell`, `route-parser` and `session-tools-core`, which upstream also changes | Keep those touches small and in the same places Writing and Feed use, and keep the rest in `components/workbench/` and `packages/workbench` |
+| Video in a web stack | WebCodecs plus a native export is unproven for a real editor | Spike 5 first. If it fails, video stays motion export only until a native timeline is worth building |
+| jj is pre-1.0 | The CLI still changes between releases | Pin a minimum version and rerun the Spike 4 gate on every bump |
+
+## Open questions
+
+- **The glyph.** Which Lookout glyph is Workbench's sidebar icon?
+- **Smith's own components as the first map.** Smith's UI is shadcn on Radix. Should the Workbench panels themselves be built from Smith's components (my default), or does the canvas chrome get its own look?
+- **Docked browser.** Is a browser pane window enough for Phase 1, or do you want the browser docked beside the canvas from the start?
+- **Server mode.** Should Workbench work from the web UI against a remote Smith server, or only in the desktop app? Remote means the project and models live on the server's machine.
