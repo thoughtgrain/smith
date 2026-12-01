@@ -22,6 +22,7 @@ The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, loc
 - **Liquid Glass on macOS 26** (`docs/liquid-glass.md`). Glass goes only on the navigation layer: the window canvas, menus and popovers, floating controls and the main action. Content stays solid. It follows Reduce Transparency and Increase Contrast.
 - **Quick Ask** (Craft's "Crafty"). A panel I open from any app with Control-Option-Space or a double-tap of a modifier key, to ask about what I've selected or run an action on it.
 - **`smith` in the terminal** (`docs/terminal.md`). A full-screen terminal front end on the app's own sessions, with a dark and a light theme that both pass WCAG AA contrast. `smith --plain` prints one line after another, for VoiceOver and pipes. It finds the running app through a loopback-only, owner-only discovery file, so it doesn't need server mode.
+- **`smith-cli setup`** (`docs/cli.md`). Configures Smith from a script: a local model server, MCP sources with their guides, and a status listing. It works on the running app, or on a headless server it starts when the app isn't open, through the same calls the Settings screens make. It's what replaced OpenCode's config file in my Mac setup.
 - **A bridge for Nod** (`docs/cli.md`). `smith-cli nod-bridge` lets Nod, n8n's personal agent, hand tasks to Smith over MCP on 127.0.0.1. It needs a bearer token, it only sees sessions it started, and it only runs in Explore or Ask mode, so anything that changes files waits for my approval.
 - **Contrast checks.** `apps/electron/scripts/contrast/` audits every text colour in every theme against WCAG 2.2 AA.
 
@@ -33,7 +34,7 @@ Craft Agents talks to Craft's servers for a few things. Smith doesn't:
 - **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`CRAFT_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
 - **Help links** go to this repo instead of Craft's site.
 
-Nothing in the desktop app needs Craft's servers. The code still knows two Craft addresses, and neither is used unless I opt in: the OAuth relay at `thecraftagents.com/auth/callback`, which only the browser-based Web UI uses for source sign-ins (the desktop app signs in through a page on `localhost`), and upstream's docs, which the agent may read for setup guides. Google, Microsoft and Slack sources need OAuth client IDs, which Craft's official builds bake in and mine don't, so I'd register my own apps for those (`GOOGLE_OAUTH_CLIENT_ID` and the like, or a client ID in the source's settings). The Craft Docs source connects to Craft's MCP server, and only if I add it.
+Running Smith needs nothing from Craft's servers: models, sessions and local sources (oMLX, Hindsight, REA, folders) never touch them. Two Craft addresses remain. One is the OAuth relay at `thecraftagents.com/auth/callback`: when a source signs in with OAuth (Google, Microsoft, Slack, or an MCP server like Linear), the provider sends me back through Craft's relay to a page on `localhost`, so those sign-ins depend on Craft keeping it up. An MCP source can skip it with `"oauthRelay": false` in its config; the others would need a change in `credential-manager.ts`. The other is upstream's docs, which the agent may read for setup guides. Google, Microsoft and Slack sources also need OAuth client IDs, which Craft's official builds bake in and mine don't (`GOOGLE_OAUTH_CLIENT_ID` and the like, or a client ID in the source's settings). The Craft Docs source connects to Craft's MCP server, and only if I add it.
 
 ### Renamed
 
@@ -50,7 +51,7 @@ bash scripts/smith-mac-setup.sh --dry-run   # what it would do
 bash scripts/smith-mac-setup.sh
 ```
 
-The setup script checks the Mac first, then installs bun if it's missing and installs the locked dependencies. Next it builds the on-device model addon; that step needs Xcode 26, and without it the Writing view falls back to a local model. Last, it builds an unsigned `Smith.app` into `~/Applications`, moving any older copy to the Trash, and writes the `smith` terminal launcher to `~/.local/bin`. It's safe to run again.
+The setup script checks the Mac first, then installs bun if it's missing and installs the locked dependencies. Next it builds the on-device model addon; that step needs Xcode 26, and without it the Writing view falls back to a local model. Last, it builds an unsigned `Smith.app` into `~/Applications`, moving any older copy to the Trash, and writes two launchers to `~/.local/bin`: `smith` for the terminal app and `smith-cli`. It's safe to run again. mac-setup then runs `smith-cli setup` to point Smith at oMLX and add the MCP servers its other sections install (Hindsight, REA), so the app opens already set up.
 
 Because the build is unsigned, macOS asks the first time I open it. macOS also asks for Accessibility the first time I use Quick Ask.
 

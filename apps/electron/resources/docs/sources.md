@@ -14,7 +14,7 @@ When a user wants to add a new source, follow this conversational setup process 
 
 **Before doing anything else**, check the product documentation at https://thecraftagents.com/docs for a service-specific setup guide (fetch pages with your web tools, e.g. search for "{service} source setup").
 
-**Available guides:** GitHub, Linear, Slack, Gmail, Google Calendar, Google Drive, Google Docs, Google Sheets, Outlook, Microsoft Calendar, Teams, SharePoint, Smith, Filesystem, Brave Search, Memory
+**Available guides:** GitHub, Linear, Slack, Gmail, Google Calendar, Google Drive, Google Docs, Google Sheets, Outlook, Microsoft Calendar, Teams, SharePoint, Craft (Craft Docs), Filesystem, Brave Search, Memory
 
 **If a guide exists for the service:**
 1. **Read the guide content** carefully
