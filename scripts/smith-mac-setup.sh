@@ -6,8 +6,8 @@
 #   scripts/smith-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
 #   scripts/smith-mac-setup.sh --yes         don't ask before replacing an installed copy
 #
-# mac-setup.sh runs this from its `--with smith` section, so the steps live next to the code they
-# build and change with it. It's also fine to run by hand from anywhere.
+# mac-setup.sh runs this from its smith section, so the steps live next to the code they build and
+# change with it. It's also fine to run by hand from anywhere.
 #
 # What it does, in order:
 #   1. Checks: Apple Silicon, macOS 26+ (Apple's on-device model needs it; the rest runs on 15),
@@ -102,28 +102,37 @@ cd "$ROOT"
 run bun install --frozen-lockfile
 
 # ---------------------------------------------------------------------------------------------------
-step "The smith command (Smith in the terminal)"
-# A small launcher in ~/.local/bin that runs apps/tui from this checkout, so it's always the
-# version of the code I'm on. It finds bun at run time (directly or through mise), so a bun
-# upgrade doesn't break it.
-SMITH_BIN="$HOME/.local/bin/craft"
-if (( DRY_RUN )); then
-  info "would write $SMITH_BIN"
-else
-  mkdir -p "$(dirname "$SMITH_BIN")"
-  cat > "$SMITH_BIN" <<LAUNCHER
+step "The smith and smith-cli commands"
+# Small launchers in ~/.local/bin that run this checkout, so they're always the version of the
+# code I'm on: smith (Smith in the terminal, apps/tui) and smith-cli (scripting and setup,
+# apps/cli). Each finds bun at run time (directly or through mise), so a bun upgrade doesn't break
+# it. The first version of this script wrote the terminal launcher as ~/.local/bin/craft.
+write_launcher() {
+  local name="$1" entry="$2" bin="$HOME/.local/bin/$1"
+  if (( DRY_RUN )); then info "would write $bin"; return 0; fi
+  mkdir -p "$(dirname "$bin")"
+  cat > "$bin" <<LAUNCHER
 #!/bin/bash
-# smith: Smith in the terminal. Written by smith-mac-setup.sh; runs $ROOT/apps/tui.
-entry="$ROOT/apps/tui/src/index.tsx"
-[[ -f "\$entry" ]] || { echo "smith: \$entry is missing. Is the Smith checkout still at $ROOT?" >&2; exit 1; }
+# $name: written by smith-mac-setup.sh; runs $ROOT/$entry.
+entry="$ROOT/$entry"
+[[ -f "\$entry" ]] || { echo "$name: \$entry is missing. Is the Smith checkout still at $ROOT?" >&2; exit 1; }
 if command -v bun >/dev/null 2>&1; then exec bun "\$entry" "\$@"; fi
 if command -v mise >/dev/null 2>&1; then exec mise exec -- bun "\$entry" "\$@"; fi
-echo "smith: bun isn't installed (mac-setup's runtimes section installs it)." >&2
+echo "$name: bun isn't installed (mac-setup's runtimes section installs it)." >&2
 exit 1
 LAUNCHER
-  chmod 755 "$SMITH_BIN"
-  ok "Wrote $SMITH_BIN; run smith in a project folder while Smith is open"
+  chmod 755 "$bin"
+  ok "Wrote $bin"
+}
+write_launcher smith apps/tui/src/index.tsx
+write_launcher smith-cli apps/cli/src/index.ts
+# The old name, only if it's the launcher this script wrote (to the Trash, not rm)
+OLD_BIN="$HOME/.local/bin/craft"
+if [[ -f "$OLD_BIN" ]] && grep -q "Written by smith-mac-setup.sh" "$OLD_BIN" 2>/dev/null; then
+  if (( DRY_RUN )); then info "would move the old $OLD_BIN launcher to the Trash"
+  else mv "$OLD_BIN" "$HOME/.Trash/craft-launcher-$(date +%Y%m%d-%H%M%S)"; ok "Moved the old craft launcher to the Trash"; fi
 fi
+info "In a project folder, run smith while Smith is open; smith-cli setup status shows what's configured."
 
 # ---------------------------------------------------------------------------------------------------
 step "Apple's on-device model addon"
