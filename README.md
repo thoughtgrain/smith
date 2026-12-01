@@ -26,15 +26,14 @@ The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, loc
 - **A bridge for Nod** (`docs/cli.md`). `smith-cli nod-bridge` lets Nod, n8n's personal agent, hand tasks to Smith over MCP on 127.0.0.1. It needs a bearer token, it only sees sessions it started, and it only runs in Explore or Ask mode, so anything that changes files waits for my approval.
 - **Contrast checks.** `apps/electron/scripts/contrast/` audits every text colour in every theme against WCAG 2.2 AA.
 
-### Removed: Claude
+### Removed: the Claude Agent SDK
 
-Smith doesn't connect to Claude or any other Anthropic model. Upstream ran Claude through Anthropic's Claude Agent SDK, which shipped a ~210 MB native `claude` binary inside the app; all of that is gone:
+Upstream ran Claude through Anthropic's Claude Agent SDK, which shipped a ~210 MB native `claude` binary inside the app, one that reports its own telemetry. Smith runs every model on the Pi backend instead, Claude included:
 
-- **The Claude backend.** `ClaudeAgent`, its event adapter, the Claude sign-in and token refresh, and the "Publish as Claude artifact" button. Every session runs on the Pi backend (`packages/pi-agent-server`), which talks to local model servers and other providers.
+- **Claude still connects.** Settings → AI → API key → **Anthropic** adds Claude with an Anthropic API key, on the Smith backend. OpenRouter, Bedrock, GitHub Copilot and Cloudflare's gateway can serve Claude models too, and `smith-cli run --provider anthropic` works with `$ANTHROPIC_API_KEY`.
+- **What's gone:** `ClaudeAgent` and its event adapter, the Claude sign-in (Claude Pro/Max accounts, which only that SDK could use), the "Publish as Claude artifact" button, and Claude-only settings (1M context, subagent model, the 1-hour prompt cache). A connection still stored with upstream's `anthropic` provider type says to re-add it with the Anthropic preset.
 - **The SDK.** `@anthropic-ai/claude-agent-sdk` is out of `package.json` and `bun.lock`, and the builds no longer stage it. `build-dmg.sh --app-only` fails if an `@anthropic-ai` package ends up in the app. In-process tools that came from the SDK now come from `packages/shared/src/mcp/in-process-server.ts`, on the open MCP SDK.
-- **Claude connections.** `claudeConnectionProblem()` refuses the `anthropic` provider, Pi's own Anthropic route and any base URL on an Anthropic host, in Settings, onboarding and `smith-cli`. Onboarding opens on **Local model**, and Settings → AI drops the Claude-only rows (1M context, subagent model, the 1-hour prompt cache). The Anthropic Messages wire format stays for third-party servers that speak it, like MiniMax and Kimi.
-- **`smith-cli run`** uses the default connection unless I pass `--base-url` or `--provider`, instead of defaulting to Anthropic.
-- **Claude through other providers.** GitHub Copilot, OpenRouter, Bedrock and Cloudflare's gateway also sell Claude. Their catalogs drop Claude models (`withoutClaudeModels()`), the task board and model pickers no longer fall back to a Claude list, and three gates refuse a Claude model if one gets through anyway: `createBackend`, a session's model change, and the Pi subprocess's network interceptor, which blocks any request to an Anthropic host or for a `claude-` model.
+- **Local first.** Onboarding opens on **Local model**. `smith-cli run` uses the default connection unless I pass `--base-url` or `--provider`, and the model pickers and task board show the models my connections offer rather than falling back to a built-in Claude list.
 
 How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#taking-a-new-upstream-release).
 

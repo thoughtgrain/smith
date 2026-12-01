@@ -2,9 +2,10 @@
  * Agent Factory
  *
  * Creates the appropriate AI agent based on configuration.
- * Smith runs every connection through PiAgent (@earendil-works/pi-ai). Upstream's Claude backend
- * (ClaudeAgent, on Anthropic's Claude Agent SDK) is removed: Smith doesn't connect to Claude, so
- * the 'anthropic' provider is refused here with a readable error (see SMITH_NO_CLAUDE).
+ * Smith runs every connection through PiAgent (@earendil-works/pi-ai), Claude included (Pi's
+ * Anthropic provider). Upstream's Claude backend (ClaudeAgent, on Anthropic's Claude Agent SDK,
+ * whose native binary reports telemetry) is removed, so the 'anthropic' provider type is refused
+ * here with a readable error (see SMITH_NO_CLAUDE).
  *
  * All agents implement AgentBackend directly.
  *
@@ -38,7 +39,7 @@ import {
 import { parseValidationError, type LlmValidationResult } from '../../config/connection-errors.ts';
 import type { ModelFetchResult } from '../../config/model-fetcher.ts';
 // Model resolution utilities
-import { getModelProvider, DEFAULT_MODEL, isClaudeModel, normalizeDeprecatedModelId } from '../../config/models.ts';
+import { getModelProvider, DEFAULT_MODEL, normalizeDeprecatedModelId } from '../../config/models.ts';
 import { homedir } from 'node:os';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -58,8 +59,12 @@ import {
 } from './internal/runtime-resolver.ts';
 import { piDriver } from './internal/drivers/pi.ts';
 
-/** Why a Claude/Anthropic connection can't be used. Smith has no Claude backend. */
-export const SMITH_NO_CLAUDE = "Smith doesn't connect to Claude or other Anthropic models. Use a local model server (oMLX) or another provider in Settings → AI."
+/**
+ * Why an `anthropic`-provider connection can't run: that provider was upstream's Claude Agent SDK
+ * backend, which Smith doesn't ship. Claude still works through the Smith backend (Pi) with an
+ * Anthropic API key. (The name is historical.)
+ */
+export const SMITH_NO_CLAUDE = "This connection uses upstream's Claude Agent SDK backend, which Smith doesn't include. Add Claude in Settings → AI as an API key connection with the Anthropic preset instead."
 
 const DRIVER_REGISTRY: Partial<Record<AgentProvider, ProviderDriver>> = {
   pi: piDriver,
@@ -118,8 +123,6 @@ export function detectProvider(authType: string): AgentProvider {
  * ```
  */
 export function createBackend(config: BackendConfig): AgentBackend {
-  // The last gate: no session runs a Claude model, whichever provider would serve it
-  if (config.model && isClaudeModel(config.model)) throw new Error(SMITH_NO_CLAUDE);
   switch (config.provider) {
     case 'anthropic':
       throw new Error(SMITH_NO_CLAUDE);

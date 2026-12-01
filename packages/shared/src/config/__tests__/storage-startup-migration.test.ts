@@ -146,6 +146,89 @@ describe('startup migration (integration)', () => {
     expect(connection.defaultModel).toBe(migratedModels[0])
   })
 
+  it('normalizes auto mode model set back to provider defaults', () => {
+    const { configDir, workspaceRoot, configPath } = setupWorkspaceConfigDir()
+
+    writeRootConfig(configPath, workspaceRoot, [
+      {
+        slug: 'pi-api-key',
+        name: 'Smith Backend (Anthropic)',
+        providerType: 'pi',
+        authType: 'api_key',
+        piAuthProvider: 'anthropic',
+        modelSelectionMode: 'automaticallySyncedFromProvider',
+        createdAt: Date.now(),
+        models: ['pi/claude-haiku-4-5'],
+        defaultModel: 'pi/claude-haiku-4-5',
+      },
+    ])
+
+    runMigration(configDir)
+
+    const connection = readPiApiKeyConnection(configPath)
+    expect(connection).toBeDefined()
+    expect(connection.modelSelectionMode).toBe('automaticallySyncedFromProvider')
+    const modelIds = getModelIds(connection)
+    expect(modelIds.length).toBeGreaterThan(1)
+    expect(modelIds).toContain(PI_ANTHROPIC_OPUS_DEFAULT)
+    expect(modelIds).toContain(connection.defaultModel)
+  })
+
+  it('repairs userDefined3Tier lists by removing invalid IDs and fixing default model', () => {
+    const { configDir, workspaceRoot, configPath } = setupWorkspaceConfigDir()
+
+    writeRootConfig(configPath, workspaceRoot, [
+      {
+        slug: 'pi-api-key',
+        name: 'Smith Backend (Anthropic)',
+        providerType: 'pi',
+        authType: 'api_key',
+        piAuthProvider: 'anthropic',
+        modelSelectionMode: 'userDefined3Tier',
+        createdAt: Date.now(),
+        models: ['pi/claude-opus-4-6', 'pi/not-real', 'pi/claude-haiku-4-5'],
+        defaultModel: 'pi/not-real',
+      },
+    ])
+
+    runMigration(configDir)
+
+    const connection = readPiApiKeyConnection(configPath)
+    expect(connection).toBeDefined()
+    expect(connection.modelSelectionMode).toBe('userDefined3Tier')
+    expect(connection.models).toEqual(['pi/claude-opus-4-6', 'pi/claude-haiku-4-5'])
+    expect(connection.defaultModel).toBe('pi/claude-opus-4-6')
+  })
+
+  it('falls back to provider defaults when userDefined3Tier becomes empty after filtering', () => {
+    const { configDir, workspaceRoot, configPath } = setupWorkspaceConfigDir()
+
+    writeRootConfig(configPath, workspaceRoot, [
+      {
+        slug: 'pi-api-key',
+        name: 'Smith Backend (Anthropic)',
+        providerType: 'pi',
+        authType: 'api_key',
+        piAuthProvider: 'anthropic',
+        modelSelectionMode: 'userDefined3Tier',
+        createdAt: Date.now(),
+        models: ['pi/not-real-1', 'pi/not-real-2'],
+        defaultModel: 'pi/not-real-1',
+      },
+    ])
+
+    runMigration(configDir)
+
+    const connection = readPiApiKeyConnection(configPath)
+    expect(connection).toBeDefined()
+    expect(connection.modelSelectionMode).toBe('userDefined3Tier')
+    const modelIds = getModelIds(connection)
+    expect(modelIds.length).toBeGreaterThan(1)
+    expect(modelIds).toContain(PI_ANTHROPIC_OPUS_DEFAULT)
+    expect(modelIds).not.toContain('pi/not-real-1')
+    expect(connection.defaultModel).toBe(modelIds[0])
+  })
+
   it('normalizes legacy unprefixed userDefined3Tier model IDs instead of resetting', () => {
     const { configDir, workspaceRoot, configPath } = setupWorkspaceConfigDir()
 
@@ -155,8 +238,7 @@ describe('startup migration (integration)', () => {
     // SDK uplifts (e.g. x-ai/grok-4 aged out by 0.79.x).
     const openrouterIds = getPiModelsForAuthProvider('openrouter').map(m => m.id)
     expect(openrouterIds).toContain('pi/openrouter/auto')
-    // Not a Claude model: Smith drops those from every catalog
-    const otherPrefixed = openrouterIds.find(id => id !== 'pi/openrouter/auto' && !/(^|[/.])claude-/i.test(id))
+    const otherPrefixed = openrouterIds.find(id => id !== 'pi/openrouter/auto')
     if (!otherPrefixed) throw new Error('expected at least two OpenRouter models in catalog')
     const expectedPrefixed = ['pi/openrouter/auto', otherPrefixed]
     const legacyUnprefixed = expectedPrefixed.map(id => id.slice('pi/'.length))
@@ -411,6 +493,58 @@ describe('legacy Opus migration to default Opus (integration)', () => {
     expect(connection.defaultModel).toBe('pi/claude-opus-4-6')
     expect(modelIdsOf(connection)).toEqual(['pi/claude-opus-4-6', 'pi/claude-sonnet-4-6'])
     expect(connection.models[0].name).toBe('Opus 4.6')
+  })
+
+  it('keeps Pi Bedrock Opus 4.6 native IDs unchanged', () => {
+    const { configDir, workspaceRoot, configPath } = setupWorkspaceConfigDir()
+
+    writeRootConfig(configPath, workspaceRoot, [
+      {
+        slug: 'pi-api-key',
+        name: 'Smith Backend (Bedrock)',
+        providerType: 'pi',
+        authType: 'iam_credentials',
+        piAuthProvider: 'amazon-bedrock',
+        modelSelectionMode: 'userDefined3Tier',
+        createdAt: Date.now(),
+        models: [
+          { id: 'pi/us.anthropic.claude-opus-4-6-v1', name: 'Opus 4.6', shortName: 'Opus', provider: 'pi', contextWindow: 200_000 },
+          'pi/us.anthropic.claude-sonnet-4-6',
+        ],
+        defaultModel: 'pi/us.anthropic.claude-opus-4-6-v1',
+      },
+    ])
+
+    runMigration(configDir)
+
+    const connection = readPiApiKeyConnection(configPath)
+    expect(connection.defaultModel).toBe('pi/us.anthropic.claude-opus-4-6-v1')
+    expect(modelIdsOf(connection)).toEqual(['pi/us.anthropic.claude-opus-4-6-v1', 'pi/us.anthropic.claude-sonnet-4-6'])
+    expect(connection.models[0].name).toBe('Opus 4.6')
+  })
+
+  it('migrates legacy unprefixed Pi Anthropic Opus 4.6 IDs to pi-prefixed Opus 4.6', () => {
+    const { configDir, workspaceRoot, configPath } = setupWorkspaceConfigDir()
+
+    writeRootConfig(configPath, workspaceRoot, [
+      {
+        slug: 'pi-api-key',
+        name: 'Smith Backend (Anthropic)',
+        providerType: 'pi',
+        authType: 'api_key',
+        piAuthProvider: 'anthropic',
+        modelSelectionMode: 'userDefined3Tier',
+        createdAt: Date.now(),
+        models: ['claude-opus-4-6', 'claude-sonnet-4-6'],
+        defaultModel: 'claude-opus-4-6',
+      },
+    ])
+
+    runMigration(configDir)
+
+    const connection = readPiApiKeyConnection(configPath)
+    expect(connection.defaultModel).toBe('pi/claude-opus-4-6')
+    expect(modelIdsOf(connection)).toEqual(['pi/claude-opus-4-6', 'pi/claude-sonnet-4-6'])
   })
 
   it('migrates legacy Bedrock provider Opus 4.6 IDs to Pi Bedrock native Opus 4.6 IDs', () => {

@@ -13,7 +13,7 @@
 // injected at app startup via registerPiModelResolver().
 import {
   type ModelDefinition,
-  isClaudeModel,
+  ANTHROPIC_MODELS,
   normalizeDeprecatedModelId,
 } from './models';
 import type { CredentialManager } from '../credentials/manager.ts';
@@ -461,34 +461,15 @@ export function isAnthropicProvider(providerType: LlmProviderType): boolean {
 }
 
 /**
- * A model list without Claude models. Smith doesn't run Claude through any provider, so the
- * catalogs of providers that also resell it (GitHub Copilot, OpenRouter, Bedrock, Cloudflare's
- * gateway) drop those entries before anything lists or picks them.
+ * Why Smith can't run this connection, or null when it can. Upstream's `anthropic` provider ran
+ * Claude through Anthropic's Claude Agent SDK, which Smith doesn't ship (it bundled a native
+ * binary that reports telemetry to Anthropic). Claude itself is fine: connect it through the
+ * Smith backend with an Anthropic API key (piAuthProvider 'anthropic'), or through a provider
+ * that offers it, like OpenRouter or Bedrock.
  */
-export function withoutClaudeModels<T extends ModelDefinition | string>(models: readonly T[]): T[] {
-  return models.filter(m => !isClaudeModel(typeof m === 'string' ? m : m.id));
-}
-
-/** Hosts that serve Claude directly. */
-const CLAUDE_HOSTS = ['anthropic.com', 'claude.ai', 'claude.com'];
-
-/**
- * Why Smith won't use this connection, or null when it's fine. Smith doesn't connect to Claude:
- * no Anthropic provider, no Pi route to Anthropic's own API, and no endpoint on an Anthropic host.
- * A third-party server that speaks the Anthropic Messages format (piAuthProvider 'anthropic' with
- * its own base URL) is allowed, since it isn't Claude.
- */
-export function claudeConnectionProblem(
-  conn: Pick<LlmConnection, 'providerType'> & Partial<Pick<LlmConnection, 'piAuthProvider' | 'baseUrl'>>,
-): string | null {
-  const refusal = "Smith doesn't connect to Claude or other Anthropic models. Use a local model server (oMLX) or another provider.";
-  if ((conn.providerType as string) === 'anthropic') return refusal;
-  const baseUrl = conn.baseUrl?.trim();
-  if (conn.piAuthProvider === 'anthropic' && !baseUrl) return refusal;
-  if (baseUrl) {
-    let host = '';
-    try { host = new URL(baseUrl).hostname.toLowerCase(); } catch { return null; }
-    if (CLAUDE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) return refusal;
+export function unsupportedConnectionProblem(conn: Pick<LlmConnection, 'providerType'>): string | null {
+  if ((conn.providerType as string) === 'anthropic') {
+    return "Smith runs Claude through its own backend: add it as an API key connection with the Anthropic preset.";
   }
   return null;
 }
@@ -632,11 +613,11 @@ export function getModelsForProviderType(providerType: LlmProviderType, piAuthPr
 
   // Pi: fetch models via registered resolver (avoids Pi SDK import in renderer)
   if (providerType === 'pi') {
-    return withoutClaudeModels(_piModelResolver(piAuthProvider));
+    return _piModelResolver(piAuthProvider);
   }
 
-  // Upstream returned the Claude models for 'anthropic'. Smith has none.
-  return [];
+  // Anthropic uses Claude models with bare Anthropic IDs.
+  return ANTHROPIC_MODELS;
 }
 
 /**
@@ -729,7 +710,7 @@ export function preferredModelRank(id: string, preferred: readonly string[]): nu
 
 export function getDefaultModelsForConnection(providerType: LlmProviderType, piAuthProvider?: string): Array<ModelDefinition | string> {
   if (providerType === 'pi') {
-    const models = withoutClaudeModels(_piModelResolver(piAuthProvider));
+    const models = _piModelResolver(piAuthProvider);
     // Sort preferred defaults first so getDefaultModelForConnection picks a modern model.
     // For Bedrock models, the Pi SDK returns IDs like pi/us.anthropic.claude-opus-4-8
     // but preferred defaults use bare IDs (claude-opus-4-8). We match via both direct
@@ -746,8 +727,8 @@ export function getDefaultModelsForConnection(providerType: LlmProviderType, piA
     return models;
   }
   if (providerType === 'pi_compat') return [];  // Dynamic — user specifies
-  // anthropic: Smith doesn't connect to Claude
-  return [];
+  // anthropic
+  return ANTHROPIC_MODELS;
 }
 
 /**

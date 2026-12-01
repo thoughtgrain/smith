@@ -18,7 +18,6 @@ import {
   updateLlmConnection,
   isCompatProvider,
   getModelsForProviderType,
-  withoutClaudeModels,
 } from '@craft-agent/shared/config'
 import { MODEL_FETCHERS } from './registry'
 import { handlerLog } from './runtime'
@@ -116,9 +115,6 @@ class ModelRefreshService {
         handlerLog.info(`Model refresh [${slug}]: using ${newModels.length} models from MODEL_REGISTRY`)
       }
     }
-
-    // Smith doesn't run Claude, whoever serves it (Copilot, OpenRouter, Bedrock list it too)
-    if (newModels) newModels = withoutClaudeModels(newModels)
 
     if (!newModels || newModels.length === 0) {
       handlerLog.warn(`Model refresh [${slug}]: no models available from any source`)

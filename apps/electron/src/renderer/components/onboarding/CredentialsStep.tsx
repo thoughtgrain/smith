@@ -188,7 +188,7 @@ export function CredentialsStep({
   // --- API Key flow ---
   // Determine provider type and description based on selected method
   const providerType = 'pi_api_key'
-  const apiKeyDescription = "Select a provider preset and enter the API key, or choose Custom for any OpenAI- or Anthropic-format endpoint."
+  const apiKeyDescription = "Select a provider preset (Anthropic, OpenAI, OpenRouter and more) and enter the API key, or choose Custom for any OpenAI- or Anthropic-format endpoint."
 
   const apiKeyInputKey = [
     apiSetupMethod,

@@ -100,7 +100,7 @@ import { formatPathsToRelative, formatToolInputPaths, perf, encodeIconToDataUrlA
 import { loadAllSkills, loadSkillBySlug, invalidateSkillsCache, type LoadedSkill } from '@craft-agent/shared/skills'
 import { invalidateContextFileCache } from '@craft-agent/shared/prompts/system'
 import { getToolIconsDir, getMiniModel } from '@craft-agent/shared/config'
-import { isClaudeModel } from '@craft-agent/shared/config/models'
+import { getDefaultSummarizationModel } from '@craft-agent/shared/config/models'
 import type { SummarizeCallback } from '@craft-agent/shared/sources'
 import { type ThinkingLevel, DEFAULT_THINKING_LEVEL, normalizeThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
 import { evaluateAutoLabels, autoLabelMatchToEntry, newAutoLabelEntries, type AutoLabelMatch } from '@craft-agent/shared/labels/auto'
@@ -4200,6 +4200,9 @@ export class SessionManager implements ISessionManager {
       const miniModel = connection ? (getMiniModel(connection) ?? connection.defaultModel) : undefined
       const envOverrides: Record<string, string> = {
         CRAFT_WORKSPACE_PATH: managed.workspace.rootPath,
+        // Pass mini model to SDK subprocess so built-in tools like WebFetch
+        // use the correct model for summarization (instead of hardcoded Haiku)
+        ...(miniModel ? { ANTHROPIC_DEFAULT_HAIKU_MODEL: miniModel } : {}),
       }
       managed.envOverrides = envOverrides
 
@@ -6387,8 +6390,6 @@ export class SessionManager implements ISessionManager {
    */
   async updateSessionModel(sessionId: string, workspaceId: string, model: string | null, connection?: string): Promise<void> {
     sessionLog.info(`[updateSessionModel] sessionId=${sessionId}, model=${model}, connection=${connection}`)
-    // Refused before anything is stored: Smith doesn't run Claude models
-    if (model && isClaudeModel(model)) throw new Error("Smith doesn't run Claude or other Anthropic models. Pick another model.")
     const managed = this.sessions.get(sessionId)
     if (managed) {
       managed.model = model ?? undefined
@@ -10374,13 +10375,13 @@ export class SessionManager implements ISessionManager {
       managedModel: options.model || wsConfig?.defaults?.model,
     })
 
-    // Upstream's last resort was Claude Haiku; Smith leaves it unset rather than ask for Claude
     const miniModel = backendContext.connection
-      ? (getMiniModel(backendContext.connection) ?? backendContext.connection.defaultModel)
-      : undefined
+      ? (getMiniModel(backendContext.connection) ?? backendContext.connection.defaultModel ?? getDefaultSummarizationModel())
+      : getDefaultSummarizationModel()
 
     const envOverrides: Record<string, string> = {
       CRAFT_WORKSPACE_PATH: workspaceRootPath,
+      ...(miniModel ? { ANTHROPIC_DEFAULT_HAIKU_MODEL: miniModel } : {}),
     }
 
     const managed = options.managed

@@ -95,9 +95,9 @@ interface Preset {
   urlPlaceholder?: string
 }
 
-// API key provider presets, routed via the Pi SDK. Smith doesn't connect to Claude, so there's no
-// Anthropic preset; Custom still offers the Anthropic Messages format for third-party servers.
+// API key provider presets, routed via the Pi SDK (Claude too: Pi's Anthropic provider)
 const ANTHROPIC_PRESETS: Preset[] = [
+  { key: 'anthropic', label: 'Anthropic', url: 'https://api.anthropic.com', placeholder: 'sk-ant-...' },
   { key: 'openai', label: 'OpenAI', url: 'https://api.openai.com/v1', placeholder: 'sk-...' },
   { key: 'openai-eu', label: 'OpenAI EU', url: 'https://eu.api.openai.com/v1', placeholder: 'sk-...' },
   { key: 'openai-us', label: 'OpenAI US', url: 'https://us.api.openai.com/v1', placeholder: 'sk-...' },

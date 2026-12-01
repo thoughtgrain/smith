@@ -94,13 +94,7 @@ import { getSessionPlansPath, getSessionPath } from '../../shared/src/sessions/s
 import { buildCallLlmRequest } from '../../shared/src/agent/llm-tool.ts';
 import type { LLMQueryRequest, LLMQueryResult } from '../../shared/src/agent/llm-tool.ts';
 import { PI_TOOL_NAME_MAP, THINKING_TO_PI } from '../../shared/src/agent/backend/pi/constants.ts';
-import { getDefaultSummarizationModel, isClaudeModel } from '../../shared/src/config/models.ts';
-
-/** The Claude Haiku fallback, unless it's Claude (it always is): then the session's own model. Smith doesn't run Claude. */
-const summarizationFallback = (sessionModel?: string): string => {
-  const fallback = getDefaultSummarizationModel();
-  return isClaudeModel(fallback) ? (sessionModel ?? '') : fallback;
-};
+import { getDefaultSummarizationModel } from '../../shared/src/config/models.ts';
 import { createWebFetchTool } from './tools/web-fetch.ts';
 import { resolveSearchProvider } from './tools/search/resolve-provider.ts';
 import { createSearchTool } from './tools/search/create-search-tool.ts';
@@ -1025,7 +1019,7 @@ async function queryLlm(
   // what the user authenticated with (e.g. gemini-2.5-pro when only anthropic
   // credentials exist), fall back to the default summarization model which uses
   // the same provider family.
-  let model = request.model ?? initConfig.miniModel ?? summarizationFallback(initConfig.model);
+  let model = request.model ?? initConfig.miniModel ?? getDefaultSummarizationModel();
 
   // Create authenticated runtime upfront — used by both the provider guard and the ephemeral session.
   const { modelRuntime, modelRegistry } = await createAuthenticatedRuntime();
@@ -1050,7 +1044,7 @@ async function queryLlm(
       const providerDefault = authProvider === 'anthropic'
         ? undefined
         : pickProviderAppropriateMiniModel(authProvider, modelRegistry, shouldPreferCustomEndpoint());
-      const fallback = providerDefault ?? summarizationFallback(initConfig.model);
+      const fallback = providerDefault ?? getDefaultSummarizationModel();
       debugLog(`[queryLlm] Model ${bareModel} incompatible with ${authProvider} (resolved: ${resolvedProvider}), falling back to ${fallback}`);
       model = fallback;
     }

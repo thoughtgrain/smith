@@ -13,7 +13,7 @@ Every model Smith talks to is an **LLM connection** (`packages/shared/src/config
 
 So local AI is `pi_compat`: a base URL plus a `customEndpoint` that says which wire format the server speaks, either `openai-completions` or `anthropic-messages`.
 
-Upstream had a third, `anthropic`, which ran Claude through Anthropic's Claude Agent SDK. Smith doesn't connect to Claude, so that backend is gone, and `claudeConnectionProblem()` refuses any connection that would reach Anthropic: the `anthropic` provider, Pi's own Anthropic route, or a base URL on an Anthropic host. The `anthropic-messages` wire format stays for third-party servers that speak it.
+Upstream had a third, `anthropic`, which ran Claude through Anthropic's Claude Agent SDK and its native binary. Smith doesn't ship that SDK, so Claude runs as a `pi` connection with Pi's Anthropic provider (an API key), like any other hosted model.
 
 ## What happens when I add a local model
 

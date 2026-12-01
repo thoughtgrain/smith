@@ -534,6 +534,7 @@ async function spawnLocalServer(args: CliArgs, opts?: { quiet?: boolean }): Prom
 // ---------------------------------------------------------------------------
 
 const PROVIDER_ENV_KEYS: Record<string, string> = {
+  anthropic: 'ANTHROPIC_API_KEY',
   openai: 'OPENAI_API_KEY',
   google: 'GOOGLE_API_KEY',
   openrouter: 'OPENROUTER_API_KEY',
@@ -546,6 +547,7 @@ const PROVIDER_ENV_KEYS: Record<string, string> = {
 }
 
 const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
+  anthropic: 'Anthropic',
   openai: 'OpenAI',
   google: 'Google',
   openrouter: 'OpenRouter',
@@ -572,9 +574,6 @@ export function resolveApiKey(provider: string, explicit: string): string {
   )
 }
 
-/** Smith doesn't connect to Claude; the CLI refuses it before anything is saved. */
-export const NO_CLAUDE_MESSAGE = "Smith doesn't connect to Claude or other Anthropic models. Use --base-url for a local model server, or another --provider."
-
 /**
  * Whether `run` should create a connection: always for --base-url or --provider, and when there
  * are none yet (which then needs one of the two). With neither, it uses the default connection.
@@ -598,7 +597,6 @@ async function setupLlmConnection(
   args: CliArgs,
 ): Promise<{ connectionSlug: string }> {
   const { provider, baseUrl } = args
-  if (provider === 'anthropic') throw new Error(NO_CLAUDE_MESSAGE)
   if (!provider && !baseUrl) {
     throw new Error('No model connection yet. Add one with: smith-cli setup models --slug omlx --endpoint http://127.0.0.1:8000/v1 --models <model> --make-default (or pass --base-url / --provider).')
   }
@@ -1113,7 +1111,6 @@ export function getValidateSteps(): ValidateStep[] {
         const r = (await client.invoke('LLM_Connection:list')) as any[]
 
         // Custom endpoint: always create/update when --base-url is provided
-        if (ctx.provider === 'anthropic') return `0 connections (${NO_CLAUDE_MESSAGE})`
         if (ctx.baseUrl) {
           const provider = ctx.provider || ''
           const slug = `${provider || 'custom'}-cli`
@@ -1939,7 +1936,7 @@ Connection:
 
 LLM Configuration (for 'run' command):
   --provider <name>      LLM provider (default: the default connection, or $LLM_PROVIDER)
-                         Supported: openai, google, openrouter, groq, mistral, deepseek, xai, ... (not Anthropic)
+                         Supported: anthropic, openai, google, openrouter, groq, mistral, deepseek, xai, ...
   --model <id>           Model to use (or $LLM_MODEL)
   --api-key <key>        API key (or $LLM_API_KEY, or provider-specific e.g. $OPENAI_API_KEY)
   --base-url <url>       Custom API endpoint (or $LLM_BASE_URL)

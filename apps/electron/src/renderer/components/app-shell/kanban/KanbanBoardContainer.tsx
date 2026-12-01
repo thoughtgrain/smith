@@ -14,7 +14,7 @@ import { useLabels } from '@/hooks/useLabels'
 import { getSessionTitle } from '@/utils/session'
 import { routes } from '@/lib/navigate'
 import { resolveTaskScopeLabelId } from '@craft-agent/shared/labels'
-import { getModelShortName, isClaudeModel } from '@config/models'
+import { getModelShortName } from '@config/models'
 import { getDefaultModelsForConnection, type LlmConnectionWithStatus } from '@config/llm-connections'
 import type { SessionStatus } from '@/config/session-status-config'
 import type { KanbanColumnDef } from '@craft-agent/shared/projects/types'
@@ -75,7 +75,7 @@ function buildModelCatalog(connections: LlmConnectionWithStatus[]): {
       const id = typeof m === 'string' ? m : m.id
       const name = typeof m === 'string' ? getModelShortName(m) : m.name || getModelShortName(m.id)
       return { id, name }
-    }).filter(m => !isClaudeModel(m.id)) // Smith doesn't run Claude, whoever serves it
+    })
     if (models.length === 0) continue
     for (const m of models) modelToConnection.set(m.id, conn.slug)
     // Provider key drives the brand icon: 'anthropic' resolves directly; Pi

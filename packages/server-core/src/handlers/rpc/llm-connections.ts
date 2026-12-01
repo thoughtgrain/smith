@@ -1,5 +1,5 @@
 import { RPC_CHANNELS, type LlmConnectionSetup } from '@craft-agent/shared/protocol'
-import { getLlmConnections, getLlmConnection, addLlmConnection, updateLlmConnection, deleteLlmConnection, getDefaultLlmConnection, setDefaultLlmConnection, touchLlmConnection, isCompatProvider, claudeConnectionProblem, getDefaultModelsForConnection, getDefaultModelForConnection, type LlmConnection, type LlmConnectionWithStatus, toBedrockNativeId, deriveBedrockRegionPrefix } from '@craft-agent/shared/config'
+import { getLlmConnections, getLlmConnection, addLlmConnection, updateLlmConnection, deleteLlmConnection, getDefaultLlmConnection, setDefaultLlmConnection, touchLlmConnection, isCompatProvider, unsupportedConnectionProblem, getDefaultModelsForConnection, getDefaultModelForConnection, type LlmConnection, type LlmConnectionWithStatus, toBedrockNativeId, deriveBedrockRegionPrefix } from '@craft-agent/shared/config'
 import { getCredentialManager } from '@craft-agent/shared/credentials'
 import { setSetupDeferred } from '@craft-agent/shared/config/storage'
 import {
@@ -181,10 +181,10 @@ export function registerLlmConnectionsHandlers(server: RpcServer, deps: HandlerD
         ...connection,
         ...updates,
       }
-      const claudeProblem = claudeConnectionProblem(pendingConnection)
-      if (claudeProblem) {
+      const unsupported = unsupportedConnectionProblem(pendingConnection)
+      if (unsupported) {
         if (isNewConnection) await manager.deleteLlmCredentials(setup.slug).catch(() => {})
-        return { success: false, error: claudeProblem }
+        return { success: false, error: unsupported }
       }
 
       if (pendingConnection.providerType === 'pi') {
@@ -321,9 +321,9 @@ export function registerLlmConnectionsHandlers(server: RpcServer, deps: HandlerD
     }
     const trimmedKey = keyResolution.apiKey
 
-    const claudeProblem = claudeConnectionProblem({ providerType: provider, piAuthProvider, baseUrl })
-    if (claudeProblem) {
-      return { success: false, error: claudeProblem }
+    const unsupported = unsupportedConnectionProblem({ providerType: provider })
+    if (unsupported) {
+      return { success: false, error: unsupported }
     }
 
     const setupValidation = validateSetupTestInput({ provider, baseUrl, piAuthProvider })
@@ -444,9 +444,9 @@ export function registerLlmConnectionsHandlers(server: RpcServer, deps: HandlerD
   // If connection.slug exists and is found, updates it; otherwise creates new
   server.handle(RPC_CHANNELS.llmConnections.SAVE, async (_ctx, connection: LlmConnection): Promise<{ success: boolean; error?: string }> => {
     try {
-      const claudeProblem = claudeConnectionProblem(connection)
-      if (claudeProblem) {
-        return { success: false, error: claudeProblem }
+      const unsupported = unsupportedConnectionProblem(connection)
+      if (unsupported) {
+        return { success: false, error: unsupported }
       }
       // Check if this is an update or create
       const existing = getLlmConnection(connection.slug)

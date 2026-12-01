@@ -140,7 +140,7 @@ The `run` command is fully self-contained — it spawns a headless server, creat
 
 | Flag | Env Fallback | Default | Description |
 |------|-------------|---------|-------------|
-| `--provider <name>` | `LLM_PROVIDER` | (the default connection) | Provider: `openai`, `google`, `openrouter`, `groq`, `mistral`, `xai`, etc. Not `anthropic`: Smith doesn't connect to Claude. |
+| `--provider <name>` | `LLM_PROVIDER` | (the default connection) | Provider: `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `xai`, etc. All run on the Smith backend (Pi). |
 | `--model <id>` | `LLM_MODEL` | (provider default) | Model ID (e.g., `qwen-agent`, `gpt-4o`, `gemini-2.0-flash`); for `--base-url`, the model the server serves |
 | `--api-key <key>` | `LLM_API_KEY` | (provider env) | API key — also checks provider-specific vars like `$OPENAI_API_KEY` |
 | `--base-url <url>` | `LLM_BASE_URL` | — | An OpenAI-compatible endpoint: a local model server (oMLX, Ollama, LM Studio) or a proxy |
