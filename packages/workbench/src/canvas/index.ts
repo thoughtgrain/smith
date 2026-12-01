@@ -1,0 +1,17 @@
+/**
+ * Everything the renderer needs from Workbench, all pure (no Node, no DOM): the canvas protocol,
+ * the runtime and srcdoc, geometry, the layer tree, and the inspector's controls.
+ */
+
+export * from './protocol'
+export * from './runtime'
+export * from './geometry'
+export * from './tree'
+export * from '../inspector/controls'
+export type { IRNode, NodeKind, PropValue, SourceRef } from '../ir/types'
+export type { PatchOp } from '../adapters/react-jsx/patch'
+export type { TailwindTheme } from '../styling/tailwind/theme'
+export type { CanvasDocument, CanvasFrame, WriteResult } from '../project/document'
+export type { ScanResult, ComponentCandidate, Pattern, Framework, Styling } from '../project/scan'
+export type { ProjectRecord } from '../project/registry'
+export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult } from '../project/rpc-types'

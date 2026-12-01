@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "New York", "Iowan Old Style", Georgia, ui-serif, serif;
+  --font-sans: "SF Pro Text", system-ui, sans-serif;
+  --text-body: 16px;
+  --text-body--line-height: 1.55;
+  --text-meta: 13px;
+  --color-paper: #f4f1ea;
+  --color-card: #fbf9f4;
+  --color-ink: #23211d;
+  --color-ink-soft: #625d53;
+  --color-rule: #d9d3c6;
+  --color-red: #b43a26;
+  --radius-card: 14px;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}

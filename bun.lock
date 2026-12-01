@@ -126,7 +126,7 @@
       "name": "@craft-agent/cli",
       "version": "0.16.0",
       "bin": {
-        "craft-cli": "src/index.ts",
+        "smith-cli": "src/index.ts",
       },
       "dependencies": {
         "@craft-agent/server-core": "workspace:*",
@@ -147,6 +147,7 @@
         "@craft-agent/server-core": "workspace:*",
         "@craft-agent/shared": "workspace:*",
         "@craft-agent/ui": "workspace:*",
+        "@craft-agent/workbench": "workspace:*",
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
@@ -193,7 +194,7 @@
       "name": "@craft-agent/tui",
       "version": "0.1.0",
       "bin": {
-        "craft": "src/index.tsx",
+        "smith": "src/index.tsx",
       },
       "dependencies": {
         "@craft-agent/cli": "workspace:*",
@@ -329,6 +330,7 @@
       "dependencies": {
         "@craft-agent/core": "workspace:*",
         "@craft-agent/shared": "workspace:*",
+        "@craft-agent/workbench": "workspace:*",
         "@earendil-works/pi-ai": "1.1.0",
         "heic-convert": "^2.1.0",
         "jose": "^6.0.0",
@@ -451,6 +453,17 @@
         "jotai",
         "vaul",
       ],
+    },
+    "packages/workbench": {
+      "name": "@craft-agent/workbench",
+      "version": "0.1.0",
+      "dependencies": {
+        "@babel/parser": "^7.28.6",
+        "@babel/types": "^7.28.6",
+        "diff": "^8.0.4",
+        "tailwind-merge": "^3.4.0",
+        "tailwindcss": "^4.1.18",
+      },
     },
   },
   "trustedDependencies": [
@@ -710,6 +723,8 @@
     "@craft-agent/viewer": ["@craft-agent/viewer@workspace:apps/viewer"],
 
     "@craft-agent/webui": ["@craft-agent/webui@workspace:apps/webui"],
+
+    "@craft-agent/workbench": ["@craft-agent/workbench@workspace:packages/workbench"],
 
     "@date-fns/tz": ["@date-fns/tz@1.4.1", "", {}, "sha512-P5LUNhtbj6YfI3iJjw5EL9eUAG6OitD0W3fWQcpQjDRc/QIsL0tRNuO1PcDvPccWL1fSTXXdE1ds+l95DV/OFA=="],
 

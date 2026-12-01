@@ -1,0 +1,29 @@
+{
+  "name": "@craft-agent/workbench",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Workbench's code bridge: the design IR, framework adapters, Tailwind edits, layer anchors and layer history (docs/workbench/plan.md)",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./canvas": "./src/canvas/index.ts",
+    "./history": "./src/history/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "gate:patch": "bun bench/patch-gate.ts",
+    "gate:history": "bun bench/history-gate.ts",
+    "playground-fixture": "bun bench/playground-fixture.ts"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.28.6",
+    "@babel/types": "^7.28.6",
+    "diff": "^8.0.4",
+    "tailwind-merge": "^3.4.0",
+    "tailwindcss": "^4.1.18"
+  }
+}

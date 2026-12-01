@@ -1,0 +1,14 @@
+{
+  "name": "fieldnote",
+  "private": true,
+  "description": "A small React and Tailwind v4 site for trying Workbench: open this folder from Workbench's Home.",
+  "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.15",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^4.1.18",
+    "vite": "^7.2.0"
+  }
+}
