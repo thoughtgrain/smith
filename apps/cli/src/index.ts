@@ -1964,6 +1964,16 @@ Commands:
   nod-bridge             Serve Smith to Nod as an MCP server on 127.0.0.1
                          --port <n>          Port (default: 8791)
                          Needs $NOD_BRIDGE_TOKEN (24+ characters), which Nod sends
+
+Setup (uses the running Smith app, or starts a headless server on ~/.smith):
+  setup models           Add or update a local model server (OpenAI-compatible)
+                         --slug <s> --endpoint <http://...> --models <a,b,c>
+                         --name <label>  --default-model <m>  --make-default
+  setup source           Add an MCP server to the active workspace (--workspace picks one)
+                         --slug <s> --name <label>  and  --mcp-url <http://...>
+                         or --command <bin> [--arg <a>]... [--env KEY=value]...
+                         --tagline <text>  --guide <file.md>  --replace
+  setup status           List model connections, workspaces and their sources
   --validate-server      Multi-step server integration test
                          --verbose, -v       Show server stderr output
 
@@ -2051,6 +2061,20 @@ export async function main(argv: string[] = process.argv): Promise<void> {
   if (args.command === 'validate') {
     await cmdValidate(args)
     return
+  }
+
+  // setup finds Smith itself: --url, the running app, or a headless server it starts
+  if (args.command === 'setup') {
+    const { runSetup, SetupUsageError } = await import('./setup.ts')
+    try {
+      const words = args.apiKey && args.rest[0] === 'models' ? [...args.rest, '--api-key', args.apiKey] : args.rest
+      await runSetup(words, { url: args.url || undefined, token: args.token || undefined, workspace: args.workspace, timeout: Math.max(args.timeout, 20_000), serverEntry: args.serverEntry })
+      process.exit(0)
+    } catch (e) {
+      err(e instanceof Error ? e.message : String(e))
+      if (e instanceof SetupUsageError) err('See: smith-cli --help (Setup)')
+      process.exit(e instanceof SetupUsageError ? 2 : 1)
+    }
   }
 
   // All other commands need a server URL

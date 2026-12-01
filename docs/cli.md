@@ -6,14 +6,15 @@ Terminal client for Smith server. Connects over WebSocket (`ws://` or `wss://`) 
 
 - [Bun](https://bun.sh/) runtime installed
 - For `run` and `--validate-server`: an API key via `--api-key`, `$LLM_API_KEY`, or a provider-specific env var (e.g., `$ANTHROPIC_API_KEY`)
+- For `setup`: nothing; it uses the running Smith app, or starts a headless server itself
 - For all other commands: a running Smith headless server with URL and token
 
 ## Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/craft-ai-agents/craft-agents-oss.git
-cd craft-agents-oss
+git clone https://github.com/thoughtgrain/smith.git
+cd smith
 
 # Install dependencies
 bun install
@@ -25,6 +26,8 @@ bun run apps/cli/src/index.ts <command>
 cd apps/cli && bun link
 smith-cli <command>
 ```
+
+On my Mac, `scripts/smith-mac-setup.sh` writes a `smith-cli` launcher to `~/.local/bin` that runs this checkout, so there's nothing to link.
 
 ### Quick Start
 
@@ -192,6 +195,41 @@ Runs a 21-step integration test covering the full server lifecycle including sou
 21. Disconnect
 
 **Note:** This test mutates workspace state — it creates and deletes a temporary session, source, and skill. All resources are cleaned up on completion. Continues on failure and reports a summary. Use `--json` for machine-readable output.
+
+### Setup
+
+`setup` configures Smith from a script. It's how `mac-setup.sh` points Smith at oMLX and adds MCP servers, the job OpenCode's config file used to do. It needs no URL: it applies the change to the running Smith app (through `~/.smith/local-server.json`), or, when Smith isn't open, starts a headless server on the same `~/.smith` folder, does the work and stops it. `--url`/`--token` point it at another server.
+
+```bash
+# A local, OpenAI-compatible model server (oMLX, Splash, LM Studio, llama.cpp)
+smith-cli setup models --slug omlx --name "oMLX (local)" \
+  --endpoint http://127.0.0.1:8000/v1 --models gemma-dev,qwen-agent,qwen-think \
+  --default-model gemma-dev --make-default
+
+# An MCP server over HTTP, with a guide the agent reads before using it
+smith-cli setup source --slug hindsight --name Hindsight \
+  --mcp-url http://127.0.0.1:8888/mcp/brian/ --tagline "Long-term memory" --guide hindsight.md
+
+# A local MCP server Smith starts itself
+smith-cli setup source --slug rea --name REA --command node \
+  --arg /path/to/rea.mjs --arg mcp --env REA_MCP_INPUT_SCHEMA_PROFILE=compact
+
+# What's set up
+smith-cli setup status
+```
+
+| Step | Flags |
+|------|-------|
+| `models` | `--slug`, `--endpoint`, `--models` (comma-separated) are required. `--name`, `--default-model` (one of `--models`, the first by default), `--make-default` (new sessions use it; the first connection always does), `--api-key` (local servers ignore it; it defaults to `local`). |
+| `source` | `--slug`, and either `--mcp-url` or `--command` with any number of `--arg` and `--env KEY=value`. `--name`, `--tagline`, `--guide <file.md>`, `--replace`. `--workspace <name or id>` picks the workspace; otherwise it's the active one, and with none it creates My Workspace. |
+| `status` | None. |
+
+Running it again is safe:
+
+- A model connection is updated in place, so a changed model list just replaces the old one.
+- A source that already exists is left alone, because its sign-in, permissions and guide may have changed in the app since. `--replace` deletes and recreates it.
+
+Everything goes through the same calls the Settings screens make (`settings:setupLlmConnection`, `sources:create`), so the result is exactly what adding it by hand would give. Errors in the flags exit with 2, failures with 1.
 
 ### Nod Bridge
 
