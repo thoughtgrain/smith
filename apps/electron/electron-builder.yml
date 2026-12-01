@@ -82,10 +82,9 @@ asar: false
 mac:
   category: public.app-category.productivity
   icon: resources/icon.icns
-  # macOS 26+ Liquid Glass: Tell macOS to look for icon in Assets.car
-  # The value must match --app-icon used in actool (see afterPack.js)
+  # No CFBundleIconName: Assets.car (the Liquid Glass icon) was upstream's artwork and is removed,
+  # and with the key set but no Assets.car, macOS may show a blank icon. icon.icns is used.
   extendInfo:
-    CFBundleIconName: AppIcon
     # Required for macOS to list the app under Privacy & Security > Local Network
     # and prompt for permission. Without it the app is silently denied LAN access
     # and never appears in the privacy pane (craft-agents-oss#938).

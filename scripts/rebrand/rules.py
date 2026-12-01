@@ -292,6 +292,17 @@ RULES = [
           'The mark in the menu, splash and onboarding. The component keeps its name (internal).'),
     Asset('logo-component', 'CraftAgentsLogo.tsx',
           'apps/electron/src/renderer/components/icons/CraftAgentsLogo.tsx', 'The wordmark. Same.'),
+    Edit('icon-name-key', 'apps/electron/electron-builder.yml',
+         "  icon: resources/icon.icns\n"
+         "  # macOS 26+ Liquid Glass: Tell macOS to look for icon in Assets.car\n"
+         "  # The value must match --app-icon used in actool (see afterPack.js)\n"
+         "  extendInfo:\n"
+         "    CFBundleIconName: AppIcon\n",
+         "  icon: resources/icon.icns\n"
+         "  # No CFBundleIconName: Assets.car (the Liquid Glass icon) was upstream's artwork and is removed,\n"
+         "  # and with the key set but no Assets.car, macOS may show a blank icon. icon.icns is used.\n"
+         "  extendInfo:\n",
+         "Without it macOS takes the app icon from icon.icns, which make_assets.py draws."),
     Remove('liquid-glass-icon', 'apps/electron/resources/icon.icon',
            "Icon Composer source of Craft's icon. afterPack falls back to icon.icns without it."),
     Remove('liquid-glass-car', 'apps/electron/resources/Assets.car', 'Compiled from icon.icon. Same.'),
