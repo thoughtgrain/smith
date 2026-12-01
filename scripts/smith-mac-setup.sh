@@ -17,7 +17,7 @@
 #   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, the Writing view still
 #      works with a local model from Settings → Writing, so that's a warning, not a stop.
 #   5. An unsigned build of the app for this Mac (build-dmg.sh --app-only: no DMG), copied to
-#      ~/Applications/Smith.app. The copy it replaces is moved to the Trash, not deleted.
+#      /Applications/Smith.app. The copy it replaces is moved to the Trash, not deleted.
 #
 # Safe to run again: each step checks before it acts. Written for the bash 3.2 macOS ships.
 
@@ -38,7 +38,7 @@ done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Smith"
-INSTALL_DIR="$HOME/Applications"
+INSTALL_DIR="/Applications"
 ADDON="$ROOT/apps/electron/dist/native/on-device-model.node"
 
 if [[ -t 1 ]]; then BOLD=$'\033[1m'; YELLOW=$'\033[33m'; GREEN=$'\033[32m'; RESET=$'\033[0m'; else BOLD=""; YELLOW=""; GREEN=""; RESET=""; fi
@@ -157,7 +157,7 @@ if (( BUILD_APP )); then
   step "Build $APP_NAME"
   # The release build (build-dmg.sh) with --app-only: an unsigned .app, no DMG. It stages what the
   # app needs beside its code (the Claude Agent SDK and its native binary, ripgrep, Bun, the Pi
-  # interceptor) into the bundle, so it runs from ~/Applications. The first version of this script
+  # interceptor) into the bundle, so it runs from /Applications. The first version of this script
   # used electron:dist:dev:mac's shortcut instead, which leaves those in the checkout and only works
   # for an app that stays inside it: the installed copy failed at launch with "Cannot find module
   # '@anthropic-ai/claude-agent-sdk'". electron:build inside it compiles the addon again (seconds).
@@ -187,8 +187,15 @@ if (( BUILD_APP )); then
     # row don't collide; moved directly, so Finder doesn't ask for Automation access.
     run mv "$TARGET" "$HOME/.Trash/$APP_NAME $(date +%Y-%m-%d\ %H.%M.%S).app"
   fi
-  run mkdir -p "$INSTALL_DIR"
+  [[ -w "$INSTALL_DIR" ]] || die "$INSTALL_DIR isn't writable by $(whoami) (an admin account can write there). The built app is at $BUILT."
   run ditto "$BUILT" "$TARGET"
+  # The first version of this script installed into ~/Applications, creating that folder. Its copy
+  # goes to the Trash, and the folder goes too if that leaves it empty (rmdir removes only empty ones).
+  OLD_DIR="$HOME/Applications"
+  if [[ -d "$OLD_DIR/$APP_NAME.app" ]]; then
+    run mv "$OLD_DIR/$APP_NAME.app" "$HOME/.Trash/$APP_NAME (old ~-Applications copy) $(date +%Y-%m-%d\ %H.%M.%S).app"
+  fi
+  [[ -d "$OLD_DIR" ]] && run rmdir "$OLD_DIR" 2>/dev/null || true
   # Unsigned and built here, so there's no quarantine to clear; this keeps Gatekeeper quiet if a
   # copy came from elsewhere
   run xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
