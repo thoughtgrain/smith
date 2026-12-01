@@ -511,6 +511,15 @@ export const RPC_CHANNELS = {
     SAVE: 'feed:save',
     CHANGED: 'feed:changed',
   },
+  // Workbench (docs/workbench/plan.md): projects on this machine, their files on the canvas
+  workbench: {
+    LIST_PROJECTS: 'workbench:listProjects',
+    OPEN_FOLDER: 'workbench:openFolder',
+    GET_PROJECT: 'workbench:getProject',
+    REMOVE_PROJECT: 'workbench:removeProject',
+    OPEN_FILE: 'workbench:openFile',
+    WRITE_EDITS: 'workbench:writeEdits',
+  },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)
     WA_REGISTER: 'messaging:wa:register',

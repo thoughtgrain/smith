@@ -4,6 +4,7 @@
 export * from '@craft-agent/shared/protocol'
 import { buildWritingRoute, parseWritingRoute } from './writing-route'
 import { buildFeedRoute, parseFeedRoute } from './feed-route'
+import { buildWorkbenchRoute, parseWorkbenchRoute } from './workbench-route'
 
 // =============================================================================
 // Package re-exports (convenience for renderer imports)
@@ -830,6 +831,14 @@ export interface ElectronAPI {
   runQuickAction(req: import('@craft-agent/shared/writing/quick-actions').QuickActionRequest): Promise<import('@craft-agent/shared/writing/quick-actions').QuickActionResult>
   onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void
 
+  // Workbench (docs/workbench/plan.md): projects on this Mac and the canvas
+  listWorkbenchProjects(): Promise<import('@craft-agent/workbench/canvas').WorkbenchProjectListing[]>
+  openWorkbenchFolder(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
+  getWorkbenchProject(id: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
+  removeWorkbenchProject(id: string): Promise<void>
+  openWorkbenchFile(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').CanvasDocument>
+  writeWorkbenchEdits(id: string, file: string, version: string, ops: import('@craft-agent/workbench/canvas').PatchOp[]): Promise<import('@craft-agent/workbench/canvas').WorkbenchWriteResult>
+
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
   getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>
   listFeed(section: import('@craft-agent/shared/feed/types').FeedSection): Promise<import('@craft-agent/shared/feed/types').FeedList>
@@ -1134,6 +1143,19 @@ export interface FeedNavigationState {
 }
 
 /**
+ * Workbench navigation state (docs/workbench/plan.md)
+ *
+ * Like Pages, Workbench renders full width with no navigator column: Home when there are no
+ * details, else a project (by id) with an optional file on the canvas. The page lays out layers,
+ * canvas and inspector itself.
+ */
+export interface WorkbenchNavigationState {
+  navigator: 'workbench'
+  details: { type: 'project'; projectId: string; file?: string } | null
+  rightSidebar?: RightSidebarPanel
+}
+
+/**
  * Unified navigation state
  */
 export type NavigationState =
@@ -1146,6 +1168,7 @@ export type NavigationState =
   | PagesNavigationState
   | WritingNavigationState
   | FeedNavigationState
+  | WorkbenchNavigationState
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1182,6 +1205,10 @@ export const isWritingNavigation = (
 export const isFeedNavigation = (
   state: NavigationState
 ): state is FeedNavigationState => state.navigator === 'feed'
+
+export const isWorkbenchNavigation = (
+  state: NavigationState
+): state is WorkbenchNavigationState => state.navigator === 'workbench'
 
 export const DEFAULT_NAVIGATION_STATE: NavigationState = {
   navigator: 'sessions',
@@ -1225,6 +1252,9 @@ export const getNavigationStateKey = (state: NavigationState): string => {
   }
   if (state.navigator === 'feed') {
     return buildFeedRoute(state.section, state.details)
+  }
+  if (state.navigator === 'workbench') {
+    return buildWorkbenchRoute(state.details)
   }
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
@@ -1294,6 +1324,12 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
   if (key === 'feed' || key.startsWith('feed/')) {
     const parsed = parseFeedRoute(key)
     return parsed ? { navigator: 'feed', ...parsed } : { navigator: 'feed', section: 'topics', details: null }
+  }
+
+  // Handle workbench: the key is the route
+  if (key === 'workbench' || key.startsWith('workbench/')) {
+    const parsed = parseWorkbenchRoute(key)
+    return { navigator: 'workbench', details: parsed?.details ?? null }
   }
 
   // Handle pages

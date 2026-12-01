@@ -36,6 +36,8 @@ import { fileLinkOpenMenuComponents } from './file-link-open-menu'
 import { craftyComponents } from './crafty'
 import { writingComponents } from './writing'
 import { feedComponents } from './feed'
+import { workbenchComponents } from './workbench'
+import { workbenchBenchComponents } from './workbench-bench'
 import { glyphPickerComponents } from './glyph-picker'
 
 export * from './types'
@@ -44,6 +46,8 @@ export const componentRegistry: ComponentEntry[] = [
   ...primitivesComponents,
   ...writingComponents,
   ...feedComponents,
+  ...workbenchComponents,
+  ...workbenchBenchComponents,
   ...glyphPickerComponents,
   ...chatStartersComponents,
   ...mobileWebUIComponents,

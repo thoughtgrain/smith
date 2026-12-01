@@ -19,8 +19,9 @@ import type { SettingsSubpage } from './settings-registry'
 import type { PermissionMode } from '@craft-agent/shared/agent/mode-types'
 import type { WritingNavigationState, WritingSection } from './types'
 import { buildWritingRoute } from './writing-route'
-import type { FeedNavigationState, FeedSection } from './types'
+import type { FeedNavigationState, FeedSection, WorkbenchNavigationState } from './types'
 import { buildFeedRoute } from './feed-route'
+import { buildWorkbenchRoute } from './workbench-route'
 
 // Helper to build query strings from params
 function toQueryString(params?: Record<string, string | undefined>): string {
@@ -207,6 +208,10 @@ export const routes = {
     /** Feed: a section, optionally with an entry or a topic's page open */
     feed: (section: FeedSection = 'topics', details: FeedNavigationState['details'] = null) =>
       buildFeedRoute(section, details) as `feed${string}`,
+
+    /** Workbench: Home, or a project with an optional file on the canvas */
+    workbench: (details: WorkbenchNavigationState['details'] = null) =>
+      buildWorkbenchRoute(details) as `workbench${string}`,
 
     /** Kanban board view (sessions navigator, board view mode, all sessions) */
     board: () => 'board' as const,

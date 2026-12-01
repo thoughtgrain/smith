@@ -23,6 +23,7 @@ import type { NavigationState } from '../../shared/types'
  *   panel (pages has no navigator list to fall back to)
  * - writing: a draft or a day's note is open (the month or list is the navigator)
  * - feed: an entry or a topic's page is open (the topic cards or the entries are the navigator)
+ * - workbench: always — Home and a project both render full width, like pages
  */
 export function isDetailNavState(navState: NavigationState | null): boolean {
   if (!navState) return false
@@ -37,6 +38,7 @@ export function isDetailNavState(navState: NavigationState | null): boolean {
     case 'projects':
       return navState.details !== null
     case 'pages':
+    case 'workbench':
       return true
     case 'writing':
     case 'feed':

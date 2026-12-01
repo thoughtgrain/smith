@@ -23,6 +23,7 @@ import { registerProjectsHandlers } from './projects'
 import { registerPagesHandlers } from './pages'
 import { registerWritingHandlers } from './writing'
 import { registerFeedHandlers } from './feed'
+import { registerWorkbenchHandlers } from './workbench'
 import { registerSkillsHandlers } from './skills'
 import { registerSourcesHandlers } from './sources'
 import { registerStatusesHandlers } from './statuses'
@@ -54,6 +55,7 @@ export function registerCoreRpcHandlers(
   registerPagesHandlers(server, deps)
   registerWritingHandlers(server, deps)
   registerFeedHandlers(server, deps)
+  registerWorkbenchHandlers(server, deps)
   registerPrWatchHandlers(server, deps)
   registerCodingReposHandlers(server, deps)
   registerSkillsHandlers(server, deps)

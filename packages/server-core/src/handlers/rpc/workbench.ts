@@ -1,0 +1,95 @@
+/**
+ * Workbench over RPC (`workbench:*`, docs/workbench/plan.md). Everything is on this machine:
+ * projects are folders I opened, kept in Smith's config folder (`workbench/projects.json`), and the
+ * canvas reads and writes their files through the code bridge (`@craft-agent/workbench`).
+ *
+ * - Every file path is confined to its project's root, and only JSX and TSX files open.
+ * - Opening a folder only reads it. Nothing in the folder changes until I edit on the canvas.
+ * - Writes check the file's version first, so an edit made in an editor since the canvas read the
+ *   file is never overwritten; the canvas gets the new version back instead.
+ */
+
+import { join } from 'node:path'
+import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
+import { CONFIG_DIR } from '@craft-agent/shared/config'
+import {
+  ProjectRegistry, SidecarError, openDocument, projectId, scanProject, writeEdits,
+  type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult,
+  type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
+} from '@craft-agent/workbench'
+import type { RpcServer } from '@craft-agent/server-core/transport'
+import type { HandlerDeps } from '../handler-deps'
+
+export const HANDLED_CHANNELS = [
+  RPC_CHANNELS.workbench.LIST_PROJECTS,
+  RPC_CHANNELS.workbench.OPEN_FOLDER,
+  RPC_CHANNELS.workbench.GET_PROJECT,
+  RPC_CHANNELS.workbench.REMOVE_PROJECT,
+  RPC_CHANNELS.workbench.OPEN_FILE,
+  RPC_CHANNELS.workbench.WRITE_EDITS,
+] as const
+
+export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult }
+
+/** At most this many ops in one write: the edit queue batches, it never floods */
+const MAX_OPS = 200
+
+export function workbenchDir(base = CONFIG_DIR): string {
+  return join(base, 'workbench')
+}
+
+export function registerWorkbenchHandlers(server: RpcServer, deps: HandlerDeps, registry = new ProjectRegistry(workbenchDir())): void {
+  const log = deps.platform.logger
+
+  async function project(id: unknown): Promise<{ record: ProjectRecord; scan: ScanResult }> {
+    if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw new Error('Unknown project')
+    const record = await registry.get(id)
+    if (!record) throw new Error('Unknown project')
+    if (ProjectRegistry.missing(record)) throw new Error(`The folder ${record.root} isn't there any more`)
+    return { record, scan: scanProject(record.root) }
+  }
+
+  server.handle(RPC_CHANNELS.workbench.LIST_PROJECTS, async (): Promise<WorkbenchProjectListing[]> =>
+    (await registry.list()).map(p => ({ ...p, missing: ProjectRegistry.missing(p) })))
+
+  server.handle(RPC_CHANNELS.workbench.OPEN_FOLDER, async (_ctx, folder: string): Promise<WorkbenchProject> => {
+    if (typeof folder !== 'string' || !folder.trim()) throw new Error('Pick a folder to open')
+    const scan = scanProject(folder)
+    const record = await registry.touch(scan)
+    log.info(`[workbench] opened ${scan.root}: ${scan.framework}, ${scan.styling}, ${scan.canvasFiles.length} canvas files`)
+    return { record, scan }
+  })
+
+  server.handle(RPC_CHANNELS.workbench.GET_PROJECT, async (_ctx, id: string): Promise<WorkbenchProject> => {
+    const { record, scan } = await project(id)
+    return { record: await registry.touch(scan), scan }
+  })
+
+  server.handle(RPC_CHANNELS.workbench.REMOVE_PROJECT, async (_ctx, id: string): Promise<void> => {
+    if (typeof id === 'string') await registry.remove(id)
+  })
+
+  server.handle(RPC_CHANNELS.workbench.OPEN_FILE, async (_ctx, id: string, file: string): Promise<CanvasDocument> => {
+    const { record, scan } = await project(id)
+    const doc = await openDocument(record.root, file, scan.tailwindEntries[0])
+    await registry.setLastFile(projectId(record.root), doc.file)
+    return doc
+  })
+
+  server.handle(RPC_CHANNELS.workbench.WRITE_EDITS, async (_ctx, id: string, file: string, version: string, ops: PatchOp[]): Promise<WorkbenchWriteResult> => {
+    const { record, scan } = await project(id)
+    if (typeof version !== 'string' || !Array.isArray(ops) || ops.length === 0 || ops.length > MAX_OPS) {
+      throw new Error('Nothing to write')
+    }
+    const entry = scan.tailwindEntries[0]
+    try {
+      const { document, linesChanged } = await writeEdits(record.root, file, version, ops, entry)
+      return { ok: true, document, linesChanged }
+    } catch (err) {
+      if (err instanceof SidecarError && err.code === 'FILE_CHANGED') {
+        return { ok: false, reason: 'changed', document: await openDocument(record.root, file, entry) }
+      }
+      throw err
+    }
+  })
+}

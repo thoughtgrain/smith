@@ -19,10 +19,12 @@ import type {
   WritingSection,
   FeedNavigationState,
   FeedSection,
+  WorkbenchNavigationState,
 } from './types'
 import { isValidSettingsSubpage, type SettingsSubpage } from './settings-registry'
 import { buildWritingRoute, parseWritingSegments } from './writing-route'
 import { buildFeedRoute, parseFeedSegments } from './feed-route'
+import { buildWorkbenchRoute, isWorkbenchFile, isWorkbenchProjectId, parseWorkbenchSegments } from './workbench-route'
 
 /** Compound details ({ type, id }) back to Writing details. */
 function writingDetails(details: { type: string; id: string } | null): WritingNavigationState['details'] {
@@ -45,6 +47,18 @@ function feedCompoundDetails(details: FeedNavigationState['details']): { type: s
   return { type: details.type, id: details.type === 'item' ? details.id : details.slug }
 }
 
+/** Workbench details to the compound route's `details` plus `workbenchFile` */
+function workbenchCompound(details: WorkbenchNavigationState['details']): Pick<ParsedCompoundRoute, 'details' | 'workbenchFile'> {
+  if (!details) return { details: null }
+  return { details: { type: 'project', id: details.projectId }, ...(details.file ? { workbenchFile: details.file } : {}) }
+}
+
+/** The compound route back to Workbench details */
+function workbenchDetails(compound: Pick<ParsedCompoundRoute, 'details' | 'workbenchFile'>): WorkbenchNavigationState['details'] {
+  if (!compound.details || compound.details.type !== 'project') return null
+  return { type: 'project', projectId: compound.details.id, ...(compound.workbenchFile ? { file: compound.workbenchFile } : {}) }
+}
+
 // =============================================================================
 // Route Types
 // =============================================================================
@@ -62,7 +76,7 @@ export interface ParsedRoute {
 // Compound Route Types (new format)
 // =============================================================================
 
-export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'settings'
+export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'settings'
 
 export interface ParsedCompoundRoute {
   /** The navigator type */
@@ -79,6 +93,8 @@ export interface ParsedCompoundRoute {
   writingSection?: WritingSection
   /** Feed section (only for the feed navigator) */
   feedSection?: FeedSection
+  /** The file on the canvas (only for the workbench navigator, with a project in details) */
+  workbenchFile?: string
   /** Details page info (null for empty state) */
   details: {
     type: string
@@ -94,7 +110,7 @@ export interface ParsedCompoundRoute {
  * Known prefixes that indicate a compound route
  */
 const COMPOUND_ROUTE_PREFIXES = [
-  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'settings'
+  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'settings'
 ]
 
 /**
@@ -241,6 +257,13 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
     const feed = parseFeedSegments(segments.slice(1))
     if (!feed) return null
     return { navigator: 'feed', feedSection: feed.section, details: feedCompoundDetails(feed.details) }
+  }
+
+  // Workbench navigator: Home, or a project and an optional file (workbench-route.ts)
+  if (first === 'workbench') {
+    const workbench = parseWorkbenchSegments(segments.slice(1))
+    if (!workbench) return null
+    return { navigator: 'workbench', ...workbenchCompound(workbench.details) }
   }
 
   // Pages navigator
@@ -403,6 +426,10 @@ export function buildCompoundRoute(parsed: ParsedCompoundRoute): string {
     return buildFeedRoute(parsed.feedSection ?? 'topics', feedDetails(parsed.details))
   }
 
+  if (parsed.navigator === 'workbench') {
+    return buildWorkbenchRoute(workbenchDetails(parsed))
+  }
+
   // Sessions navigator
   // Board is a standalone view of all sessions; emit its own prefix.
   if (parsed.viewMode === 'board') return 'board'
@@ -549,6 +576,14 @@ function convertCompoundToViewRoute(compound: ParsedCompoundRoute): ParsedRoute 
     const params: Record<string, string> = { section: compound.feedSection ?? 'topics' }
     if (compound.details) params[compound.details.type] = compound.details.id
     return { type: 'view', name: 'feed', params }
+  }
+
+  // Workbench
+  if (compound.navigator === 'workbench') {
+    const params: Record<string, string> = {}
+    if (compound.details) params.project = compound.details.id
+    if (compound.details && compound.workbenchFile) params.file = compound.workbenchFile
+    return { type: 'view', name: 'workbench', params }
   }
 
   // Pages
@@ -715,6 +750,11 @@ function convertCompoundToNavigationState(compound: ParsedCompoundRoute): Naviga
     return { navigator: 'feed', section: compound.feedSection ?? 'topics', details: feedDetails(compound.details) }
   }
 
+  // Workbench
+  if (compound.navigator === 'workbench') {
+    return { navigator: 'workbench', details: workbenchDetails(compound) }
+  }
+
   // Pages
   if (compound.navigator === 'pages') {
     if (!compound.details) {
@@ -827,6 +867,12 @@ function convertParsedRouteToNavigationState(parsed: ParsedRoute): NavigationSta
         ? { type: 'item' as const, id: parsed.params.item }
         : parsed.params.topic ? { type: 'topic' as const, slug: parsed.params.topic } : null
       return { navigator: 'feed', section, details }
+    }
+    case 'workbench': {
+      const projectId = parsed.params.project
+      if (!projectId || !isWorkbenchProjectId(projectId)) return { navigator: 'workbench', details: null }
+      const file = parsed.params.file && isWorkbenchFile(parsed.params.file) ? parsed.params.file : undefined
+      return { navigator: 'workbench', details: { type: 'project', projectId, ...(file ? { file } : {}) } }
     }
     case 'pages':
       return { navigator: 'pages', details: null }
@@ -965,6 +1011,10 @@ function navigationStateToCompoundRoute(state: NavigationState): ParsedCompoundR
 
   if (state.navigator === 'feed') {
     return { navigator: 'feed', feedSection: state.section, details: feedCompoundDetails(state.details) }
+  }
+
+  if (state.navigator === 'workbench') {
+    return { navigator: 'workbench', ...workbenchCompound(state.details) }
   }
 
   if (state.navigator === 'pages') {

@@ -105,6 +105,14 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.feed.SAVE,
   RPC_CHANNELS.feed.CHANGED,
 
+  // workbench — projects are folders on this Mac, and the canvas reads and writes them here
+  RPC_CHANNELS.workbench.LIST_PROJECTS,
+  RPC_CHANNELS.workbench.OPEN_FOLDER,
+  RPC_CHANNELS.workbench.GET_PROJECT,
+  RPC_CHANNELS.workbench.REMOVE_PROJECT,
+  RPC_CHANNELS.workbench.OPEN_FILE,
+  RPC_CHANNELS.workbench.WRITE_EDITS,
+
   // theme — app/OS-level preferences, not workspace content
   RPC_CHANNELS.theme.GET_SYSTEM_PREFERENCE,
   RPC_CHANNELS.theme.SYSTEM_CHANGED,

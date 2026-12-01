@@ -1,0 +1,204 @@
+/**
+ * One project in Workbench: files and layers on the left, the canvas in the middle, the inspector
+ * on the right. With no file open, the middle shows what Workbench found in the folder.
+ */
+
+import * as React from 'react'
+import { useTranslation } from 'react-i18next'
+import { Glyph } from '@craft-agent/ui'
+import {
+  flattenLayers, type Control, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
+} from '@craft-agent/workbench/canvas'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { routes } from '@/lib/navigate'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { Canvas } from './Canvas'
+import { FoundPanel } from './FoundPanel'
+import { Inspector } from './Inspector'
+import { LayersTree } from './LayersTree'
+import { BREAKPOINTS, defaultBreakpoint, type BreakpointId } from './patterns'
+import { useCanvasDocument } from './useWorkbench'
+
+interface Props {
+  project: WorkbenchProject
+  file: string | null
+}
+
+function FileList({ scan, file, projectId }: { scan: ScanResult; file: string | null; projectId: string }) {
+  const { t } = useTranslation()
+  const { navigate } = useNavigation()
+  const [filter, setFilter] = React.useState('')
+  const files = scan.canvasFiles.filter(f => f.toLowerCase().includes(filter.trim().toLowerCase()))
+  return (
+    <div className="flex min-h-0 flex-col">
+      <div className="px-3 pb-1.5 pt-2">
+        <label htmlFor="wb-file-filter" className="sr-only">{t('workbench.files.filter')}</label>
+        <Input
+          id="wb-file-filter"
+          type="search"
+          value={filter}
+          onChange={e => setFilter(e.target.value)}
+          placeholder={t('workbench.files.filter')}
+          className="h-control"
+        />
+      </div>
+      <ul aria-label={t('workbench.files.label')} className="min-h-0 overflow-y-auto pb-1">
+        {files.map(f => {
+          const name = f.split('/').pop()!
+          const dir = f.slice(0, f.length - name.length)
+          return (
+            <li key={f}>
+              <a
+                href={`#${f}`}
+                aria-current={f === file ? 'page' : undefined}
+                onClick={e => { e.preventDefault(); navigate(routes.view.workbench({ type: 'project', projectId, file: f })) }}
+                className={cn(
+                  'mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-2 text-label outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  f === file ? 'bg-fill-selected font-medium text-foreground' : 'text-secondary hover:bg-fill-hover',
+                )}
+                title={f}
+              >
+                <Glyph name="file-code" className="size-3.5 shrink-0 text-tertiary" />
+                <span className="truncate">{name}</span>
+                {dir && <span className="min-w-0 truncate text-label-sm text-tertiary">{dir.replace(/\/$/, '')}</span>}
+              </a>
+            </li>
+          )
+        })}
+        {files.length === 0 && <li className="px-3 py-1 text-caption text-tertiary">{t('workbench.files.none')}</li>}
+      </ul>
+    </div>
+  )
+}
+
+export function ProjectView({ project, file }: Props) {
+  const { t } = useTranslation()
+  const { navigate } = useNavigation()
+  const { record, scan } = project
+  const { document, error, loading, reload, items, enqueue, dismiss } = useCanvasDocument(record.id, file)
+  const [selectedId, setSelectedId] = React.useState<string | null>(null)
+  const [previews, setPreviews] = React.useState<Map<string, string[]>>(new Map())
+  const [breakpoint, setBreakpoint] = React.useState<BreakpointId>(() => defaultBreakpoint(file))
+  const send = React.useRef<((nodeId: string, message: HostToFrame) => void) | null>(null)
+
+  const layers = React.useMemo(() => flattenLayers(document?.roots ?? []), [document])
+  const width = BREAKPOINTS.find(b => b.id === breakpoint)!.width
+
+  // A new document is what's on disk: previews it already holds are dropped
+  React.useEffect(() => { setPreviews(new Map()) }, [document])
+  React.useEffect(() => { setSelectedId(null); setBreakpoint(defaultBreakpoint(file)) }, [file])
+  React.useEffect(() => {
+    if (selectedId && document && !layers.has(selectedId)) setSelectedId(null)
+  }, [layers, selectedId, document])
+
+  const node = selectedId ? layers.get(selectedId)?.node ?? null : null
+  const classes = node ? previews.get(node.id) ?? node.classes : []
+
+  const onChange = React.useCallback((control: Control, next: string[], op: PatchOp, label: string) => {
+    if (!node) return
+    setPreviews(prev => new Map(prev).set(node.id, next))
+    send.current?.(node.id, { type: 'preview', id: node.id, classes: next })
+    enqueue(node.id, control.id, op, label)
+  }, [node, enqueue])
+
+  const onReady = React.useCallback((fn: (nodeId: string, message: HostToFrame) => void) => { send.current = fn }, [])
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-subtle px-gutter">
+        <Button size="sm" variant="ghost" onClick={() => navigate(routes.view.workbench())}>
+          <Glyph name="arrow-left" className="size-3.5" /> {t('sidebar.workbench')}
+        </Button>
+        <h1 className="min-w-0 truncate text-label-lg font-semibold">
+          {scan.name}
+          {file && <span className="font-normal text-tertiary"> / {file}</span>}
+        </h1>
+        <div className="ml-auto flex items-center gap-2">
+          {file && (
+            <div role="radiogroup" aria-label={t('workbench.breakpoint.label')} className="flex rounded-md bg-foreground-5 p-0.5">
+              {BREAKPOINTS.map(b => (
+                <button
+                  key={b.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={breakpoint === b.id}
+                  onClick={() => setBreakpoint(b.id)}
+                  className={cn(
+                    'h-control-sm rounded-sm px-2 text-label-sm outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                    breakpoint === b.id ? 'bg-raised font-medium shadow-elev-1' : 'text-secondary',
+                  )}
+                >
+                  {t(`workbench.breakpoint.${b.id}`)} <span className="tabular-nums text-tertiary">{b.width}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {file && (
+            <Button size="sm" variant="ghost" onClick={reload} title={t('workbench.reloadHint')}>
+              <Glyph name="sync" className="size-3.5" /> {t('workbench.reload')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)_320px]">
+        <nav aria-label={t('workbench.files.label')} className="flex min-h-0 flex-col border-r border-subtle">
+          <h2 className="px-3 pt-3 text-label-sm font-semibold text-secondary">{t('workbench.files.label')}</h2>
+          <div className="flex max-h-[45%] min-h-0 flex-col">
+            <FileList scan={scan} file={file} projectId={record.id} />
+          </div>
+          <h2 className="border-t border-subtle px-3 pt-3 text-label-sm font-semibold text-secondary">{t('workbench.layers.label')}</h2>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {document ? <LayersTree key={document.file} layers={layers} selectedId={selectedId} onSelect={setSelectedId} /> : (
+              <p className="px-3 py-2 text-caption text-tertiary">{t('workbench.layers.noFile')}</p>
+            )}
+          </div>
+        </nav>
+
+        <main className="relative min-h-0" aria-label={t('workbench.canvas.label')}>
+          {!file ? (
+            <FoundPanel scan={scan} />
+          ) : error ? (
+            <div role="alert" className="p-6 text-label">
+              <p className="font-medium text-destructive">{t('workbench.openFailed')}</p>
+              <p className="mt-1 text-secondary">{error}</p>
+            </div>
+          ) : !document ? (
+            <p role="status" className="p-6 text-label text-tertiary">{loading ? t('workbench.opening') : ''}</p>
+          ) : (
+            <>
+              <Canvas
+                frames={document.frames}
+                css={document.css}
+                width={width}
+                layers={layers}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onReady={onReady}
+              />
+              {document.notes.length > 0 && (
+                <div className="absolute left-3 top-3 max-w-[60%] rounded-md bg-raised px-3 py-2 text-caption text-secondary shadow-elev-1">
+                  {document.notes.map(n => <p key={n}>{n}</p>)}
+                </div>
+              )}
+            </>
+          )}
+        </main>
+
+        <aside aria-label={t('workbench.inspector.label')} className="min-h-0 border-l border-subtle">
+          <Inspector
+            node={node}
+            file={document?.file ?? file ?? ''}
+            theme={document?.theme ?? {}}
+            classes={classes}
+            onChange={onChange}
+            items={items}
+            onDismiss={dismiss}
+          />
+        </aside>
+      </div>
+    </div>
+  )
+}

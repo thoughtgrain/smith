@@ -472,6 +472,13 @@ export const CHANNEL_MAP = {
   onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
 
   // Feed
+  // Workbench (docs/workbench/plan.md)
+  listWorkbenchProjects: invoke(RPC_CHANNELS.workbench.LIST_PROJECTS),
+  openWorkbenchFolder: invoke(RPC_CHANNELS.workbench.OPEN_FOLDER),
+  getWorkbenchProject: invoke(RPC_CHANNELS.workbench.GET_PROJECT),
+  removeWorkbenchProject: invoke(RPC_CHANNELS.workbench.REMOVE_PROJECT),
+  openWorkbenchFile: invoke(RPC_CHANNELS.workbench.OPEN_FILE),
+  writeWorkbenchEdits: invoke(RPC_CHANNELS.workbench.WRITE_EDITS),
   getFeedOverview: invoke(RPC_CHANNELS.feed.GET_OVERVIEW),
   listFeed: invoke(RPC_CHANNELS.feed.LIST),
   refreshFeed: invoke(RPC_CHANNELS.feed.REFRESH),

@@ -1,0 +1,152 @@
+/**
+ * The inspector for the selected layer. Every Design control says which class it writes, a change
+ * previews on the canvas at once, and the edit queue below says what's happening to it in words:
+ * Queued, Writing, Written, or why it didn't land. Nothing here waits on the write.
+ */
+
+import * as React from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  buildControls, changeControl, createMerge, currentValue, layerName,
+  type Control, type IRNode, type TailwindTheme,
+} from '@craft-agent/workbench/canvas'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import type { EditItem } from './useWorkbench'
+
+interface Props {
+  node: IRNode | null
+  file: string
+  theme: TailwindTheme
+  /** The layer's classes as the canvas shows them now, previews included */
+  classes: string[]
+  onChange: (control: Control, classes: string[], op: import('@craft-agent/workbench/canvas').PatchOp, label: string) => void
+  items: EditItem[]
+  onDismiss: (key: number) => void
+}
+
+const NONE = '__none__'
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-b border-subtle px-4 py-3" aria-label={title}>
+      <h3 className="mb-2 text-label-sm font-semibold text-secondary">{title}</h3>
+      <div className="flex flex-col gap-2">{children}</div>
+    </section>
+  )
+}
+
+export function Inspector({ node, file, theme, classes, onChange, items, onDismiss }: Props) {
+  const { t } = useTranslation()
+  const controls = React.useMemo(() => buildControls(theme), [theme])
+  const merge = React.useMemo(() => createMerge(theme), [theme])
+  const sections = ['Layout', 'Text', 'Fill', 'Corners'] as const
+
+  const sectionTitle: Record<(typeof sections)[number], string> = {
+    Layout: t('workbench.inspector.layout'),
+    Text: t('workbench.inspector.text'),
+    Fill: t('workbench.inspector.fill'),
+    Corners: t('workbench.inspector.corners'),
+  }
+  const controlLabel = (c: Control) => t(`workbench.control.${c.id}`)
+
+  const editable = node && (node.kind === 'element' || node.kind === 'component') && node.classSource !== 'expression'
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {!node ? (
+          <p className="px-4 py-4 text-label text-tertiary">{t('workbench.inspector.nothingSelected')}</p>
+        ) : (
+          <>
+            <div className="border-b border-subtle px-4 py-3">
+              <p className="font-mono text-label font-semibold">{layerName(node)}</p>
+              <p className="mt-0.5 truncate text-caption text-tertiary">
+                {file}:{node.sourceRef.line}
+              </p>
+            </div>
+            {!editable && (
+              <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">
+                {node.classSource === 'expression' ? t('workbench.inspector.computedClasses') : t('workbench.inspector.notEditable')}
+              </p>
+            )}
+            {editable && sections.map(section => {
+              const list = controls.filter(c => c.section === section && (!c.appliesTo || c.appliesTo(classes)))
+              if (list.length === 0) return null
+              return (
+                <Section key={section} title={sectionTitle[section]}>
+                  {list.map(control => {
+                    const value = currentValue(control, classes)
+                    const id = `wb-control-${control.id}`
+                    const known = control.options.some(o => o.value === value)
+                    return (
+                      <div key={control.id} className="grid grid-cols-[96px_1fr] items-center gap-2">
+                        <label htmlFor={id} className="text-label text-secondary">{controlLabel(control)}</label>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Select
+                            value={value || NONE}
+                            onValueChange={next => {
+                              const change = changeControl(control, node.id, classes, next === NONE ? '' : next, merge)
+                              if (!change) return
+                              const label = `${controlLabel(control)} ${value || t('workbench.inspector.unset')} → ${next === NONE ? t('workbench.inspector.unset') : next}`
+                              onChange(control, change.classes, change.op, label)
+                            }}
+                          >
+                            <SelectTrigger id={id} className="h-control min-w-0 flex-1 font-mono text-label-sm">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {!known && value && <SelectItem value={value} className="font-mono">{value}</SelectItem>}
+                              {control.options.map(o => (
+                                <SelectItem key={o.value || NONE} value={o.value || NONE} className="font-mono">
+                                  {o.value || (control.id === 'direction' ? t('workbench.inspector.row') : t('workbench.inspector.unset'))}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </Section>
+              )
+            })}
+            <Section title={t('workbench.inspector.classes')}>
+              <p className="break-words font-mono text-label-sm text-secondary">{classes.join(' ') || t('workbench.inspector.noClasses')}</p>
+            </Section>
+          </>
+        )}
+      </div>
+
+      <section aria-label={t('workbench.queue.label')} className="max-h-[40%] shrink-0 overflow-y-auto border-t border-subtle px-4 py-3">
+        <h3 className="mb-2 text-label-sm font-semibold text-secondary">{t('workbench.queue.label')}</h3>
+        {items.length === 0 ? (
+          <p className="text-caption text-tertiary">{t('workbench.queue.empty')}</p>
+        ) : (
+          <ol aria-live="polite" className="flex flex-col gap-1.5">
+            {[...items].reverse().map(item => (
+              <li key={item.key} className="flex items-start gap-2 text-caption">
+                <span className={cn(
+                  'mt-0.5 shrink-0 rounded-sm px-1.5 py-px text-label-sm font-medium',
+                  item.status === 'written' ? 'bg-success-tint text-success' : item.status === 'failed' || item.status === 'conflict' ? 'bg-destructive-tint text-destructive' : 'bg-foreground-5 text-secondary',
+                )}>
+                  {t(`workbench.queue.${item.status}`)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-mono text-label-sm">{item.label}</span>
+                  {item.status === 'written' && <span className="text-tertiary">{t('workbench.queue.lines', { count: Number(item.detail ?? 0) })}</span>}
+                  {item.status === 'conflict' && <span className="text-secondary">{t('workbench.queue.conflictDetail')}</span>}
+                  {item.status === 'failed' && <span className="break-words text-secondary">{item.detail}</span>}
+                </span>
+                {(item.status === 'failed' || item.status === 'conflict') && (
+                  <Button size="sm" variant="ghost" onClick={() => onDismiss(item.key)}>{t('workbench.queue.dismiss')}</Button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </div>
+  )
+}

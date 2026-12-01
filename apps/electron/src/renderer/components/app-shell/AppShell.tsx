@@ -122,6 +122,7 @@ import {
   isPagesNavigation,
   isWritingNavigation,
   isFeedNavigation,
+  isWorkbenchNavigation,
   type NavigationState,
 } from "@/contexts/NavigationContext"
 import type { SettingsSubpage } from "../../../shared/types"
@@ -344,8 +345,9 @@ function AppShellContent({
   const isBoardView = isSessionsNavigation(navState) && navState.viewMode === 'board'
 
   // Pages behaves the same way: both the library grid and an open page render
-  // full-width in the content area — there is no pages navigator list.
-  const isPagesView = isPagesNavigation(navState)
+  // full-width in the content area — there is no pages navigator list. So does Workbench,
+  // which lays out its own layers, canvas and inspector (docs/workbench/plan.md).
+  const isPagesView = isPagesNavigation(navState) || isWorkbenchNavigation(navState)
 
   // Derive source filter from navigation state (only when in sources navigator)
   const sourceFilter: SourceFilter | null = isSourcesNavigation(navState) ? navState.filter ?? null : null
@@ -2014,6 +2016,11 @@ function AppShellContent({
       return t("sidebar.allPages")
     }
 
+    // Workbench: full width, so this only shows in compact mode
+    if (isWorkbenchNavigation(navState)) {
+      return t("sidebar.workbench")
+    }
+
     // Writing navigator: the section, or the folder's own name
     if (isWritingNavigation(navState)) {
       return folderName(navState.section) ?? t(writingSectionInfo(navState.section).labelKey)
@@ -2361,6 +2368,13 @@ function AppShellContent({
       expanded: isExpanded('nav:feed'),
       onToggle: () => toggleExpanded('nav:feed'),
       items: feedSidebarItems,
+    },
+    {
+      id: "nav:workbench",
+      title: t("sidebar.workbench"),
+      icon: <Glyph name="layers" className="h-3.5 w-3.5" />,
+      variant: isWorkbenchNavigation(navState) ? "default" : "ghost",
+      onClick: () => navigate(routes.view.workbench()),
     },
     {
       id: "nav:pages",

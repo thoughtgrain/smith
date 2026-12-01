@@ -4,6 +4,18 @@ Workbench becomes a view inside Smith: a **Workbench** item in the sidebar that 
 
 Until now Workbench was planned as its own native Mac app, in Swift with a WKWebView canvas ([build plan](https://claude.ai/artifact/NrThEGHhd3Q3oji4NewADd), [design canvas](https://claude.ai/artifact/VK4SipeBdqwQNm852Mt8Xe)). That app is off. Smith already has most of what the Swift app was going to build by hand (an agent loop, local model connections, a browser driven over CDP, repo worktrees, sandboxed HTML rendering), so Workbench lives here and the plan changes to match.
 
+## Progress
+
+Built on `feature/workbench` (30 Nov), and checked in this container's Chromium. Electron itself hasn't run yet, since there's no Mac here.
+
+- **Step 0, in part.** The sidecar now lives in `packages/workbench`: the IR, the React/JSX adapter, Tailwind edits, anchors and layer history. Its 56 original tests pass, the patch gate passes, and the jj history gate passes all 29 checks on jj 0.45.1. The canvas bench (Spike 1) is in the playground as **Workbench → Canvas bench**. In headless Chromium it measured 514 layers, an overlay p95 of 2 ms per event and steady 60 Hz frames with none long. The Mac run at 120 Hz is still the gate. Spikes 2 (tool calls) and 5 (video) haven't been redone.
+- **Step 1, the view.** It has its route, navigation state, sidebar item and a full-width page, with route round-trip tests and strings in all seven locales.
+- **Step 2, projects.** Home lists recent projects, including a folder that's gone missing. Open a folder only reads it, then shows what it found: stack, styling, component library, the component map, jj, and anything worth knowing. Recent projects live in `~/.smith/workbench/projects.json`. New project (the blank canvas) isn't built yet.
+- **Step 3, the canvas.** Frames render from the IR in sandboxed iframes with the project's own Tailwind v4, compiled for the classes on the canvas from the project's `node_modules/tailwindcss`. The `workbench-canvas/v1` protocol is checked on both sides. The canvas has a screen-space overlay, pan and zoom, phone, tablet and desktop widths, and the keyboard model above. Component instances render as labelled boxes, and expressions show their source, until Phase 4 renders real components.
+- **Step 4, the inspector.** Layout, Text, Fill and Corners controls each show the class they write, and a change previews in the frame at once. It joins the edit queue, which batches changes and writes them a moment later through the code bridge's patch. Each item says Queued, Writing, Written (with lines changed) or Not written. A write never lands on a file that changed on disk; the canvas reloads that version instead. For now the queue writes the patch directly. The edit model choosing where an edit belongs (base class or variant, call site or component) comes with step 5.
+- **Not built yet:** step 5 (the agent profile and Settings → Workbench), step 6 (history in the UI), step 7 (the browser round trip), text editing on the canvas, and everything after Phase 1.
+- **Checks:** `bun run typecheck:all` passes, and so do Workbench's 85 package tests, 2 handler tests and 10 route tests. axe-core finds 0 violations on Home, What I found, the canvas and a single component, in light and dark, and every target is at least 24 by 24.
+
 ## Decisions already made
 
 - **A view inside Smith, not a separate app.** No Swift shell, no second agent, no second browser.
@@ -42,7 +54,7 @@ An opaque iframe can't be read from outside, so a small **canvas runtime** injec
 
 The overlay is React in the renderer, positioned from the geometry the frames report. It hit-tests against that cached geometry, so hover and drag never wait on a frame, and it tells the frame what changed afterwards. The frames sit inside one transformed container for pan and zoom.
 
-The overlay is real DOM, which makes VoiceOver much simpler than the Swift plan. Layers are a `tree` with `treeitem`s, and the overlay's selection mirrors it with `aria-activedescendant`. Tab moves between siblings, Return enters a group, arrows nudge, and Shift with arrows nudges 10 px. Every selection change is announced through a live region.
+The overlay is real DOM, which makes VoiceOver much simpler than the Swift plan. Layers follow the ARIA tree pattern, with roving focus, and focus follows selection, so moving through the tree selects on the canvas. The canvas itself is one focusable region: Up and Down move between siblings, Return goes into the first child, Escape goes to the parent, and plus, minus and 0 zoom. Tab always leaves the canvas rather than moving between layers, so it can never trap focus (WCAG 2.1.2). Every selection is announced in words through a live region. The frames are hidden from assistive tech, since the tree is the accessible copy of the same layers. Nudging arrives with move and resize.
 
 ### The code bridge
 

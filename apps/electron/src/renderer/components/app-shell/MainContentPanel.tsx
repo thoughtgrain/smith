@@ -36,6 +36,7 @@ import {
   isPagesNavigation,
   isWritingNavigation,
   isFeedNavigation,
+  isWorkbenchNavigation,
 } from '@/contexts/NavigationContext'
 import { useSessionSelection, useIsMultiSelectActive, useSelectedIds, useSelectionCount } from '@/hooks/useSession'
 import { sourceSelection, skillSelection, automationSelection } from '@/hooks/useEntitySelection'
@@ -51,6 +52,7 @@ import { PagesHome } from '../pages/PagesHome'
 import { PageView } from '../pages/PageView'
 import { WritingPage } from '../writing/WritingPage'
 import { FeedPage } from '../feed/FeedPage'
+import { WorkbenchPage } from '../workbench/WorkbenchPage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -388,6 +390,15 @@ export function MainContentPanel({
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
         <FeedPage navState={navState} />
+      </Panel>
+    )
+  }
+
+  // Workbench - full width: Home, or a project's layers, canvas and inspector
+  if (isWorkbenchNavigation(navState)) {
+    return wrapWithStoplight(
+      <Panel variant="grow" className={className}>
+        <WorkbenchPage navState={navState} />
       </Panel>
     )
   }
