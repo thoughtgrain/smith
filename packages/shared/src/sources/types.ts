@@ -271,8 +271,9 @@ export interface McpSourceConfig {
   clientId?: string;
 
   /**
-   * Route the OAuth redirect through Smith's hosted relay. Defaults to true.
-   * Set false for servers that only accept loopback redirect URIs.
+   * Route the desktop OAuth redirect through the hosted relay (thecraftagents.com). Smith
+   * defaults to a direct loopback redirect; set true for servers that only accept HTTPS
+   * redirects. The Web UI always uses the relay; false keeps it off there too.
    */
   oauthRelay?: boolean;
 

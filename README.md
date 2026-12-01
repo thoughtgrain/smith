@@ -34,6 +34,7 @@ Smith doesn't connect to Claude or any other Anthropic model. Upstream ran Claud
 - **The SDK.** `@anthropic-ai/claude-agent-sdk` is out of `package.json` and `bun.lock`, and the builds no longer stage it. `build-dmg.sh --app-only` fails if an `@anthropic-ai` package ends up in the app. In-process tools that came from the SDK now come from `packages/shared/src/mcp/in-process-server.ts`, on the open MCP SDK.
 - **Claude connections.** `claudeConnectionProblem()` refuses the `anthropic` provider, Pi's own Anthropic route and any base URL on an Anthropic host, in Settings, onboarding and `smith-cli`. Onboarding opens on **Local model**, and Settings → AI drops the Claude-only rows (1M context, subagent model, the 1-hour prompt cache). The Anthropic Messages wire format stays for third-party servers that speak it, like MiniMax and Kimi.
 - **`smith-cli run`** uses the default connection unless I pass `--base-url` or `--provider`, instead of defaulting to Anthropic.
+- **Claude through other providers.** GitHub Copilot, OpenRouter, Bedrock and Cloudflare's gateway also sell Claude. Their catalogs drop Claude models (`withoutClaudeModels()`), the task board and model pickers no longer fall back to a Claude list, and three gates refuse a Claude model if one gets through anyway: `createBackend`, a session's model change, and the Pi subprocess's network interceptor, which blocks any request to an Anthropic host or for a `claude-` model.
 
 How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#taking-a-new-upstream-release).
 
@@ -45,7 +46,24 @@ Craft Agents talks to Craft's servers for a few things. Smith doesn't:
 - **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`CRAFT_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
 - **Help links** go to this repo instead of Craft's site.
 
-Running Smith needs nothing from Craft's servers: models, sessions and local sources (oMLX, Hindsight, REA, folders) never touch them. Two Craft addresses remain. One is the OAuth relay at `thecraftagents.com/auth/callback`: when a source signs in with OAuth (Google, Microsoft, Slack, or an MCP server like Linear), the provider sends me back through Craft's relay to a page on `localhost`, so those sign-ins depend on Craft keeping it up. An MCP source can skip it with `"oauthRelay": false` in its config; the others would need a change in `credential-manager.ts`. The other is upstream's docs, which the agent may read for setup guides. Google, Microsoft and Slack sources also need OAuth client IDs, which Craft's official builds bake in and mine don't (`GOOGLE_OAUTH_CLIENT_ID` and the like, or a client ID in the source's settings). The Craft Docs source connects to Craft's MCP server, and only if I add it.
+Running Smith needs nothing from Craft's servers: models, sessions and local sources (oMLX, Hindsight, REA, folders) never touch them.
+
+### Privacy: what leaves my Mac
+
+Besides the models and sources I set up, here's everything Smith could send off this machine, and where each stands:
+
+| What | Upstream | Smith |
+|---|---|---|
+| Crash reports | Sentry, when its ingest URL is baked in at build time | Off: `enabled: false`, and the build no longer passes the URL |
+| Update checks | Craft's update feed | Off: no feed |
+| Source and provider logos | Google's favicon service and Microsoft's CDN, one request per source, naming the service | Off: local icons or the default glyph |
+| Source sign-ins (OAuth) | Every desktop sign-in went through Craft's relay at `thecraftagents.com/auth/callback` | Straight to a callback server on this Mac. The relay is used only for the Web UI or a source that sets `"oauthRelay": true`. Slack still needs upstream's Slack relay and app |
+| Pi SDK attribution and model catalog | Tags OpenRouter, NVIDIA and Cloudflare requests as `pi`, and can refresh model catalogs from `pi.dev` | Off: the Pi subprocess runs with `PI_TELEMETRY=0` and `PI_OFFLINE=1` |
+| Page and session sharing | Uploads to Craft's servers | Off (see above) |
+| Product docs | The agent reads `thecraftagents.com/docs` for setup guides | It reads the local guides in `~/.smith/docs` first, and the site only when they don't cover something |
+| Web search | The agent's `web_search` tool | Unchanged: with a local model, queries go to DuckDuckGo. That's the tool doing its job, so it stays |
+
+Google, Microsoft and Slack sources need OAuth client IDs, which Craft's official builds bake in and mine don't (`GOOGLE_OAUTH_CLIENT_ID` and the like, or a client ID in the source's settings). For Google, a client of the **Desktop app** type works with the direct sign-in, since it accepts any `localhost` redirect. The Craft Docs source connects to Craft's MCP server, and only if I add it.
 
 ### Renamed
 

@@ -90,24 +90,28 @@ describe('SourceCredentialManager.prepareOAuth relay wrapping', () => {
     });
   });
 
-  it('uses the relay for desktop Google flows (callbackUrl)', async () => {
+  it('signs desktop Google flows in directly, without the relay (Smith)', async () => {
     const result = await credManager.prepareOAuth(createApiSource(), {
       callbackUrl: 'http://localhost:6477/callback',
     });
 
-    expect(result.redirectUri).toBe(OAUTH_RELAY_CALLBACK_URL);
-    expect(result.state).toBeTruthy();
-
+    expect(result.redirectUri).toBe('http://localhost:6477/callback');
     const authUrl = new URL(result.authUrl);
-    expect(authUrl.searchParams.get('redirect_uri')).toBe(OAUTH_RELAY_CALLBACK_URL);
+    expect(authUrl.searchParams.get('redirect_uri')).toBe('http://localhost:6477/callback');
+    expect(authUrl.searchParams.get('state')).toBe(result.state);
+    expect(isOAuthRelayState(authUrl.searchParams.get('state')!)).toBe(false);
+  });
 
-    const outerState = authUrl.searchParams.get('state');
-    expect(outerState).toBeTruthy();
-    expect(isOAuthRelayState(outerState!)).toBe(true);
-    expect(decodeOAuthRelayState(outerState!)).toEqual({
-      returnTo: 'http://localhost:6477/callback',
-      innerState: result.state,
-    });
+  it('signs desktop MCP flows in directly unless the source asks for the relay', async () => {
+    const direct = await credManager.prepareOAuth(createMcpSource(), { callbackUrl: 'http://127.0.0.1:6477/callback' });
+    expect(direct.redirectUri).toBe('http://127.0.0.1:6477/callback');
+
+    const relayed = await credManager.prepareOAuth(
+      createMcpSource({ mcp: { transport: 'http', url: 'https://example.com/mcp', oauthRelay: true } }),
+      { callbackUrl: 'http://127.0.0.1:6477/callback' },
+    );
+    expect(relayed.redirectUri).toBe(OAUTH_RELAY_CALLBACK_URL);
+    expect(decodeOAuthRelayState(new URL(relayed.authUrl).searchParams.get('state')!).returnTo).toBe('http://127.0.0.1:6477/callback');
   });
 
   it('passes the stable relay redirect URI into MCP prepare-time metadata flow', async () => {

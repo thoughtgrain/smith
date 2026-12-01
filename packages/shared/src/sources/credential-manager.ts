@@ -110,6 +110,16 @@ export {
  * });
  * ```
  */
+/** A callback on this machine (the desktop app's local callback server) */
+function isLoopbackCallbackUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+  } catch {
+    return false;
+  }
+}
+
 export class SourceCredentialManager {
   // Track in-flight refresh promises to prevent concurrent refreshes for the same source
   // This prevents race conditions (especially important for Microsoft which rotates refresh tokens)
@@ -388,16 +398,17 @@ export class SourceCredentialManager {
     options: { callbackPort?: number; callbackUrl?: string },
   ): Promise<PreparedOAuthFlow> {
     const { callbackPort } = options;
-    // MCP servers that only accept loopback redirect URIs can opt out of the
-    // relay (`mcp.oauthRelay: false`); the callback URL is then used directly.
-    const directCallbackUrl = source.config.mcp?.oauthRelay === false ? options.callbackUrl : undefined;
-    const relayReturnTo = directCallbackUrl ? undefined : options.callbackUrl;
-    // When callbackUrl is provided (WebUI), keep the provider-facing redirect_uri
-    // stable so providers like Google only need a single registered callback.
-    // The relay unwraps the real server callback target from the outer state.
-    const providerCallbackUrl = relayReturnTo
-      ? OAUTH_RELAY_CALLBACK_URL
-      : undefined;
+    // Smith signs in straight to this machine: the provider redirects to the local callback server
+    // (http://127.0.0.1:<port>/callback), so the authorization code never passes through anyone
+    // else's server. Upstream sent every desktop sign-in through Craft's relay
+    // (https://thecraftagents.com/auth/callback) for one stable redirect URI. The relay is used
+    // only when the callback isn't on this machine (the Web UI), or when a source asks for it
+    // with `mcp.oauthRelay: true` (a server that only accepts HTTPS redirects).
+    const relaySetting = source.config.mcp?.oauthRelay;
+    const useRelay = !!options.callbackUrl
+      && (relaySetting === true || (relaySetting !== false && !isLoopbackCallbackUrl(options.callbackUrl)));
+    const relayReturnTo = useRelay ? options.callbackUrl : undefined;
+    const providerCallbackUrl = useRelay ? OAUTH_RELAY_CALLBACK_URL : options.callbackUrl;
     const provider = this.detectProvider(source);
 
     let prepared: PreparedOAuthFlow;
@@ -452,11 +463,13 @@ export class SourceCredentialManager {
         // so use it and skip the generic relay envelope. WebUI (HTTPS) targets
         // still need the generic relay, which requires
         // https://thecraftagents.com/auth/callback to be registered in the Slack app.
-        const legacyRelayPort = slackLegacyRelayPortForReturnTo(relayReturnTo);
+        // Slack only accepts HTTPS redirects, so its sign-in still goes through upstream's Slack
+        // relay, which needs upstream's Slack app (not in Smith's builds).
+        const legacyRelayPort = slackLegacyRelayPortForReturnTo(relayReturnTo ?? options.callbackUrl);
         if (legacyRelayPort !== undefined) {
           return prepareSlackOAuth({ service, userScopes, callbackPort: legacyRelayPort });
         }
-        prepared = prepareSlackOAuth({ service, userScopes, callbackPort, callbackUrl: providerCallbackUrl });
+        prepared = prepareSlackOAuth({ service, userScopes, callbackPort, callbackUrl: useRelay ? providerCallbackUrl : undefined });
         break;
       }
 
@@ -506,7 +519,7 @@ export class SourceCredentialManager {
         if (!source.config.mcp?.url) {
           throw new Error('MCP URL not configured');
         }
-        prepared = await prepareMcpOAuth(source.config.mcp.url, { callbackPort, callbackUrl: providerCallbackUrl ?? directCallbackUrl, scopes: source.config.mcp.scopes });
+        prepared = await prepareMcpOAuth(source.config.mcp.url, { callbackPort, callbackUrl: providerCallbackUrl, scopes: source.config.mcp.scopes });
         break;
       }
     }

@@ -317,7 +317,7 @@ Model Context Protocol servers provide tools via HTTP/SSE.
 
 After creating, use `source_oauth_trigger` to authenticate.
 
-If the server only accepts loopback redirect URIs (client registration fails with an error like "only HTTP loopback callbacks"), add `"oauthRelay": false` to the `mcp` block. This skips the hosted OAuth relay and uses the local callback URL directly. Default (unset) uses the relay.
+Sign-ins in the desktop app redirect straight to a local callback URL (`http://127.0.0.1:<port>/callback`), so the authorization code never leaves this machine. If a server only accepts HTTPS redirect URIs, add `"oauthRelay": true` to the `mcp` block to route it through the hosted relay at `thecraftagents.com/auth/callback`. The Web UI always uses the relay, since its callback isn't on the machine you sign in from.
 
 If the server grants narrower default scopes than you need (e.g. read-only), list them in the `mcp` block: `"scopes": ["app:read", "app:write"]`. They are sent as the `scope` parameter on authorization; re-authenticate after adding them. Default (unset) sends no `scope`.
 
