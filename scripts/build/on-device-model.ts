@@ -37,11 +37,14 @@ async function run(cmd: string[], cwd: string, what: string): Promise<void> {
  */
 export function onDeviceToolchainProblem(): string | undefined {
   if (process.platform !== 'darwin') return 'Apple\'s on-device model is macOS only'
-  const result = Bun.spawnSync(['xcode-select', '-p'])
+  // DEVELOPER_DIR overrides the active developer directory for xcrun (smith-mac-setup.sh sets it
+  // when Xcode is installed but the Command Line Tools are still selected)
+  const fromEnv = process.env.DEVELOPER_DIR?.trim()
+  const result = fromEnv ? { exitCode: 0, stdout: Buffer.from(fromEnv) } : Bun.spawnSync(['xcode-select', '-p'])
   const developerDir = result.stdout.toString().trim()
   if (result.exitCode !== 0 || !developerDir) return 'no developer tools (xcode-select --install, or full Xcode 26 for this addon)'
   if (!developerDir.includes('.app/')) {
-    return `it needs full Xcode 26, and ${developerDir} is the Command Line Tools, which lack the FoundationModels macros (mac-setup.sh --with xcode, then sudo xcode-select -s /Applications/Xcode.app)`
+    return `it needs full Xcode 26, and ${developerDir} is the Command Line Tools, which lack the FoundationModels macros (mac-setup.sh --with xcode, or sudo xcode-select -s /Applications/Xcode.app/Contents/Developer)`
   }
   return undefined
 }

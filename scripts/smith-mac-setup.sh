@@ -65,6 +65,19 @@ ok "macOS $(sw_vers -productVersion) on Apple Silicon"
 # The on-device addon needs full Xcode 26: the FoundationModels framework and its Swift macros,
 # which the Command Line Tools don't have. Anything else here only needs the Command Line Tools.
 ON_DEVICE=1
+# Xcode installed by hand leaves the Command Line Tools as the active developer directory, and
+# switching needs sudo (mac-setup's xcode section does it). For this build, DEVELOPER_DIR points
+# xcrun, swiftc and the SDK at the Xcode app instead, without changing anything system-wide.
+if [[ "$(xcode-select -p 2>/dev/null)" != *.app/* && -z "${DEVELOPER_DIR:-}" ]]; then
+  for app in /Applications/Xcode.app /Applications/Xcode*.app; do
+    if [[ -d "$app/Contents/Developer" ]]; then
+      export DEVELOPER_DIR="$app/Contents/Developer"
+      info "Using $app for this build (the active developer directory is the Command Line Tools)."
+      info "To make it the default: sudo xcode-select -s $app/Contents/Developer"
+      break
+    fi
+  done
+fi
 if (( MACOS_MAJOR < 26 )); then
   warn "macOS $MACOS_MAJOR can't run Apple's on-device model (it needs 26); the Writing view will use a local model."
   ON_DEVICE=0
@@ -78,10 +91,15 @@ if [[ ! -d "$SDK/System/Library/Frameworks/FoundationModels.framework" ]]; then
     warn "The active SDK has no FoundationModels (Xcode 26 or newer needed: mac-setup.sh --with xcode); the addon is skipped."
   fi
   ON_DEVICE=0
-elif [[ "$(xcode-select -p 2>/dev/null)" != *.app/* ]]; then
+elif [[ "${DEVELOPER_DIR:-$(xcode-select -p 2>/dev/null)}" != *.app/* ]]; then
   # The Command Line Tools have the framework but not its Swift macros, so the addon can't compile
   if (( ON_DEVICE )); then
     warn "Apple's on-device model needs full Xcode 26 to build (the Command Line Tools lack its Swift macros: mac-setup.sh --with xcode); the addon is skipped and the Writing view uses a local model."
+  fi
+  ON_DEVICE=0
+elif ! xcodebuild -license check >/dev/null 2>&1; then
+  if (( ON_DEVICE )); then
+    warn "Xcode's license hasn't been accepted, so its compilers won't run. Run: sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch, then this again. The addon is skipped for now."
   fi
   ON_DEVICE=0
 else
