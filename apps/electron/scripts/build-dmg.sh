@@ -41,16 +41,19 @@ ARCH="arm64"
 UPLOAD=false
 UPLOAD_LATEST=false
 UPLOAD_SCRIPT=false
+APP_ONLY=false
 
 show_help() {
     cat << EOF
-Usage: build-dmg.sh [arm64|x64] [--upload] [--latest] [--script]
+Usage: build-dmg.sh [arm64|x64] [--upload] [--latest] [--script] [--app-only]
 
 Arguments:
   arm64|x64    Target architecture (default: arm64)
   --upload     Upload DMG to S3 after building
   --latest     Also update electron/latest (requires --upload)
   --script     Also upload install-app.sh (requires --upload)
+  --app-only   Build only an unsigned Smith.app in release/mac-<arch>/ (no DMG, no
+               signing or upload); what smith-mac-setup.sh installs
 
 Environment variables (from .env or environment):
   APPLE_SIGNING_IDENTITY    - Code signing identity
@@ -68,6 +71,7 @@ while [[ $# -gt 0 ]]; do
         --upload)      UPLOAD=true; shift ;;
         --latest)      UPLOAD_LATEST=true; shift ;;
         --script)      UPLOAD_SCRIPT=true; shift ;;
+        --app-only)    APP_ONLY=true; shift ;;
         -h|--help)     show_help ;;
         *)
             echo "Unknown option: $1"
@@ -239,6 +243,23 @@ if [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PA
     # The electron-builder.yml has notarize section commented out,
     # but we can enable it via environment
     export NOTARIZE=true
+fi
+
+# --app-only (Smith): an unsigned .app for this Mac, with the same SDK, ripgrep, Bun and
+# interceptor staging as a release, so it runs from anywhere (unlike electron:dist:dev:mac, which
+# finds them by walking up to the checkout)
+if [ "$APP_ONLY" = true ]; then
+    export CSC_IDENTITY_AUTO_DISCOVERY=false
+    unset CSC_NAME NOTARIZE
+    npx electron-builder --mac --dir --${ARCH}
+    APP_PATH="$ELECTRON_DIR/release/mac-${ARCH}/Smith.app"
+    [ "$ARCH" = "x64" ] && APP_PATH="$ELECTRON_DIR/release/mac/Smith.app"
+    require_path "$APP_PATH" "Built app" "See the electron-builder output above."
+    require_path "$APP_PATH/Contents/Resources/app/node_modules/@anthropic-ai/claude-agent-sdk" "Claude Agent SDK inside the app" "The SDK staging step above didn't copy it."
+    echo ""
+    echo "=== Build Complete ==="
+    echo "App: $APP_PATH"
+    exit 0
 fi
 
 # Run electron-builder

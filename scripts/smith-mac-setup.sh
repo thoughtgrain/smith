@@ -16,7 +16,7 @@
 #   3. `bun install --frozen-lockfile`, so the build uses exactly what bun.lock pins.
 #   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, the Writing view still
 #      works with a local model from Settings → Writing, so that's a warning, not a stop.
-#   5. An unsigned build of the app for this Mac (electron-builder --dir, no DMG), copied to
+#   5. An unsigned build of the app for this Mac (build-dmg.sh --app-only: no DMG), copied to
 #      ~/Applications/Smith.app. The copy it replaces is moved to the Trash, not deleted.
 #
 # Safe to run again: each step checks before it acts. Written for the bash 3.2 macOS ships.
@@ -149,10 +149,13 @@ fi
 # ---------------------------------------------------------------------------------------------------
 if (( BUILD_APP )); then
   step "Build $APP_NAME"
-  # Unsigned, like `electron:dist:dev:mac`, but only the .app (--dir): no DMG or zip to clean up.
-  # electron:build compiles the addon again; with it already built that's a few seconds.
-  run env CSC_IDENTITY_AUTO_DISCOVERY=false CRAFT_DEV_RUNTIME=1 bun run electron:build
-  run bash -c "cd apps/electron && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config electron-builder.yml --mac --dir --arm64"
+  # The release build (build-dmg.sh) with --app-only: an unsigned .app, no DMG. It stages what the
+  # app needs beside its code (the Claude Agent SDK and its native binary, ripgrep, Bun, the Pi
+  # interceptor) into the bundle, so it runs from ~/Applications. The first version of this script
+  # used electron:dist:dev:mac's shortcut instead, which leaves those in the checkout and only works
+  # for an app that stays inside it: the installed copy failed at launch with "Cannot find module
+  # '@anthropic-ai/claude-agent-sdk'". electron:build inside it compiles the addon again (seconds).
+  run bash apps/electron/scripts/build-dmg.sh arm64 --app-only
   BUILT="$ROOT/apps/electron/release/mac-arm64/$APP_NAME.app"
   (( DRY_RUN )) || [[ -d "$BUILT" ]] || die "No app at $BUILT after the build."
   if (( ON_DEVICE && ! DRY_RUN )); then
