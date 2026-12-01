@@ -69,6 +69,8 @@ Each rule ends up in one of four states:
 4. Run `rebrand.py --apply`, then `bun run typecheck:all` and `bun test`. If a test fails because a fixture was renamed on one side only, it needs a rule too. That's how `lock-holder-test` and `link-scheme-upper` got into the rules.
 5. Commit the rebrand on its own, so the diff is just the rename.
 
+One of my commits needs more care on replay: the one that removes Claude. The upstream copy brings back everything it deleted (the Claude backend under `packages/shared/src/agent/backend/claude/`, `claude-agent.ts`, the Claude sign-in in `auth/`, the SDK in `package.json`), so replaying it deletes them again, and its conflicts are usually upstream editing a file I deleted. I keep my side. Then I search the new tree for anything upstream added since (`grep -rn "claude-agent-sdk\|providerType === 'anthropic'"`): a new Claude feature lands in files I didn't touch and replays cleanly into a build that can't use it. `bun install --lockfile-only` afterwards drops the SDK from `bun.lock` again.
+
 ## Mistakes the first run caught
 
 I'm writing these down because they're the kind of thing a new rule can get wrong again:

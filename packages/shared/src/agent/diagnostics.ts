@@ -9,9 +9,7 @@
 import { getLastApiError } from '../interceptor-common.ts';
 import { type AuthType, getDefaultLlmConnection, getLlmConnection } from '../config/storage.ts';
 import { getCredentialManager } from '../credentials/index.ts';
-import { validateAnthropicConnection } from '../config/llm-validation.ts';
 import type { LlmProviderType } from '../config/llm-connections.ts';
-import { isAnthropicProvider } from '../config/llm-connections.ts';
 
 export type DiagnosticCode =
   | 'billing_error'         // HTTP 402 from API
@@ -144,194 +142,11 @@ function getProviderLabelFromType(providerType?: LlmProviderType, baseUrl?: stri
   return getProviderLabel(resolvedUrl);
 }
 
-/**
- * Check if the configured API endpoint is reachable.
- * Uses a simple HEAD request to check connectivity without authentication.
- * Uses explicit baseUrl if provided, otherwise falls back to env var.
- */
-async function checkApiAvailability(explicitBaseUrl?: string): Promise<CheckResult> {
-  const baseUrl = explicitBaseUrl || process.env.ANTHROPIC_BASE_URL?.trim() || 'https://api.anthropic.com';
-  const label = getProviderLabel(baseUrl);
-
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-    try {
-      // HEAD request doesn't require auth and checks if service is up
-      const response = await fetch(`${baseUrl}/v1/models`, {
-        method: 'HEAD',
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-
-      // Any response means the service is reachable
-      // 401/403 = reachable but auth required (expected without key)
-      // 5xx = service issues
-      if (response.status >= 500) {
-        return {
-          ok: false,
-          detail: `✗ ${label}: Service error (${response.status})`,
-          failCode: 'service_unavailable',
-          failTitle: `${label} Service Error`,
-          failMessage: `The ${label} is experiencing issues. Please try again later.`,
-        };
-      }
-
-      return { ok: true, detail: `✓ ${label}: Reachable (${response.status})` };
-    } catch (fetchError) {
-      clearTimeout(timeoutId);
-
-      if (fetchError instanceof Error && fetchError.name === 'AbortError') {
-        return {
-          ok: false,
-          detail: `✗ ${label}: Timeout`,
-          failCode: 'service_unavailable',
-          failTitle: `${label} Unreachable`,
-          failMessage: `Cannot connect to ${label}. Check your internet connection.`,
-        };
-      }
-
-      const msg = fetchError instanceof Error ? fetchError.message : String(fetchError);
-      if (msg.includes('ECONNREFUSED') || msg.includes('ENOTFOUND') || msg.includes('fetch failed')) {
-        return {
-          ok: false,
-          detail: `✗ ${label}: Unreachable (${msg})`,
-          failCode: 'service_unavailable',
-          failTitle: `${label} Unreachable`,
-          failMessage: `Cannot connect to ${label}. Check your internet connection.`,
-        };
-      }
-
-      return { ok: true, detail: `✓ ${label}: Unknown (${msg})` };
-    }
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { ok: true, detail: `✓ ${label}: Check failed (${msg})` };
-  }
-}
-
 /** Check workspace token expiry - placeholder, always returns valid */
 async function checkWorkspaceToken(_workspaceId: string): Promise<CheckResult> {
   // Token expiry checking was removed in a refactoring
   // For now, just assume tokens are valid - the actual API call will fail if expired
   return { ok: true, detail: '✓ Workspace token: Present' };
-}
-
-/**
- * Validate an API key by making a minimal query through the Claude Agent SDK.
- * Uses validateAnthropicConnection() which runs query() with maxTurns:1.
- */
-async function validateApiKeyWithAnthropic(apiKey: string, baseUrl?: string | null, providerLabel: string = 'Anthropic'): Promise<CheckResult> {
-  try {
-    const { getDefaultSummarizationModel } = await import('../config/models.ts');
-    const model = getDefaultSummarizationModel();
-
-    const result = await validateAnthropicConnection({
-      model,
-      apiKey,
-      baseUrl: baseUrl || undefined,
-    });
-
-    if (result.success) {
-      return {
-        ok: true,
-        detail: '✓ API key: Valid',
-      };
-    }
-
-    const errorMsg = result.error || 'Unknown error';
-    const lowerMsg = errorMsg.toLowerCase();
-
-    // 401 = Invalid key
-    if (lowerMsg.includes('401') || lowerMsg.includes('authentication') || lowerMsg.includes('unauthorized')) {
-      return {
-        ok: false,
-        detail: '✗ API key: Invalid or expired',
-        failCode: 'invalid_credentials',
-        failTitle: 'Invalid API Key',
-        failMessage: `Your ${providerLabel} API key is invalid or has expired. Please update it in settings.`,
-      };
-    }
-
-    // 403 = Key valid but no permission
-    if (lowerMsg.includes('403') || lowerMsg.includes('permission') || lowerMsg.includes('forbidden')) {
-      return {
-        ok: false,
-        detail: '✗ API key: Insufficient permissions',
-        failCode: 'invalid_credentials',
-        failTitle: 'API Key Permission Error',
-        failMessage: `Your API key does not have permission to access the ${providerLabel} API. Check your dashboard.`,
-      };
-    }
-
-    // Other errors - don't fail diagnostics, just note them
-    return {
-      ok: true,
-      detail: `✓ API key: Validation skipped (${errorMsg.slice(0, 50)})`,
-    };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      ok: true,
-      detail: `✓ API key: Validation skipped (${msg.slice(0, 50)})`,
-    };
-  }
-}
-
-/** Check API key presence and validity */
-async function checkApiKey(providerLabel: string = 'Anthropic'): Promise<CheckResult> {
-  try {
-    // Resolve API key from the default LLM connection
-    const defaultConnSlug = getDefaultLlmConnection();
-    const connection = defaultConnSlug ? getLlmConnection(defaultConnSlug) : null;
-    const credManager = getCredentialManager();
-    const apiKey = defaultConnSlug ? await credManager.getLlmApiKey(defaultConnSlug) : null;
-    const baseUrl = connection?.baseUrl ?? null;
-
-    if (!apiKey) {
-      return {
-        ok: false,
-        detail: '✗ API key: Not found',
-        failCode: 'invalid_credentials',
-        failTitle: 'API Key Missing',
-        failMessage: `Your ${providerLabel} API key is missing. Please add it in settings.`,
-      };
-    }
-
-    // Actually validate the key works
-    return await validateApiKeyWithAnthropic(apiKey, baseUrl, providerLabel);
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { ok: true, detail: `✓ API key: Check failed (${msg})` };
-  }
-}
-
-/** Check OAuth token presence */
-async function checkOAuthToken(providerLabel: string = 'Anthropic'): Promise<CheckResult> {
-  try {
-    // Resolve OAuth token from the default LLM connection
-    const defaultConnSlug = getDefaultLlmConnection();
-    const credManager = getCredentialManager();
-    let token: string | null = null;
-    if (defaultConnSlug) {
-      const oauth = await credManager.getLlmOAuth(defaultConnSlug);
-      token = oauth?.accessToken || null;
-    }
-    if (!token) {
-      return {
-        ok: false,
-        detail: '✗ OAuth token: Not found',
-        failCode: 'invalid_credentials',
-        failTitle: 'OAuth Token Missing',
-        failMessage: `Your ${providerLabel} OAuth token is missing. Please re-authenticate.`,
-      };
-    }
-    return { ok: true, detail: '✓ OAuth token: Present' };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { ok: true, detail: `✓ OAuth token: Check failed (${msg})` };
-  }
 }
 
 /** Check MCP server connectivity with a quick HEAD request */
@@ -405,24 +220,7 @@ export async function runErrorDiagnostics(config: DiagnosticConfig): Promise<Dia
   // This is provider-agnostic — HTTP status codes are universal.
   checks.push(withTimeout(checkCapturedApiError(providerLabel), 1000, defaultResult));
 
-  // Provider-specific checks: only run for Anthropic-based providers
-  // Codex, Copilot, and Pi handle auth internally — no env-var-based checks apply.
-  const isAnthropic = !providerType || isAnthropicProvider(providerType);
-
-  if (isAnthropic) {
-    // 1. API endpoint availability check (uses explicit baseUrl or env var)
-    checks.push(withTimeout(checkApiAvailability(baseUrl), 4000, defaultResult));
-
-    // 2. API key check with validation (only for api_key auth)
-    if (authType === 'api_key') {
-      checks.push(withTimeout(checkApiKey(providerLabel), 5000, defaultResult));
-    }
-
-    // 3. OAuth token check (only for oauth_token auth)
-    if (authType === 'oauth_token') {
-      checks.push(withTimeout(checkOAuthToken(providerLabel), 5000, defaultResult));
-    }
-  }
+  // Upstream also checked Anthropic API keys and OAuth tokens here; Smith has no Claude connections.
 
   // Run all checks in parallel
   const results = await Promise.all(checks);

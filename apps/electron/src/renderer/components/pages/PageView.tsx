@@ -1,14 +1,13 @@
 import * as React from 'react'
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, FolderKanban, FolderOpen, Globe2, KeyRound, MoreHorizontal, Pencil, RefreshCw, Sparkles, Trash2 } from '@craft-agent/ui/glyphs'
+import { AlertTriangle, ArrowLeft, Check, FolderKanban, FolderOpen, Globe2, KeyRound, MoreHorizontal, Pencil, RefreshCw, Sparkles, Trash2 } from '@craft-agent/ui/glyphs'
 import { toast } from 'sonner'
 import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
 import { useAppShellContext } from '@/context/AppShellContext'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
-import { isWebUI } from '@/lib/platform'
 import { pagesAtom } from '@/atoms/pages'
-import { LoadingIndicator, Spinner } from '@craft-agent/ui'
+import { LoadingIndicator } from '@craft-agent/ui'
 import { Info_Alert } from '@/components/info'
 import { Button, IconButton } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,8 +29,6 @@ import { DeletePageDialog } from './DeletePageDialog'
 import { PageGrantsDialog } from './PageGrantsDialog'
 import { PageSourceAuthBanner } from './PageSourceAuthBanner'
 import { SharePageDialog, usePageShareCapabilities } from './SharePageDialog'
-import { isClaudeAccountConnection } from '@config/llm-connections'
-import claudeIcon from '@/assets/provider-icons/claude.svg'
 
 interface PageViewProps {
   pageSlug: string
@@ -53,7 +50,7 @@ interface LeaseState {
  * live pages flows into the frame as a replacement snapshot.
  */
 export function PageView({ pageSlug }: PageViewProps) {
-  const { activeWorkspaceId, onOpenFile, enabledSources, llmConnections } = useAppShellContext()
+  const { activeWorkspaceId, onOpenFile, enabledSources } = useAppShellContext()
   const { t } = useTranslation()
   const { navigate } = useNavigation()
   const pages = useAtomValue(pagesAtom)
@@ -146,13 +143,6 @@ export function PageView({ pageSlug }: PageViewProps) {
   const [grantsOpen, setGrantsOpen] = React.useState(false)
   const { sharingEnabled } = usePageShareCapabilities()
   const { projects } = useProjects(activeWorkspaceId)
-  // Claude artifacts need a claude.ai account; the server picks the connection by the same rule.
-  // Desktop only: in the Web UI the server's Claude account would publish, not the viewer's.
-  const canPublishClaudeArtifact = React.useMemo(
-    () => !isWebUI && llmConnections.some(isClaudeAccountConnection),
-    [llmConnections],
-  )
-  const [publishingArtifact, setPublishingArtifact] = React.useState(false)
 
   // Inline rename: null = display mode, string = the draft being edited.
   const [nameDraft, setNameDraft] = React.useState<string | null>(null)
@@ -192,34 +182,6 @@ export function PageView({ pageSlug }: PageViewProps) {
 
   const handleBack = React.useCallback(() => navigate(routes.view.pages()), [navigate])
 
-  const openClaudeArtifact = React.useCallback((url: string) => {
-    void window.electronAPI.openUrl(url)
-  }, [])
-
-  // One click: publish (first time) or update the same artifact in place, with the
-  // Claude account connection chats use. A rejected credential offers Reconnect.
-  const handlePublishClaudeArtifact = React.useCallback(async (): Promise<void> => {
-    if (!activeWorkspaceId || !page || publishingArtifact) return
-    setPublishingArtifact(true)
-    try {
-      const updated = await window.electronAPI.publishPageAsClaudeArtifact(activeWorkspaceId, page.config.slug)
-      const url = updated.claudeArtifact?.url
-      toast.success(t('toast.pageClaudeArtifactPublished'), {
-        description: url,
-        ...(url ? { action: { label: t('common.open'), onClick: () => openClaudeArtifact(url) } } : {}),
-      })
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      toast.error(t('toast.pageClaudeArtifactFailed'), {
-        description: message.replace(/^(Error: )?[A-Z_]+: /, ''),
-        ...(message.includes('ARTIFACT_AUTH_REQUIRED')
-          ? { action: { label: t('common.reconnect'), onClick: () => navigate(routes.view.settings('ai')) } }
-          : {}),
-      })
-    } finally {
-      setPublishingArtifact(false)
-    }
-  }, [activeWorkspaceId, page, publishingArtifact, t, openClaudeArtifact, navigate])
 
   const handleOpenFolder = React.useCallback(() => {
     if (page) onOpenFile(page.folderPath)
@@ -311,28 +273,6 @@ export function PageView({ pageSlug }: PageViewProps) {
         <PageKindBadge kind={config.kind} />
         <PageFreshness config={config} className="hidden @[28rem]/panel:inline-flex" />
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          {canPublishClaudeArtifact && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => void handlePublishClaudeArtifact()}
-              disabled={publishingArtifact}
-              aria-label={config.claudeArtifact ? t('pages.claudeArtifact.update') : t('pages.claudeArtifact.publish')}
-              title={publishingArtifact
-                ? t('pages.claudeArtifact.publishing')
-                : config.claudeArtifact ? `${t('pages.claudeArtifact.update')} — ${config.claudeArtifact.url}` : t('pages.claudeArtifact.publish')}
-              className="px-1.5 text-secondary hover:text-foreground @max-mobile/shell:h-9 @max-mobile/shell:min-w-9"
-            >
-              {publishingArtifact
-                ? <Spinner className="text-sm" />
-                : <img src={claudeIcon} alt="" aria-hidden className="size-4" />}
-              <span className="hidden pr-0.5 @[36rem]/panel:inline">
-                {publishingArtifact
-                  ? t('pages.claudeArtifact.publishing')
-                  : config.claudeArtifact ? t('pages.claudeArtifact.update') : t('pages.claudeArtifact.publish')}
-              </span>
-            </Button>
-          )}
           {(sharingEnabled || config.share) && (
             <Button
               type="button"
@@ -383,12 +323,6 @@ export function PageView({ pageSlug }: PageViewProps) {
                     })}
                   </StyledDropdownMenuSubContent>
                 </DropdownMenuSub>
-              )}
-              {config.claudeArtifact && (
-                <StyledDropdownMenuItem onClick={() => openClaudeArtifact(config.claudeArtifact!.url)}>
-                  <ExternalLink />
-                  {t('pages.claudeArtifact.open')}
-                </StyledDropdownMenuItem>
               )}
               <StyledDropdownMenuItem onClick={handleOpenFolder}>
                 <FolderOpen />

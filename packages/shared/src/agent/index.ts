@@ -1,17 +1,16 @@
-// Export ClaudeAgent (renamed from CraftAgent) and backward-compatible aliases
-export * from './claude-agent.ts';
 export * from './conversation-summary.ts';
+
+// The event type every backend emits (single source of truth in core). Upstream re-exported it
+// from its Claude backend, which Smith doesn't have.
+export type { AgentEvent } from '@craft-agent/core/types';
+export type { LoadedSource } from '../sources/types.ts';
 
 // Export PiAgent for direct use
 export { PiAgent, PiBackend } from './pi-agent.ts';
 export * from './errors.ts';
-export * from './options.ts';
 
 // Export session-scoped-tools - tools scoped to a specific session
 export {
-  // Session-scoped tools provider
-  getSessionScopedTools,
-  cleanupSessionScopedTools,
   // Plan file management
   getSessionPlansDir,
   getLastPlanFilePath,
@@ -180,12 +179,6 @@ export {
 // Export PowerShell validator root setter (for Electron startup on Windows)
 export { setPowerShellValidatorRoot } from './powershell-validator.ts';
 
-// WS2 keep-alive: shared flag resolver + pushable streaming-input utility.
-export {
-  resolveKeepBackgroundTasksAlive,
-  createPushableInputStream,
-  type PushableInputStream,
-} from './backend/claude/persistent-input.ts';
 
 // Guarded-mode risk check seam (the host implements the check; see core/guarded-mode.ts)
 export type { GuardedModeCheck, GuardedModeCall, GuardedModeRisk, GuardedModeVerdict } from './core/guarded-mode.ts';

@@ -5,7 +5,7 @@ Terminal client for Smith server. Connects over WebSocket (`ws://` or `wss://`) 
 ## Prerequisites
 
 - [Bun](https://bun.sh/) runtime installed
-- For `run` and `--validate-server`: an API key via `--api-key`, `$LLM_API_KEY`, or a provider-specific env var (e.g., `$ANTHROPIC_API_KEY`)
+- For `run` and `--validate-server`: a model connection. Either the default one Smith already has (`smith-cli setup models` adds one), a local server via `--base-url`, or a hosted provider via `--provider` with a key from `--api-key`, `$LLM_API_KEY` or the provider's own variable (e.g. `$OPENAI_API_KEY`)
 - For `setup`: nothing; it uses the running Smith app, or starts a headless server itself
 - For all other commands: a running Smith headless server with URL and token
 
@@ -34,8 +34,8 @@ On my Mac, `scripts/smith-mac-setup.sh` writes a `smith-cli` launcher to `~/.loc
 The fastest way to try it out — no server setup needed:
 
 ```bash
-# Self-contained run (spawns a server automatically)
-ANTHROPIC_API_KEY=sk-... bun run apps/cli/src/index.ts run "Hello, world!"
+# Self-contained run against a local model server (spawns a server automatically)
+bun run apps/cli/src/index.ts run --base-url http://127.0.0.1:8000/v1 --model qwen-agent "Hello, world!"
 ```
 
 ## Connection Options
@@ -125,7 +125,7 @@ smith-cli run <prompt>
 smith-cli run --workspace-dir ./project --source github "List open PRs"
 ```
 
-The `run` command is fully self-contained — it spawns a headless server, creates a session, sends the prompt, streams the response, and exits. No separate server setup needed. An API key is resolved from `--api-key`, `$LLM_API_KEY`, or a provider-specific env var (e.g., `$ANTHROPIC_API_KEY`, `$OPENAI_API_KEY`).
+The `run` command is fully self-contained — it spawns a headless server, creates a session, sends the prompt, streams the response, and exits. No separate server setup needed. With neither `--provider` nor `--base-url` it uses the default connection. A `--base-url` server on loopback needs no key; a `--provider` key comes from `--api-key`, `$LLM_API_KEY`, or the provider's own variable (e.g. `$OPENAI_API_KEY`).
 
 | Flag | Default | Description |
 |------|---------|-------------|
@@ -140,16 +140,16 @@ The `run` command is fully self-contained — it spawns a headless server, creat
 
 | Flag | Env Fallback | Default | Description |
 |------|-------------|---------|-------------|
-| `--provider <name>` | `LLM_PROVIDER` | `anthropic` | Provider: `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `xai`, etc. |
-| `--model <id>` | `LLM_MODEL` | (provider default) | Model ID (e.g., `claude-sonnet-4-5-20250929`, `gpt-4o`, `gemini-2.0-flash`) |
+| `--provider <name>` | `LLM_PROVIDER` | (the default connection) | Provider: `openai`, `google`, `openrouter`, `groq`, `mistral`, `xai`, etc. Not `anthropic`: Smith doesn't connect to Claude. |
+| `--model <id>` | `LLM_MODEL` | (provider default) | Model ID (e.g., `qwen-agent`, `gpt-4o`, `gemini-2.0-flash`); for `--base-url`, the model the server serves |
 | `--api-key <key>` | `LLM_API_KEY` | (provider env) | API key — also checks provider-specific vars like `$OPENAI_API_KEY` |
-| `--base-url <url>` | `LLM_BASE_URL` | — | Custom endpoint for proxies, OpenRouter, or self-hosted models |
+| `--base-url <url>` | `LLM_BASE_URL` | — | An OpenAI-compatible endpoint: a local model server (oMLX, Ollama, LM Studio) or a proxy |
 
 ```bash
 # Multi-provider examples
 smith-cli run --provider openai --model gpt-4o "Summarize this repo"
 GOOGLE_API_KEY=... smith-cli run --provider google --model gemini-2.0-flash "Hello"
-smith-cli run --provider anthropic --base-url https://openrouter.ai/api/v1 --api-key $OR_KEY "Hello"
+smith-cli run --base-url http://127.0.0.1:8000/v1 --model qwen-agent "Hello"
 ```
 
 Prompt can also be piped via stdin:

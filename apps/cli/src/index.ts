@@ -156,7 +156,7 @@ export function parseArgs(argv: string[]): CliArgs {
   if (!url) url = process.env.CRAFT_SERVER_URL ?? ''
   if (!token) token = process.env.CRAFT_SERVER_TOKEN ?? ''
   if (!tlsCa) tlsCa = process.env.CRAFT_TLS_CA
-  if (!provider) provider = process.env.LLM_PROVIDER ?? 'anthropic'
+  if (!provider) provider = process.env.LLM_PROVIDER ?? ''
   if (!model) model = process.env.LLM_MODEL ?? ''
   if (!apiKey) apiKey = process.env.LLM_API_KEY ?? ''
   if (!baseUrl) baseUrl = process.env.LLM_BASE_URL ?? ''
@@ -534,7 +534,6 @@ async function spawnLocalServer(args: CliArgs, opts?: { quiet?: boolean }): Prom
 // ---------------------------------------------------------------------------
 
 const PROVIDER_ENV_KEYS: Record<string, string> = {
-  anthropic: 'ANTHROPIC_API_KEY',
   openai: 'OPENAI_API_KEY',
   google: 'GOOGLE_API_KEY',
   openrouter: 'OPENROUTER_API_KEY',
@@ -547,7 +546,6 @@ const PROVIDER_ENV_KEYS: Record<string, string> = {
 }
 
 const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
-  anthropic: 'Anthropic',
   openai: 'OpenAI',
   google: 'Google',
   openrouter: 'OpenRouter',
@@ -574,8 +572,25 @@ export function resolveApiKey(provider: string, explicit: string): string {
   )
 }
 
+/** Smith doesn't connect to Claude; the CLI refuses it before anything is saved. */
+export const NO_CLAUDE_MESSAGE = "Smith doesn't connect to Claude or other Anthropic models. Use --base-url for a local model server, or another --provider."
+
+/**
+ * Whether `run` should create a connection: always for --base-url or --provider, and when there
+ * are none yet (which then needs one of the two). With neither, it uses the default connection.
+ */
 export function shouldSetupLlmConnection(existingConnectionCount: number, args: Pick<CliArgs, 'provider' | 'baseUrl'>): boolean {
-  return existingConnectionCount === 0 || !!args.baseUrl || args.provider !== 'anthropic'
+  return existingConnectionCount === 0 || !!args.baseUrl || !!args.provider
+}
+
+/** The custom-endpoint connection for --base-url: an OpenAI-compatible server, keyless on loopback. */
+function customEndpointSetup(provider: string, baseUrl: string, apiKey: string, model: string): Record<string, unknown> {
+  return {
+    credential: apiKey || undefined,
+    baseUrl,
+    customEndpoint: { api: 'openai-completions' },
+    ...(model ? { defaultModel: model, models: [model] } : {}),
+  }
 }
 
 async function setupLlmConnection(
@@ -583,12 +598,16 @@ async function setupLlmConnection(
   args: CliArgs,
 ): Promise<{ connectionSlug: string }> {
   const { provider, baseUrl } = args
-  const key = resolveApiKey(provider, args.apiKey)
-  const connectionSlug = `${provider}-cli`
+  if (provider === 'anthropic') throw new Error(NO_CLAUDE_MESSAGE)
+  if (!provider && !baseUrl) {
+    throw new Error('No model connection yet. Add one with: smith-cli setup models --slug omlx --endpoint http://127.0.0.1:8000/v1 --models <model> --make-default (or pass --base-url / --provider).')
+  }
+  const key = baseUrl ? args.apiKey : resolveApiKey(provider, args.apiKey)
+  const connectionSlug = `${provider || 'custom'}-cli`
 
   let providerType: string
   let authType: string
-  const setupPayload: Record<string, unknown> = { slug: connectionSlug, credential: key }
+  let setupPayload: Record<string, unknown> = { slug: connectionSlug, credential: key }
 
   if (baseUrl) {
     // Custom endpoint — send the same payload shape as the desktop UI.
@@ -596,14 +615,7 @@ async function setupLlmConnection(
     // and sets providerType='pi_compat', piAuthProvider, etc.
     providerType = 'pi_compat'
     authType = 'api_key_with_endpoint'
-    setupPayload.baseUrl = baseUrl
-    setupPayload.customEndpoint = {
-      api: provider === 'anthropic' ? 'anthropic-messages' : 'openai-completions',
-    }
-    setupPayload.defaultModel = provider === 'anthropic' ? 'claude-sonnet-4-6' : 'gpt-4o'
-  } else if (provider === 'anthropic') {
-    providerType = 'anthropic'
-    authType = 'api_key'
+    setupPayload = { slug: connectionSlug, ...customEndpointSetup(provider, baseUrl, key, args.model) }
   } else if (provider === 'amazon-bedrock') {
     // Bedrock uses IAM credentials, not a single API key
     const accessKeyId = process.env.AWS_ACCESS_KEY_ID
@@ -630,7 +642,7 @@ async function setupLlmConnection(
 
   await client.invoke('LLM_Connection:save', {
     slug: connectionSlug,
-    name: getProviderDisplayName(provider),
+    name: provider ? getProviderDisplayName(provider) : 'Custom Endpoint',
     providerType,
     authType,
     createdAt: Date.now(),
@@ -640,7 +652,7 @@ async function setupLlmConnection(
     throw new Error(`LLM connection setup failed: ${setupResult?.error ?? 'unknown error'}`)
   }
   await client.invoke('LLM_Connection:setDefault', connectionSlug)
-  process.stderr.write(`LLM connection configured: ${provider}${baseUrl ? ` (${baseUrl})` : ''}\n`)
+  process.stderr.write(`LLM connection configured: ${provider || 'custom'}${baseUrl ? ` (${baseUrl})` : ''}\n`)
 
   return { connectionSlug }
 }
@@ -761,6 +773,7 @@ async function cmdValidate(args: CliArgs): Promise<void> {
       baseUrl: args.baseUrl,
       apiKey: args.apiKey,
       provider: args.provider,
+      model: args.model,
     })
     client.destroy()
     if (server) await server.stop()
@@ -843,8 +856,10 @@ export interface ValidateContext {
   baseUrl?: string
   /** API key override (from --api-key) */
   apiKey?: string
-  /** Provider hint (from --provider, default 'anthropic') */
+  /** Provider hint (from --provider; empty = use the default connection) */
   provider?: string
+  /** Model for a --base-url connection (from --model) */
+  model?: string
   workspaceId?: string
   workspaceRootPath?: string
   createdWorkspace?: boolean
@@ -1098,29 +1113,20 @@ export function getValidateSteps(): ValidateStep[] {
         const r = (await client.invoke('LLM_Connection:list')) as any[]
 
         // Custom endpoint: always create/update when --base-url is provided
+        if (ctx.provider === 'anthropic') return `0 connections (${NO_CLAUDE_MESSAGE})`
         if (ctx.baseUrl) {
-          const provider = ctx.provider || 'anthropic'
-          let key = ''
-          try {
-            key = resolveApiKey(provider, ctx.apiKey || '')
-          } catch (error) {
-            return `0 connections (${error instanceof Error ? error.message : 'missing API key'})`
-          }
-          const slug = `${provider}-cli`
-          const isAnthropicApi = provider === 'anthropic'
+          const provider = ctx.provider || ''
+          const slug = `${provider || 'custom'}-cli`
           await client.invoke('LLM_Connection:save', {
             slug,
-            name: `${getProviderDisplayName(provider)} (Custom Endpoint)`,
+            name: provider ? `${getProviderDisplayName(provider)} (Custom Endpoint)` : 'Custom Endpoint',
             providerType: 'pi_compat',
             authType: 'api_key_with_endpoint',
             createdAt: Date.now(),
           })
           const result = await client.invoke('settings:setupLlmConnection', {
             slug,
-            credential: key,
-            baseUrl: ctx.baseUrl,
-            customEndpoint: { api: isAnthropicApi ? 'anthropic-messages' : 'openai-completions' },
-            defaultModel: isAnthropicApi ? 'claude-sonnet-4-6' : 'gpt-4o',
+            ...customEndpointSetup(provider, ctx.baseUrl, ctx.apiKey || '', ctx.model || ''),
           }) as { success: boolean; error?: string }
           if (!result?.success) return `setup failed: ${result?.error ?? 'unknown'}`
           await client.invoke('LLM_Connection:setDefault', slug)
@@ -1157,10 +1163,11 @@ export function getValidateSteps(): ValidateStep[] {
           return `${r?.length ?? 0} existing + Bedrock IAM (${region})`
         }
 
-        const provider = ctx.provider || 'anthropic'
+        const provider = ctx.provider || ''
         if (!shouldSetupLlmConnection(r?.length ?? 0, { provider, baseUrl: ctx.baseUrl ?? '' })) {
           return `${r.length} connections`
         }
+        if (!provider) return '0 connections (add one with smith-cli setup models, or pass --provider / --base-url)'
         // Auto-setup from env / flags for the requested provider.
         let key = ''
         try {
@@ -1169,7 +1176,7 @@ export function getValidateSteps(): ValidateStep[] {
           return `0 connections (${error instanceof Error ? error.message : 'missing API key'})`
         }
         const slug = `${provider}-cli`
-        const providerType = provider === 'anthropic' ? 'anthropic' : 'pi'
+        const providerType = 'pi'
         const authType = 'api_key'
         await client.invoke('LLM_Connection:save', {
           slug,
@@ -1178,9 +1185,7 @@ export function getValidateSteps(): ValidateStep[] {
           authType,
           createdAt: Date.now(),
         })
-        const setupPayload = provider === 'anthropic'
-          ? { slug, credential: key }
-          : { slug, credential: key, piAuthProvider: provider }
+        const setupPayload = { slug, credential: key, piAuthProvider: provider }
         const result = await client.invoke('settings:setupLlmConnection', setupPayload) as { success: boolean; error?: string }
         if (!result?.success) return `setup failed: ${result?.error ?? 'unknown'}`
         await client.invoke('LLM_Connection:setDefault', slug)
@@ -1734,7 +1739,7 @@ export async function runValidation(
   jsonMode: boolean,
   noSpinner?: boolean,
   workspaceDir?: string,
-  validateOptions?: { baseUrl?: string; apiKey?: string; provider?: string },
+  validateOptions?: { baseUrl?: string; apiKey?: string; provider?: string; model?: string },
 ): Promise<number> {
   const steps = getValidateSteps()
   const total = steps.length
@@ -1743,6 +1748,7 @@ export async function runValidation(
     baseUrl: validateOptions?.baseUrl,
     apiKey: validateOptions?.apiKey,
     provider: validateOptions?.provider,
+    model: validateOptions?.model,
   }
   let passed = 0
   let failed = 0
@@ -1932,8 +1938,8 @@ Connection:
   --json                 Raw JSON output for scripting
 
 LLM Configuration (for 'run' command):
-  --provider <name>      LLM provider (default: anthropic, or $LLM_PROVIDER)
-                         Supported: anthropic, openai, google, openrouter, groq, mistral, deepseek, xai, ...
+  --provider <name>      LLM provider (default: the default connection, or $LLM_PROVIDER)
+                         Supported: openai, google, openrouter, groq, mistral, deepseek, xai, ... (not Anthropic)
   --model <id>           Model to use (or $LLM_MODEL)
   --api-key <key>        API key (or $LLM_API_KEY, or provider-specific e.g. $OPENAI_API_KEY)
   --base-url <url>       Custom API endpoint (or $LLM_BASE_URL)

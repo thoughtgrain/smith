@@ -259,16 +259,17 @@ describe('resolveApiKey', () => {
 })
 
 describe('shouldSetupLlmConnection', () => {
-  it('forces setup for non-default providers even when connections already exist', () => {
+  it('sets up a connection when a provider is named, even when connections already exist', () => {
     expect(shouldSetupLlmConnection(2, { provider: 'deepseek', baseUrl: '' })).toBe(true)
   })
 
-  it('skips setup for the default anthropic provider when connections already exist', () => {
-    expect(shouldSetupLlmConnection(2, { provider: 'anthropic', baseUrl: '' })).toBe(false)
+  it('uses the default connection when nothing is named and connections exist', () => {
+    expect(shouldSetupLlmConnection(2, { provider: '', baseUrl: '' })).toBe(false)
   })
 
-  it('forces setup for custom endpoints', () => {
-    expect(shouldSetupLlmConnection(2, { provider: 'anthropic', baseUrl: 'https://api.example.com' })).toBe(true)
+  it('sets up custom endpoints, and asks for one when there are no connections', () => {
+    expect(shouldSetupLlmConnection(2, { provider: '', baseUrl: 'http://127.0.0.1:8000/v1' })).toBe(true)
+    expect(shouldSetupLlmConnection(0, { provider: '', baseUrl: '' })).toBe(true)
   })
 })
 

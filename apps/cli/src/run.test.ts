@@ -380,17 +380,18 @@ describe('run command', () => {
     expect(connections).toEqual([])
 
     await client.invoke('LLM_Connection:save', {
-      slug: 'anthropic-api',
-      name: 'Anthropic',
-      providerType: 'anthropic',
+      slug: 'deepseek-cli',
+      name: 'DeepSeek',
+      providerType: 'pi',
       authType: 'api_key',
       createdAt: 123,
     })
     await client.invoke('settings:setupLlmConnection', {
-      slug: 'anthropic-api',
+      slug: 'deepseek-cli',
       credential: 'sk-test-key',
+      piAuthProvider: 'deepseek',
     })
-    await client.invoke('LLM_Connection:setDefault', 'anthropic-api')
+    await client.invoke('LLM_Connection:setDefault', 'deepseek-cli')
 
     expect(mockWsServer!.invokedChannels).toEqual([
       'LLM_Connection:list',

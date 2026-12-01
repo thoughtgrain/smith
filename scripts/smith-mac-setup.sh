@@ -156,11 +156,10 @@ fi
 if (( BUILD_APP )); then
   step "Build $APP_NAME"
   # The release build (build-dmg.sh) with --app-only: an unsigned .app, no DMG. It stages what the
-  # app needs beside its code (the Claude Agent SDK and its native binary, ripgrep, Bun, the Pi
-  # interceptor) into the bundle, so it runs from /Applications. The first version of this script
-  # used electron:dist:dev:mac's shortcut instead, which leaves those in the checkout and only works
-  # for an app that stays inside it: the installed copy failed at launch with "Cannot find module
-  # '@anthropic-ai/claude-agent-sdk'". electron:build inside it compiles the addon again (seconds).
+  # app needs beside its code (ripgrep, Bun, the Pi interceptor) into the bundle, so it runs from
+  # /Applications. The first version of this script used electron:dist:dev:mac's shortcut instead,
+  # which leaves those in the checkout and only works for an app that stays inside it.
+  # electron:build inside it compiles the addon again (seconds).
   run bash apps/electron/scripts/build-dmg.sh arm64 --app-only
   BUILT="$ROOT/apps/electron/release/mac-arm64/$APP_NAME.app"
   (( DRY_RUN )) || [[ -d "$BUILT" ]] || die "No app at $BUILT after the build."

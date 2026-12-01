@@ -1,6 +1,6 @@
 # Smith
 
-Smith is my desktop app for working with agents: chats with Claude and other models, connected to my sources, skills and folders, with a writing space and a reader built in. It's a fork of [Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss) v0.16.0, reshaped around how I work on a Mac.
+Smith is my desktop app for working with agents: chats with local and hosted models, connected to my sources, skills and folders, with a writing space and a reader built in. It's a fork of [Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss) v0.16.0, reshaped around how I work on a Mac.
 
 The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, local folders), skills, permission modes, automations and the headless server. On top of that, I've added the pieces below and taken out the parts that depended on Craft's own servers.
 
@@ -25,6 +25,17 @@ The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, loc
 - **`smith-cli setup`** (`docs/cli.md`). Configures Smith from a script: a local model server, MCP sources with their guides, and a status listing. It works on the running app, or on a headless server it starts when the app isn't open, through the same calls the Settings screens make. It's what replaced OpenCode's config file in my Mac setup.
 - **A bridge for Nod** (`docs/cli.md`). `smith-cli nod-bridge` lets Nod, n8n's personal agent, hand tasks to Smith over MCP on 127.0.0.1. It needs a bearer token, it only sees sessions it started, and it only runs in Explore or Ask mode, so anything that changes files waits for my approval.
 - **Contrast checks.** `apps/electron/scripts/contrast/` audits every text colour in every theme against WCAG 2.2 AA.
+
+### Removed: Claude
+
+Smith doesn't connect to Claude or any other Anthropic model. Upstream ran Claude through Anthropic's Claude Agent SDK, which shipped a ~210 MB native `claude` binary inside the app; all of that is gone:
+
+- **The Claude backend.** `ClaudeAgent`, its event adapter, the Claude sign-in and token refresh, and the "Publish as Claude artifact" button. Every session runs on the Pi backend (`packages/pi-agent-server`), which talks to local model servers and other providers.
+- **The SDK.** `@anthropic-ai/claude-agent-sdk` is out of `package.json` and `bun.lock`, and the builds no longer stage it. `build-dmg.sh --app-only` fails if an `@anthropic-ai` package ends up in the app. In-process tools that came from the SDK now come from `packages/shared/src/mcp/in-process-server.ts`, on the open MCP SDK.
+- **Claude connections.** `claudeConnectionProblem()` refuses the `anthropic` provider, Pi's own Anthropic route and any base URL on an Anthropic host, in Settings, onboarding and `smith-cli`. Onboarding opens on **Local model**, and Settings → AI drops the Claude-only rows (1M context, subagent model, the 1-hour prompt cache). The Anthropic Messages wire format stays for third-party servers that speak it, like MiniMax and Kimi.
+- **`smith-cli run`** uses the default connection unless I pass `--base-url` or `--provider`, instead of defaulting to Anthropic.
+
+How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#taking-a-new-upstream-release).
 
 ### Turned off
 
@@ -51,7 +62,7 @@ bash scripts/smith-mac-setup.sh --dry-run   # what it would do
 bash scripts/smith-mac-setup.sh
 ```
 
-The setup script checks the Mac first, then installs bun if it's missing and installs the locked dependencies. Next it builds the on-device model addon; that step needs Xcode 26, and without it the Writing view falls back to a local model. Last, it builds an unsigned `Smith.app` into `~/Applications`, moving any older copy to the Trash, and writes two launchers to `~/.local/bin`: `smith` for the terminal app and `smith-cli`. It's safe to run again. mac-setup then runs `smith-cli setup` to point Smith at oMLX and add the MCP servers its other sections install (Hindsight, REA), so the app opens already set up.
+The setup script checks the Mac first, then installs bun if it's missing and installs the locked dependencies. Next it builds the on-device model addon; that step needs Xcode 26, and without it the Writing view falls back to a local model. Last, it builds an unsigned `Smith.app` into `/Applications`, moving any older copy to the Trash, and writes two launchers to `~/.local/bin`: `smith` for the terminal app and `smith-cli`. It's safe to run again. mac-setup then runs `smith-cli setup` to point Smith at oMLX and add the MCP servers its other sections install (Hindsight, REA), so the app opens already set up.
 
 Because the build is unsigned, macOS asks the first time I open it. macOS also asks for Accessibility the first time I use Quick Ask.
 
@@ -71,7 +82,7 @@ The workspace layout is upstream's:
 | `apps/electron` | The desktop app: main process, preload and the React renderer |
 | `apps/cli` | `smith-cli`, the WebSocket client for a running app or headless server, and the Nod bridge |
 | `apps/tui` | `smith`, the terminal front end |
-| `packages/shared` | Agent backends, sources, credentials, prompts, Feed, locales |
+| `packages/shared` | The agent backend, sources, credentials, prompts, Feed, locales |
 | `packages/server-core` | Sessions, RPC handlers, the web UI server |
 | `packages/ui` | Shared components and the Lookout glyphs |
 | `scripts/rebrand` | The Craft-to-Smith rename and its artwork |

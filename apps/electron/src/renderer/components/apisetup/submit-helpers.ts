@@ -18,10 +18,11 @@ export function resolvePiAuthProviderForSubmit(
 ): string | undefined {
   if (activePreset === 'custom') {
     // Pi SDK needs a provider hint for auth header formatting even when
-    // the URL is user-provided — default to anthropic as the safest baseline.
+    // the URL is user-provided. Upstream defaulted to anthropic; Smith defaults to the
+    // OpenAI format, which local and most third-party servers speak.
     const resolved = lastNonCustomPreset && lastNonCustomPreset !== 'custom'
       ? lastNonCustomPreset
-      : 'anthropic'
+      : 'openai'
     return PI_AUTH_PROVIDER_ALIASES[resolved] ?? resolved
   }
 

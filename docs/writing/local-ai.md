@@ -2,17 +2,18 @@
 
 I traced this through the code before planning the Writing view's AI, because the plan depends on it.
 
-## Three kinds of connection
+## Two kinds of connection
 
 Every model Smith talks to is an **LLM connection** (`packages/shared/src/config/llm-connections.ts`). Its `providerType` picks the engine:
 
 | providerType | Engine | What it's for |
 |---|---|---|
-| `anthropic` | Claude Agent SDK | Claude, with an API key or a Claude account |
 | `pi` | Pi SDK (`@earendil-works/pi-ai`) | 20+ hosted providers: OpenAI, ChatGPT accounts, Copilot, Gemini, OpenRouter… |
 | `pi_compat` | Pi SDK, pointed at a URL I give it | **Local models**, and any self-hosted or compatible endpoint |
 
 So local AI is `pi_compat`: a base URL plus a `customEndpoint` that says which wire format the server speaks, either `openai-completions` or `anthropic-messages`.
+
+Upstream had a third, `anthropic`, which ran Claude through Anthropic's Claude Agent SDK. Smith doesn't connect to Claude, so that backend is gone, and `claudeConnectionProblem()` refuses any connection that would reach Anthropic: the `anthropic` provider, Pi's own Anthropic route, or a base URL on an Anthropic host. The `anthropic-messages` wire format stays for third-party servers that speak it.
 
 ## What happens when I add a local model
 
@@ -27,7 +28,7 @@ So local AI is `pi_compat`: a base URL plus a `customEndpoint` that says which w
 
 - **Chats (sessions)** run in `packages/pi-agent-server`, a child process that wraps Pi's coding-agent SDK. It's a full agent loop with tools: read, write, edit, bash, grep, find and ls, plus Smith's session tools and any MCP sources I've connected. That means a local model has to **handle tool calls** through the OpenAI-compatible API, and needs a big enough context. Qwen3 models do both. A model without tool calling can chat but can't act.
 - **Utility calls** (session titles, summaries and the like) go through `queryMiniModel()`. When the session's connection is a custom endpoint, these prefer that endpoint too, so a local-only setup doesn't quietly reach for a cloud model.
-- **Each session picks its own connection.** I can keep chats on Claude and point a writing session at the local model, or the other way round.
+- **Each session picks its own connection.** I can keep chats on one model and point a writing session at another.
 - In **server mode** (Smith's remote server), the model calls happen wherever the server runs, so "local" means local to that machine.
 
 ## What's not there

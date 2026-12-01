@@ -12,28 +12,28 @@ import type { ApiSetupMethod } from '@/components/onboarding'
 
 describe('resolveSlugForMethod', () => {
   it('returns the base slug when it is available', () => {
-    const slug = resolveSlugForMethod('anthropic_api_key', null, new Set())
-    expect(slug).toBe('anthropic-api')
+    const slug = resolveSlugForMethod('local_model', null, new Set())
+    expect(slug).toBe('local-model')
   })
 
   it('reuses editingSlug when editing an existing connection', () => {
-    const slug = resolveSlugForMethod('anthropic_api_key', 'my-custom-slug', new Set(['anthropic-api']))
+    const slug = resolveSlugForMethod('local_model', 'my-custom-slug', new Set(['local-model']))
     expect(slug).toBe('my-custom-slug')
   })
 
   it('appends -2 when base slug is taken', () => {
-    const slug = resolveSlugForMethod('anthropic_api_key', null, new Set(['anthropic-api']))
-    expect(slug).toBe('anthropic-api-2')
+    const slug = resolveSlugForMethod('local_model', null, new Set(['local-model']))
+    expect(slug).toBe('local-model-2')
   })
 
   it('appends -3 when both base and -2 are taken', () => {
-    const slug = resolveSlugForMethod('anthropic_api_key', null, new Set(['anthropic-api', 'anthropic-api-2']))
-    expect(slug).toBe('anthropic-api-3')
+    const slug = resolveSlugForMethod('local_model', null, new Set(['local-model', 'local-model-2']))
+    expect(slug).toBe('local-model-3')
   })
 
   it('works for all setup methods', () => {
     const methods: ApiSetupMethod[] = [
-      'anthropic_api_key', 'claude_oauth',
+      'local_model',
       'pi_chatgpt_oauth', 'pi_copilot_oauth', 'pi_api_key',
     ]
     for (const method of methods) {
@@ -48,30 +48,18 @@ describe('resolveSlugForMethod', () => {
 // ============================================================
 
 describe('apiSetupMethodToConnectionSetup', () => {
-  it('anthropic_api_key includes credential, baseUrl, defaultModel, models', () => {
+  it('local_model includes credential, baseUrl, defaultModel, models', () => {
     const setup = apiSetupMethodToConnectionSetup(
-      'anthropic_api_key',
-      { credential: 'sk-ant-test', baseUrl: 'https://custom.api', connectionDefaultModel: 'claude-sonnet-4-6', models: ['model-a'] },
+      'local_model',
+      { credential: 'sk-test', baseUrl: 'https://custom.api', connectionDefaultModel: 'qwen-agent', models: ['model-a'] },
       null,
       new Set(),
     )
-    expect(setup.slug).toBe('anthropic-api')
-    expect(setup.credential).toBe('sk-ant-test')
+    expect(setup.slug).toBe('local-model')
+    expect(setup.credential).toBe('sk-test')
     expect(setup.baseUrl).toBe('https://custom.api')
-    expect(setup.defaultModel).toBe('claude-sonnet-4-6')
+    expect(setup.defaultModel).toBe('qwen-agent')
     expect(setup.models).toEqual(['model-a'])
-  })
-
-  it('claude_oauth includes only credential', () => {
-    const setup = apiSetupMethodToConnectionSetup(
-      'claude_oauth',
-      { credential: 'oauth-token-123' },
-      null,
-      new Set(),
-    )
-    expect(setup.slug).toBe('claude-max')
-    expect(setup.credential).toBe('oauth-token-123')
-    expect(setup.baseUrl).toBeUndefined()
   })
 
   it('pi_chatgpt_oauth maps to chatgpt-plus slug', () => {
@@ -89,7 +77,7 @@ describe('apiSetupMethodToConnectionSetup', () => {
       'pi_api_key',
       {
         credential: 'sk-pi',
-        piAuthProvider: 'anthropic',
+        piAuthProvider: 'openai',
         modelSelectionMode: 'userDefined3Tier',
       },
       null,
@@ -97,29 +85,30 @@ describe('apiSetupMethodToConnectionSetup', () => {
     )
     expect(setup.slug).toBe('pi-api-key')
     expect(setup.credential).toBe('sk-pi')
-    expect(setup.piAuthProvider).toBe('anthropic')
+    expect(setup.piAuthProvider).toBe('openai')
     expect(setup.modelSelectionMode).toBe('userDefined3Tier')
   })
 
   it('uses editingSlug when editing', () => {
     const setup = apiSetupMethodToConnectionSetup(
-      'anthropic_api_key',
+      'local_model',
       { credential: 'sk-ant' },
       'existing-connection',
-      new Set(['anthropic-api']),
+      new Set(['local-model']),
     )
     expect(setup.slug).toBe('existing-connection')
   })
 
   it('generates unique slug when base is taken', () => {
     const setup = apiSetupMethodToConnectionSetup(
-      'claude_oauth',
+      'pi_chatgpt_oauth',
       {},
       null,
-      new Set(['claude-max']),
+      new Set(['chatgpt-plus']),
     )
-    expect(setup.slug).toBe('claude-max-2')
+    expect(setup.slug).toBe('chatgpt-plus-2')
   })
+
 })
 
 // ============================================================

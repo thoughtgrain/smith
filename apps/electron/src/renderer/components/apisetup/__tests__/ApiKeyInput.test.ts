@@ -52,8 +52,8 @@ describe('resolvePiAuthProviderForSubmit', () => {
     expect(resolvePiAuthProviderForSubmit('custom', 'openai')).toBe('openai')
   })
 
-  it('defaults custom endpoint mode to anthropic routing when none was selected yet', () => {
-    expect(resolvePiAuthProviderForSubmit('custom', null)).toBe('anthropic')
+  it('defaults custom endpoint mode to OpenAI routing when none was selected yet', () => {
+    expect(resolvePiAuthProviderForSubmit('custom', null)).toBe('openai')
   })
 
   it('passes through non-custom presets unchanged', () => {

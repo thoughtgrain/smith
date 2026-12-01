@@ -2,9 +2,9 @@
  * Agent Factory
  *
  * Creates the appropriate AI agent based on configuration.
- * Supports two agents:
- * - ClaudeAgent (Anthropic) - Default, using @anthropic-ai/claude-agent-sdk
- * - PiAgent (Pi) - Using @earendil-works/pi-ai SDK
+ * Smith runs every connection through PiAgent (@earendil-works/pi-ai). Upstream's Claude backend
+ * (ClaudeAgent, on Anthropic's Claude Agent SDK) is removed: Smith doesn't connect to Claude, so
+ * the 'anthropic' provider is refused here with a readable error (see SMITH_NO_CLAUDE).
  *
  * All agents implement AgentBackend directly.
  *
@@ -23,7 +23,6 @@ import type {
   CoreBackendConfig,
   BackendHostRuntimeContext,
 } from './types.ts';
-import { ClaudeAgent } from '../claude-agent.ts';
 import { PiAgent } from '../pi-agent.ts';
 import {
   getLlmConnection,
@@ -36,7 +35,7 @@ import type { LlmConnectionType, CustomEndpointConfig } from '../../config/llm-c
 import {
   isValidProviderAuthCombination,
 } from '../../config/llm-connections.ts';
-import { parseValidationError, type LlmValidationResult } from '../../config/llm-validation.ts';
+import { parseValidationError, type LlmValidationResult } from '../../config/connection-errors.ts';
 import type { ModelFetchResult } from '../../config/model-fetcher.ts';
 // Model resolution utilities
 import { getModelProvider, DEFAULT_MODEL, normalizeDeprecatedModelId } from '../../config/models.ts';
@@ -57,15 +56,17 @@ import {
   resolveBackendHostTooling as resolveHostToolingPaths,
   resolveBackendRuntimePaths,
 } from './internal/runtime-resolver.ts';
-import { anthropicDriver } from './internal/drivers/anthropic.ts';
 import { piDriver } from './internal/drivers/pi.ts';
 
-const DRIVER_REGISTRY: Record<AgentProvider, ProviderDriver> = {
-  anthropic: anthropicDriver,
+/** Why a Claude/Anthropic connection can't be used. Smith has no Claude backend. */
+export const SMITH_NO_CLAUDE = "Smith doesn't connect to Claude or other Anthropic models. Use a local model server (oMLX) or another provider in Settings → AI."
+
+const DRIVER_REGISTRY: Partial<Record<AgentProvider, ProviderDriver>> = {
   pi: piDriver,
 };
 
 function getProviderDriver(provider: AgentProvider): ProviderDriver {
+  if (provider === 'anthropic') throw new Error(SMITH_NO_CLAUDE);
   const driver = DRIVER_REGISTRY[provider];
   if (!driver) {
     throw new Error(`No backend driver registered for provider: ${provider}`);
@@ -95,15 +96,9 @@ function resolveDriverRuntime(
  * @returns The detected provider
  */
 export function detectProvider(authType: string): AgentProvider {
-  switch (authType) {
-    case 'api_key':
-    case 'oauth_token':
-      return 'anthropic';
-
-    // Default to Anthropic for unknown types
-    default:
-      return 'anthropic';
-  }
+  void authType;
+  // Smith routes everything through Pi
+  return 'pi';
 }
 
 /**
@@ -115,14 +110,7 @@ export function detectProvider(authType: string): AgentProvider {
  *
  * @example
  * ```typescript
- * // Create Anthropic (Claude) backend
- * const backend = createBackend({
- *   provider: 'anthropic',
- *   workspace: myWorkspace,
- *   model: 'claude-sonnet-4-6',
- * });
- *
- * // Create Pi backend (routes OpenAI / Copilot / Bedrock / etc. via Pi SDK)
+ * // Create a Pi backend (routes OpenAI / Copilot / Bedrock / etc. via Pi SDK)
  * const piBackend = createBackend({
  *   provider: 'pi',
  *   workspace: myWorkspace,
@@ -132,8 +120,7 @@ export function detectProvider(authType: string): AgentProvider {
 export function createBackend(config: BackendConfig): AgentBackend {
   switch (config.provider) {
     case 'anthropic':
-      // ClaudeAgent implements AgentBackend directly
-      return new ClaudeAgent(config);
+      throw new Error(SMITH_NO_CLAUDE);
 
     case 'pi':
       // PiAgent implements AgentBackend directly
@@ -190,7 +177,7 @@ export function createBackendFromResolvedContext(args: {
 
 /**
  * Initialize backend host runtime wiring once at app startup.
- * Keeps runtime/bootstrap details (Claude SDK executable, Pi interceptor bundle)
+ * Keeps runtime/bootstrap details (the Pi interceptor bundle)
  * behind backend internals.
  */
 export function initializeBackendHostRuntime(args: {
@@ -221,7 +208,7 @@ export function resolveBackendHostTooling(args: {
  * @returns Array of provider identifiers that have working implementations
  */
 export function getAvailableProviders(): AgentProvider[] {
-  return ['anthropic', 'pi'];
+  return ['pi'];
 }
 
 /**
@@ -242,7 +229,7 @@ export function isProviderAvailable(provider: AgentProvider): boolean {
  * Map LlmProviderType to AgentProvider (SDK selection).
  *
  * AgentProvider determines which backend class to instantiate:
- * - 'anthropic' → ClaudeAgent
+ * - 'anthropic' → refused (SMITH_NO_CLAUDE); kept so stored connections are recognised
  * - 'pi' → PiAgent
  *
  * @param providerType - The full provider type from LLM connection
@@ -250,7 +237,7 @@ export function isProviderAvailable(provider: AgentProvider): boolean {
  */
 export function providerTypeToAgentProvider(providerType: LlmProviderType): AgentProvider {
   switch (providerType) {
-    // Anthropic SDK backend (direct API only)
+    // Upstream's Claude backend; refused when a backend is built
     case 'anthropic':
       return 'anthropic';
 
@@ -262,7 +249,7 @@ export function providerTypeToAgentProvider(providerType: LlmProviderType): Agen
     default:
       // Exhaustive check
       const _exhaustive: never = providerType;
-      return 'anthropic';
+      return 'pi';
   }
 }
 
@@ -281,7 +268,7 @@ export function connectionTypeToProvider(connectionType: LlmConnectionType): Age
     case 'openai-compat':
       return 'pi'; // Legacy OpenAI connections are now routed through Pi
     default:
-      return 'anthropic';
+      return 'pi';
   }
 }
 
@@ -361,8 +348,8 @@ export function resolveBackendContext(args: {
   );
 
   const provider = connection
-    ? providerTypeToAgentProvider(connection.providerType || 'anthropic')
-    : 'anthropic';
+    ? providerTypeToAgentProvider(connection.providerType || 'pi')
+    : 'pi';
 
   const authType = connection
     ? connectionAuthTypeToBackendAuthType(connection.authType)
@@ -404,8 +391,9 @@ export function resolveSetupTestConnectionHint(args: {
     };
   }
 
+  if (args.provider === 'anthropic') throw new Error(SMITH_NO_CLAUDE);
   return {
-    providerType: args.baseUrl ? 'pi_compat' : 'anthropic',
+    providerType: args.baseUrl ? 'pi_compat' : 'pi',
   };
 }
 
@@ -503,7 +491,7 @@ export function createConfigFromConnection(
   baseConfig: Omit<BackendConfig, 'provider' | 'authType' | 'providerType'>
 ): BackendConfig {
   // Use new providerType if available, fall back to legacy type
-  const providerType = connection.providerType || (connection.type ? connectionTypeToProvider(connection.type) as unknown as LlmProviderType : 'anthropic');
+  const providerType = connection.providerType || (connection.type ? connectionTypeToProvider(connection.type) as unknown as LlmProviderType : 'pi');
   const provider = providerTypeToAgentProvider(providerType);
 
   return {
@@ -548,14 +536,14 @@ export function createBackendFromConnection(
 
   const context: ResolvedBackendContext = {
     connection,
-    provider: providerTypeToAgentProvider(connection.providerType || 'anthropic'),
+    provider: providerTypeToAgentProvider(connection.providerType || 'pi'),
     authType: connectionAuthTypeToBackendAuthType(connection.authType),
     resolvedModel: resolveModelForProvider(
-      providerTypeToAgentProvider(connection.providerType || 'anthropic'),
+      providerTypeToAgentProvider(connection.providerType || 'pi'),
       baseConfig.model,
       connection
     ),
-    capabilities: BACKEND_CAPABILITIES[providerTypeToAgentProvider(connection.providerType || 'anthropic')],
+    capabilities: BACKEND_CAPABILITIES[providerTypeToAgentProvider(connection.providerType || 'pi')],
   };
 
   if (hostRuntime) {
@@ -586,7 +574,7 @@ export const BACKEND_CAPABILITIES: Record<AgentProvider, {
   /** Whether the backend needs an HTTP pool server (external subprocess can't access McpClientPool directly) */
   needsHttpPoolServer: boolean;
 }> = {
-  anthropic: { needsHttpPoolServer: false },
+  anthropic: { needsHttpPoolServer: false }, // never built; see SMITH_NO_CLAUDE
   pi: { needsHttpPoolServer: false },
 };
 
@@ -597,7 +585,6 @@ export const BACKEND_CAPABILITIES: Record<AgentProvider, {
 /**
  * Get the default auth type for a provider when none is explicitly specified.
  *
- * - anthropic: undefined (Claude uses env vars, not explicit authType)
  * - pi: 'api_key'
  */
 export function getDefaultAuthType(provider: AgentProvider): LlmAuthType | undefined {
@@ -616,7 +603,6 @@ export function getDefaultAuthType(provider: AgentProvider): LlmAuthType | undef
  * Resolve the model ID for a given provider, validating against the connection's model list.
  *
  * Each provider has different defaults and validation:
- * - Anthropic: falls back to DEFAULT_MODEL (Opus)
  * - Pi: falls back to empty string (Pi selects model internally)
  *
  * @param provider - The agent provider
@@ -760,12 +746,6 @@ export async function testBackendConnection(args: {
         miniModel: testModel,
         // Only the key under test: an endpoint or token another session left in process.env
         // would decide the result otherwise.
-        connectionEnv: args.provider === 'anthropic'
-          ? {
-            ANTHROPIC_API_KEY: trimmedKey,
-            ...(args.baseUrl?.trim() ? { ANTHROPIC_BASE_URL: args.baseUrl.trim() } : {}),
-          }
-          : undefined,
       },
       hostRuntime: args.hostRuntime,
       providerOptions: { piAuthProvider: args.connection?.piAuthProvider },
@@ -821,8 +801,8 @@ export async function testBackendConnection(args: {
 /**
  * Validate an LLM connection by dispatching to provider-specific validation.
  *
- * - Anthropic/compat/Bedrock/Vertex: validates via Claude Agent SDK (query with maxTurns:1)
- * - OpenAI/Copilot/Pi: returns success (these providers validate on connect, no pre-flight check available)
+ * - Pi: returns success (it validates on connect; no pre-flight check available)
+ * - Anthropic: refused (SMITH_NO_CLAUDE)
  *
  * For more thorough provider-specific validation (model list checks, OAuth refresh, etc.),
  * see the IPC handler in apps/electron/src/main/ipc.ts.
@@ -838,16 +818,9 @@ export async function validateConnection(
   const provider = providerTypeToAgentProvider(connection.providerType);
 
   switch (provider) {
-    case 'anthropic': {
-      // Anthropic-based providers can be validated via the Claude Agent SDK
-      const { validateAnthropicConnection } = await import('../../config/llm-validation.ts');
-      return validateAnthropicConnection({
-        model: connection.defaultModel || DEFAULT_MODEL,
-        apiKey: credentials.apiKey,
-        oauthToken: credentials.oauthToken,
-        baseUrl: connection.baseUrl,
-      });
-    }
+    case 'anthropic':
+      void credentials;
+      return { success: false, error: SMITH_NO_CLAUDE };
 
     case 'pi':
       // Pi validates on connect via its auth storage — no pre-flight check available

@@ -5,7 +5,6 @@ import { CraftAgentsSymbol } from "@/components/icons/CraftAgentsSymbol"
 import { StepFormLayout } from "./primitives"
 import { ProviderMark } from "./ProviderMark"
 
-import claudeIcon from "@/assets/provider-icons/claude.svg"
 import openaiIcon from "@/assets/provider-icons/openai.svg"
 import copilotIcon from "@/assets/provider-icons/copilot.svg"
 
@@ -13,7 +12,7 @@ import copilotIcon from "@/assets/provider-icons/copilot.svg"
  * The high-level provider choice the user makes on first launch.
  * This maps to one or more ApiSetupMethods downstream.
  */
-export type ProviderChoice = 'claude' | 'chatgpt' | 'copilot' | 'api_key' | 'local'
+export type ProviderChoice = 'chatgpt' | 'copilot' | 'api_key' | 'local'
 
 interface ProviderOption {
   id: ProviderChoice
@@ -22,9 +21,8 @@ interface ProviderOption {
   icon: React.ReactNode
 }
 
-// Marks follow the text color (OpenAI and Copilot are monochrome); Claude keeps its brand color.
+// Marks follow the text color (OpenAI and Copilot are monochrome).
 const PROVIDER_ICONS: Record<ProviderChoice, React.ReactNode> = {
-  claude: <ProviderMark src={claudeIcon} />,
   chatgpt: <ProviderMark src={openaiIcon} mono />,
   copilot: <ProviderMark src={copilotIcon} mono />,
   api_key: <Key className="size-6 p-0.5" strokeWidth={1.75} />,
@@ -49,10 +47,10 @@ export function ProviderSelectStep({ onSelect, onSkip }: ProviderSelectStepProps
 
   const PROVIDER_OPTIONS: ProviderOption[] = [
     {
-      id: 'claude',
-      name: t("onboarding.providerSelect.claudeProMax"),
-      description: t("onboarding.providerSelect.claudeProMaxDesc"),
-      icon: PROVIDER_ICONS.claude,
+      id: 'local',
+      name: t("onboarding.providerSelect.localModel"),
+      description: t("onboarding.providerSelect.localModelDesc"),
+      icon: PROVIDER_ICONS.local,
     },
     {
       id: 'chatgpt',
@@ -71,12 +69,6 @@ export function ProviderSelectStep({ onSelect, onSkip }: ProviderSelectStepProps
       name: t("onboarding.providerSelect.otherProvider"),
       description: t("onboarding.providerSelect.otherProviderDesc"),
       icon: PROVIDER_ICONS.api_key,
-    },
-    {
-      id: 'local',
-      name: t("onboarding.providerSelect.localModel"),
-      description: t("onboarding.providerSelect.localModelDesc"),
-      icon: PROVIDER_ICONS.local,
     },
   ]
 
