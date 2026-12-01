@@ -157,6 +157,17 @@ echo "Building Electron app..."
 cd "$ROOT_DIR"
 bun run electron:build
 
+# 6a. The Pi agent server: every session runs in this subprocess. electron:build bundles it into
+#     packages/pi-agent-server/dist, and electron-builder.yml ships apps/electron/resources/
+#     pi-agent-server, so copy it across (scripts/build/common.ts copyPiAgentServer does the same).
+#     Without it the app fails every chat with "piServerPath not configured".
+PI_SOURCE="$ROOT_DIR/packages/pi-agent-server/dist"
+require_path "$PI_SOURCE/index.js" "Pi agent server bundle" "electron:build should have built it; see its output above."
+echo "Copying Pi agent server..."
+rm -rf "$ELECTRON_DIR/resources/pi-agent-server"
+mkdir -p "$ELECTRON_DIR/resources"
+cp -R "$PI_SOURCE" "$ELECTRON_DIR/resources/pi-agent-server"
+
 # 7. Package with electron-builder
 echo "Packaging app with electron-builder..."
 cd "$ELECTRON_DIR"
@@ -199,6 +210,7 @@ if [ "$APP_ONLY" = true ]; then
     [ "$ARCH" = "x64" ] && APP_PATH="$ELECTRON_DIR/release/mac/Smith.app"
     require_path "$APP_PATH" "Built app" "See the electron-builder output above."
     require_path "$APP_PATH/Contents/Resources/app/node_modules/@vscode/ripgrep/bin/rg" "ripgrep inside the app" "The ripgrep staging step above didn't copy it."
+    require_path "$APP_PATH/Contents/Resources/app/resources/pi-agent-server/index.js" "Pi agent server inside the app" "The Pi agent server step above didn't copy it."
     if [ -e "$APP_PATH/Contents/Resources/app/node_modules/@anthropic-ai" ]; then
         echo "ERROR: the app carries @anthropic-ai packages; Smith ships without them."
         exit 1

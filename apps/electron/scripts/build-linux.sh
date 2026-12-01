@@ -143,6 +143,17 @@ echo "Building Electron app..."
 cd "$ROOT_DIR"
 bun run electron:build
 
+# 6a. The Pi agent server: every session runs in this subprocess. electron:build bundles it into
+#     packages/pi-agent-server/dist, and electron-builder.yml ships apps/electron/resources/
+#     pi-agent-server, so copy it across (scripts/build/common.ts copyPiAgentServer does the same).
+#     Without it the app fails every chat with "piServerPath not configured".
+PI_SOURCE="$ROOT_DIR/packages/pi-agent-server/dist"
+require_path "$PI_SOURCE/index.js" "Pi agent server bundle" "electron:build should have built it; see its output above."
+echo "Copying Pi agent server..."
+rm -rf "$ELECTRON_DIR/resources/pi-agent-server"
+mkdir -p "$ELECTRON_DIR/resources"
+cp -R "$PI_SOURCE" "$ELECTRON_DIR/resources/pi-agent-server"
+
 # 7. Package with electron-builder
 echo "Packaging app with electron-builder..."
 cd "$ELECTRON_DIR"
