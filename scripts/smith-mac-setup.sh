@@ -62,8 +62,8 @@ step "Checks"
 MACOS_MAJOR="$(sw_vers -productVersion | cut -d. -f1)"
 ok "macOS $(sw_vers -productVersion) on Apple Silicon"
 
-# The on-device addon needs Xcode 26's SDK (the FoundationModels framework). Anything else here
-# only needs the Command Line Tools.
+# The on-device addon needs full Xcode 26: the FoundationModels framework and its Swift macros,
+# which the Command Line Tools don't have. Anything else here only needs the Command Line Tools.
 ON_DEVICE=1
 if (( MACOS_MAJOR < 26 )); then
   warn "macOS $MACOS_MAJOR can't run Apple's on-device model (it needs 26); the Writing view will use a local model."
@@ -78,8 +78,14 @@ if [[ ! -d "$SDK/System/Library/Frameworks/FoundationModels.framework" ]]; then
     warn "The active SDK has no FoundationModels (Xcode 26 or newer needed: mac-setup.sh --with xcode); the addon is skipped."
   fi
   ON_DEVICE=0
+elif [[ "$(xcode-select -p 2>/dev/null)" != *.app/* ]]; then
+  # The Command Line Tools have the framework but not its Swift macros, so the addon can't compile
+  if (( ON_DEVICE )); then
+    warn "Apple's on-device model needs full Xcode 26 to build (the Command Line Tools lack its Swift macros: mac-setup.sh --with xcode); the addon is skipped and the Writing view uses a local model."
+  fi
+  ON_DEVICE=0
 else
-  ok "SDK with FoundationModels: $(xcodebuild -version 2>/dev/null | head -1 || echo 'Command Line Tools')"
+  ok "Xcode with FoundationModels: $(xcodebuild -version 2>/dev/null | head -1)"
 fi
 
 # ---------------------------------------------------------------------------------------------------

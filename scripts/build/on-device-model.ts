@@ -1,7 +1,8 @@
 /**
  * Compiles the Writing view's on-device model addon (`apps/electron/src/main/native/on-device-model.swift`
  * plus its N-API glue, `on-device-model.c`) to `apps/electron/dist/native/on-device-model.node`.
- * macOS only; needs Xcode 26 (or its Command Line Tools) for the FoundationModels SDK.
+ * macOS only; needs full Xcode 26. The Command Line Tools have the FoundationModels framework but
+ * not its Swift macros (@Generable, @Guide), so with only them it stops early and says so.
  *
  * Per architecture: clang compiles the glue to an object, swiftc compiles the Swift and links
  * both into a loadable library with the N-API symbols left to Node (`-undefined dynamic_lookup`).
@@ -25,10 +26,29 @@ const ARCHS = ['arm64', 'x86_64'] as const
 async function run(cmd: string[], cwd: string, what: string): Promise<void> {
   const proc = spawn({ cmd, cwd, stdout: 'inherit', stderr: 'inherit' })
   const code = await proc.exited
-  if (code !== 0) throw new Error(`${what} exited with ${code} (Xcode 26 or its Command Line Tools needed: xcode-select --install)`)
+  if (code !== 0) throw new Error(`${what} exited with ${code} (full Xcode 26 needed)`)
+}
+
+/**
+ * Why this Mac can't build the addon, or undefined if it can try. The FoundationModels macros
+ * ship with Xcode's toolchain only: with the Command Line Tools as the developer directory, swiftc
+ * finds the framework and then fails on every @Generable with "plugin for module
+ * 'FoundationModelsMacros' not found", hundreds of lines that hide the one useful sentence.
+ */
+export function onDeviceToolchainProblem(): string | undefined {
+  if (process.platform !== 'darwin') return 'Apple\'s on-device model is macOS only'
+  const result = Bun.spawnSync(['xcode-select', '-p'])
+  const developerDir = result.stdout.toString().trim()
+  if (result.exitCode !== 0 || !developerDir) return 'no developer tools (xcode-select --install, or full Xcode 26 for this addon)'
+  if (!developerDir.includes('.app/')) {
+    return `it needs full Xcode 26, and ${developerDir} is the Command Line Tools, which lack the FoundationModels macros (mac-setup.sh --with xcode, then sudo xcode-select -s /Applications/Xcode.app)`
+  }
+  return undefined
 }
 
 export async function compileOnDeviceModel(rootDir: string): Promise<string> {
+  const problem = onDeviceToolchainProblem()
+  if (problem) throw new Error(problem)
   const swift = join(rootDir, ON_DEVICE_SWIFT)
   const glue = join(rootDir, ON_DEVICE_GLUE)
   const output = join(rootDir, ON_DEVICE_OUTPUT)
