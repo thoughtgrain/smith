@@ -29,6 +29,7 @@ import type { PermissionMode } from './mode-manager.ts';
 import type { LoadedSource } from '../sources/types.ts';
 import { buildCallLlmRequest, type LLMQueryRequest, type LLMQueryResult } from './llm-tool.ts';
 import { getLlmConnections, getDefaultLlmConnection } from '../config/storage.ts';
+import { isClaudeModel } from '../config/models.ts';
 import { loadAllSources } from '../sources/storage.ts';
 import type { ApiServerConfig } from '../mcp/mcp-pool.ts';
 
@@ -433,6 +434,8 @@ export abstract class BaseAgent implements AgentBackend {
   }
 
   setModel(model: string): void {
+    // Smith doesn't run Claude models, whichever provider lists them (createBackend checks too)
+    if (isClaudeModel(model)) throw new Error("Smith doesn't run Claude or other Anthropic models. Pick another model.");
     this._model = model;
   }
 

@@ -535,6 +535,11 @@ export class PiAgent extends BaseAgent {
         ...(sessionDir ? { CRAFT_SESSION_DIR: sessionDir } : {}),
         // Propagate debug mode
         CRAFT_DEBUG: (process.argv.includes('--debug') || process.env.CRAFT_DEBUG === '1') ? '1' : '0',
+        // No phoning home from the Pi SDK: PI_TELEMETRY=0 drops its attribution headers (it tags
+        // OpenRouter, NVIDIA and Cloudflare requests as coming from pi), and PI_OFFLINE stops it
+        // refreshing model catalogs from pi.dev. Provider model lists come from Smith's own refresh.
+        PI_TELEMETRY: '0',
+        PI_OFFLINE: '1',
       },
     });
 

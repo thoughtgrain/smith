@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronRight, Flag, MessageSquare, Pencil, Play, Pl
 import { useTranslation } from 'react-i18next'
 import { useAtomValue } from 'jotai'
 import { AnimatedCollapsibleContent, Spinner } from '@craft-agent/ui'
-import { DEFAULT_MODEL, getModelShortName } from '@config/models'
+import { getModelShortName } from '@config/models'
 import { cn } from '@/lib/utils'
 import { getProviderIcon } from '@/lib/provider-icons'
 import { formatShortAge } from '@/utils/session'
@@ -440,7 +440,7 @@ function AddSubtask({
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
 
   const options = React.useMemo(() => (modelGroups ?? []).flatMap(g => g.models), [modelGroups])
-  const [model, setModel] = React.useState(() => defaultModel ?? options[0]?.id ?? DEFAULT_MODEL)
+  const [model, setModel] = React.useState(() => defaultModel ?? options[0]?.id ?? '')
 
   React.useEffect(() => {
     if (composing) inputRef.current?.focus()

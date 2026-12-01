@@ -186,7 +186,7 @@ export function ApiKeyInput({
   onSubmit,
   formId = "api-key-form",
   disabled,
-  providerType = 'anthropic',
+  providerType = 'pi_api_key',
   initialValues,
 }: ApiKeyInputProps) {
   // Get presets based on provider type
@@ -810,7 +810,7 @@ export function ApiKeyInput({
                 setConnectionDefaultModel(e.target.value)
                 setModelError(null)
               }}
-              placeholder="e.g. claude-opus-5-5, claude-opus-4-8, claude-sonnet-5, claude-haiku-4-5"
+              placeholder="e.g. qwen-agent, gemma-dev"
               className="border-0 bg-transparent shadow-none"
               disabled={isDisabled}
             />

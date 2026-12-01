@@ -14,7 +14,7 @@ import { useLabels } from '@/hooks/useLabels'
 import { getSessionTitle } from '@/utils/session'
 import { routes } from '@/lib/navigate'
 import { resolveTaskScopeLabelId } from '@craft-agent/shared/labels'
-import { DEFAULT_MODEL, getModelShortName } from '@config/models'
+import { getModelShortName, isClaudeModel } from '@config/models'
 import { getDefaultModelsForConnection, type LlmConnectionWithStatus } from '@config/llm-connections'
 import type { SessionStatus } from '@/config/session-status-config'
 import type { KanbanColumnDef } from '@craft-agent/shared/projects/types'
@@ -75,7 +75,7 @@ function buildModelCatalog(connections: LlmConnectionWithStatus[]): {
       const id = typeof m === 'string' ? m : m.id
       const name = typeof m === 'string' ? getModelShortName(m) : m.name || getModelShortName(m.id)
       return { id, name }
-    })
+    }).filter(m => !isClaudeModel(m.id)) // Smith doesn't run Claude, whoever serves it
     if (models.length === 0) continue
     for (const m of models) modelToConnection.set(m.id, conn.slug)
     // Provider key drives the brand icon: 'anthropic' resolves directly; Pi
@@ -162,6 +162,9 @@ export function KanbanBoardContainer() {
     () => buildModelCatalog(llmConnections),
     [llmConnections]
   )
+  // Shown for sessions that never recorded a model, and preselected for new subtasks. Upstream
+  // used its Claude default; Smith uses the first model a connection offers.
+  const boardDefaultModel = subtaskModelGroups[0]?.models[0]?.id ?? ''
 
   // Per-project columns apply only when exactly one project is in focus — the
   // cross-project "all tasks" view always uses the default 3 columns so it stays
@@ -258,20 +261,20 @@ export function KanbanBoardContainer() {
         id: child.id,
         title: getSessionTitle(child),
         runState: deriveRunState(child, statusesById),
-        model: child.model ?? DEFAULT_MODEL,
+        model: child.model ?? boardDefaultModel,
         taskNodeId: child.taskNodeId,
         createdAt: child.createdAt,
       }))
       // Spec-backed tiles show one row per DAG node (bound to its latest child session,
       // or pending when never run) plus unadopted quick-adds; plain tiles show children.
       const specNodes = meta.taskSlug ? specNodesBySlug.get(meta.taskSlug) : undefined
-      const subtasks = mergeSubtaskRows(specNodes, children, DEFAULT_MODEL)
+      const subtasks = mergeSubtaskRows(specNodes, children, boardDefaultModel)
       result.push({
         id: meta.id,
         title: getSessionTitle(meta),
         column,
         statusId,
-        model: meta.model ?? DEFAULT_MODEL,
+        model: meta.model ?? boardDefaultModel,
         projectId: meta.projectId,
         taskSlug: meta.taskSlug,
         subtasks,
@@ -287,7 +290,7 @@ export function KanbanBoardContainer() {
       })
     }
     return result
-  }, [metaMap, statusesById, specNodesBySlug])
+  }, [metaMap, statusesById, specNodesBySlug, boardDefaultModel])
 
   // Project filter: empty selection = show all. While a filter is active, tiles
   // with no project are hidden (an explicit "No project" option is a later add).
@@ -297,7 +300,6 @@ export function KanbanBoardContainer() {
     return tasks.filter(task => task.projectId !== undefined && allow.has(task.projectId))
   }, [tasks, projectFilter])
 
-  const defaultSubtaskModel = modelToConnection.has(DEFAULT_MODEL) ? DEFAULT_MODEL : undefined
 
   const handleToggleSubtasks = React.useCallback((taskId: string) => {
     setExpandedTaskIds(prev => {
@@ -552,7 +554,7 @@ export function KanbanBoardContainer() {
         }}
         modelGroups={subtaskModelGroups}
         modelToConnection={modelToConnection}
-        defaultModel={defaultSubtaskModel ?? DEFAULT_MODEL}
+        defaultModel={boardDefaultModel}
       />
     )
   }
@@ -614,7 +616,7 @@ export function KanbanBoardContainer() {
           onAddSubtask={handleAddSubtask}
           onRunSubtasks={handleRunSubtasks}
           subtaskModelGroups={subtaskModelGroups}
-          defaultSubtaskModel={defaultSubtaskModel}
+          defaultSubtaskModel={boardDefaultModel || undefined}
           onCreateTask={handleCreateTask}
           onMoveTask={handleMoveTask}
           columnDropStatus={columnStatus}

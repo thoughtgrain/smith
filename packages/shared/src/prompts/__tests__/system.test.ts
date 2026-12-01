@@ -31,13 +31,11 @@ describe('system prompt guidance', () => {
     expect(prompt.length).toBeLessThan(22_000)
   })
 
-  it('limits subagents only where the Agent tool exists (Claude)', () => {
-    const claude = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace')
-    const pi = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace', undefined, 'Smith Backend')
-
-    expect(claude).toContain('## Subagents (Agent tool)')
-    expect(claude).toContain('Use `Explore` for read-only searches')
-    expect(pi).not.toContain('## Subagents (Agent tool)')
+  it('has no Claude subagent section: Smith runs on Pi, which has no Agent tool', () => {
+    const prompt = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace')
+    expect(prompt).not.toContain('## Subagents (Agent tool)')
+    expect(prompt).toContain('powered by Smith Backend')
+    expect(prompt).not.toContain('Claude Code')
   })
 
   it('treats date/time as current now without overriding explicit dated content', () => {
@@ -368,10 +366,8 @@ describe('coding agent profile', () => {
     if (getBrowserToolEnabled()) expect(prompt).toContain('dev server')
   })
 
-  it('gives the subagent guidance only to Claude, which has the Agent tool', () => {
-    expect(coding()).toContain('## Subagents (Agent tool)')
-    const pi = getSystemPrompt(undefined, undefined, '/tmp/workspace', '/tmp/workspace', undefined, 'Smith Backend', undefined, undefined, 'coding')
-    expect(pi).not.toContain('## Subagents (Agent tool)')
+  it('has no Claude subagent section', () => {
+    expect(coding()).not.toContain('## Subagents (Agent tool)')
   })
 
   it('shares those sections with the default prompt instead of copying them', () => {
@@ -383,7 +379,7 @@ describe('coding agent profile', () => {
       const end = prompt.indexOf('\n## ', start)
       return prompt.slice(start, end === -1 ? undefined : end)
     }
-    for (const heading of ['## Preview Blocks', '## Structured Data', '## Diagrams', '## Subagents', '## LLM Tool', '## Pages', '## Document Tools']) {
+    for (const heading of ['## Preview Blocks', '## Structured Data', '## Diagrams', '## LLM Tool', '## Pages', '## Document Tools']) {
       expect(plain).toContain(section(heading))
     }
     if (getBrowserToolEnabled()) {

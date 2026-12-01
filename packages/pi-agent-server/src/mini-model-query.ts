@@ -1,6 +1,6 @@
 import type { ModelRegistry as PiModelRegistry } from '@earendil-works/pi-coding-agent';
 import type { LLMQueryResult } from '../../shared/src/agent/llm-tool.ts';
-import { getDefaultSummarizationModel } from '../../shared/src/config/models.ts';
+import { getDefaultSummarizationModel, isClaudeModel } from '../../shared/src/config/models.ts';
 import { PI_PREFERRED_DEFAULTS } from '../../shared/src/config/llm-connections.ts';
 import { stripPiPrefix } from './custom-endpoint-models.ts';
 import { isDeniedMiniModelId, isModelRejectionError, resolvePiModel } from './model-resolution.ts';
@@ -32,7 +32,7 @@ export async function queryMiniModel(
     getDefaultSummarizationModel(),
     options.sessionModel,
     ...(options.authProvider ? PI_PREFERRED_DEFAULTS[options.authProvider] ?? [] : []),
-  ].filter((candidate): candidate is string => !!candidate && !isDeniedMiniModelId(candidate, options.authProvider));
+  ].filter((candidate): candidate is string => !!candidate && !isClaudeModel(candidate) && !isDeniedMiniModelId(candidate, options.authProvider));
 
   const triedModels = new Set<string>();
   let currentModel = options.model;

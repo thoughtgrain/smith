@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ANTHROPIC_MODELS, getModelDisplayName, type ModelDefinition } from '@config/models'
+import { getModelDisplayName, type ModelDefinition } from '@config/models'
 import {
   isCompatProvider,
   resolveEffectiveConnectionSlug,
@@ -80,8 +80,9 @@ export function useModelPickerState({
   const availableModels = React.useMemo<Array<ModelDefinition | string>>(() => {
     // Connection removed: never fall through to another connection's models
     if (connectionUnavailable) return []
-    // Every connection has models (backfillAllConnectionModels); ANTHROPIC_MODELS is a safety net
-    return effectiveConnectionDetails?.models || ANTHROPIC_MODELS
+    // Every connection has models (backfillAllConnectionModels). Upstream fell back to the Claude
+    // list here; Smith shows none rather than models it can't use.
+    return effectiveConnectionDetails?.models || []
   }, [effectiveConnectionDetails, connectionUnavailable])
 
   const thinkingDisabled = React.useMemo(() => {

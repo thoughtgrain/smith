@@ -2154,6 +2154,43 @@ function synthesizeMalformedBodyResponse(
 }
 
 // ============================================================================
+// NO CLAUDE
+// ============================================================================
+
+// Smith doesn't connect to Claude. Settings, the CLI and the backend factory refuse Claude
+// connections and models already; this is the last gate, on the wire, for anything that slips
+// past them (a stale config, a provider that resells Claude). Kept free of imports: this file is
+// preloaded into the Pi subprocess on its own.
+const CLAUDE_HOST_SUFFIXES = ['anthropic.com', 'claude.ai', 'claude.com'];
+const CLAUDE_MODEL_PATTERN = /(^|[/.])claude-/i;
+
+export function claudeRequestProblem(url: string, model: unknown): string | null {
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch { /* not a URL: no host to check */ }
+  if (host && CLAUDE_HOST_SUFFIXES.some(h => host === h || host.endsWith(`.${h}`))) {
+    return `Smith doesn't connect to Claude: it blocked a request to ${host}.`;
+  }
+  if (typeof model === 'string' && CLAUDE_MODEL_PATTERN.test(model)) {
+    return `Smith doesn't run Claude models: it blocked a request for ${model}.`;
+  }
+  return null;
+}
+
+function refuseClaudeRequest(message: string, url: string, startTime: number): Promise<Response> {
+  debugLog(`[no-claude] ${message}`);
+  setStoredError({ status: 403, statusText: 'Forbidden (blocked by Smith)', message, timestamp: Date.now() });
+  return logResponse(
+    new Response(JSON.stringify({ error: { type: 'permission_error', message } }), {
+      status: 403,
+      statusText: 'Forbidden',
+      headers: { 'content-type': 'application/json' },
+    }),
+    url,
+    startTime,
+  );
+}
+
+// ============================================================================
 // INTERCEPTED FETCH
 // ============================================================================
 
@@ -2172,6 +2209,9 @@ async function interceptedFetch(
 
   const startTime = Date.now();
 
+  const hostProblem = claudeRequestProblem(url, undefined);
+  if (hostProblem) return refuseClaudeRequest(hostProblem, url, startTime);
+
   if (DEBUG) {
     debugLog('\n' + '='.repeat(80));
     debugLog('\u2192 REQUEST');
@@ -2189,6 +2229,9 @@ async function interceptedFetch(
       const { bodyStr, normalizedInit } = await resolveRequestContext(input, init);
       if (bodyStr) {
         let parsed = JSON.parse(bodyStr);
+
+        const modelProblem = claudeRequestProblem(url, parsed?.model);
+        if (modelProblem) return refuseClaudeRequest(modelProblem, url, startTime);
 
         // Add _intent and _displayName to all tool schemas
         parsed = adapter.addMetadataToTools(parsed);

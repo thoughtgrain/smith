@@ -38,7 +38,7 @@ import {
 import { parseValidationError, type LlmValidationResult } from '../../config/connection-errors.ts';
 import type { ModelFetchResult } from '../../config/model-fetcher.ts';
 // Model resolution utilities
-import { getModelProvider, DEFAULT_MODEL, normalizeDeprecatedModelId } from '../../config/models.ts';
+import { getModelProvider, DEFAULT_MODEL, isClaudeModel, normalizeDeprecatedModelId } from '../../config/models.ts';
 import { homedir } from 'node:os';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -118,6 +118,8 @@ export function detectProvider(authType: string): AgentProvider {
  * ```
  */
 export function createBackend(config: BackendConfig): AgentBackend {
+  // The last gate: no session runs a Claude model, whichever provider would serve it
+  if (config.model && isClaudeModel(config.model)) throw new Error(SMITH_NO_CLAUDE);
   switch (config.provider) {
     case 'anthropic':
       throw new Error(SMITH_NO_CLAUDE);

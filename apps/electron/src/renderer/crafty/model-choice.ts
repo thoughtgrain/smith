@@ -7,7 +7,6 @@
  * opens.
  */
 
-import { ANTHROPIC_MODELS } from '@config/models'
 import { resolveEffectiveConnectionSlug, type LlmConnectionWithStatus } from '@config/llm-connections'
 import { normalizeThinkingLevel, type ThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
 import type { CraftySessionModel } from '../../shared/crafty'
@@ -27,7 +26,7 @@ export interface ResolvedCraftyModel {
 }
 
 const modelIds = (connection: LlmConnectionWithStatus) =>
-  (connection.models || ANTHROPIC_MODELS).map(model => (typeof model === 'string' ? model : model.id))
+  (connection.models || []).map(model => (typeof model === 'string' ? model : model.id))
 
 /**
  * The remembered pick, minus what no longer applies: a connection that's gone or signed out

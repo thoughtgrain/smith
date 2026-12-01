@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Spinner, LoadingIndicator, Markdown } from '@craft-agent/ui'
-import { ANTHROPIC_MODELS, DEFAULT_MODEL, getModelShortName } from '@config/models'
+import { getModelShortName } from '@config/models'
 import { useAtomValue, useStore } from 'jotai'
 import { useProjects } from '@/hooks/useProjects'
 import { sourcesAtom } from '@/atoms/sources'
@@ -52,12 +52,10 @@ const GENERATE_CLIENT_TIMEOUT_MS = 620_000
  */
 
 // ---------------------------------------------------------------------------
-// Model catalog — real provider→model groups (from the workspace's connections),
-// with an Anthropic fallback when nothing is connected yet.
+// Model catalog — real provider→model groups (from the workspace's connections). Upstream
+// fell back to an Anthropic group when nothing was connected; Smith offers no models then.
 // ---------------------------------------------------------------------------
-const FALLBACK_MODEL_GROUPS: KanbanModelProviderGroup[] = [
-  { provider: 'anthropic', label: 'Anthropic', models: ANTHROPIC_MODELS.map((m) => ({ id: m.id, name: m.name })) },
-]
+const FALLBACK_MODEL_GROUPS: KanbanModelProviderGroup[] = []
 function resolveModelName(groups: KanbanModelProviderGroup[], id: string): string {
   for (const g of groups) {
     const hit = g.models.find((m) => m.id === id)
@@ -527,7 +525,7 @@ export function TaskEditor({
   const editSlug = target.mode === 'edit' ? target.taskSlug : undefined
   const editSessionId = target.mode === 'edit' ? target.sessionId : undefined
   const groups = modelGroups.length > 0 ? modelGroups : FALLBACK_MODEL_GROUPS
-  const fallbackModel = defaultModel || groups[0]?.models[0]?.id || DEFAULT_MODEL
+  const fallbackModel = defaultModel || groups[0]?.models[0]?.id || ''
   const { projects } = useProjects(workspaceId)
   const [tab, setTab] = React.useState<Tab>('definition')
   const [mode, setMode] = React.useState<Mode>('manual')

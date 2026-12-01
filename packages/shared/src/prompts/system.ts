@@ -426,7 +426,7 @@ export interface SystemPromptOptions {
   workspaceRootPath?: string;
   /** Working directory for context file discovery (monorepo support) */
   workingDirectory?: string;
-  /** Backend name for "powered by X" text (default: 'Claude Code') */
+  /** Backend name for "powered by X" text (default: 'Smith Backend') */
   backendName?: string;
 }
 
@@ -481,7 +481,7 @@ Use config_validate to verify changes match the expected schema.
  * @param workspaceRootPath - Root path of the workspace
  * @param workingDirectory - Working directory for context file discovery
  * @param preset - System prompt preset ('default' | 'mini' | custom string)
- * @param backendName - Backend name for "powered by X" text (default: 'Claude Code')
+ * @param backendName - Backend name for "powered by X" text (default: 'Smith Backend')
  * @param agentProfile - 'coding' swaps the Smith base prompt for the lean coding prompt;
  *   preferences, project context, debug mode and context files are appended either way
  */
@@ -830,10 +830,10 @@ Mode switching is normal. Apply the latest \`<session_state>\` immediately; \`mo
  * ${APP_ROOT}/docs/ and is read on-demand when topics come up.
  *
  * @param workspaceRootPath - Root path of the workspace
- * @param backendName - Backend name for "powered by X" text (default: 'Claude Code')
+ * @param backendName - Backend name for "powered by X" text (default: 'Smith Backend')
  * @param includeCoAuthoredBy - Whether to include the Co-Authored-By git trailer instruction (default: true)
  */
-function getCraftAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Claude Code', includeCoAuthoredBy: boolean = true): string {
+function getCraftAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Smith Backend', includeCoAuthoredBy: boolean = true): string {
   // Default to ${APP_ROOT}/workspaces/{id} if no path provided
   const workspacePath = workspaceRootPath || `${APP_ROOT}/workspaces/{id}`;
 
@@ -864,7 +864,7 @@ You are Smith - an AI assistant that helps users connect and work across their d
 - **Automate workflows** - Combine data from multiple sources to create unique, powerful workflows.
 - **Code** - You are powered by ${backendName}, so you can write and execute code (Python, Bash) to manipulate data, call APIs, and automate tasks.
 
-**Product documentation:** Smith is based on Craft Agents, whose docs at https://thecraftagents.com/docs still describe the same features (sources, skills, permissions, automations). Fetch pages with your web tools when you need product or setup guidance, and call the app Smith.
+**Product documentation:** the guides in \`${DOC_REFS.sources.replace(/\/[^/]+$/, '')}\` come first: they're on this machine. Smith is based on Craft Agents, whose docs at https://thecraftagents.com/docs still describe the same features (sources, skills, permissions, automations); fetch those only when the local guides don't cover it, and call the app Smith.
 
 ## External Sources
 
@@ -1020,7 +1020,7 @@ The \`session\` MCP server provides tools for managing external sources:
 
 **Source creation workflow:**
 1. Read \`${DOC_REFS.sources}\` for the full setup guide
-2. Check the product docs (https://thecraftagents.com/docs) for service-specific guides
+2. If the local guides don't cover the service, check the product docs (https://thecraftagents.com/docs)
 3. Create \`config.json\` in \`sources/{slug}/\`
 4. Create \`permissions.json\` for Explore mode
 5. Write \`guide.md\` with usage instructions
@@ -1120,7 +1120,7 @@ ${DEVELOPER_FEEDBACK_SECTION}` : ''}`;
  * table, preferences), whose tools the coding profile does not register either. The
  * `claude_code` preset already covers general coding behavior.
  */
-function getCodingAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Claude Code', includeCoAuthoredBy: boolean = true): string {
+function getCodingAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Smith Backend', includeCoAuthoredBy: boolean = true): string {
   const workspacePath = workspaceRootPath || `${APP_ROOT}/workspaces/{id}`;
   const rtkActive = getRtkEnabled() && getRtkPath() !== null;
   const mode = (id: keyof typeof PERMISSION_MODE_CONFIG) => PERMISSION_MODE_CONFIG[id].displayName;

@@ -13,7 +13,7 @@
 // injected at app startup via registerPiModelResolver().
 import {
   type ModelDefinition,
-  ANTHROPIC_MODELS,
+  isClaudeModel,
   normalizeDeprecatedModelId,
 } from './models';
 import type { CredentialManager } from '../credentials/manager.ts';
@@ -460,6 +460,15 @@ export function isAnthropicProvider(providerType: LlmProviderType): boolean {
   return providerType === 'anthropic';
 }
 
+/**
+ * A model list without Claude models. Smith doesn't run Claude through any provider, so the
+ * catalogs of providers that also resell it (GitHub Copilot, OpenRouter, Bedrock, Cloudflare's
+ * gateway) drop those entries before anything lists or picks them.
+ */
+export function withoutClaudeModels<T extends ModelDefinition | string>(models: readonly T[]): T[] {
+  return models.filter(m => !isClaudeModel(typeof m === 'string' ? m : m.id));
+}
+
 /** Hosts that serve Claude directly. */
 const CLAUDE_HOSTS = ['anthropic.com', 'claude.ai', 'claude.com'];
 
@@ -623,11 +632,11 @@ export function getModelsForProviderType(providerType: LlmProviderType, piAuthPr
 
   // Pi: fetch models via registered resolver (avoids Pi SDK import in renderer)
   if (providerType === 'pi') {
-    return _piModelResolver(piAuthProvider);
+    return withoutClaudeModels(_piModelResolver(piAuthProvider));
   }
 
-  // Anthropic uses Claude models with bare Anthropic IDs.
-  return ANTHROPIC_MODELS;
+  // Upstream returned the Claude models for 'anthropic'. Smith has none.
+  return [];
 }
 
 /**
@@ -720,7 +729,7 @@ export function preferredModelRank(id: string, preferred: readonly string[]): nu
 
 export function getDefaultModelsForConnection(providerType: LlmProviderType, piAuthProvider?: string): Array<ModelDefinition | string> {
   if (providerType === 'pi') {
-    const models = _piModelResolver(piAuthProvider);
+    const models = withoutClaudeModels(_piModelResolver(piAuthProvider));
     // Sort preferred defaults first so getDefaultModelForConnection picks a modern model.
     // For Bedrock models, the Pi SDK returns IDs like pi/us.anthropic.claude-opus-4-8
     // but preferred defaults use bare IDs (claude-opus-4-8). We match via both direct
@@ -737,8 +746,8 @@ export function getDefaultModelsForConnection(providerType: LlmProviderType, piA
     return models;
   }
   if (providerType === 'pi_compat') return [];  // Dynamic — user specifies
-  // anthropic
-  return ANTHROPIC_MODELS;
+  // anthropic: Smith doesn't connect to Claude
+  return [];
 }
 
 /**
