@@ -5,7 +5,7 @@
 ## Using it
 
 ```bash
-cd ~/projects/acme
+cd ~/Projects/acme
 smith                      # a new session in this folder: Coding mode, Ask
 smith "why does login flake?"   # the same, with a first message
 smith --continue           # the latest session in this folder

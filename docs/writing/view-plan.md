@@ -8,7 +8,7 @@ The Writing view becomes one view inside Smith: a **Writing** item in the sideba
    - **My recommendation: CodeMirror 6**, styled as live Markdown. Headings are sized, marks in SF Mono at secondary text, and the file is never rewritten. It's a new dependency (`@codemirror/*`) in Smith, not in the Swift app. I'd reuse the look of Smith's bubble and slash menus, not their code.
    - The alternative is TipTap as it is: faster to start, but the file changes under you, and the boards' marks-visible design goes.
 2. **Where drafts live.**
-   - **My recommendation: a folder you pick**, defaulting to `~/knowledge/writing`. That's where Lookout's drafts are today, so `kb` keeps finding them.
+   - **My recommendation: a folder you pick**, defaulting to `~/Knowledge/Writing`. That's where Lookout's drafts are today, so `kb` keeps finding them.
    - The alternative is a `writing/` folder in each Smith workspace, which is simpler but splits your writing across workspaces.
 3. **The app mark.** Craft's trademark policy rules out shipping their logo in a build we share (this is also in the icons plan). I'd use the `newt` glyph. (Since retired: the Writing view uses `pen`.)
 

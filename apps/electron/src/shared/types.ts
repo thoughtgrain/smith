@@ -802,7 +802,7 @@ export interface ElectronAPI {
   /** Moves a draft to the Trash; returns where it went */
   trashWritingFile(path: string): Promise<string>
   getWritingRoot(): Promise<string>
-  /** Picks the library folder (absolute), or null for the default ~/knowledge/writing */
+  /** Picks the library folder (absolute), or null for the default ~/Knowledge/Writing */
   setWritingRoot(path: string | null): Promise<string>
   /** the writing model: what's picked (null = Automatic) and what's used */
   getWritingConnection(): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>

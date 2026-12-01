@@ -56,8 +56,8 @@ The name, bundle ID (`com.thoughtgrain.smith`), data folder (`~/.smith`), link s
 I build Smith from source; there's no signed download. It needs Apple silicon, and macOS 26 for the on-device model and Liquid Glass. Everything else runs on macOS 15.
 
 ```bash
-git clone https://github.com/thoughtgrain/smith.git ~/projects/smith
-cd ~/projects/smith
+git clone https://github.com/thoughtgrain/smith.git ~/Projects/smith
+cd ~/Projects/smith
 bash scripts/smith-mac-setup.sh --dry-run   # what it would do
 bash scripts/smith-mac-setup.sh
 ```

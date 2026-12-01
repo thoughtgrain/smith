@@ -1,9 +1,9 @@
 /**
  * Scout's files, read the way Lookout reads them (Lookout/Topics/TopicFiles.swift):
  *
- *   ~/knowledge/topics/<slug>/topic.md            front matter + "## Signal looks like", "## Feeds"…
- *   ~/knowledge/topics/<slug>/digests/<date>.md   "## Pattern: Title" blocks with "- key: value" lines
- *   ~/knowledge/topics/.scout/last-run.json       when Scout last ran
+ *   ~/Knowledge/Topics/<slug>/topic.md            front matter + "## Signal looks like", "## Feeds"…
+ *   ~/Knowledge/Topics/<slug>/digests/<date>.md   "## Pattern: Title" blocks with "- key: value" lines
+ *   ~/Knowledge/Topics/.scout/last-run.json       when Scout last ran
  *
  * The `scout` command writes them, so the formats are regular; anything unexpected is skipped
  * rather than guessed at. Feed only reads these files: Scout and Lookout own them.
@@ -153,7 +153,7 @@ function dayString(date: Date): string {
 
 const ORDER: Record<FeedRating, number> = { pattern: 0, signal: 1, hype: 2 }
 
-/** Every topic and the last 60 nights of digests under `root` (~/knowledge/topics) */
+/** Every topic and the last 60 nights of digests under `root` (~/Knowledge/Topics) */
 export async function readScoutFiles(root: string, now = new Date()): Promise<ScoutFiles> {
   let folders: string[]
   try {

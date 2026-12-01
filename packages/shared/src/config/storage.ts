@@ -98,7 +98,7 @@ export interface StoredConfig {
   networkProxy?: import('./types.ts').NetworkProxySettings;
   // Windows: path to Git Bash (bash.exe) for the SDK subprocess
   gitBashPath?: string;
-  // Writing: The writing library's folder (absolute). Unset = ~/knowledge/writing
+  // Writing: The writing library's folder (absolute). Unset = ~/Knowledge/Writing
   writingLibraryPath?: string;
   /** the writing model: an LLM connection slug. Only a local (loopback) connection is used */
   writingConnection?: string;
@@ -691,7 +691,7 @@ export function setDecisionLayerSettings(patch: Partial<Record<keyof DecisionLay
  */
 /**
  * The writing library folder, if one was picked (absolute). Unset means the default,
- * ~/knowledge/writing (writing/library.ts DEFAULT_WRITING_LIBRARY).
+ * ~/Knowledge/Writing (writing/library.ts DEFAULT_WRITING_LIBRARY).
  */
 export function getWritingLibraryPath(): string | undefined {
   return loadStoredConfig()?.writingLibraryPath;

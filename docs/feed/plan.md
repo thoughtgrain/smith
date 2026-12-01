@@ -39,7 +39,7 @@ Keys carry over from the Reader: J and K move, Space pages on, O opens in the br
 Smith reads what Lookout already keeps, rather than starting its own copy, so a feed added in either app shows up in both:
 
 - **Following:** `~/.config/lookout/feeds.opml`, plain OPML, which is also how I import from Reeder or NetNewsWire.
-- **Topics:** Scout's files in `~/knowledge/topics/<slug>/`: `topic.md` (scope, feeds, what counts as signal and hype) and the dated digests with Scout's ratings and pattern ids.
+- **Topics:** Scout's files in `~/Knowledge/Topics/<slug>/`: `topic.md` (scope, feeds, what counts as signal and hype) and the dated digests with Scout's ratings and pattern ids.
 - **Entries:** fetched by Smith's server, every 30 minutes while Feed is open, and kept in a cache for 60 days. An article is fetched on this Mac and reduced to its text: no web view, no scripts, no ads. A page built by scripts comes back thin, and Feed says so and offers the browser.
 
 ## Ratings on device
@@ -65,7 +65,7 @@ That's the same loop the Margin runs (ask, search, answer), with the search in T
 One action on an article, with a Writing draft as the default:
 
 - **New Writing draft:** a draft in the library, its front matter carrying the source (`source`, `feed`, `published`, and the rating). The folded front matter chip already shows those. The body starts with the rating's one-line why and a short attributed quote, never the whole article, since drafts can end up on the blog.
-- **Knowledge note:** `kb add` into `~/knowledge`, so the crew's search finds it.
+- **Knowledge note:** `kb add` into `~/Knowledge`, so the crew's search finds it.
 - **A session in a project:** Lookout's Send to Crew, which asks what the item means for that project.
 - **A connected source** such as Notion or Craft docs, only when one is set up.
 
@@ -78,4 +78,4 @@ One action on an article, with a Writing draft as the default:
 
 ## Open question
 
-In Lookout, Following feeds are never rated, so Scout and the crew never see them. Rating them on device would keep that privacy (nothing goes into `~/knowledge`). Should on-device ratings cover Following too, or stay with topic feeds only?
+In Lookout, Following feeds are never rated, so Scout and the crew never see them. Rating them on device would keep that privacy (nothing goes into `~/Knowledge`). Should on-device ratings cover Following too, or stay with topic feeds only?

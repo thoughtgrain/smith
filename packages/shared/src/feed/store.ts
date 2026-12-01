@@ -1,5 +1,5 @@
 /**
- * Feed's own files, in Smith's config folder under `feed/` (never in ~/knowledge, which Scout
+ * Feed's own files, in Smith's config folder under `feed/` (never in ~/Knowledge, which Scout
  * owns, and never in Lookout's settings):
  *
  *   feed/cache/<slug>.json      entries per topic (and `~following`), 60 days, newest first

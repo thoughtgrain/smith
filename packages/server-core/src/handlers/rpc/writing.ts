@@ -1,6 +1,6 @@
 /**
  * The writing library over RPC (`writing:*`). The library is one folder on this machine
- * (Settings, default ~/knowledge/writing), so these channels are local-only and take no
+ * (Settings, default ~/Knowledge/Writing), so these channels are local-only and take no
  * workspace. All file work is in @craft-agent/shared/writing; this file only resolves the root,
  * watches it, and turns path errors into readable ones.
  *

@@ -91,7 +91,7 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.writing.SET_STYLE,
   RPC_CHANNELS.writing.CHANGED,
 
-  // feed — feeds.opml, ~/knowledge/topics and Feed's cache are on this machine
+  // feed — feeds.opml, ~/Knowledge/Topics and Feed's cache are on this machine
   RPC_CHANNELS.feed.GET_OVERVIEW,
   RPC_CHANNELS.feed.LIST,
   RPC_CHANNELS.feed.REFRESH,

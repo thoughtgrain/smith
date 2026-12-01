@@ -1,6 +1,6 @@
 /**
  * Feed over RPC (`feed:*`, docs/feed/plan.md). Everything is on this machine: the feeds I follow
- * (`~/.config/lookout/feeds.opml`), Scout's topics (`~/knowledge/topics`), and Feed's own cache
+ * (`~/.config/lookout/feeds.opml`), Scout's topics (`~/Knowledge/Topics`), and Feed's own cache
  * and state (packages/shared/src/feed/store.ts).
  *
  * - Overview, lists and topic pages are built from those files on each call; they're small.
@@ -45,7 +45,7 @@ const REFRESH_EVERY_MS = 30 * 60_000
 const AUTO_RATE_LIMIT = 30
 
 export function knowledgeRoot(): string {
-  return process.env.KB_ROOT ? resolve(process.env.KB_ROOT) : join(homedir(), 'knowledge')
+  return process.env.KB_ROOT ? resolve(process.env.KB_ROOT) : join(homedir(), 'Knowledge')
 }
 
 export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void {
@@ -60,7 +60,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
   async function load() {
     const f = await lib()
     const [scout, subscriptions, state] = await Promise.all([
-      f.readScoutFiles(join(knowledgeRoot(), 'topics')),
+      f.readScoutFiles(join(knowledgeRoot(), 'Topics')),
       f.readSubscriptions(),
       f.readState(),
     ])
@@ -273,7 +273,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
       }
       if (target === 'knowledge') {
         // The inbox: Lookout's Knowledge files it with `kb add`, and kb's search reads it
-        const inbox = join(knowledgeRoot(), 'inbox')
+        const inbox = join(knowledgeRoot(), 'Inbox')
         await mkdir(inbox, { recursive: true })
         const stem = `${new Date().toISOString().slice(0, 10)}-${f.slugFromTitle(row.title)}`
         let file = join(inbox, `${stem}.md`)

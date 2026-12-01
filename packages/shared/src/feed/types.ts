@@ -4,7 +4,7 @@
  *
  * Feed reads what Lookout already keeps, so a feed added in either app shows up in both:
  * - Following: `~/.config/lookout/feeds.opml`;
- * - Topics: Scout's `~/knowledge/topics/<slug>/topic.md` and its nightly `digests/<date>.md`.
+ * - Topics: Scout's `~/Knowledge/Topics/<slug>/topic.md` and its nightly `digests/<date>.md`.
  * Entries, articles and Feed's own state (read, starred, on-device ratings) live in Smith's
  * config folder, under `feed/`.
  */
@@ -144,7 +144,7 @@ export interface FeedOverview {
   following: Array<{ url: string; title: string; unread: number }>
   counts: { unread: number; starred: number; all: number; proposals: number }
   lastScoutRun?: string
-  /** False when ~/knowledge/topics isn't there (Scout isn't set up) */
+  /** False when ~/Knowledge/Topics isn't there (Scout isn't set up) */
   hasTopics: boolean
   /** Feeds that didn't refresh last time, with why */
   failures: Array<{ feedUrl: string; reason: string }>

@@ -1,5 +1,5 @@
 /**
- * The writing library: plain Markdown files in a folder I pick (default ~/knowledge/writing).
+ * The writing library: plain Markdown files in a folder I pick (default ~/Knowledge/Writing).
  *
  * Browser-safe types only; the Node implementation is library.ts. Paths are always relative to
  * the library root with `/` separators. The Writing view's own state lives in `.writing/` at the root (flags,

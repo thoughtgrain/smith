@@ -28,8 +28,12 @@ import {
   type WritingLibrary,
 } from './types.ts'
 
-/** The default library: where Lookout's drafts already live, so `kb` keeps finding them */
-export const DEFAULT_WRITING_LIBRARY = join(homedir(), 'knowledge', 'writing')
+/**
+ * The default library: where Lookout's drafts already live, so `kb` keeps finding them. Sentence
+ * case like the rest of ~/Knowledge; macOS's default volume ignores case, so an older
+ * ~/Knowledge/Writing is the same folder.
+ */
+export const DEFAULT_WRITING_LIBRARY = join(homedir(), 'Knowledge', 'Writing')
 
 /** Scan caps, so a huge or deep folder can't freeze the server (the same lesson as OSS #1140) */
 export const WRITING_SCAN_MAX_FILES = 5000
@@ -233,7 +237,7 @@ async function addToLog(root: string, relPath: string, words: number, now: Date)
 // Library
 // ---------------------------------------------------------------------------
 
-/** Makes the root if it's missing (the default ~/knowledge/writing may not exist yet). */
+/** Makes the root if it's missing (the default ~/Knowledge/Writing may not exist yet). */
 export async function ensureLibrary(root: string): Promise<void> {
   await mkdir(resolve(root), { recursive: true })
 }
