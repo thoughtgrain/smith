@@ -147,6 +147,11 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   // ---------------------------------------------------------------------------
 
   const inFlight = new Map<string, Promise<DailyPromptResult>>()
+  /** Under the transport's 30 s request timeout, so the card always gets an answer */
+  const DAILY_PROMPT_WAIT_MS = 20_000
+  /** Results of jobs that outlasted their request, for the card's next ask */
+  const finished = new Map<string, DailyPromptResult>()
+  const FINISHED_KEEP_MS = 2 * 60_000
 
   // The writing model (local-model.ts): the picked one, else on device, else the first local connection
   const localModel = createLocalModel(deps)
@@ -199,21 +204,52 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
     return { picked: slug, effective: engineSlug(writingEngine()), onDevice: deps.platform.onDeviceModel?.availability() ?? null }
   })
 
-  server.handle(RPC_CHANNELS.writing.GET_DAILY_PROMPT, async (_ctx, day: string, options?: { refresh?: boolean }) => {
+  server.handle(RPC_CHANNELS.writing.GET_DAILY_PROMPT, async (_ctx, day: string, options?: { refresh?: boolean; attempt?: string }) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) throw new Error('A day is yyyy-mm-dd')
     const refresh = options?.refresh === true
-    const key = `${day}:${refresh}`
+    // `attempt` names one press of Another, so asking again after 'pending' joins that job, or gets
+    // its result, instead of starting yet another prompt. Plain loads share one job per day: once
+    // it's done, its prompt is saved and the next load reads it.
+    const attempt = refresh && typeof options?.attempt === 'string' ? options.attempt.slice(0, 64) : ''
+    const key = `${day}:${refresh}:${attempt}`
+    const done = finished.get(key)
+    if (done) { finished.delete(key); return done }
     const running = inFlight.get(key)
-    if (running) return running
+    if (running) return answerWithin(running, day)
     const job = dailyPrompt(day, refresh)
       .then(async result => {
         const { instructions } = await (await lib()).readPromptState(await currentRoot())
         return instructions ? { ...result, instructions } : result
       })
+      .then(result => {
+        // Kept briefly for the card's next ask, if this one answered 'pending'
+        if (attempt) {
+          finished.set(key, result)
+          setTimeout(() => finished.delete(key), FINISHED_KEEP_MS).unref?.()
+        }
+        return result
+      })
       .finally(() => inFlight.delete(key))
     inFlight.set(key, job)
-    return job
+    return answerWithin(job, day)
   })
+
+  /**
+   * A request may wait 30 s, and a small local model on a busy Mac can take longer than that to
+   * write a prompt. After DAILY_PROMPT_WAIT_MS the card hears 'pending' and asks again; the job
+   * keeps running, and the next ask joins it or reads the prompt it saved.
+   */
+  async function answerWithin(job: Promise<DailyPromptResult>, day: string): Promise<DailyPromptResult> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const pending = new Promise<DailyPromptResult>(resolve => {
+      timer = setTimeout(() => resolve({ state: 'pending', day }), DAILY_PROMPT_WAIT_MS)
+    })
+    try {
+      return await Promise.race([job, pending])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 
   // A quick action on a selection: one completion on the local writing model, cleaned into
   // proposal text. Nothing is written; the editor shows it as a proposal to accept or discard.

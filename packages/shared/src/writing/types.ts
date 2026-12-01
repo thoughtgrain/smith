@@ -84,6 +84,11 @@ export type DailyPromptResult = (
   | { state: 'hidden'; day: string }
   /** No local (loopback) model is set up, so nothing was asked */
   | { state: 'noLocalModel'; day: string }
+  /**
+   * Still being written: a slow local model takes longer than one request may wait. The job keeps
+   * running on the server, and asking again joins it (or reads the saved prompt once it's done).
+   */
+  | { state: 'pending'; day: string }
   | { state: 'error'; day: string; message: string }
 ) & {
   /** What prompts should be about (Customize), when set */

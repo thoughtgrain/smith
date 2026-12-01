@@ -809,7 +809,7 @@ export interface ElectronAPI {
   /** Picks the writing model (a local connection's slug), or null for Automatic */
   setWritingConnection(slug: string | null): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
   /** Today's daily prompt; `refresh` asks the local model for another one */
-  getDailyPrompt(day: string, options?: { refresh?: boolean }): Promise<import('@craft-agent/shared/writing/types').DailyPromptResult>
+  getDailyPrompt(day: string, options?: { refresh?: boolean; attempt?: string }): Promise<import('@craft-agent/shared/writing/types').DailyPromptResult>
   /** Hide the day's prompt (or show it again), or set what prompts should be about */
   setDailyPrompt(day: string, change: { hidden?: boolean; instructions?: string | null }): Promise<void>
   /** A draft's Margin (threads, pending proposals) by its front-matter id */

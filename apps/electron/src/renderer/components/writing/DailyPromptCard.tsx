@@ -35,14 +35,26 @@ export function DailyPromptCard({ day, fixed, className }: DailyPromptCardProps)
   const [customizeOpen, setCustomizeOpen] = React.useState(false)
   const [instructions, setInstructions] = React.useState('')
 
+  // Which load is current, so a slow answer for an older day or request is dropped
+  const loadId = React.useRef(0)
+
   const load = React.useCallback(async (refresh = false) => {
     if (fixed) return
+    const id = ++loadId.current
     setResult({ state: 'loading', day })
     try {
-      const next = await window.electronAPI.getDailyPrompt(day, { refresh })
+      const attempt = `${Date.now().toString(36)}-${id}`
+      let next = await window.electronAPI.getDailyPrompt(day, { refresh, attempt })
+      // 'pending': the model is still writing on the server. Asking again with the same attempt
+      // joins that job, or gets its result once it's done.
+      while (next.state === 'pending' && id === loadId.current) {
+        next = await window.electronAPI.getDailyPrompt(day, { refresh, attempt })
+      }
+      if (id !== loadId.current) return
       setResult(next)
       setInstructions(next.instructions ?? '')
     } catch (err) {
+      if (id !== loadId.current) return
       setResult({ state: 'error', day, message: err instanceof Error ? err.message : String(err) })
     }
   }, [day, fixed])
@@ -76,7 +88,7 @@ export function DailyPromptCard({ day, fixed, className }: DailyPromptCardProps)
     )
   }
 
-  const busy = result.state === 'loading'
+  const busy = result.state === 'loading' || result.state === 'pending'
 
   return (
     <section
@@ -115,7 +127,7 @@ export function DailyPromptCard({ day, fixed, className }: DailyPromptCardProps)
       </div>
 
       <div aria-live="polite" className="mt-1.5">
-        {result.state === 'loading' && <p className="text-[15px] leading-snug text-[var(--mark-text)]">{t('writing.prompt.loading')}</p>}
+        {busy && <p className="text-[15px] leading-snug text-[var(--mark-text)]">{t('writing.prompt.loading')}</p>}
         {result.state === 'ready' && <p className="text-[17px] leading-snug text-[var(--mark-text)]">{result.text}</p>}
         {result.state === 'error' && (
           <div className="flex flex-wrap items-center gap-2">
