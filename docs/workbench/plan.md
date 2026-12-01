@@ -13,6 +13,7 @@ Built on `feature/workbench` (30 Nov), and checked in this container's Chromium.
 - **Step 2, projects.** Home lists recent projects, including a folder that's gone missing. Open a folder only reads it, then shows what it found: stack, styling, component library, the component map, jj, and anything worth knowing. Recent projects live in `~/.smith/workbench/projects.json`. New project (the blank canvas) isn't built yet.
 - **Step 3, the canvas.** Frames render from the IR in sandboxed iframes with the project's own Tailwind v4, compiled for the classes on the canvas from the project's `node_modules/tailwindcss`. The `workbench-canvas/v1` protocol is checked on both sides. The canvas has a screen-space overlay, pan and zoom, phone, tablet and desktop widths, and the keyboard model above. Component instances render as labelled boxes, and expressions show their source, until Phase 4 renders real components.
 - **Step 4, the inspector.** Layout, Text, Fill and Corners controls each show the class they write, and a change previews in the frame at once. It joins the edit queue, which batches changes and writes them a moment later through the code bridge's patch. Each item says Queued, Writing, Written (with lines changed) or Not written. A write never lands on a file that changed on disk; the canvas reloads that version instead. For now the queue writes the patch directly. The edit model choosing where an edit belongs (base class or variant, call site or component) comes with step 5.
+- **Decided since:** the sidebar glyph is `layers`.
 - **Not built yet:** step 5 (the agent profile and Settings → Workbench), step 6 (history in the UI), step 7 (the browser round trip), text editing on the canvas, and everything after Phase 1.
 - **Checks:** `bun run typecheck:all` passes, and so do Workbench's 85 package tests, 2 handler tests and 10 route tests. axe-core finds 0 violations on Home, What I found, the canvas and a single component, in light and dark, and every target is at least 24 by 24.
 
@@ -39,7 +40,7 @@ Built on `feature/workbench` (30 Nov), and checked in this container's Chromium.
 | Opening repos | Coding mode's repo discovery and worktrees (`services/coding-repos/`) |
 | Background jobs | Smith sessions already run in the background and notify. Image, caption and video jobs get a small single-worker queue in server-core |
 | Native pieces | The native addon pattern `on-device-model.swift` uses, only where the web platform can't do the job (see Video) |
-| Icons | Lookout glyphs through `<Glyph>`, replacing the Workbench boards' own SVG set |
+| Icons | Lookout glyphs through `<Glyph>`, replacing the Workbench boards' own SVG set. The sidebar item uses `layers` |
 | Colours and type | Smith's `packages/ui/src/styles/tokens.css` and its theme presets, replacing Workbench's `th-dark` and `th-light` tokens |
 | Glass | Smith's rule: the floating canvas toolbar and its popovers get `.glass-control`. The canvas, layers and inspector stay solid |
 | Panels and controls | Smith's own components (shadcn on Radix), the same "use what the project uses" rule Workbench applies to projects |
@@ -198,7 +199,6 @@ Later phases follow the build plan's order: pages and prototypes, play mode, the
 
 ## Open questions
 
-- **The glyph.** Which Lookout glyph is Workbench's sidebar icon?
 - **Smith's own components as the first map.** Smith's UI is shadcn on Radix. Should the Workbench panels themselves be built from Smith's components (my default), or does the canvas chrome get its own look?
 - **Docked browser.** Is a browser pane window enough for Phase 1, or do you want the browser docked beside the canvas from the start?
 - **Server mode.** Should Workbench work from the web UI against a remote Smith server, or only in the desktop app? Remote means the project and models live on the server's machine.
