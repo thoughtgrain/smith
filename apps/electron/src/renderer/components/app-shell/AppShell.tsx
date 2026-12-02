@@ -162,6 +162,7 @@ import { hasOpenOverlay } from "@/lib/overlay-detection"
 import { clearSourceIconCaches } from "@/lib/icon-cache"
 import { moveSessionsToProject, undoProjectMove, type ProjectCommandSender } from "@/lib/project-move"
 import { dispatchFocusInputEvent } from "./input/focus-input-events"
+import { WHATS_NEW_ENABLED } from "@craft-agent/shared/branding"
 
 /**
  * AppShellProps - Minimal props interface for AppShell component
@@ -1908,7 +1909,8 @@ function AppShellContent({
     result.push({ id: 'nav:pages', type: 'nav', action: handlePagesClick })
     result.push({ id: 'nav:automations', type: 'nav', action: handleAutomationsClick })
     result.push({ id: 'nav:settings', type: 'nav', action: () => handleSettingsClick() })
-    result.push({ id: 'nav:whats-new', type: 'nav', action: handleWhatsNewClick })
+    // Smith: What's New shows upstream's release notes (WHATS_NEW_ENABLED)
+    if (WHATS_NEW_ENABLED) result.push({ id: 'nav:whats-new', type: 'nav', action: handleWhatsNewClick })
 
     return result
   }, [handleAllSessionsClick, handleFlaggedClick, handleArchivedClick, handleSessionStatusClick, effectiveSessionStatuses, handleLabelClick, labelConfigs, labelTree, viewConfigs, handleViewClick, handleSourcesClick, handleSkillsClick, handleProjectsClick, handlePagesClick, handleAutomationsClick, handleSettingsClick, handleWhatsNewClick])
@@ -2473,8 +2475,8 @@ function AppShellContent({
       variant: isSettingsNavigation(navState) ? "default" : "ghost",
       onClick: () => handleSettingsClick(),
     },
-    // --- What's New ---
-    {
+    // --- What's New --- (Smith: hidden, it shows upstream's release notes; WHATS_NEW_ENABLED)
+    ...(WHATS_NEW_ENABLED ? [{
       id: "nav:whats-new",
       title: t("sidebar.whatsNew"),
       icon: hasUnseenReleaseNotes ? (
@@ -2485,7 +2487,7 @@ function AppShellContent({
       ) : Cake,
       variant: "ghost" as const,
       onClick: handleWhatsNewClick,
-    },
+    }] : []),
   ]
 
   return (

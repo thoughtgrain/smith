@@ -41,7 +41,8 @@ How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#tak
 
 Craft Agents talks to Craft's servers for a few things. Smith doesn't:
 
-- **Updates.** There's no update feed. The app never checks, so an update can't replace my build with Craft's.
+- **Updates.** There's no update feed. The app never checks, so an update can't replace my build with Craft's, and it shows no update controls: no Check for Updates in the app menu, the debug menu or Settings → App (`APP_UPDATES_ENABLED` in `packages/shared/src/branding.ts`).
+- **What's New** is hidden (`WHATS_NEW_ENABLED`): its notes describe Craft Agents releases, not Smith.
 - **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`CRAFT_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
 - **Help links** go to this repo instead of Craft's site.
 

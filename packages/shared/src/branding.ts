@@ -19,3 +19,9 @@ export const VIEWER_URL = 'https://thecraftagents.com';
 
 /** Smith has no session viewer of its own, so sharing a session is turned off. */
 export const SESSION_SHARING_ENABLED = false;
+
+/** Smith has no update feed (auto-update.ts never checks), so the app shows no update controls. */
+export const APP_UPDATES_ENABLED = false;
+
+/** What's New shows upstream's release notes, which describe Craft Agents rather than Smith, so it's hidden. */
+export const WHATS_NEW_ENABLED = false;

@@ -14,6 +14,7 @@
 
 import { RPC_CHANNELS } from './types'
 import { FEATURE_FLAGS } from '@craft-agent/shared/feature-flags'
+import { APP_UPDATES_ENABLED } from '@craft-agent/shared/branding'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -320,29 +321,32 @@ export const DEBUG_MENU: MenuSection = {
   labelKey: 'menu.debug',
   icon: 'Bug',
   items: [
-    {
-      type: 'action',
-      id: 'checkForUpdates',
-      actionId: 'app.checkForUpdates',
-      labelKey: 'menu.checkForUpdates',
-      shortcut: '',
-      shortcutDisplayMac: '',
-      shortcutDisplayOther: '',
-      ipcChannel: '',
-      icon: 'Download',
-    },
-    {
-      type: 'action',
-      id: 'installUpdate',
-      actionId: 'app.installUpdate',
-      labelKey: 'menu.installUpdate',
-      shortcut: '',
-      shortcutDisplayMac: '',
-      shortcutDisplayOther: '',
-      ipcChannel: '',
-      icon: 'Download',
-    },
-    { type: 'separator' },
+    // Smith: no update feed, so no update items (APP_UPDATES_ENABLED)
+    ...(APP_UPDATES_ENABLED ? [
+      {
+        type: 'action',
+        id: 'checkForUpdates',
+        actionId: 'app.checkForUpdates',
+        labelKey: 'menu.checkForUpdates',
+        shortcut: '',
+        shortcutDisplayMac: '',
+        shortcutDisplayOther: '',
+        ipcChannel: '',
+        icon: 'Download',
+      },
+      {
+        type: 'action',
+        id: 'installUpdate',
+        actionId: 'app.installUpdate',
+        labelKey: 'menu.installUpdate',
+        shortcut: '',
+        shortcutDisplayMac: '',
+        shortcutDisplayOther: '',
+        ipcChannel: '',
+        icon: 'Download',
+      },
+      { type: 'separator' },
+    ] as MenuItem[] : []),
     {
       type: 'action',
       id: 'toggleDevTools',

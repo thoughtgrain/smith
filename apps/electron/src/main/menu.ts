@@ -1,5 +1,6 @@
 import { Menu, app, shell, BrowserWindow } from 'electron'
 import { i18n, getDisplayAppName } from '@craft-agent/shared/i18n'
+import { APP_UPDATES_ENABLED } from '@craft-agent/shared/branding'
 import { RPC_CHANNELS, type BroadcastEventMap } from '../shared/types'
 import { EDIT_MENU, VIEW_MENU, WINDOW_MENU } from '../shared/menu-schema'
 import type { MenuItem } from '../shared/menu-schema'
@@ -85,7 +86,8 @@ export async function rebuildMenu(): Promise<void> {
       label: getDisplayAppName(),
       submenu: [
         { role: 'about' as const, label: i18n.t('menu.aboutCraftAgents') },
-        updateMenuItem,
+        // Smith: no update feed, so no update item (APP_UPDATES_ENABLED)
+        ...(APP_UPDATES_ENABLED ? [updateMenuItem] : []),
         { type: 'separator' as const },
         {
           label: i18n.t("menu.settings"),

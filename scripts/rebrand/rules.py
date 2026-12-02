@@ -118,7 +118,11 @@ RULES = [
          "/** Session viewer base URL (upstream's; Smith doesn't share sessions, see SESSION_SHARING_ENABLED) */\n"
          "export const VIEWER_URL = 'https://thecraftagents.com';\n\n"
          "/** Smith has no session viewer of its own, so sharing a session is turned off. */\n"
-         "export const SESSION_SHARING_ENABLED = false;",
+         "export const SESSION_SHARING_ENABLED = false;\n\n"
+         "/** Smith has no update feed (auto-update.ts never checks), so the app shows no update controls. */\n"
+         "export const APP_UPDATES_ENABLED = false;\n\n"
+         "/** What's New shows upstream's release notes, which describe Craft Agents rather than Smith, so it's hidden. */\n"
+         "export const WHATS_NEW_ENABLED = false;",
          "Shared sessions opened on Craft's site."),
     Edit('session-sharing-off', 'packages/server-core/src/sessions/SessionManager.ts',
          "  async shareToViewer(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {\n"

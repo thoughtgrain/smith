@@ -32,6 +32,7 @@ import {
 } from '@/components/settings'
 import { useUpdateChecker } from '@/hooks/useUpdateChecker'
 import { CraftySettingsSection } from './CraftySettingsSection'
+import { APP_UPDATES_ENABLED } from '@craft-agent/shared/branding'
 
 export const meta: DetailsPageMeta = {
   navigator: 'settings',
@@ -306,7 +307,7 @@ export default function AppSettingsPage() {
               <span className="text-label text-secondary tabular-nums">
                 {updateChecker.updateInfo?.currentVersion ?? t("common.loading")}
               </span>
-              {isElectron && updateChecker.isDownloading && updateChecker.updateInfo?.latestVersion && (
+              {isElectron && APP_UPDATES_ENABLED && updateChecker.isDownloading && updateChecker.updateInfo?.latestVersion && (
                 <div className="flex items-center gap-2 text-label-sm text-tertiary">
                   <Spinner />
                   <span>{t("settings.about.downloading", { version: updateChecker.updateInfo.latestVersion, percent: updateChecker.downloadProgress })}</span>
@@ -314,7 +315,7 @@ export default function AppSettingsPage() {
               )}
             </div>
           </SettingsRow>
-          {isElectron && (
+          {isElectron && APP_UPDATES_ENABLED && (
             <SettingsRow label={t("settings.about.checkForUpdates")}>
               <Button
                 variant="secondary"
@@ -333,7 +334,7 @@ export default function AppSettingsPage() {
               </Button>
             </SettingsRow>
           )}
-          {isElectron && updateChecker.isReadyToInstall && updateChecker.updateInfo?.latestVersion && (
+          {isElectron && APP_UPDATES_ENABLED && updateChecker.isReadyToInstall && updateChecker.updateInfo?.latestVersion && (
             <SettingsRow label={t("settings.about.updateReady")}>
               <Button
                 variant="primary"
