@@ -215,6 +215,7 @@ import type {
   SessionCommand,
   ShareResult,
   RefreshTitleResult,
+  ProjectMoveResult,
   FileSearchResult,
   SessionSearchResult,
   LlmConnectionSetup,
@@ -263,6 +264,8 @@ export interface ElectronAPI {
   getUnreadSummary(): Promise<UnreadSummary>
   markAllSessionsRead(workspaceId: string): Promise<void>
   getSessionMessages(sessionId: string): Promise<Session | null>
+  /** One session without its messages (servers before `sessions:getMetadata` reject it). */
+  getSessionMetadata(sessionId: string): Promise<Session | null>
   createSession(workspaceId: string, options?: CreateSessionOptions): Promise<Session>
   deleteSession(sessionId: string): Promise<void>
   sendMessage(sessionId: string, message: string, attachments?: FileAttachment[], storedAttachments?: StoredAttachmentType[], options?: SendMessageOptions): Promise<void>
@@ -292,7 +295,9 @@ export interface ElectronAPI {
   // Consolidated session command handler
   sessionCommand(sessionId: string, command: Extract<SessionCommand, { type: 'markPendingPlanExecutionDispatched' }>): Promise<boolean>
   sessionCommand(sessionId: string, command: Extract<SessionCommand, { type: 'continueInNewSession' }>): Promise<{ sessionId: string }>
-  sessionCommand(sessionId: string, command: Exclude<SessionCommand, { type: 'markPendingPlanExecutionDispatched' | 'continueInNewSession' }>): Promise<void | ShareResult | RefreshTitleResult | { count: number }>
+  /** `undefined` from a server older than project families (it moved only `sessionId`). */
+  sessionCommand(sessionId: string, command: Extract<SessionCommand, { type: 'setProjectId' | 'restoreProjectIds' }>): Promise<ProjectMoveResult | undefined>
+  sessionCommand(sessionId: string, command: Exclude<SessionCommand, { type: 'markPendingPlanExecutionDispatched' | 'continueInNewSession' | 'setProjectId' | 'restoreProjectIds' }>): Promise<void | ShareResult | RefreshTitleResult | { count: number }>
 
   // Server info (REMOTE_ELIGIBLE — returns data from whichever server owns the workspace)
   getServerHomeDir(): Promise<string>

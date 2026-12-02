@@ -228,8 +228,9 @@ RULES = [
          "A possessive at the end of a sentence, which the possessive rule can't tell from a closing quote."),
     Edit('docs-prompt', 'packages/shared/src/prompts/system.ts',
          "**Product documentation:** The Craft Agents docs live at https://thecraftagents.com/docs — fetch pages with your web tools when you need product or setup guidance.",
-         '**Product documentation:** Smith is based on Craft Agents, whose docs at https://thecraftagents.com/docs still describe the same features (sources, skills, permissions, automations). Fetch pages with your web tools when you need product or setup guidance, and call the app Smith.',
-         "The word rules made this say Smith's docs live on Craft's site; they're upstream's docs."),
+         "**Product documentation:** the guides in \\`${DOC_REFS.sources.replace(/\\/[^/]+$/, '')}\\` come first: they're on this machine. Smith is based on Craft Agents, whose docs at https://thecraftagents.com/docs still describe the same features (sources, skills, permissions, automations); fetch those only when the local guides don't cover it, and call the app Smith.",
+         "The word rules made this say Smith's docs live on Craft's site; they're upstream's docs. "
+         "Smith also points the agent at its local guides first."),
     Edit('pages-sharing-note', 'packages/shared/CLAUDE.md',
          "flag `CRAFT_FEATURE_PAGES_SHARING` default **ON** since 2026-08-27 — Worker deployed live; set `=0` to opt out)",
          "flag `CRAFT_FEATURE_PAGES_SHARING`, default **off** in Smith: upstream's default is on and publishes to its own Worker; set `=1` to opt in)",
@@ -259,6 +260,11 @@ RULES = [
             exclude=['**/CLAUDE.md', '**/AGENTS.md', 'apps/electron/src/renderer/playground/registry/browser-ui.tsx']),
     Replace('quick-ask', r'\bCrafty\b', 'Quick Ask', "Crafty's new name: it has Craft in it.",
             exclude=['**/CLAUDE.md', '**/AGENTS.md']),
+    Replace('quick-ask-label', r"'crafty'", "'quick-ask'",
+            "Quick Ask's session label: a new label's id comes from its name, so once the name is "
+            "Quick Ask the id is quick-ask. Left as 'crafty', every new Quick Ask session missed the "
+            "label and created another one.",
+            include=['apps/electron/src/main/crafty/sessions.ts', 'apps/electron/src/main/crafty/__tests__/sessions.test.ts']),
     Replace('menu-de', r'Craft-Menü', 'Smith-Menü', 'The German menu label (a compound the bare rule leaves alone).',
             include=['packages/shared/src/i18n/locales/de.json']),
     Replace('quick-ask-hu', r'Craftyt(ól)?', lambda m: 'Quick Asktól' if m.group(1) else 'Quick Askot',

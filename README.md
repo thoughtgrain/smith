@@ -1,6 +1,6 @@
 # Smith
 
-Smith is my desktop app for working with agents: chats with local and hosted models, connected to my sources, skills and folders, with a writing space and a reader built in. It's a fork of [Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss) v0.16.0, reshaped around how I work on a Mac.
+Smith is my desktop app for working with agents: chats with local and hosted models, connected to my sources, skills and folders, with a writing space and a reader built in. It's a fork of [Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss) (v0.16.0, updated to v0.16.2), reshaped around how I work on a Mac.
 
 The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, local folders), skills, permission modes, automations and the headless server. On top of that, I've added the pieces below and taken out the parts that depended on Craft's own servers.
 

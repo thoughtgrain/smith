@@ -1,6 +1,6 @@
 {
   "name": "@craft-agent/shared",
-  "version": "0.16.0",
+  "version": "0.16.2",
   "license": "Apache-2.0",
   "description": "Shared business logic for Smith - agent, auth, config, credentials, MCP integration",
   "type": "module",
@@ -101,9 +101,9 @@
     "node-html-parser": "^6.1.13",
     "shell-quote": "^1.8.3",
     "yaml": "^2.8.2",
-    "@earendil-works/pi-agent-core": "1.1.0",
-    "@earendil-works/pi-ai": "1.1.0",
-    "@earendil-works/pi-coding-agent": "1.1.0"
+    "@earendil-works/pi-agent-core": "1.6.1",
+    "@earendil-works/pi-ai": "1.6.1",
+    "@earendil-works/pi-coding-agent": "1.6.1"
   },
   "peerDependencies": {
     "@modelcontextprotocol/sdk": ">=1.29.0",

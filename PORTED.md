@@ -3,6 +3,7 @@
 Smith started as a copy of [Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss), an Electron and React agent app from craft.do. I brought it in as a home for my writing view, and it grew from there.
 
 - **Where it came from:** `craft-ai-agents/craft-agents-oss` at `ce04aa3` (v0.16.0, 24 Nov 2026). I copied it in as plain files, not a submodule or subtree, so the first commit is upstream exactly as it was and everything after it is mine.
+- **Updates taken:** v0.16.2 (`4ab1ab6`, 26 Nov 2026), in the commit "Take Craft Agents 0.16.2". `docs/rebrand.md` has how.
 - **What's changed:** see the README. The rename itself is in `docs/rebrand.md`.
 - **License:** Apache 2.0. `LICENSE` and `NOTICE` stay as they are, and changed files keep their headers.
 - **Branding:** Craft's `TRADEMARK.md` covers the "Craft" and "Craft Agents" names and logos, so this fork is Smith, with its own icon, bundle ID and data folder. `scripts/rebrand/` makes that change, and `docs/rebrand.md` explains it.

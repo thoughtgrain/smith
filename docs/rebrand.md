@@ -63,13 +63,15 @@ Each rule ends up in one of four states:
 
 ## Taking a new upstream release
 
-1. Copy the new upstream tree over this folder as its own commit, the same way `PORTED.md` describes for the first copy.
-2. Replay my own commits on top (`git log -- .` lists them; `git format-patch` turns them into patches). The rebrand commit is the exception: don't replay it, regenerate it.
-3. Run `rebrand.py`, the dry run first. Fix any `STALE` rule by pointing it at upstream's new text, and add a rule with its reason for anything new in `--leftovers`.
-4. Run `rebrand.py --apply`, then `bun run typecheck:all` and `bun test`. If a test fails because a fixture was renamed on one side only, it needs a rule too. That's how `lock-holder-test` and `link-scheme-upper` got into the rules.
-5. Commit the rebrand on its own, so the diff is just the rename.
+This is how I took 0.16.2. Instead of replaying my 99 commits, I let git do a three-way merge with both sides already rebranded, so the merge only sees what upstream changed:
 
-One of my commits needs more care on replay: the one that removes the Claude Agent SDK backend. The upstream copy brings back everything it deleted (the Claude backend under `packages/shared/src/agent/backend/claude/`, `claude-agent.ts`, the Claude sign-in in `auth/`, the SDK in `package.json`), so replaying it deletes them again, and its conflicts are usually upstream editing a file I deleted. I keep my side. Then I search the new tree for anything upstream added since (`grep -rn "claude-agent-sdk"`): a new SDK feature lands in files I didn't touch and replays cleanly into a build that can't use it. `bun install --lockfile-only` afterwards drops the SDK from `bun.lock` again.
+1. In a scratch worktree, check out the release Smith is on (the first commit, plus `PORTED.md`), copy in today's `scripts/rebrand/`, run `rebrand.py --apply` and commit. That's the merge base, rebranded with today's rules.
+2. Replace the worktree's files with the new release (`git archive <tag>` from a clone of upstream), keeping `scripts/rebrand/` and `PORTED.md`. Commit that raw copy first: the rules that `git rm` a file need it tracked. Then run `rebrand.py` (the dry run for `STALE` rules, `--leftovers` for new "Craft" text) and `--apply`.
+3. Make one commit of the result on top of the rebranded base (`git commit-tree <tree> -p <base>`), and cherry-pick it onto `main` with `--no-commit`. The conflicts are only where we both changed something.
+4. Resolve, run `bun install --lockfile-only`, `bun run typecheck:all` and `bun test`. A test that fails because something was renamed on one side only needs a rule (that's how `quick-ask-label` came about); new upstream code that imports `lucide-react` moves to `@craft-agent/ui/glyphs`.
+5. Commit as "Take Craft Agents <version>", and update `NOTICE`, `PORTED.md` and the README's version.
+
+The Claude Agent SDK removal needs the most care. Upstream keeps working on its Claude backend, so its edits to files I deleted come back as "deleted by us" conflicts (I keep them deleted), and new Claude-only features land in files I kept: in 0.16.2, switching a chat between Claude subscription accounts, which I took out. Then I search the new tree for anything upstream added since (`grep -rn "claude-agent-sdk"`): a new SDK feature lands in files I didn't touch and replays cleanly into a build that can't use it. `bun install --lockfile-only` afterwards drops the SDK from `bun.lock` again.
 
 ## Mistakes the first run caught
 

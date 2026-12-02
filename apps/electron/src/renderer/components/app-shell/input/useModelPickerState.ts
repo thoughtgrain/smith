@@ -26,6 +26,8 @@ export interface ModelPickerState {
   effectiveConnectionDetails: LlmConnectionWithStatus | null
   /** The session's own connection (null while it has none). */
   currentConnectionDetails: LlmConnectionWithStatus | null
+  /** Claude accounts a started chat can move to: always empty in Smith (no Claude sign-ins). */
+  accountSwitchTargets: LlmConnectionWithStatus[]
   /** Non-null only for a `pi_compat` connection with at most one model (a custom endpoint's fixed model). */
   connectionDefaultModel: string | null
   pickerMode: PickerMode
@@ -103,8 +105,13 @@ export function useModelPickerState({
 
   const connectionsByProvider = React.useMemo(() => groupConnectionsByProvider(llmConnections), [llmConnections])
 
+  // Upstream lists Claude subscription accounts a started chat can move to (OSS #1155). Smith has
+  // no Claude sign-ins (that needed the Claude Agent SDK), so there's never one to switch to.
+  const accountSwitchTargets = React.useMemo<LlmConnectionWithStatus[]>(() => [], [])
+
   return {
     effectiveConnection,
+    accountSwitchTargets,
     effectiveConnectionDetails,
     currentConnectionDetails,
     connectionDefaultModel,

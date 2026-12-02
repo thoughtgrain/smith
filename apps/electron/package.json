@@ -1,6 +1,6 @@
 {
   "name": "@craft-agent/electron",
-  "version": "0.16.0",
+  "version": "0.16.2",
   "description": "Electron desktop app for Smith",
   "main": "dist/main.cjs",
   "private": true,

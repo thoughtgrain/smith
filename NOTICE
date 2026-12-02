@@ -20,7 +20,7 @@ Smith
 Copyright 2026 Brian Hinton
 
 Smith is a modified version of Craft Agents (v0.16.0, commit ce04aa3 of
-https://github.com/craft-ai-agents/craft-agents-oss), distributed under the
+https://github.com/craft-ai-agents/craft-agents-oss, updated to v0.16.2, commit 4ab1ab6), distributed under the
 Apache License 2.0. Files have been changed from the original: the git
 history of https://github.com/thoughtgrain/smith records every change,
 README.md summarizes them, and scripts/rebrand/rules.py lists each change
