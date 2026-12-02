@@ -78,6 +78,7 @@ export {
   testBackendConnection,
   // Connection validation
   validateConnection,
+  SMITH_NO_CLAUDE,
 } from './factory.ts';
 
 // Shared infrastructure

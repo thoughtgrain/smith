@@ -38,7 +38,7 @@ export function registerOnboardingHandlers(server: RpcServer, deps: HandlerDeps)
         billing: {
           ...authState.billing,
           apiKey: authState.billing.apiKey ? '••••' : null,
-          claudeOAuthToken: authState.billing.claudeOAuthToken ? '••••' : null,
+          oauthAccessToken: authState.billing.oauthAccessToken ? '••••' : null,
         },
       },
       setupNeeds,

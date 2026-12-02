@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:test'
 import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import * as backend from '@craft-agent/shared/agent/backend'
 import { resolveBackendContext } from '@craft-agent/shared/agent/backend'
 import { loadWorkspaceConfig } from '@craft-agent/shared/workspaces'
 import { SessionManager, createManagedSession } from './SessionManager.ts'
@@ -202,14 +203,44 @@ describe('refreshConnectionRuntime', () => {
     // pi_compat connection with explicit per-model `supportsImages`, the
     // helper must forward that field on `customModels` so the Pi subprocess
     // can re-register the model with `input: ['text', 'image']`.
+    // A pi_compat connection with per-model flags, rather than whatever the config folder on this
+    // machine holds (on a machine without one, nothing resolves and there's no runtime to check)
+    const real = backend.resolveBackendContext
+    const resolve = spyOn(backend, 'resolveBackendContext').mockImplementation((args) => {
+      const ctx = real(args)
+      return {
+        ...ctx,
+        provider: 'pi',
+        authType: 'api_key_with_endpoint',
+        resolvedModel: 'qwen-agent',
+        connection: {
+          slug: 'slug-A',
+          name: 'Local',
+          providerType: 'pi_compat',
+          authType: 'api_key_with_endpoint',
+          baseUrl: 'http://127.0.0.1:8000/v1',
+          customEndpoint: { api: 'openai-completions' },
+          models: [{ id: 'qwen-agent', name: 'qwen-agent', shortName: 'qwen', description: '', provider: 'pi', supportsImages: true }],
+          defaultModel: 'qwen-agent',
+          createdAt: 0,
+        },
+      } as ReturnType<typeof real>
+    })
     const agent = createAgentStub()
     injectSession(sm, 'shape-check', tmpRoot, 'slug-A', agent)
 
-    await sm.refreshConnectionRuntime('slug-A')
+    try {
+      await sm.refreshConnectionRuntime('slug-A')
+    } finally {
+      resolve.mockRestore()
+    }
 
     expect(agent.updateRuntimeConfig).toHaveBeenCalledTimes(1)
     const payload = agent.updateRuntimeConfig.mock.calls[0]?.[0]
     expect(payload).toBeDefined()
+    // Checked first: Bun's toMatchObject swaps the matched values for its matchers
+    expect(payload.model).toBe('qwen-agent')
+    expect(payload.runtime?.customModels).toEqual([{ id: 'qwen-agent', supportsImages: true }])
     expect(payload).toMatchObject({
       model: expect.any(String),
       runtime: expect.any(Object),

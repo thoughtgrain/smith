@@ -1687,6 +1687,12 @@ export default function AiSettingsPage() {
       {/* Performance */}
       <SettingsSection title={t("settings.ai.performance")} description={t("settings.ai.performanceDesc")}>
         <SettingsCard>
+          <SettingsToggle
+            label={t("settings.ai.extendedContext")}
+            description={t("settings.ai.extendedContextDesc")}
+            checked={enable1MContext}
+            onCheckedChange={handleEnable1MContextChange}
+          />
           <SettingsMenuSelectRow
             label={t("settings.ai.compactWindow")}
             description={t("settings.ai.compactWindowDesc")}
@@ -1715,6 +1721,12 @@ export default function AiSettingsPage() {
               error={autoCompactError}
             />
           )}
+          <SettingsToggle
+            label={t("settings.ai.extendedPromptCache")}
+            description={t("settings.ai.extendedPromptCacheDesc")}
+            checked={extendedPromptCache}
+            onCheckedChange={handleExtendedPromptCacheChange}
+          />
           {rtkStatus?.installed ? (
             <>
               <SettingsToggle

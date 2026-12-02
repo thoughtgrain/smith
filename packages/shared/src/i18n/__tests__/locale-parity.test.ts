@@ -75,8 +75,9 @@ describe("i18n locale parity", () => {
         // For keys that exist in EN, compare directly
         let referenceKey = key;
         if (!(key in en) && isPluralKey(key)) {
-          // Extra plural form (_few/_many) — compare vars against _one
-          referenceKey = `${pluralBase(key)}_one`;
+          // Extra plural form (_few/_many) — compare vars against _other: those forms count
+          // like it, while _one may drop {{count}} ("seen once")
+          referenceKey = `${pluralBase(key)}_other`;
         }
         if (!(referenceKey in en)) continue;
         const enVars = extractVars(en[referenceKey]!);

@@ -25,7 +25,7 @@ describe('getSetupNeeds', () => {
           type: null,
           hasCredentials: false,
           apiKey: null,
-          claudeOAuthToken: null,
+          oauthAccessToken: null,
         },
         workspace: { hasWorkspace: false, active: null },
       };
@@ -43,7 +43,7 @@ describe('getSetupNeeds', () => {
           type: 'api_key',
           hasCredentials: true,
           apiKey: 'sk-test',
-          claudeOAuthToken: null,
+          oauthAccessToken: null,
         },
         workspace: { hasWorkspace: false, active: null },
       };
@@ -61,7 +61,7 @@ describe('getSetupNeeds', () => {
           type: 'oauth_token',
           hasCredentials: false,
           apiKey: null,
-          claudeOAuthToken: null,
+          oauthAccessToken: null,
         },
         workspace: { hasWorkspace: false, active: null },
       };
@@ -79,7 +79,7 @@ describe('getSetupNeeds', () => {
           type: 'oauth_token',
           hasCredentials: true,
           apiKey: null,
-          claudeOAuthToken: 'valid-token',
+          oauthAccessToken: 'valid-token',
         },
         workspace: { hasWorkspace: false, active: null },
       };
@@ -103,7 +103,7 @@ describe('getSetupNeeds', () => {
           type: 'oauth_token',
           hasCredentials: false,
           apiKey: null,
-          claudeOAuthToken: null,
+          oauthAccessToken: null,
           migrationRequired: migrationInfo,
         },
         workspace: { hasWorkspace: false, active: null },
@@ -121,7 +121,7 @@ describe('getSetupNeeds', () => {
           type: 'oauth_token',
           hasCredentials: true,
           apiKey: null,
-          claudeOAuthToken: 'valid-token',
+          oauthAccessToken: 'valid-token',
         },
         workspace: { hasWorkspace: false, active: null },
       };
@@ -139,7 +139,7 @@ describe('getSetupNeeds', () => {
           type: 'api_key',
           hasCredentials: true,
           apiKey: 'sk-test',
-          claudeOAuthToken: null,
+          oauthAccessToken: null,
         },
         workspace: { hasWorkspace: true, active: null },
       };
@@ -211,7 +211,7 @@ describe('migration info flow', () => {
         type: 'oauth_token',
         hasCredentials: false,
         apiKey: null,
-        claudeOAuthToken: tokenResult.accessToken,
+        oauthAccessToken: tokenResult.accessToken,
         migrationRequired: tokenResult.migrationRequired,
       },
       workspace: { hasWorkspace: true, active: null },
@@ -240,7 +240,7 @@ describe('migration info flow', () => {
         type: 'oauth_token',
         hasCredentials: true,
         apiKey: null,
-        claudeOAuthToken: tokenResult.accessToken,
+        oauthAccessToken: tokenResult.accessToken,
         migrationRequired: tokenResult.migrationRequired, // undefined
       },
       workspace: { hasWorkspace: true, active: null },

@@ -234,6 +234,23 @@ try {
     Pop-Location
 }
 
+# The Pi agent server: every session runs in this subprocess. electron-builder.yml ships
+# apps/electron/resources/pi-agent-server (scripts/build/common.ts copyPiAgentServer does the same);
+# without it every chat fails with "piServerPath not configured".
+Write-Host "  Building the Pi agent server..."
+Push-Location "$RootDir\packages\pi-agent-server"
+try {
+    bun run build
+    if ($LASTEXITCODE -ne 0) { throw "Pi agent server build failed" }
+} finally {
+    Pop-Location
+}
+$PiSource = "$RootDir\packages\pi-agent-server\dist"
+if (-not (Test-Path "$PiSource\index.js")) { throw "Pi agent server bundle not found at $PiSource\index.js" }
+$PiTarget = "$ElectronDir\resources\pi-agent-server"
+if (Test-Path $PiTarget) { Remove-Item -Recurse -Force $PiTarget }
+Copy-Item -Recurse $PiSource $PiTarget
+
 # Build renderer (frontend)
 Write-Host "  Building renderer (frontend)..."
 Push-Location $RootDir

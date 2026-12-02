@@ -68,10 +68,10 @@ export interface AuthState {
     type: AuthType | null;
     /** True if we have the required credentials for the configured billing type */
     hasCredentials: boolean;
-    /** Anthropic API key (if using api_key auth type) */
+    /** The default connection's API key (api_key auth type) */
     apiKey: string | null;
-    /** Claude Max OAuth token (if using oauth_token auth type) */
-    claudeOAuthToken: string | null;
+    /** The default connection's OAuth access token (oauth auth type) */
+    oauthAccessToken: string | null;
     /** Migration info if user needs to re-authenticate */
     migrationRequired?: MigrationInfo;
   };
@@ -124,7 +124,7 @@ export async function getAuthState(): Promise<AuthState> {
   // Check credentials based on the effective auth type and connection
   let hasCredentials = false;
   let apiKey: string | null = null;
-  let claudeOAuthToken: string | null = null;
+  let oauthAccessToken: string | null = null;
   let migrationRequired: MigrationInfo | undefined;
 
   if (connection && defaultConnectionSlug) {
@@ -141,7 +141,7 @@ export async function getAuthState(): Promise<AuthState> {
     } else if (connection.authType === 'oauth') {
       const llmOAuth = await manager.getLlmOAuth(defaultConnectionSlug);
       if (llmOAuth?.accessToken) {
-        claudeOAuthToken = llmOAuth.accessToken;
+        oauthAccessToken = llmOAuth.accessToken;
       }
     }
     // Other auth types (iam_credentials, service_account_file, environment, none) are handled by hasLlmCredentials
@@ -157,7 +157,7 @@ export async function getAuthState(): Promise<AuthState> {
       type: effectiveAuthType,
       hasCredentials,
       apiKey,
-      claudeOAuthToken,
+      oauthAccessToken,
       migrationRequired,
     },
     workspace: {
