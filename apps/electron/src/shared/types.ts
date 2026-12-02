@@ -316,6 +316,8 @@ export interface ElectronAPI {
   setDefaultZoomLevel?(level: number): Promise<number>
   /** Quick Ask, the system-wide helper (Electron on macOS only; see `shared/crafty.ts`). */
   crafty?: import('./crafty').CraftyApi
+  /** App name and icon (Settings → Appearance; Electron only, see `shared/app-identity.ts`). */
+  appIdentity?: import('./app-identity').AppIdentityApi
   invokeOnServer(url: string, token: string, channel: string, ...args: any[]): Promise<any>
 
   // Remote session transfer (main-process orchestrated, supports chunked upload)

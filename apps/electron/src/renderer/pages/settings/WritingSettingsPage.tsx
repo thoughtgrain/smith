@@ -93,7 +93,7 @@ export default function WritingSettingsPage() {
     }
   }, [t])
 
-  const useDefaultFolder = useCallback(async () => {
+  const resetToDefaultFolder = useCallback(async () => {
     const next = await window.electronAPI.setWritingRoot(null)
     setRoot(next)
     setIsDefaultRoot(true)
@@ -133,7 +133,7 @@ export default function WritingSettingsPage() {
             action={
               <div className="flex shrink-0 gap-1.5">
                 {!isDefaultRoot && (
-                  <Button variant="ghost" size="sm" onClick={() => void useDefaultFolder()}>{t('settings.writing.useDefault')}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => void resetToDefaultFolder()}>{t('settings.writing.useDefault')}</Button>
                 )}
                 <Button variant="secondary" size="sm" onClick={() => void chooseFolder()}>{t('settings.writing.chooseFolder')}</Button>
               </div>

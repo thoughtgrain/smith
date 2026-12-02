@@ -141,6 +141,17 @@ export function initBadgeIcon(iconPath: string): void {
 }
 
 /**
+ * Switch the base icon the badge is drawn on (Settings → Appearance → App icon)
+ * and redraw the current count on it, so a badge survives the icon change.
+ */
+export function replaceBadgeIcon(iconPath: string): void {
+  initBadgeIcon(iconPath)
+  const count = currentBadgeCount
+  currentBadgeCount = -1
+  updateBadgeCount(count)
+}
+
+/**
  * Update the app badge count (cross-platform)
  *
  * - macOS: Uses a canvas-based approach to draw the badge directly onto the dock icon.

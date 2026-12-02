@@ -1,4 +1,5 @@
-import { formatPreferencesForPrompt, getCoAuthorPreference } from '../config/preferences.ts';
+import { formatPreferencesForPrompt, getCoAuthorPreference, getAppIdentity } from '../config/preferences.ts';
+import { brandText } from '../config/app-identity.ts';
 import { getBrowserToolEnabled, getRtkEnabled } from '../config/storage.ts';
 import { getRtkPath } from '../agent/core/rtk-detector.ts';
 import { debug } from '../utils/debug.ts';
@@ -499,7 +500,7 @@ export function getSystemPrompt(
   // Use mini agent prompt for quick edits (pass workspace root for config paths)
   if (preset === 'mini') {
     debug('[getSystemPrompt] 🤖 Generating MINI agent system prompt for workspace:', workspaceRootPath);
-    return getMiniAgentSystemPrompt(workspaceRootPath);
+    return brandText(getMiniAgentSystemPrompt(workspaceRootPath), getAppIdentity().appName);
   }
 
   // Use pinned preferences if provided (for session consistency after compaction)
@@ -519,9 +520,11 @@ export function getSystemPrompt(
   // Note: Date/time context is now added to user messages instead of system prompt
   // to enable prompt caching. The system prompt stays static and cacheable.
   // Safe Mode context is also in user messages for the same reason.
-  const basePrompt = agentProfile === 'coding'
+  // The app name from Settings → Appearance replaces "Smith" in the app's own text only;
+  // preferences, project context and context files are the person's words and stay as written.
+  const basePrompt = brandText(agentProfile === 'coding'
     ? getCodingAssistantPrompt(workspaceRootPath, backendName, resolvedIncludeCoAuthoredBy)
-    : getCraftAssistantPrompt(workspaceRootPath, backendName, resolvedIncludeCoAuthoredBy);
+    : getCraftAssistantPrompt(workspaceRootPath, backendName, resolvedIncludeCoAuthoredBy), getAppIdentity().appName);
   const fullPrompt = `${basePrompt}${preferences}${projectBlock}${debugContext}${projectContextFiles}`;
 
   debug('[getSystemPrompt] full prompt length:', fullPrompt.length);

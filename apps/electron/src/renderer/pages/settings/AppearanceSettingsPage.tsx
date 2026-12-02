@@ -30,6 +30,7 @@ import {
   SettingsToggle,
 } from '@/components/settings'
 import { ThemeGrid, type ThemeGridOption } from '@/components/settings/ThemeGrid'
+import { AppIdentitySection } from '@/components/settings/AppIdentitySection'
 import { useAtom } from 'jotai'
 import * as storage from '@/lib/local-storage'
 import { useWorkspaceIcons } from '@/hooks/useWorkspaceIcon'
@@ -366,6 +367,9 @@ export default function AppearanceSettingsPage() {
           </p>
         )}
       </SettingsSection>
+
+      {/* App name and icon (Smith; Electron only, renders nothing in the Web UI) */}
+      <AppIdentitySection />
 
       {/* Workspace Themes */}
       {workspaces.length > 0 && (

@@ -1,8 +1,9 @@
 import { BrowserWindow, clipboard, shell, nativeTheme, Menu, app } from 'electron'
-import { i18n } from '@craft-agent/shared/i18n'
+import { i18n, getDisplayAppName } from '@craft-agent/shared/i18n'
 import { windowLog } from './logger'
 import { buildContextMenuTemplate } from './context-menu'
 import { applyDefaultZoom } from './zoom'
+import { APP_NAME_ARG } from '../shared/app-identity'
 import { join, resolve, sep } from 'path'
 import { existsSync } from 'fs'
 import { release } from 'os'
@@ -164,7 +165,7 @@ export class WindowManager {
 
   /**
    * Apply the window-title policy across all managed windows:
-   *   1 window  → app name ("Smith") on the lone window
+   *   1 window  → app name (Settings → Appearance, "Smith" unless changed) on the lone window
    *   ≥2 windows → workspace name on each window, app-name fallback when the
    *                workspace can't be resolved (e.g. onboarding window).
    *
@@ -173,8 +174,10 @@ export class WindowManager {
    * Renderer-driven page-title-updated events are suppressed in createWindow
    * so these setTitle() calls aren't clobbered by the static <title> tag.
    */
-  private refreshWindowTitles(): void {
-    const defaultTitle = app.getName()
+  refreshWindowTitles(): void {
+    // The chosen display name, not app.getName(): that one stays the built name because it
+    // sets the userData path.
+    const defaultTitle = getDisplayAppName()
     const showWorkspaceName = this.windows.size > 1
     for (const { window, workspaceId } of this.windows.values()) {
       if (window.isDestroyed()) continue
@@ -272,6 +275,8 @@ export class WindowManager {
         additionalArguments: [
           ...(windowVibrancy ? [`--craft-window-vibrancy=${windowVibrancy}`] : []),
           ...(isMac ? [windowAppearanceArg()] : []),
+          // The chosen app name, so this window's first paint already uses it
+          `${APP_NAME_ARG}${encodeURIComponent(getDisplayAppName())}`,
         ],
       }
     })

@@ -6,6 +6,7 @@ import { readJsonFileSync } from '../utils/files.ts';
 import { i18n, SUPPORTED_LANGUAGE_CODES } from '../i18n/index.ts';
 import { LOCALE_REGISTRY, type LanguageCode } from '../i18n/registry.ts';
 import { sanitizePromptBody, sanitizePromptLine } from '../prompts/prompt-sanitize.ts';
+import { resolveAppIdentity, type AppIdentity, type StoredAppIdentity } from './app-identity.ts';
 
 export interface UserLocation {
   city?: string;
@@ -70,6 +71,12 @@ export interface UserPreferences {
    * leads with them. Maintained by the Electron main process.
    */
   craftyRecentLanguages?: string[];
+  /**
+   * Internal: the app name and icon from Settings → Appearance (`config/app-identity.ts`).
+   * Per device, maintained only by the Electron main process (`appIdentity:set` IPC) and read
+   * back by mac-setup after a reinstall. Not exposed to the agent.
+   */
+  appIdentity?: StoredAppIdentity;
   // When the preferences were last updated
   updatedAt?: number;
 }
@@ -356,4 +363,21 @@ export function formatPreferencesDisplay(): string {
 export function getCoAuthorPreference(): boolean {
   const prefs = loadPreferences();
   return prefs.includeCoAuthoredBy !== false;
+}
+
+/** The app name and icon the person picked, with defaults filled in. */
+export function getAppIdentity(): AppIdentity {
+  return resolveAppIdentity(loadPreferences().appIdentity);
+}
+
+/** Persist the app name and icon. Returns the resolved identity. */
+export function setAppIdentity(next: StoredAppIdentity): AppIdentity {
+  const resolved = resolveAppIdentity(next);
+  const prefs = loadPreferences();
+  const stored: StoredAppIdentity = {};
+  if (resolved.renamed) stored.appName = resolved.appName;
+  stored.appIcon = resolved.appIcon;
+  prefs.appIdentity = stored;
+  savePreferences(prefs);
+  return resolved;
 }

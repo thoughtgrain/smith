@@ -58,12 +58,15 @@ Sentry.init({
 // renderer would restore its language from localStorage on every restart while
 // the main process silently stayed at English — breaking session title language,
 // the system prompt's "Preferred language" line, and the native menu.
-import { setupI18n, i18n, SUPPORTED_LANGUAGE_CODES, type LanguageCode } from '@craft-agent/shared/i18n'
+import { setupI18n, i18n, getDisplayAppName, SUPPORTED_LANGUAGE_CODES, type LanguageCode } from '@craft-agent/shared/i18n'
 import { getPersistedUiLanguage, setPersistedUiLanguage } from '@craft-agent/shared/config'
 import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
 import { removeLocalServerInfo, writeLocalServerInfo } from './local-server-discovery'
 import { registerDefaultZoomIpc } from './zoom'
+import { chosenDockIconPath, initAppIdentityName, registerAppIdentity } from './app-identity'
 setupI18n()
+// The app name from Settings → Appearance replaces "Smith" in UI text from the first paint.
+initAppIdentityName()
 const persistedUiLanguage = getPersistedUiLanguage()
 if (persistedUiLanguage) {
   void i18n.changeLanguage(persistedUiLanguage)
@@ -427,10 +430,12 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin' && app.dock) {
     // In packaged app, resources are at dist/resources/ (same level as __dirname)
     // In dev, resources are at ../resources/ (sibling of dist/)
+    // The icon picked in Settings → Appearance, else the built one
     const dockIconPath = [
+      chosenDockIconPath(),
       join(__dirname, 'resources/icon.png'),
       join(__dirname, '../resources/icon.png'),
-    ].find(p => existsSync(p))
+    ].find((p): p is string => !!p && existsSync(p))
 
     if (dockIconPath) {
       app.dock.setIcon(dockIconPath)
@@ -454,6 +459,14 @@ app.whenReady().then(async () => {
     windowManager = new WindowManager()
     const windows = windowManager
     registerDefaultZoomIpc(() => windows.getAllWindows().map(managed => managed.window))
+    registerAppIdentity({
+      appWindows: () => windows.getAllWindows().map(managed => managed.window),
+      refreshWindowTitles: () => windows.refreshWindowTitles(),
+      rebuildMenu: async () => {
+        const { rebuildMenu } = await import('./menu')
+        await rebuildMenu()
+      },
+    })
 
     // Create the application menu (needs windowManager for New Window action)
     createApplicationMenu(windowManager)
@@ -1176,7 +1189,7 @@ app.whenReady().then(async () => {
         type: 'error',
         title: 'Update failed',
         message: 'The update could not be installed.',
-        detail: 'Smith will restart now. The update will be retried on the next launch.',
+        detail: `${getDisplayAppName()} will restart now. The update will be retried on the next launch.`,
       })
       app.relaunch()
       app.exit(0)

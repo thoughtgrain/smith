@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a2420"/>
+      <stop offset="1" stop-color="#2c1412"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.62" r="0.45">
+      <stop offset="0" stop-color="#f2c46d" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#f2c46d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ground)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <path fill="#f6e7dc" d="M312 412h520v40h-520Z M192 452h640v40h-640Z M312 492h480v40h-480Z M432 532h280v40h-280Z M472 572h200v40h-200Z M472 612h200v40h-200Z M392 652h360v40h-360Z M352 692h440v40h-440Z"/>
+  <rect x="672.0" y="292.0" width="40" height="40" fill="#ffb199"/><rect x="752.0" y="332.0" width="40" height="40" fill="#f2c46d"/><rect x="792.0" y="252.0" width="40" height="40" fill="#f2c46d"/>
+</svg>

@@ -55,6 +55,42 @@ run() {
 }
 WARNINGS=()
 
+# Settings → Appearance can rename the app and change its icon (preferences.json, appIdentity).
+# A fresh build carries the built ones, so this puts the choice back with the same script the
+# app uses. The app checks at launch too, but then the menu bar only follows a second relaunch.
+apply_app_identity() {
+  local target="$1" config_dir="${CRAFT_CONFIG_DIR:-$HOME/.smith}"
+  local prefs="$config_dir/preferences.json"
+  local assets="$target/Contents/Resources/app/dist/resources/app-icons"
+  [[ -f "$prefs" && -x /usr/bin/osascript ]] || return 0
+  local fields name icon
+  # Two lines out: the name and the icon id, empty when unset. JXA, because macOS has no jq.
+  fields="$(/usr/bin/osascript -l JavaScript -e '
+    function run(argv) {
+      ObjC.import("Foundation")
+      const text = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null)
+      if (!text || text.isNil()) return "\n"
+      let id = {}
+      try { id = JSON.parse(text.js).appIdentity || {} } catch (e) { return "\n" }
+      const clean = (v) => typeof v === "string" ? v.replace(/[\r\n]/g, " ") : ""
+      return clean(id.appName) + "\n" + clean(id.appIcon)
+    }' "$prefs" 2>/dev/null)" || return 0
+  name="$(printf '%s\n' "$fields" | sed -n 1p)"
+  icon="$(printf '%s\n' "$fields" | sed -n 2p)"
+  [[ -n "$name" || ( -n "$icon" && "$icon" != forge ) ]] || return 0
+  local args=(--bundle "$target" --name "${name:-$APP_NAME}")
+  case "$icon" in
+    ""|forge) args+=(--built-icon) ;;
+    custom) [[ -f "$config_dir/branding/custom-icon.png" ]] && args+=(--icon "$config_dir/branding/custom-icon.png") || args+=(--built-icon) ;;
+    *) [[ -f "$assets/$icon.png" ]] && args+=(--icon "$assets/$icon.png") || args+=(--built-icon) ;;
+  esac
+  if run /bin/bash "$assets/apply-app-identity.sh" "${args[@]}" >/dev/null; then
+    (( DRY_RUN )) || ok "Applied your app name and icon (${name:-$APP_NAME})"
+  else
+    warn "Couldn't apply your app name and icon; Smith will retry at launch (Settings → Appearance shows why)."
+  fi
+}
+
 # ---------------------------------------------------------------------------------------------------
 step "Checks"
 [[ "$(uname -s)" == Darwin ]] || die "This is for macOS."
@@ -216,6 +252,7 @@ if (( BUILD_APP )); then
   # Unsigned and built here, so there's no quarantine to clear; this keeps Gatekeeper quiet if a
   # copy came from elsewhere
   run xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
+  apply_app_identity "$TARGET"
   (( DRY_RUN )) || ok "Installed $TARGET"
 fi
 

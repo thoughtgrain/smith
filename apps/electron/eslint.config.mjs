@@ -153,10 +153,6 @@ export default [
           {
             name: 'react-hotkeys-hook',
             message: 'Use useAction from @/actions instead. See actions/index.ts'
-          },
-          {
-            name: 'lucide-react',
-            message: 'Icons come from the Lookout glyph library: import from @craft-agent/ui/glyphs, or use <Glyph name>. See docs/writing/icons-plan.md'
           }
         ],
       }],

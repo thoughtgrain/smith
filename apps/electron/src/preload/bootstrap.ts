@@ -49,6 +49,7 @@ import type { RpcClient } from '@craft-agent/server-core/transport'
 import type { RemoteServerConfig } from '@craft-agent/core/types'
 import type { ElectronAPI, WindowAppearance } from '../shared/types'
 import type { CraftyApi, CraftyTargetState } from '../shared/crafty'
+import { APP_IDENTITY_CHANNELS, APP_NAME_ARG, type AppIdentityApi, type AppIdentityState } from '../shared/app-identity'
 
 // ---------------------------------------------------------------------------
 // Client interface — common surface for both RoutedClient and WsRpcClient
@@ -424,6 +425,27 @@ async function runSourceOAuth(args: SourceOAuthArgs, signal: AbortSignal): Promi
 ;(api as ElectronAPI).removeWorkspace = (workspaceId: string) => ipcRenderer.invoke('workspace:remove', workspaceId)
 ;(api as ElectronAPI).getDefaultZoomLevel = () => ipcRenderer.invoke('zoom:getDefault')
 ;(api as ElectronAPI).setDefaultZoomLevel = (level: number) => ipcRenderer.invoke('zoom:setDefault', level)
+// App name and icon (Settings → Appearance): direct IPC, a per-device choice
+const launchAppName = process.argv.find(arg => arg.startsWith(APP_NAME_ARG))?.slice(APP_NAME_ARG.length)
+const appIdentity: AppIdentityApi = {
+  initialAppName: launchAppName ? safeDecode(launchAppName) : undefined,
+  get: () => ipcRenderer.invoke(APP_IDENTITY_CHANNELS.get),
+  set: (update) => ipcRenderer.invoke(APP_IDENTITY_CHANNELS.set, update),
+  chooseIcon: () => ipcRenderer.invoke(APP_IDENTITY_CHANNELS.chooseIcon),
+  onChanged: (callback) => {
+    const handler = (_event: unknown, state: AppIdentityState) => callback(state)
+    ipcRenderer.on(APP_IDENTITY_CHANNELS.changed, handler)
+    return () => { ipcRenderer.removeListener(APP_IDENTITY_CHANNELS.changed, handler) }
+  },
+}
+;(api as ElectronAPI).appIdentity = appIdentity
+function safeDecode(value: string): string | undefined {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return undefined
+  }
+}
 // Quick Ask (macOS): direct IPC to the main-process controller, never to a remote server.
 // The window-only calls are refused by main for any window but the Quick Ask window.
 const crafty: CraftyApi = {

@@ -139,6 +139,11 @@ export const UserPreferencesSchema = z.object({
   craftyDoubleTap: z.enum(['command', 'option', 'control', 'off']).optional(),
   craftyOpenWith: z.enum(['pie', 'panel']).optional(),
   craftyRecentLanguages: z.array(z.string()).optional(),
+  // Internal: Settings → Appearance → App name and icon (per device). Not user-editable.
+  appIdentity: z.object({
+    appName: z.string().max(200).optional(),
+    appIcon: z.string().optional(),
+  }).optional(),
   updatedAt: z.number().int().min(0).optional(),
 }).passthrough();
 

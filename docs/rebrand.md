@@ -42,6 +42,23 @@ There are five kinds of rule:
 - **The OAuth relay** at `thecraftagents.com/auth/callback`. Smith's desktop sign-ins skip it and redirect straight to `localhost` (`credential-manager.ts`); it's still used by the Web UI, by Slack (which only accepts HTTPS redirects) and by an MCP source that sets `oauthRelay: true`.
 - **Links to upstream's docs** in the agent's source-setup guides. They describe the same features, and Smith doesn't have its own copy yet.
 
+## Renaming it again without a rebuild
+
+The script makes the *built* name Smith. On top of that, Settings → Appearance → **App name and icon** lets me call it something else and pick one of five icons (or my own image), without a rebuild. I kept the build-time rename instead of replacing it with this, because the trademark rule is about what ships, and because the bundle ID, `~/.smith` and `app.setName` (which picks the userData folder) have to stay put or saved data goes missing.
+
+How the chosen name gets everywhere:
+
+| Where | How | When |
+|-------|-----|------|
+| UI text, all 7 locales | An i18next post-processor (`setupI18n.ts`) swaps the whole word "Smith" in every translated string. The locale files keep saying Smith, so upstream merges and translations don't change. | Right away, in every window |
+| Window titles, the app menu, dialogs | `getDisplayAppName()` in the main process | Right away |
+| The agent's system prompt | `brandText()` on the app's own prompt text only; my preferences and project files stay as I wrote them | Next session |
+| Dock icon | `app.dock.setIcon`, with the unread badge redrawn on top | Right away |
+| Menu bar, Cmd-Tab, Finder, Notifications | These read the installed bundle, so `resources/app-icons/apply-app-identity.sh` writes `CFBundleName`/`CFBundleDisplayName` into Info.plist, rebuilds the `.icns`, re-signs ad-hoc (an edited Info.plist breaks the code seal, and Apple silicon won't open an app with a broken seal) and tells Launch Services | After a relaunch; Settings shows a Relaunch button |
+| After a rebuild | `smith-mac-setup.sh` runs the same script after installing, and the app checks the bundle at every launch | Install time |
+
+The script leaves a Developer ID–signed copy alone, because re-signing it ad-hoc would break notarization. Running from a checkout, there's no bundle to write, so only the first four rows apply. The pure rules (name cleanup, whole-word replacement, icon ids) live in `packages/shared/src/config/app-identity.ts`; the icons come from `icon.svg` through `apps/electron/scripts/generate-app-icons.sh`.
+
 ## Running it
 
 ```bash

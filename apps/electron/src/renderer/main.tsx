@@ -8,14 +8,25 @@ import App from './App'
 import { ThemeProvider } from './context/ThemeContext'
 import { windowWorkspaceIdAtom } from './atoms/sessions'
 import { Toaster } from '@/components/ui/sonner'
-import { setupI18n, i18n } from '@craft-agent/shared/i18n'
+import { setupI18n, i18n, setDisplayAppName } from '@craft-agent/shared/i18n'
 import { redactSensitiveHeadersInPlace, redactSensitiveKeysInPlace } from '@craft-agent/shared/utils/redaction'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import './index.css'
 
+// The app name from Settings → Appearance replaces "Smith" in UI text. The name this window
+// opened with comes in as a launch argument, so the first paint already uses it.
+const appIdentityApi = window.electronAPI?.appIdentity
+if (appIdentityApi?.initialAppName) setDisplayAppName(appIdentityApi.initialAppName)
+
 // Initialize i18n before any React rendering
 setupI18n([LanguageDetector, initReactI18next])
+
+// A change in any window: re-render every translated string (react-i18next re-renders on
+// languageChanged, and changing to the current language fires it).
+appIdentityApi?.onChanged((state) => {
+  if (setDisplayAppName(state.appName)) void i18n.changeLanguage(i18n.language)
+})
 
 // One-shot bootstrap: ensure the main process's i18n + preferences.json learn
 // the language we just restored from localStorage. The main-process IPC handler

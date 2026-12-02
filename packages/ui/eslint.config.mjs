@@ -53,10 +53,6 @@ export default [
             name: '@radix-ui/react-dropdown-menu',
             message: 'Use StyledDropdownMenuContent, StyledDropdownMenuItem, etc. from components/ui/StyledDropdown instead.',
           },
-          {
-            name: 'lucide-react',
-            message: 'Icons come from the Lookout glyph library: components/icons/lucide-compat.generated, or <Glyph name>.',
-          },
         ],
       }],
 
