@@ -10,7 +10,7 @@
  * (getOrCreateForSession pattern), so commands don't need instance IDs.
  */
 
-import { tool } from '../mcp/in-process-server.ts';
+import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { executeBrowserToolCommand } from './browser-tool-runtime.ts';
 import type { BrowserSecurityChallenge } from '../protocol/dto.ts';

@@ -22,6 +22,7 @@ import * as storage from '@/lib/local-storage'
 import { navigate, routes } from '@/lib/navigate'
 import { useOptionalAppShellContext } from '@/context/AppShellContext'
 import {
+  ANTHROPIC_MODELS,
   getModelShortName,
   getModelContextWindow,
 } from '@config/models'

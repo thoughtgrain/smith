@@ -91,6 +91,8 @@ export const onboardingComponents: ComponentEntry[] = [
           type: 'select',
           options: [
             { label: 'None', value: '' },
+            { label: 'Claude OAuth', value: 'claude_oauth' },
+            { label: 'Anthropic API Key', value: 'anthropic_api_key' },
             { label: 'CAB ChatGPT OAuth', value: 'pi_chatgpt_oauth' },
             { label: 'CAB Copilot OAuth', value: 'pi_copilot_oauth' },
             { label: 'CAB API Key', value: 'pi_api_key' },
@@ -104,13 +106,18 @@ export const onboardingComponents: ComponentEntry[] = [
         control: {
           type: 'select',
           options: [
-            { label: 'Smith Backend', value: 'pi' },
+            { label: 'Anthropic', value: 'anthropic' },
+            { label: 'OpenAI', value: 'openai' },
+            { label: 'GitHub Copilot', value: 'copilot' },
           ],
         },
-        defaultValue: 'pi',
+        defaultValue: 'anthropic',
       },
     ],
     variants: [
+      { name: 'Anthropic Segment', props: { selectedMethod: null, initialSegment: 'anthropic' } },
+      { name: 'Anthropic - Claude OAuth Selected', props: { selectedMethod: 'claude_oauth', initialSegment: 'anthropic' } },
+      { name: 'Anthropic - API Key Selected', props: { selectedMethod: 'anthropic_api_key', initialSegment: 'anthropic' } },
       { name: 'CAB Segment', props: { selectedMethod: null, initialSegment: 'pi' } },
       { name: 'CAB - ChatGPT OAuth Selected', props: { selectedMethod: 'pi_chatgpt_oauth', initialSegment: 'pi' } },
       { name: 'CAB - Copilot OAuth Selected', props: { selectedMethod: 'pi_copilot_oauth', initialSegment: 'pi' } },
@@ -185,6 +192,12 @@ export const onboardingComponents: ComponentEntry[] = [
         defaultValue: 'idle',
       },
       {
+        name: 'isWaitingForCode',
+        description: 'Show auth code entry form',
+        control: { type: 'boolean' },
+        defaultValue: false,
+      },
+      {
         name: 'errorMessage',
         description: 'Error message to display',
         control: { type: 'string', placeholder: 'Error message' },
@@ -192,16 +205,20 @@ export const onboardingComponents: ComponentEntry[] = [
       },
     ],
     variants: [
-      { name: 'Idle', props: { apiSetupMethod: 'pi_chatgpt_oauth', status: 'idle' } },
-      { name: 'Validating', props: { apiSetupMethod: 'pi_chatgpt_oauth', status: 'validating' } },
-      { name: 'Success', props: { apiSetupMethod: 'pi_chatgpt_oauth', status: 'success' } },
-      { name: 'Error', props: { apiSetupMethod: 'pi_chatgpt_oauth', status: 'error', errorMessage: 'Authentication failed. Please try again.' } },
+      { name: 'Idle', props: { apiSetupMethod: 'claude_oauth', status: 'idle' } },
+      { name: 'Waiting for Code', props: { apiSetupMethod: 'claude_oauth', status: 'idle', isWaitingForCode: true } },
+      { name: 'Waiting for Code - Validating', props: { apiSetupMethod: 'claude_oauth', status: 'validating', isWaitingForCode: true } },
+      { name: 'Waiting for Code - Error', props: { apiSetupMethod: 'claude_oauth', status: 'error', isWaitingForCode: true, errorMessage: 'Invalid authorization code.' } },
+      { name: 'Validating', props: { apiSetupMethod: 'claude_oauth', status: 'validating' } },
+      { name: 'Success', props: { apiSetupMethod: 'claude_oauth', status: 'success' } },
+      { name: 'Error', props: { apiSetupMethod: 'claude_oauth', status: 'error', errorMessage: 'Authentication failed. Please try again.' } },
     ],
     mockData: () => ({
-      apiSetupMethod: 'pi_chatgpt_oauth',
+      apiSetupMethod: 'claude_oauth',
       onSubmit: (data: { apiKey: string }) => console.log('[Playground] Submitted:', data),
       onStartOAuth: noopHandler,
       onBack: noopHandler,
+      onSubmitAuthCode: (code: string) => console.log('[Playground] Auth code:', code),
       onCancelOAuth: noopHandler,
     }),
   },
@@ -378,13 +395,13 @@ export const onboardingComponents: ComponentEntry[] = [
       {
         name: 'Credentials - API Key',
         props: {
-          state: createOnboardingState({ step: 'credentials', apiSetupMethod: 'pi_api_key' }),
+          state: createOnboardingState({ step: 'credentials', apiSetupMethod: 'anthropic_api_key' }),
         },
       },
       {
         name: 'Credentials - OAuth',
         props: {
-          state: createOnboardingState({ step: 'credentials', apiSetupMethod: 'pi_chatgpt_oauth' }),
+          state: createOnboardingState({ step: 'credentials', apiSetupMethod: 'claude_oauth' }),
         },
       },
       {

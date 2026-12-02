@@ -1,14 +1,12 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { Check, Key, Cpu } from "lucide-react"
+import { Check, CreditCard, Key, Cpu } from "lucide-react"
 import { StepFormLayout, BackButton, ContinueButton } from "./primitives"
 import type { LlmAuthType, LlmProviderType } from "@craft-agent/shared/config/llm-connections"
 
-/**
- * Provider segment. Upstream had an Anthropic segment beside this one; Smith doesn't connect to
- * Claude, so the Smith backend (Pi) is the only one and the segmented control is gone.
- */
-export type ProviderSegment = 'pi'
+/** Provider segment for the segmented control */
+export type ProviderSegment = 'anthropic' | 'pi'
 
 const BetaBadge = ({ label }: { label: string }) => (
   <span className="inline-flex h-4 items-center px-1.5 text-caption font-semibold rounded-xs bg-accent-tint text-accent ml-1 align-middle">
@@ -20,13 +18,17 @@ const BetaBadge = ({ label }: { label: string }) => (
  * API setup method for onboarding.
  * Maps to specific LlmProviderType + LlmAuthType combinations.
  *
- * - 'local_model' → pi_compat, keyless (oMLX, Ollama, LM Studio)
+ * - 'claude_oauth' → anthropic + oauth
+ * - 'anthropic_api_key' → anthropic + api_key
+ * - 'local_model' → pi_compat, keyless (Smith: oMLX, Ollama, LM Studio)
  * - 'pi_chatgpt_oauth' → pi + oauth
  * - 'pi_copilot_oauth' → pi + oauth
  * - 'pi_api_key' → pi + api_key
  */
 export type ApiSetupMethod =
+  | 'anthropic_api_key'
   | 'local_model'
+  | 'claude_oauth'
   | 'pi_chatgpt_oauth'
   | 'pi_copilot_oauth'
   | 'pi_api_key'
@@ -39,6 +41,10 @@ export function apiSetupMethodToConnectionTypes(method: ApiSetupMethod): {
   authType: LlmAuthType;
 } {
   switch (method) {
+    case 'claude_oauth':
+      return { providerType: 'anthropic', authType: 'oauth' };
+    case 'anthropic_api_key':
+      return { providerType: 'anthropic', authType: 'api_key' };
     case 'local_model':
       return { providerType: 'pi_compat', authType: 'none' };
     case 'pi_chatgpt_oauth':
@@ -59,6 +65,8 @@ interface ApiSetupOption {
 }
 
 const API_SETUP_ICONS: Record<ApiSetupMethod, React.ReactNode> = {
+  claude_oauth: <CreditCard className="size-4" />,
+  anthropic_api_key: <Key className="size-4" />,
   local_model: <Cpu className="size-4" />,
   pi_chatgpt_oauth: <Cpu className="size-4" />,
   pi_copilot_oauth: <Cpu className="size-4" />,
@@ -70,7 +78,7 @@ interface APISetupStepProps {
   onSelect: (method: ApiSetupMethod) => void
   onContinue: () => void
   onBack: () => void
-  /** Initial segment to show (only 'pi' now) */
+  /** Initial segment to show (defaults to 'anthropic') */
   initialSegment?: ProviderSegment
 }
 
@@ -134,27 +142,82 @@ function OptionButton({
 }
 
 /**
+ * Segmented control for provider selection
+ */
+function ProviderSegmentedControl({
+  activeSegment,
+  onSegmentChange,
+  segmentLabels,
+}: {
+  activeSegment: ProviderSegment
+  onSegmentChange: (segment: ProviderSegment) => void
+  segmentLabels: Record<ProviderSegment, string>
+}) {
+  const segments: ProviderSegment[] = ['anthropic', 'pi']
+
+  return (
+    <div className="flex rounded-md bg-fill-hover p-0.5 mb-4">
+      {segments.map((segment) => (
+        <button
+          key={segment}
+          onClick={() => onSegmentChange(segment)}
+          className={cn(
+            "flex-1 h-control px-3 text-label font-medium rounded-sm transition-[background-color,color,box-shadow] duration-micro ease-out-subtle",
+            activeSegment === segment
+              ? "bg-floating shadow-elev-1 text-foreground"
+              : "text-secondary hover:text-foreground"
+          )}
+        >
+          {segmentLabels[segment]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
  * APISetupStep - Choose how to connect your AI agents
  *
- * - OpenAI - ChatGPT Plus/Pro
+ * Features a segmented control to filter by provider:
+ * - Anthropic - Claude Pro/Max or API Key
+ * - OpenAI - ChatGPT Plus/Pro or API Key
  * - GitHub Copilot - Copilot subscription
- * - An API key for another provider
  */
 export function APISetupStep({
   selectedMethod,
   onSelect,
   onContinue,
   onBack,
-  initialSegment = 'pi',
+  initialSegment = 'anthropic',
 }: APISetupStepProps) {
   const { t } = useTranslation()
-  const activeSegment = initialSegment
+  const [activeSegment, setActiveSegment] = useState<ProviderSegment>(initialSegment)
+
+  const SEGMENT_LABELS: Record<ProviderSegment, string> = {
+    anthropic: t("onboarding.apiSetup.claude"),
+    pi: t("onboarding.apiSetup.craftAgentsBackend"),
+  }
 
   const SEGMENT_DESCRIPTIONS: Record<ProviderSegment, React.ReactNode> = {
+    anthropic: <>{t("onboarding.apiSetup.claudeDesc")}</>,
     pi: <>{t("onboarding.apiSetup.piDesc")}<BetaBadge label={t("onboarding.apiSetup.beta")} /></>,
   }
 
   const API_SETUP_OPTIONS: ApiSetupOption[] = [
+    {
+      id: 'claude_oauth',
+      name: t("onboarding.apiSetup.claudeProMax"),
+      description: t("onboarding.apiSetup.claudeProMaxDesc"),
+      icon: API_SETUP_ICONS.claude_oauth,
+      providerType: 'anthropic',
+    },
+    {
+      id: 'anthropic_api_key',
+      name: t("onboarding.apiSetup.anthropicApiKey"),
+      description: t("onboarding.apiSetup.anthropicApiKeyDesc"),
+      icon: API_SETUP_ICONS.anthropic_api_key,
+      providerType: 'anthropic',
+    },
     {
       id: 'pi_chatgpt_oauth',
       name: 'ChatGPT Plus',
@@ -181,6 +244,13 @@ export function APISetupStep({
   // Filter options based on active segment
   const filteredOptions = API_SETUP_OPTIONS.filter(o => o.providerType === activeSegment)
 
+  // Handle segment change - clear selection if it doesn't belong to new segment
+  const handleSegmentChange = (segment: ProviderSegment) => {
+    setActiveSegment(segment)
+    // If current selection doesn't match the new segment, don't auto-clear
+    // (user might want to keep it and switch back)
+  }
+
   return (
     <StepFormLayout
       title={t("onboarding.apiSetup.title")}
@@ -192,6 +262,13 @@ export function APISetupStep({
         </>
       }
     >
+      {/* Provider segmented control */}
+      <ProviderSegmentedControl
+        activeSegment={activeSegment}
+        onSegmentChange={handleSegmentChange}
+        segmentLabels={SEGMENT_LABELS}
+      />
+
       {/* Segment description */}
       <div className="bg-sunken rounded-lg p-4 mb-3">
         <p className="text-label text-secondary text-center">

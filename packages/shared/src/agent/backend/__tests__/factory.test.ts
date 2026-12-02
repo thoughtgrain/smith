@@ -11,7 +11,6 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { join } from 'node:path';
 import {
   detectProvider,
-  SMITH_NO_CLAUDE,
   createBackend,
   createAgent,
   fetchBackendModels,
@@ -30,6 +29,7 @@ import {
 import type { BackendConfig } from '../types.ts';
 import type { Workspace, LlmConnection } from '../../../config/storage.ts';
 import type { SessionConfig as Session } from '../../../sessions/storage.ts';
+import { ClaudeAgent } from '../../claude-agent.ts';
 import { PiAgent } from '../../pi-agent.ts';
 import { isValidProviderAuthCombination } from '../../../config/llm-connections.ts';
 
@@ -57,7 +57,7 @@ function createTestSession(): Session {
 
 function createTestConfig(overrides: Partial<BackendConfig> = {}): BackendConfig {
   return {
-    provider: 'pi',
+    provider: 'anthropic',
     workspace: createTestWorkspace(),
     session: createTestSession(),
     isHeadless: true, // Prevent config watchers from starting
@@ -66,18 +66,31 @@ function createTestConfig(overrides: Partial<BackendConfig> = {}): BackendConfig
 }
 
 describe('detectProvider', () => {
-  it('routes every auth type to Pi (Smith has no Claude backend)', () => {
-    expect(detectProvider('api_key')).toBe('pi');
-    expect(detectProvider('oauth_token')).toBe('pi');
-    expect(detectProvider('')).toBe('pi');
+  describe('Anthropic authentication types', () => {
+    it('should return anthropic for api_key', () => {
+      expect(detectProvider('api_key')).toBe('anthropic');
+    });
+
+    it('should return anthropic for oauth_token', () => {
+      expect(detectProvider('oauth_token')).toBe('anthropic');
+    });
+  });
+
+  describe('Unknown authentication types', () => {
+    it('should default to anthropic for unknown types', () => {
+      expect(detectProvider('unknown')).toBe('anthropic');
+      expect(detectProvider('')).toBe('anthropic');
+    });
   });
 });
 
 describe('createBackend / createAgent', () => {
   describe('Anthropic provider', () => {
-    it('refuses it: Smith does not connect to Claude', () => {
+    it('should create ClaudeAgent for anthropic provider', () => {
       const config = createTestConfig({ provider: 'anthropic' });
-      expect(() => createBackend(config)).toThrow(SMITH_NO_CLAUDE);
+      const agent = createBackend(config);
+
+      expect(agent).toBeInstanceOf(ClaudeAgent);
     });
   });
 
@@ -106,14 +119,18 @@ describe('createBackend / createAgent', () => {
 });
 
 describe('getAvailableProviders', () => {
-  it('should return only pi', () => {
-    expect(getAvailableProviders()).toEqual(['pi']);
+  it('should return anthropic and pi', () => {
+    const providers = getAvailableProviders();
+
+    expect(providers).toContain('anthropic');
+    expect(providers).toContain('pi');
+    expect(providers).toHaveLength(2);
   });
 });
 
 describe('isProviderAvailable', () => {
-  it('should return false for anthropic', () => {
-    expect(isProviderAvailable('anthropic')).toBe(false);
+  it('should return true for anthropic', () => {
+    expect(isProviderAvailable('anthropic')).toBe(true);
   });
 
   it('should return true for pi', () => {
@@ -138,8 +155,8 @@ describe('connectionTypeToProvider', () => {
     expect(connectionTypeToProvider('openai-compat')).toBe('pi');
   });
 
-  it('should default to pi for unknown types', () => {
-    expect(connectionTypeToProvider('unknown' as any)).toBe('pi');
+  it('should default to anthropic for unknown types', () => {
+    expect(connectionTypeToProvider('unknown' as any)).toBe('anthropic');
   });
 });
 
@@ -234,11 +251,27 @@ describe('phase4 backend abstraction APIs', () => {
     })).not.toThrow();
   });
 
+  // Skip: resolveClaudeCliPath finds the CLI via node_modules traversal even from dist/, so this
+  // only fails in a truly isolated packaged environment, not in the dev monorepo.
+  it.skip('initializeBackendHostRuntime throws for dist-style host root in dev', () => {
+    expect(() => initializeBackendHostRuntime({
+      hostRuntime: {
+        appRootPath: join(process.cwd(), 'apps', 'electron', 'dist'),
+        isPackaged: false,
+      },
+    })).toThrow('Claude Code SDK not found');
+  });
+
   it('resolveSetupTestConnectionHint maps provider/baseUrl/piAuthProvider correctly', () => {
-    expect(() => resolveSetupTestConnectionHint({
+    expect(resolveSetupTestConnectionHint({
+      provider: 'anthropic',
+      baseUrl: 'https://api.example.com',
+    })).toEqual({ providerType: 'pi_compat' });
+
+    expect(resolveSetupTestConnectionHint({
       provider: 'anthropic',
       baseUrl: '',
-    })).toThrow(SMITH_NO_CLAUDE);
+    })).toEqual({ providerType: 'anthropic' });
 
     expect(resolveSetupTestConnectionHint({
       provider: 'pi',
@@ -320,9 +353,22 @@ describe('resolveModelForProvider', () => {
   });
 });
 
+describe('ClaudeAgent model switching', () => {
+  it('setModel updates getModel (regression: setModel used to write config.model but getModel reads _model)', () => {
+    const agent = createBackend(createTestConfig({ provider: 'anthropic', model: 'claude-opus-4-7' }));
+
+    expect(agent.getModel()).toBe('claude-opus-4-7');
+
+    agent.setModel('claude-sonnet-4-6');
+
+    expect(agent.getModel()).toBe('claude-sonnet-4-6');
+  });
+});
+
 describe('createBackend hands the whole config to the agent', () => {
-  // Regression: upstream's Claude backend rebuilt its config from a hand-copied field list, which
-  // dropped every field added to BackendConfig later; Pi must keep getting the whole config.
+  // Regression: ClaudeAgent rebuilt its config from a hand-copied field list, which dropped every
+  // field added to BackendConfig later. Coding mode (agentProfile), the 1M-context toggle, the
+  // compaction window and oversized-image resizing never reached Claude sessions.
   const onImageResize = async () => null;
   const fields: Partial<BackendConfig> = {
     agentProfile: 'coding',
@@ -331,7 +377,7 @@ describe('createBackend hands the whole config to the agent', () => {
     onImageResize,
   };
 
-  for (const provider of ['pi'] as const) {
+  for (const provider of ['anthropic', 'pi'] as const) {
     it(`${provider}: every field reaches the agent`, () => {
       const agent = createBackend(createTestConfig({ provider, ...fields }));
       expect(agent.getAgentProfile()).toBe('coding');

@@ -42,10 +42,11 @@ UPLOAD=false
 UPLOAD_LATEST=false
 UPLOAD_SCRIPT=false
 APP_ONLY=false
+WITH_CLAUDE=false
 
 show_help() {
     cat << EOF
-Usage: build-dmg.sh [arm64|x64] [--upload] [--latest] [--script] [--app-only]
+Usage: build-dmg.sh [arm64|x64] [--upload] [--latest] [--script] [--app-only] [--with-claude]
 
 Arguments:
   arm64|x64    Target architecture (default: arm64)
@@ -54,6 +55,8 @@ Arguments:
   --script     Also upload install-app.sh (requires --upload)
   --app-only   Build only an unsigned Smith.app in release/mac-<arch>/ (no DMG, no
                signing or upload); what smith-mac-setup.sh installs
+  --with-claude  Include Anthropic's claude binary (~210 MB) for the optional Claude
+               sign-in module; left out by default
 
 Environment variables (from .env or environment):
   APPLE_SIGNING_IDENTITY    - Code signing identity
@@ -72,6 +75,7 @@ while [[ $# -gt 0 ]]; do
         --latest)      UPLOAD_LATEST=true; shift ;;
         --script)      UPLOAD_SCRIPT=true; shift ;;
         --app-only)    APP_ONLY=true; shift ;;
+        --with-claude) WITH_CLAUDE=true; export SMITH_WITH_CLAUDE=1; shift ;;
         -h|--help)     show_help ;;
         *)
             echo "Unknown option: $1"
@@ -125,10 +129,69 @@ unzip -o "$TEMP_DIR/${BUN_DOWNLOAD}.zip" -d "$TEMP_DIR"
 cp "$TEMP_DIR/${BUN_DOWNLOAD}/bun" "$ELECTRON_DIR/vendor/bun/"
 chmod +x "$ELECTRON_DIR/vendor/bun/bun"
 
-# 4. (Upstream copied Anthropic's Claude Agent SDK and its native `claude` binary here. Smith
-#    doesn't connect to Claude, so nothing is staged; an old copy left in the app folder by an
-#    earlier build goes, so electron-builder can't pick it up.)
-rm -rf "$ELECTRON_DIR/node_modules/@anthropic-ai/claude-agent-sdk" "$ELECTRON_DIR/node_modules/@anthropic-ai/claude-agent-sdk-binary"
+# 4. Copy SDK from root node_modules (monorepo hoisting)
+# Note: The SDK is hoisted to root node_modules by the package manager.
+# We copy it here because electron-builder only sees apps/electron/.
+#
+# Since SDK 0.2.113 the SDK split into a thin core + per-platform binary
+# package. We bundle:
+#   1. The core (`claude-agent-sdk`) — universal sdk.mjs + types.
+#   2. The matching arch's binary package, copied to a stable alias path
+#      `claude-agent-sdk-binary/` so the electron-builder.yml entry stays
+#      arch-agnostic and the runtime resolver finds it regardless of host
+#      arch at build time.
+SDK_SOURCE="$ROOT_DIR/node_modules/@anthropic-ai/claude-agent-sdk"
+require_path "$SDK_SOURCE" "SDK core" "Run 'bun install' from the repository root first."
+echo "Copying SDK core..."
+mkdir -p "$ELECTRON_DIR/node_modules/@anthropic-ai"
+rm -rf "$ELECTRON_DIR/node_modules/@anthropic-ai/claude-agent-sdk"
+cp -r "$SDK_SOURCE" "$ELECTRON_DIR/node_modules/@anthropic-ai/"
+
+# 4a. Smith: the ~210 MB native binary only with --with-claude (the Claude sign-in module runs it;
+#     packages/shared/src/config/smith-modules.ts). Without it the alias stays empty, and
+#     Settings → AI → Claude sign-in says the build can't start it.
+ALIAS_DEST="$ELECTRON_DIR/node_modules/@anthropic-ai/claude-agent-sdk-binary"
+rm -rf "$ALIAS_DEST"
+mkdir -p "$ALIAS_DEST"
+if [ "$WITH_CLAUDE" = true ]; then
+    # 4a. Resolve the target arch's binary package. If the host arch matches the
+    #     target, bun install already placed it in node_modules/@anthropic-ai/.
+    #     Otherwise, fetch and unpack the matching tarball directly via npm.
+    SDK_BIN_PKG="claude-agent-sdk-darwin-${ARCH}"
+    SDK_BIN_SOURCE="$ROOT_DIR/node_modules/@anthropic-ai/${SDK_BIN_PKG}"
+    if [ ! -d "$SDK_BIN_SOURCE" ]; then
+        echo "Cross-arch build: ${SDK_BIN_PKG} not in node_modules — fetching from npm..."
+        SDK_VERSION=$(node -p "require('$ROOT_DIR/package.json').dependencies['@anthropic-ai/claude-agent-sdk']" | tr -d '"')
+        PKG_TMP=$(mktemp -d)
+        trap "rm -rf $PKG_TMP" RETURN
+        (
+            cd "$PKG_TMP"
+            npm pack "@anthropic-ai/${SDK_BIN_PKG}@${SDK_VERSION}" >/dev/null
+            TARBALL=$(ls anthropic-ai-*.tgz | head -1)
+            tar -xzf "$TARBALL"
+        )
+        mkdir -p "$SDK_BIN_SOURCE"
+        cp -r "$PKG_TMP/package/." "$SDK_BIN_SOURCE/"
+    fi
+
+    require_path "$SDK_BIN_SOURCE" "SDK native binary package (${SDK_BIN_PKG})" \
+      "Run 'bun install' from the repository root, or check your network for the npm cross-fetch."
+
+    echo "Staging SDK native binary as claude-agent-sdk-binary alias..."
+    cp -r "$SDK_BIN_SOURCE/." "$ALIAS_DEST/"
+    chmod +x "$ALIAS_DEST/claude"
+
+    # Sanity check: native binary should be ~210 MB. Anything dramatically smaller
+    # indicates a botched copy / wrong tarball.
+    BIN_SIZE=$(stat -f%z "$ALIAS_DEST/claude" 2>/dev/null || stat -c%s "$ALIAS_DEST/claude")
+    if [ "$BIN_SIZE" -lt 50000000 ]; then
+        echo "ERROR: claude binary at $ALIAS_DEST/claude is only ${BIN_SIZE} bytes (expected ~210 MB)"
+        exit 1
+    fi
+    echo "  Native binary: $((BIN_SIZE / 1024 / 1024)) MB"
+else
+    echo "Leaving out the claude binary (--with-claude includes it)"
+fi
 
 # 5. Copy ripgrep (the search service runs the binary directly).
 RG_SOURCE="$ROOT_DIR/node_modules/@vscode/ripgrep"
@@ -211,8 +274,11 @@ if [ "$APP_ONLY" = true ]; then
     require_path "$APP_PATH" "Built app" "See the electron-builder output above."
     require_path "$APP_PATH/Contents/Resources/app/node_modules/@vscode/ripgrep/bin/rg" "ripgrep inside the app" "The ripgrep staging step above didn't copy it."
     require_path "$APP_PATH/Contents/Resources/app/resources/pi-agent-server/index.js" "Pi agent server inside the app" "The Pi agent server step above didn't copy it."
-    if [ -e "$APP_PATH/Contents/Resources/app/node_modules/@anthropic-ai" ]; then
-        echo "ERROR: the app carries @anthropic-ai packages; Smith ships without them."
+    require_path "$APP_PATH/Contents/Resources/app/node_modules/@anthropic-ai/claude-agent-sdk/package.json" "Claude Agent SDK core inside the app" "The SDK staging step above didn't copy it."
+    if [ "$WITH_CLAUDE" = true ]; then
+        require_path "$APP_PATH/Contents/Resources/app/node_modules/@anthropic-ai/claude-agent-sdk-binary/claude" "claude binary inside the app" "The SDK staging step above didn't copy it."
+    elif [ -e "$APP_PATH/Contents/Resources/app/node_modules/@anthropic-ai/claude-agent-sdk-binary/claude" ]; then
+        echo "ERROR: the app carries the claude binary without --with-claude."
         exit 1
     fi
     echo ""

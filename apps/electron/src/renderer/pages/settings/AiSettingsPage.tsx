@@ -66,6 +66,7 @@ import { toast } from 'sonner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { loadAiSettings } from './ai-settings-loader'
 import { getDuplicateAnthropicConnectionSlugs } from './anthropic-connection-identity'
+import { ClaudeModuleSection } from '@/components/settings/ClaudeModuleSection'
 
 /** Checks with an outcome after which a feature that changed nothing is pointed out. */
 const DECISION_NO_CHANGE_MIN_CHECKS = 30
@@ -644,9 +645,11 @@ const EXPANDER_ROW_CLASS = cn(
   'transition-colors duration-micro ease-out-subtle hover:bg-fill-hover hover:duration-instant'
 )
 
-/** The API key setup method for editing a connection. Every key-based connection runs on the Smith backend (Pi). */
-function getApiKeyMethodForConnection(_conn: LlmConnectionWithStatus): ApiSetupMethod {
-  return 'pi_api_key'
+/** Map a connection's provider type to the corresponding API key setup method. */
+function getApiKeyMethodForConnection(conn: LlmConnectionWithStatus): ApiSetupMethod {
+  const provider = conn.providerType || conn.type
+  if (provider === 'pi' || provider === 'pi_compat') return 'pi_api_key'
+  return 'anthropic_api_key'
 }
 
 // ============================================
@@ -1068,7 +1071,9 @@ export default function AiSettingsPage() {
     apiSetupOnboarding.reset()
 
     if (connection.authType === 'oauth') {
-      const method = connection.piAuthProvider === 'github-copilot' ? 'pi_copilot_oauth' : 'pi_chatgpt_oauth'
+      const method = connection.providerType === 'pi'
+                   ? (connection.piAuthProvider === 'github-copilot' ? 'pi_copilot_oauth' : 'pi_chatgpt_oauth')
+                   : 'claude_oauth'
       apiSetupOnboarding.handleStartOAuth(method, connection.slug)
     }
   }, [apiSetupOnboarding, openApiSetup])
@@ -1680,6 +1685,9 @@ export default function AiSettingsPage() {
         </div>
       </SettingsSection>
 
+      {/* Claude sign-in (Smith: an optional module, off by default) */}
+      <ClaudeModuleSection />
+
       {/* Performance */}
       <SettingsSection title={t("settings.ai.performance")} description={t("settings.ai.performanceDesc")}>
         <SettingsCard>
@@ -1717,6 +1725,18 @@ export default function AiSettingsPage() {
               error={autoCompactError}
             />
           )}
+          <SettingsMenuSelectRow
+            label={t("settings.ai.subagentModel")}
+            description={t("settings.ai.subagentModelDesc")}
+            value={subagentModel ?? 'session'}
+            onValueChange={(value) => { void handleSubagentModelChange(value) }}
+            options={[
+              { value: 'session', label: t("settings.ai.subagentModelSession"), description: t("settings.ai.subagentModelSessionDesc") },
+              { value: 'sonnet', label: 'Sonnet', description: t("settings.ai.subagentModelSonnetDesc") },
+              { value: 'haiku', label: 'Haiku', description: t("settings.ai.subagentModelHaikuDesc") },
+            ]}
+            menuWidth={300}
+          />
           <SettingsToggle
             label={t("settings.ai.extendedPromptCache")}
             description={t("settings.ai.extendedPromptCacheDesc")}
@@ -2004,6 +2024,8 @@ export default function AiSettingsPage() {
           onSubmitLocalModel={apiSetupOnboarding.handleSubmitLocalModel}
           onStartOAuth={apiSetupOnboarding.handleStartOAuth}
           onFinish={handleApiSetupFinish}
+          isWaitingForCode={apiSetupOnboarding.isWaitingForCode}
+          onSubmitAuthCode={apiSetupOnboarding.handleSubmitAuthCode}
           onCancelOAuth={apiSetupOnboarding.handleCancelOAuth}
           copilotDeviceCode={apiSetupOnboarding.copilotDeviceCode}
           editInitialValues={editInitialValues}

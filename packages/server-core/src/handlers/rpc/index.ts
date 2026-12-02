@@ -28,6 +28,7 @@ import { registerSkillsHandlers } from './skills'
 import { registerSourcesHandlers } from './sources'
 import { registerStatusesHandlers } from './statuses'
 import { registerIconsHandlers } from './icons'
+import { registerModulesHandlers } from './modules'
 import { registerSystemCoreHandlers } from './system'
 import { registerTasksHandlers } from './tasks'
 import { registerTransferHandlers } from './transfer'
@@ -62,6 +63,7 @@ export function registerCoreRpcHandlers(
   registerSourcesHandlers(server, deps)
   registerStatusesHandlers(server, deps)
   registerIconsHandlers(server, deps)
+  registerModulesHandlers(server, deps)
   registerSystemCoreHandlers(server, deps)
   registerTasksHandlers(server, deps)
   registerTransferHandlers(server)

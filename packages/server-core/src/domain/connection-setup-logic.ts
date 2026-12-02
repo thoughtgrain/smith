@@ -151,9 +151,10 @@ export async function resolveSetupTestApiKey(
 /**
  * Store an OAuth access token sent with a connection setup.
  *
- * An OAuth sign-in may already have stored the token with its refresh token and
- * expiry, then sends the same access token here. Replacing that entry with the
- * bare token would drop the refresh token and the expiry. A token
+ * The Claude sign-in stores the token with its refresh token and expiry
+ * (`onboarding:exchangeClaudeCode`), then sends the same access token here.
+ * Replacing that entry with the bare token dropped the refresh token and the
+ * expiry, so the connection could not refresh once the token expired. A token
  * the connection already holds is left as stored; returns whether it stored.
  * Pure apart from the injected store.
  */
@@ -170,12 +171,56 @@ export async function storeSetupOAuthToken(
   return true
 }
 
-/** Delete the credentials of a deleted connection. Pure apart from the injected store. */
+/**
+ * Delete the credentials of a deleted connection. The legacy `claude_oauth` slot
+ * goes too when it was the default Claude sign-in: only the default connection
+ * reads the slot (`usesLegacyClaudeOAuthSlot`), so the connection that becomes
+ * the default would otherwise run on the deleted connection's account.
+ * Pure apart from the injected store.
+ */
 export async function deleteConnectionCredentials(
-  store: { deleteLlmCredentials(slug: string): Promise<void> },
-  connection: { slug: string },
+  store: {
+    deleteLlmCredentials(slug: string): Promise<void>
+    delete(id: { type: 'claude_oauth' }): Promise<boolean>
+  },
+  connection: { slug: string; providerType: string; authType: string },
+  wasDefault: boolean,
 ): Promise<void> {
   await store.deleteLlmCredentials(connection.slug)
+  if (wasDefault && connection.providerType === 'anthropic' && connection.authType === 'oauth') {
+    await store.delete({ type: 'claude_oauth' })
+  }
+}
+
+/**
+ * The default moved away from a Claude sign-in connection: the legacy `claude_oauth`
+ * slot goes with it. Only the default connection reads the slot
+ * (`usesLegacyClaudeOAuthSlot`), so the new default would otherwise run on the
+ * previous one's account once no other connection has credentials of its own
+ * (e.g. after the previous default is deleted). A previous default that ran on the
+ * slot (`previousUsedSlot`, read before the switch) and has no entry of its own
+ * keeps those credentials in its own entry. Pure apart from the injected store.
+ */
+export async function releaseLegacyClaudeSlot(
+  store: {
+    getClaudeOAuthCredentials(): Promise<{ accessToken: string; refreshToken?: string; expiresAt?: number } | null>
+    getLlmOAuth(slug: string): Promise<{ accessToken: string } | null>
+    setLlmOAuth(slug: string, credentials: { accessToken: string; refreshToken?: string; expiresAt?: number }): Promise<void>
+    delete(id: { type: 'claude_oauth' }): Promise<boolean>
+  },
+  previousDefault: { slug: string; providerType: string; authType: string } | null,
+  previousUsedSlot: boolean,
+  newDefaultSlug: string,
+): Promise<void> {
+  if (!previousDefault || previousDefault.slug === newDefaultSlug) return
+  if (previousDefault.providerType !== 'anthropic' || previousDefault.authType !== 'oauth') return
+  const legacy = await store.getClaudeOAuthCredentials()
+  if (!legacy?.accessToken) return
+  if (previousUsedSlot && !(await store.getLlmOAuth(previousDefault.slug))?.accessToken) {
+    const { accessToken, refreshToken, expiresAt } = legacy
+    await store.setLlmOAuth(previousDefault.slug, { accessToken, refreshToken, expiresAt })
+  }
+  await store.delete({ type: 'claude_oauth' })
 }
 
 /**
@@ -222,12 +267,22 @@ export const BUILT_IN_CONNECTION_TEMPLATES: Record<string, {
   authType: LlmConnection['authType'] | ((hasCustomEndpoint: boolean) => LlmConnection['authType'])
   piAuthProvider?: string
 }> = {
-  // A model server on this Mac (oMLX, Ollama, LM Studio). SETUP's custom-endpoint branch
+  // Smith: a model server on this Mac (oMLX, Ollama, LM Studio). SETUP's custom-endpoint branch
   // settles the auth type (keyless on loopback) and the protocol.
   'local-model': {
     name: 'Local Model',
     providerType: 'pi_compat',
     authType: 'none',
+  },
+  'anthropic-api': {
+    name: (h) => h ? 'Custom Anthropic-Compatible' : 'Anthropic (API Key)',
+    providerType: (h) => h ? 'pi_compat' : 'anthropic',
+    authType: (h) => h ? 'api_key_with_endpoint' : 'api_key',
+  },
+  'claude-max': {
+    name: 'Claude Max',
+    providerType: 'anthropic',
+    authType: 'oauth',
   },
   'chatgpt-plus': {
     name: 'ChatGPT Plus',
@@ -289,7 +344,7 @@ export function piAuthProviderDisplayName(piAuthProvider: string): string | null
  * (custom connections are created through the settings UI).
  */
 export function createBuiltInConnection(slug: string, baseUrl?: string | null): LlmConnection {
-  // Try exact match first, then strip numeric suffix for derived slugs (e.g. 'local-model-2' → 'local-model')
+  // Try exact match first, then strip numeric suffix for derived slugs (e.g. 'anthropic-api-2' → 'anthropic-api')
   const baseSlug = slug.replace(/-\d+$/, '')
   const template = BUILT_IN_CONNECTION_TEMPLATES[slug] ?? BUILT_IN_CONNECTION_TEMPLATES[baseSlug]
   if (!template) {
@@ -307,7 +362,7 @@ export function createBuiltInConnection(slug: string, baseUrl?: string | null): 
     ? template.name(hasCustomEndpoint)
     : template.name
 
-  // Append suffix number to name for derived connections (e.g. 'local-model-2' → 'Local Model 2')
+  // Append suffix number to name for derived connections (e.g. 'anthropic-api-2' → 'Anthropic (API Key) 2')
   const suffixMatch = slug.match(/-(\d+)$/)
   if (suffixMatch && !BUILT_IN_CONNECTION_TEMPLATES[slug]) {
     name = `${name} ${suffixMatch[1]}`

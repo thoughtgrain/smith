@@ -427,7 +427,7 @@ export interface SystemPromptOptions {
   workspaceRootPath?: string;
   /** Working directory for context file discovery (monorepo support) */
   workingDirectory?: string;
-  /** Backend name for "powered by X" text (default: 'Smith Backend') */
+  /** Backend name for "powered by X" text (default: 'Claude Code') */
   backendName?: string;
 }
 
@@ -482,7 +482,7 @@ Use config_validate to verify changes match the expected schema.
  * @param workspaceRootPath - Root path of the workspace
  * @param workingDirectory - Working directory for context file discovery
  * @param preset - System prompt preset ('default' | 'mini' | custom string)
- * @param backendName - Backend name for "powered by X" text (default: 'Smith Backend')
+ * @param backendName - Backend name for "powered by X" text (default: 'Claude Code')
  * @param agentProfile - 'coding' swaps the Smith base prompt for the lean coding prompt;
  *   preferences, project context, debug mode and context files are appended either way
  */
@@ -833,10 +833,10 @@ Mode switching is normal. Apply the latest \`<session_state>\` immediately; \`mo
  * ${APP_ROOT}/docs/ and is read on-demand when topics come up.
  *
  * @param workspaceRootPath - Root path of the workspace
- * @param backendName - Backend name for "powered by X" text (default: 'Smith Backend')
+ * @param backendName - Backend name for "powered by X" text (default: 'Claude Code')
  * @param includeCoAuthoredBy - Whether to include the Co-Authored-By git trailer instruction (default: true)
  */
-function getCraftAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Smith Backend', includeCoAuthoredBy: boolean = true): string {
+function getCraftAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Claude Code', includeCoAuthoredBy: boolean = true): string {
   // Default to ${APP_ROOT}/workspaces/{id} if no path provided
   const workspacePath = workspaceRootPath || `${APP_ROOT}/workspaces/{id}`;
 
@@ -1123,7 +1123,7 @@ ${DEVELOPER_FEEDBACK_SECTION}` : ''}`;
  * table, preferences), whose tools the coding profile does not register either. The
  * `claude_code` preset already covers general coding behavior.
  */
-function getCodingAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Smith Backend', includeCoAuthoredBy: boolean = true): string {
+function getCodingAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Claude Code', includeCoAuthoredBy: boolean = true): string {
   const workspacePath = workspaceRootPath || `${APP_ROOT}/workspaces/{id}`;
   const rtkActive = getRtkEnabled() && getRtkPath() !== null;
   const mode = (id: keyof typeof PERMISSION_MODE_CONFIG) => PERMISSION_MODE_CONFIG[id].displayName;

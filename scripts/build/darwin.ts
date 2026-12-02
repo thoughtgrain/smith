@@ -3,9 +3,38 @@
  */
 
 import { $ } from 'bun';
-import { existsSync } from 'fs';
+import { existsSync, statSync } from 'fs';
 import { join } from 'path';
-import { assertNoClaudeSdk, type BuildConfig } from './common';
+import type { Arch, BuildConfig } from './common';
+import { claudeBinaryWanted } from './common';
+
+/**
+ * Verify SDK native binary is bundled in the packaged macOS app.
+ * Since SDK 0.2.113 the SDK ships a per-platform native binary instead of cli.js.
+ */
+export function verifyPackagedSDK(appPath: string, _arch: Arch): void {
+  // Smith: the binary is optional (claudeBinaryWanted); without it, Claude sign-in says so in Settings
+  if (!claudeBinaryWanted()) {
+    console.log('  claude binary left out (build with --with-claude to include it)');
+    return;
+  }
+  const appResourcesPath = join(appPath, 'Contents', 'Resources', 'app');
+  const binaryPath = join(
+    appResourcesPath,
+    'node_modules', '@anthropic-ai', 'claude-agent-sdk-binary', 'claude',
+  );
+
+  if (!existsSync(binaryPath)) {
+    throw new Error(`CRITICAL: SDK native binary not bundled! Expected at: ${binaryPath}`);
+  }
+
+  const stats = statSync(binaryPath);
+  if (stats.size < 50_000_000) {
+    throw new Error(`CRITICAL: SDK native binary too small (${stats.size} bytes, expected ~210 MB)`);
+  }
+
+  console.log(`  SDK bundled: claude binary is ${(stats.size / 1024 / 1024).toFixed(1)} MB`);
+}
 
 /**
  * Package the macOS app with electron-builder
@@ -38,11 +67,11 @@ export async function packageDarwin(config: BuildConfig): Promise<string> {
   // Run electron-builder
   await $`cd ${electronDir} && npx electron-builder ${builderArgs}`;
 
-  // Smith ships without the Claude Agent SDK; check before the artifacts
+  // Verify SDK is bundled in the .app before checking artifacts
   const macDir = arch === 'arm64' ? 'mac-arm64' : 'mac';
   const appPath = join(electronDir, 'release', macDir, 'Smith.app');
-  console.log('Checking the packaged app for Anthropic packages...');
-  assertNoClaudeSdk(join(appPath, 'Contents', 'Resources', 'app'));
+  console.log('Verifying SDK in packaged app...');
+  verifyPackagedSDK(appPath, arch);
 
   // Verify the DMG and ZIP were built (ZIP is used by electron-updater for auto-updates)
   const dmgName = `Smith-${arch}.dmg`;

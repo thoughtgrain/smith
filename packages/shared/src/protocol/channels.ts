@@ -187,6 +187,10 @@ export const RPC_CHANNELS = {
     GET_AUTH_STATE: 'onboarding:getAuthState',
     VALIDATE_MCP: 'onboarding:validateMcp',
     START_MCP_OAUTH: 'onboarding:startMcpOAuth',
+    START_CLAUDE_OAUTH: 'onboarding:startClaudeOAuth',
+    EXCHANGE_CLAUDE_CODE: 'onboarding:exchangeClaudeCode',
+    HAS_CLAUDE_OAUTH_STATE: 'onboarding:hasClaudeOAuthState',
+    CLEAR_CLAUDE_OAUTH_STATE: 'onboarding:clearClaudeOAuthState',
     DEFER_SETUP: 'onboarding:deferSetup',
   },
   llmConnections: {
@@ -288,6 +292,11 @@ export const RPC_CHANNELS = {
   // The glyph picker: sets a source's, skill's or status's icon to glyph:<name> (or clears it)
   icons: {
     SET: 'icons:set',
+  },
+  // Smith's optional modules (config/smith-modules.ts): Claude sign-in today
+  modules: {
+    GET: 'modules:get',
+    SET: 'modules:set',
   },
   statuses: {
     LIST: 'statuses:list',
@@ -467,6 +476,7 @@ export const RPC_CHANNELS = {
     PUBLISH: 'pages:publish',
     SET_PUBLICATION_PASSWORD: 'pages:setPublicationPassword',
     UNPUBLISH: 'pages:unpublish',
+    PUBLISH_CLAUDE_ARTIFACT: 'pages:publishClaudeArtifact',
     GET_THUMBNAIL: 'pages:getThumbnail',
     REGENERATE_THUMBNAIL: 'pages:regenerateThumbnail',
     CHANGED: 'pages:changed',

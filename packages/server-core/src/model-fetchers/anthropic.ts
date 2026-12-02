@@ -1,19 +1,33 @@
 /**
- * Model fetcher for upstream's `anthropic` provider type.
+ * Anthropic Model Fetcher
  *
- * That provider ran on Anthropic's Claude Agent SDK, which Smith doesn't ship, so there's nothing
- * to fetch: a stored connection of this type gets a readable error instead. Claude connections
- * in Smith are `pi` connections with Pi's Anthropic provider, and PiModelFetcher lists their models.
- * The registry still needs an entry per provider type, which is why this exists.
+ * Provider-agnostic wrapper that delegates model discovery to backend drivers.
  */
 
-import type { ModelFetcher, ModelFetchResult } from '@craft-agent/shared/config'
-import { SMITH_NO_CLAUDE } from '@craft-agent/shared/agent/backend'
+import type { ModelFetcher, ModelFetchResult, ModelFetcherCredentials } from '@craft-agent/shared/config'
+import type { LlmConnection } from '@craft-agent/shared/config'
+import { fetchBackendModels } from '@craft-agent/shared/agent/backend'
+import { handlerLog } from './runtime'
+import { getHostRuntime } from './runtime'
+
+const ANTHROPIC_TIMEOUT_MS = 30_000
 
 export class AnthropicModelFetcher implements ModelFetcher {
+  /** Refresh every 60 minutes */
   readonly refreshIntervalMs = 60 * 60 * 1000
 
-  async fetchModels(): Promise<ModelFetchResult> {
-    throw new Error(SMITH_NO_CLAUDE)
+  async fetchModels(
+    connection: LlmConnection,
+    credentials: ModelFetcherCredentials,
+  ): Promise<ModelFetchResult> {
+    const result = await fetchBackendModels({
+      connection,
+      credentials,
+      timeoutMs: ANTHROPIC_TIMEOUT_MS,
+      hostRuntime: getHostRuntime(),
+    })
+
+    handlerLog.info(`Fetched ${result.models.length} Anthropic models: ${result.models.map(m => m.id).join(', ')}`)
+    return result
   }
 }

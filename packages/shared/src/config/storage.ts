@@ -98,6 +98,8 @@ export interface StoredConfig {
   networkProxy?: import('./types.ts').NetworkProxySettings;
   // Windows: path to Git Bash (bash.exe) for the SDK subprocess
   gitBashPath?: string;
+  // Smith: optional modules (config/smith-modules.ts). Unset = the defaults (Claude sign-in off)
+  modules?: import('./smith-modules.ts').SmithModules;
   // Writing: The writing library's folder (absolute). Unset = ~/Knowledge/Writing
   writingLibraryPath?: string;
   /** the writing model: an LLM connection slug. Only a local (loopback) connection is used */
@@ -528,7 +530,10 @@ export function setBrowserToolEnabled(enabled: boolean): void {
   if (!config) return;
   config.browserToolEnabled = enabled;
   saveConfig(config);
-  // Pi rebuilds its tool set before every prompt, so the change applies from the next message.
+
+  // Clear session tool caches so all sessions pick up the change immediately.
+  // Lazy import to avoid circular dependency (storage ← session-scoped-tools ← storage).
+  import('../agent/session-scoped-tools.ts').then(m => m.invalidateAllSessionToolsCaches()).catch(() => {});
 }
 
 /**
@@ -2582,9 +2587,17 @@ export function migrateLegacyLlmConnectionsConfig(): void {
   if (legacyAuthType) {
     let migrated: LlmConnection | null = null;
 
-    // A legacy Claude sign-in (`oauth_token`) or plain Anthropic key isn't migrated: Smith doesn't
-    // connect to Claude.
-    if (legacyAuthType === 'codex_oauth') {
+    if (legacyAuthType === 'oauth_token') {
+      // Claude Max OAuth
+      migrated = {
+        slug: 'claude-max',
+        name: 'Claude Max',
+        providerType: 'anthropic',
+        authType: 'oauth',
+        models: getDefaultModelsForConnection('anthropic'),
+        createdAt: Date.now(),
+      };
+    } else if (legacyAuthType === 'codex_oauth') {
       // ChatGPT Plus OAuth → Pi backend
       migrated = {
         slug: 'codex',
@@ -2619,6 +2632,15 @@ export function migrateLegacyLlmConnectionsConfig(): void {
           authType: 'api_key_with_endpoint',
           customEndpoint: { api: 'anthropic-messages' },
           models: getDefaultModelsForConnection('pi_compat'),
+          createdAt: Date.now(),
+        };
+      } else {
+        migrated = {
+          slug: 'anthropic-api',
+          name: 'Anthropic (API Key)',
+          providerType: 'anthropic',
+          authType: 'api_key',
+          models: getDefaultModelsForConnection('anthropic'),
           createdAt: Date.now(),
         };
       }
@@ -2734,11 +2756,74 @@ function ensureDefaultLlmConnection(config: StoredConfig): boolean {
 }
 
 /**
- * Upstream moved credentials saved before LLM connections existed (a global Claude sign-in and
- * Anthropic API key) into connection-scoped entries here. Smith has no Claude connections and
- * starts from a fresh ~/.smith, so there's nothing to move. Kept so callers don't change.
+ * Migrate legacy global credentials to LLM connection-scoped credentials.
+ * This ensures that credentials saved before the LLM connections system
+ * are available through the new connection-based auth.
+ *
+ * Called on app startup (async operation, credentials use encrypted storage).
+ *
+ * Migration mapping:
+ * - claude_oauth::global refresh token → the Claude connection with the same access token
+ * - claude_oauth::global → llm_oauth::claude-max (when claude-max would read it)
+ * - anthropic_api_key::global → llm_api_key::anthropic-api
+ *
+ * After successful migration, legacy credentials are deleted to prevent
+ * stale data and reduce credential store clutter.
  */
-export async function migrateLegacyCredentials(): Promise<void> {}
+export async function migrateLegacyCredentials(): Promise<void> {
+  const manager = getCredentialManager();
+  const debug = (await import('../utils/debug.ts')).debug;
+
+  // Claude connections whose refresh token was left only in claude_oauth::global
+  const { restoreClaudeOAuthRefreshTokens, usesLegacyClaudeOAuthSlot } = await import('../auth/state.ts');
+  await restoreClaudeOAuthRefreshTokens(manager);
+
+  // Migrate Claude OAuth: claude_oauth::global → llm_oauth::claude-max
+  const legacyClaudeOAuth = await manager.getClaudeOAuthCredentials();
+  if (legacyClaudeOAuth?.accessToken) {
+    // Only migrate if llm_oauth::claude-max doesn't exist yet, and only into the
+    // connection that would read the slot: every sign-in used to write it, so it
+    // can hold another connection's account.
+    const existingLlmOAuth = await manager.getLlmOAuth('claude-max');
+    if (!existingLlmOAuth && await usesLegacyClaudeOAuthSlot(manager, 'claude-max')) {
+      await manager.setLlmOAuth('claude-max', {
+        accessToken: legacyClaudeOAuth.accessToken,
+        refreshToken: legacyClaudeOAuth.refreshToken,
+        expiresAt: legacyClaudeOAuth.expiresAt,
+      });
+      debug('[storage] Migrated legacy Claude OAuth to llm_oauth::claude-max');
+
+      // Delete legacy credential after successful migration
+      // Global credentials use just the type - the key format is {type}::global
+      try {
+        await manager.delete({ type: 'claude_oauth' });
+        debug('[storage] Deleted legacy claude_oauth::global credential');
+      } catch (error) {
+        debug('[storage] Failed to delete legacy claude_oauth::global:', error);
+      }
+    }
+  }
+
+  // Migrate Anthropic API key: anthropic_api_key::global → llm_api_key::anthropic-api
+  const legacyApiKey = await manager.getApiKey();
+  if (legacyApiKey) {
+    // Only migrate if llm_api_key::anthropic-api doesn't exist yet
+    const existingLlmApiKey = await manager.getLlmApiKey('anthropic-api');
+    if (!existingLlmApiKey) {
+      await manager.setLlmApiKey('anthropic-api', legacyApiKey);
+      debug('[storage] Migrated legacy Anthropic API key to llm_api_key::anthropic-api');
+
+      // Delete legacy credential after successful migration
+      // Global credentials use just the type - the key format is {type}::global
+      try {
+        await manager.delete({ type: 'anthropic_api_key' });
+        debug('[storage] Deleted legacy anthropic_api_key::global credential');
+      } catch (error) {
+        debug('[storage] Failed to delete legacy anthropic_api_key::global:', error);
+      }
+    }
+  }
+}
 
 /**
  * Get all LLM connections.

@@ -26,14 +26,14 @@ The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, loc
 - **A bridge for Nod** (`docs/cli.md`). `smith-cli nod-bridge` lets Nod, n8n's personal agent, hand tasks to Smith over MCP on 127.0.0.1. It needs a bearer token, it only sees sessions it started, and it only runs in Explore or Ask mode, so anything that changes files waits for my approval.
 - **Contrast checks.** `apps/electron/scripts/contrast/` audits every text colour in every theme against WCAG 2.2 AA.
 
-### Removed: the Claude Agent SDK
+### Optional: Claude sign-in
 
-Upstream ran Claude through Anthropic's Claude Agent SDK, which shipped a ~210 MB native `claude` binary inside the app, one that reports its own telemetry. Smith runs every model on the Pi backend instead, Claude included:
+Upstream runs Claude through Anthropic's Claude Agent SDK, which runs a ~210 MB native `claude` program that also reports its own telemetry. Smith keeps that code as it comes from upstream, so taking a new release doesn't mean redoing a removal, but it's a module that stays off unless I turn it on:
 
-- **Claude still connects.** Settings → AI → API key → **Anthropic** adds Claude with an Anthropic API key, on the Smith backend. OpenRouter, Bedrock, GitHub Copilot and Cloudflare's gateway can serve Claude models too, and `smith-cli run --provider anthropic` works with `$ANTHROPIC_API_KEY`.
-- **What's gone:** `ClaudeAgent` and its event adapter, the Claude sign-in (Claude Pro/Max accounts, which only that SDK could use), the "Publish as Claude artifact" button, and Claude-only settings (1M context, subagent model, the 1-hour prompt cache). A connection still stored with upstream's `anthropic` provider type says to re-add it with the Anthropic preset.
-- **The SDK.** `@anthropic-ai/claude-agent-sdk` is out of `package.json` and `bun.lock`, and the builds no longer stage it. `build-dmg.sh --app-only` fails if an `@anthropic-ai` package ends up in the app. In-process tools that came from the SDK now come from `packages/shared/src/mcp/in-process-server.ts`, on the open MCP SDK.
-- **Local first.** Onboarding opens on **Local model**. `smith-cli run` uses the default connection unless I pass `--base-url` or `--provider`, and the model pickers and task board show the models my connections offer rather than falling back to a built-in Claude list.
+- **Claude by API key needs none of it.** Settings → AI → API key → **Anthropic** adds Claude with an Anthropic API key, on the Smith backend (Pi). OpenRouter, Bedrock, GitHub Copilot and Cloudflare's gateway can serve Claude models too, and `smith-cli run --provider anthropic` works with `$ANTHROPIC_API_KEY`.
+- **Claude sign-in (Pro or Max) is the module.** Settings → AI → **Claude sign-in** turns it on. Off, nothing starts the SDK: onboarding doesn't offer the sign-in, and a stored sign-in connection says to turn the module on. On, Smith starts the `claude` program with its telemetry, error reports and update checks turned off (`DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `DISABLE_AUTOUPDATER`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`). My chats still go to Anthropic, which is the point of signing in.
+- **The binary is left out of builds** unless I pass `--with-claude` (`smith-mac-setup.sh --with-claude`, `build-dmg.sh --with-claude`, or `SMITH_WITH_CLAUDE=1`). The SDK's JavaScript core ships either way, because the source tools use its helpers; it does nothing on its own. Settings says when the module is on but the build can't start it.
+- **Local first.** Onboarding opens on **Local model**, which has its own keyless setup (`local_model`). `smith-cli run` uses the default connection unless I pass `--base-url` or `--provider`, and the model pickers and task board show the models my connections offer rather than falling back to a built-in Claude list.
 
 How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#taking-a-new-upstream-release).
 
@@ -57,6 +57,7 @@ Besides the models and sources I set up, here's everything Smith could send off 
 | Update checks | Craft's update feed | Off: no feed |
 | Source and provider logos | Google's favicon service and Microsoft's CDN, one request per source, naming the service | Off: local icons or the default glyph |
 | Source sign-ins (OAuth) | Every desktop sign-in went through Craft's relay at `thecraftagents.com/auth/callback` | Straight to a callback server on this Mac. The relay is used only for the Web UI or a source that sets `"oauthRelay": true`. Slack still needs upstream's Slack relay and app |
+| Claude Agent SDK (`claude` program) | Runs for Claude sign-ins and reports telemetry, errors and update checks to Anthropic | Off with the Claude sign-in module, which is off by default; when on, those reports are switched off and only the chats go to Anthropic. Builds leave the program out unless asked |
 | Pi SDK attribution and model catalog | Tags OpenRouter, NVIDIA and Cloudflare requests as `pi`, and can refresh model catalogs from `pi.dev` | Off: the Pi subprocess runs with `PI_TELEMETRY=0` and `PI_OFFLINE=1` |
 | Page and session sharing | Uploads to Craft's servers | Off (see above) |
 | Product docs | The agent reads `thecraftagents.com/docs` for setup guides | It reads the local guides in `~/.smith/docs` first, and the site only when they don't cover something |

@@ -587,7 +587,7 @@ export interface HandleLargeResponseResult {
  *
  * Pipeline: binary check → (if text) size check → save + summarize.
  *
- * Shared by McpClientPool.callTool() and api-tools.ts.
+ * Shared by McpClientPool.callTool(), api-tools.ts, and claude-agent.ts.
  */
 export async function guardLargeResult(
   input: string | Buffer,

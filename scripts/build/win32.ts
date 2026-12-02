@@ -8,7 +8,36 @@
 import { execSync } from 'child_process';
 import { existsSync, mkdirSync, rmSync, readdirSync, statSync, cpSync } from 'fs';
 import { join } from 'path';
-import { assertNoClaudeSdk, type BuildConfig } from './common';
+import type { BuildConfig } from './common';
+import { claudeBinaryWanted } from './common';
+
+/**
+ * Verify SDK native binary is bundled in the packaged Windows app.
+ * Since SDK 0.2.113 the SDK ships a per-platform native binary instead of cli.js.
+ */
+export function verifyPackagedSDK(unpackedPath: string): void {
+  // Smith: the binary is optional (claudeBinaryWanted); without it, Claude sign-in says so in Settings
+  if (!claudeBinaryWanted()) {
+    console.log('  claude binary left out (build with --with-claude to include it)');
+    return;
+  }
+  const appPath = join(unpackedPath, 'resources', 'app');
+  const binaryPath = join(
+    appPath,
+    'node_modules', '@anthropic-ai', 'claude-agent-sdk-binary', 'claude.exe',
+  );
+
+  if (!existsSync(binaryPath)) {
+    throw new Error(`CRITICAL: SDK native binary not bundled! Expected at: ${binaryPath}`);
+  }
+
+  const stats = statSync(binaryPath);
+  if (stats.size < 50_000_000) {
+    throw new Error(`CRITICAL: SDK native binary too small (${stats.size} bytes, expected ~210 MB)`);
+  }
+
+  console.log(`  SDK bundled: claude.exe is ${(stats.size / 1024 / 1024).toFixed(1)} MB`);
+}
 
 /**
  * Sleep helper (Node.js replacement for Bun.sleep)
@@ -103,6 +132,13 @@ function buildMainProcess(config: BuildConfig): void {
     '--format=cjs',
     '--outfile=apps/electron/dist/main.cjs',
     '--external:electron',
+    // SDK 0.3.x is pure ESM and calls createRequire(import.meta.url) at module init.
+    // esbuild's CJS bundling leaves import.meta.url undefined for inlined ESM, crashing
+    // the packaged app on load (ERR_INVALID_ARG_VALUE at sdk.mjs). Externalize so Node
+    // loads it natively as ESM; electron-builder.yml copies the SDK core into
+    // app/node_modules/@anthropic-ai/claude-agent-sdk (asar:false) so the require resolves.
+    // Must stay in sync with package.json build:main, electron-dev.ts, electron-build-main.ts.
+    '--external:@anthropic-ai/claude-agent-sdk',
     // Replace grammY's bundled polyfills (node-fetch@2 + abort-controller@3)
     // with native Node globals. Keeps parity with electron-dev.ts,
     // electron-build-main.ts, and apps/electron/package.json build:main.
@@ -237,13 +273,13 @@ export async function packageWindows(config: BuildConfig): Promise<string> {
     throw new Error(`electron-builder failed after ${maxRetries} attempts: ${lastError.message}`);
   }
 
-  // Smith ships without the Claude Agent SDK; check before the artifacts
+  // Verify SDK is bundled in the unpacked app before checking artifacts
   const unpackedPath = join(electronDir, 'release', 'win-unpacked');
   if (existsSync(unpackedPath)) {
-    console.log('Checking the packaged app for Anthropic packages...');
-    assertNoClaudeSdk(join(unpackedPath, 'resources', 'app'));
+    console.log('Verifying SDK in packaged app...');
+    verifyPackagedSDK(unpackedPath);
   } else {
-    console.warn('  win-unpacked not found, skipping the Anthropic package check');
+    console.warn('  win-unpacked not found, skipping SDK verification');
   }
 
   // Find the built installer

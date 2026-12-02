@@ -72,17 +72,25 @@ describe('validateModelList', () => {
 // ============================================================
 
 describe('createBuiltInConnection', () => {
-  it('creates a keyless local model connection', () => {
-    const conn = createBuiltInConnection('local-model', 'http://127.0.0.1:8000/v1')
-    expect(conn.slug).toBe('local-model')
-    expect(conn.providerType).toBe('pi_compat')
-    expect(conn.authType).toBe('none')
-    expect(conn.name).toBe('Local Model')
+  it('creates anthropic-api with correct defaults', () => {
+    const conn = createBuiltInConnection('anthropic-api')
+    expect(conn.slug).toBe('anthropic-api')
+    expect(conn.providerType).toBe('anthropic')
+    expect(conn.authType).toBe('api_key')
+    expect(conn.name).toBe('Anthropic (API Key)')
   })
 
-  it('has no Claude templates', () => {
-    expect(() => createBuiltInConnection('anthropic-api')).toThrow('Unknown built-in connection slug')
-    expect(() => createBuiltInConnection('claude-max')).toThrow('Unknown built-in connection slug')
+  it('creates anthropic-api with baseUrl as compat provider', () => {
+    const conn = createBuiltInConnection('anthropic-api', 'https://custom.endpoint.com')
+    expect(conn.providerType).toBe('pi_compat')
+    expect(conn.authType).toBe('api_key_with_endpoint')
+    expect(conn.name).toBe('Custom Anthropic-Compatible')
+  })
+
+  it('creates claude-max with oauth', () => {
+    const conn = createBuiltInConnection('claude-max')
+    expect(conn.providerType).toBe('anthropic')
+    expect(conn.authType).toBe('oauth')
   })
 
   it('creates pi-api-key with pi provider', () => {
@@ -92,11 +100,11 @@ describe('createBuiltInConnection', () => {
     expect(conn.modelSelectionMode).toBe('automaticallySyncedFromProvider')
   })
 
-  it('handles numeric suffix slugs (local-model-2) by deriving from base template', () => {
-    const conn = createBuiltInConnection('local-model-2')
-    expect(conn.slug).toBe('local-model-2')
-    expect(conn.providerType).toBe('pi_compat')
-    expect(conn.name).toBe('Local Model 2')
+  it('handles numeric suffix slugs (anthropic-api-2) by deriving from base template', () => {
+    const conn = createBuiltInConnection('anthropic-api-2')
+    expect(conn.slug).toBe('anthropic-api-2')
+    expect(conn.providerType).toBe('anthropic')
+    expect(conn.name).toBe('Anthropic (API Key) 2')
   })
 
   it('handles numeric suffix slugs (pi-api-key-3)', () => {
@@ -110,7 +118,7 @@ describe('createBuiltInConnection', () => {
   })
 
   it('always sets createdAt', () => {
-    const conn = createBuiltInConnection('local-model')
+    const conn = createBuiltInConnection('anthropic-api')
     expect(conn.createdAt).toBeGreaterThan(0)
   })
 

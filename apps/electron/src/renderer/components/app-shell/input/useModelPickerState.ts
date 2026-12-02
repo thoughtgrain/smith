@@ -1,6 +1,7 @@
 import * as React from 'react'
-import { getModelDisplayName, type ModelDefinition } from '@config/models'
+import { ANTHROPIC_MODELS, getModelDisplayName, type ModelDefinition } from '@config/models'
 import {
+  canSwitchClaudeAccount,
   isCompatProvider,
   resolveEffectiveConnectionSlug,
   type LlmConnectionWithStatus,
@@ -26,7 +27,7 @@ export interface ModelPickerState {
   effectiveConnectionDetails: LlmConnectionWithStatus | null
   /** The session's own connection (null while it has none). */
   currentConnectionDetails: LlmConnectionWithStatus | null
-  /** Claude accounts a started chat can move to: always empty in Smith (no Claude sign-ins). */
+  /** Signed-in Claude accounts a started chat can move to (`canSwitchClaudeAccount`, OSS #1155); empty before the first message. */
   accountSwitchTargets: LlmConnectionWithStatus[]
   /** Non-null only for a `pi_compat` connection with at most one model (a custom endpoint's fixed model). */
   connectionDefaultModel: string | null
@@ -82,9 +83,8 @@ export function useModelPickerState({
   const availableModels = React.useMemo<Array<ModelDefinition | string>>(() => {
     // Connection removed: never fall through to another connection's models
     if (connectionUnavailable) return []
-    // Every connection has models (backfillAllConnectionModels). Upstream fell back to the Claude
-    // list here; Smith shows none rather than models it can't use.
-    return effectiveConnectionDetails?.models || []
+    // Every connection has models (backfillAllConnectionModels); ANTHROPIC_MODELS is a safety net
+    return effectiveConnectionDetails?.models || ANTHROPIC_MODELS
   }, [effectiveConnectionDetails, connectionUnavailable])
 
   const thinkingDisabled = React.useMemo(() => {
@@ -105,9 +105,9 @@ export function useModelPickerState({
 
   const connectionsByProvider = React.useMemo(() => groupConnectionsByProvider(llmConnections), [llmConnections])
 
-  // Upstream lists Claude subscription accounts a started chat can move to (OSS #1155). Smith has
-  // no Claude sign-ins (that needed the Claude Agent SDK), so there's never one to switch to.
-  const accountSwitchTargets = React.useMemo<LlmConnectionWithStatus[]>(() => [], [])
+  const accountSwitchTargets = React.useMemo(() => !isEmptySession && pickerMode === 'flat'
+    ? llmConnections.filter(conn => conn.isAuthenticated && canSwitchClaudeAccount(currentConnectionDetails, conn, currentModel))
+    : [], [isEmptySession, pickerMode, llmConnections, currentConnectionDetails, currentModel])
 
   return {
     effectiveConnection,

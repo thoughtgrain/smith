@@ -13,7 +13,7 @@ Every model Smith talks to is an **LLM connection** (`packages/shared/src/config
 
 So local AI is `pi_compat`: a base URL plus a `customEndpoint` that says which wire format the server speaks, either `openai-completions` or `anthropic-messages`.
 
-Upstream had a third, `anthropic`, which ran Claude through Anthropic's Claude Agent SDK and its native binary. Smith doesn't ship that SDK, so Claude runs as a `pi` connection with Pi's Anthropic provider (an API key), like any other hosted model.
+There's a third, `anthropic`, which runs a Claude Pro or Max sign-in through Anthropic's Claude Agent SDK and its native binary. In Smith that's the optional **Claude sign-in** module, off by default (Settings → AI). Claude with an API key doesn't need it: that's a `pi` connection with Pi's Anthropic provider, like any other hosted model.
 
 ## What happens when I add a local model
 

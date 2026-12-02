@@ -8,3 +8,7 @@ preload = ["./packages/shared/src/unified-network-interceptor.ts"]
 # `bun install --linker=hoisted` for the same reason.
 [install]
 linker = "hoisted"
+
+# Smith: turns the Claude sign-in module on for upstream's Claude tests (scripts/test-preload.ts)
+[test]
+preload = ["./scripts/test-preload.ts"]

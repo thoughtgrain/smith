@@ -272,6 +272,54 @@ export function getMiniModel(
 }
 
 /**
+ * Whether a connection is signed in with a claude.ai account (Anthropic OAuth).
+ * claude.ai features such as Claude artifacts need one; an API key has no
+ * claude.ai account behind it.
+ */
+export function isClaudeAccountConnection(connection: Pick<LlmConnection, 'providerType' | 'authType'>): boolean {
+  return connection.providerType === 'anthropic' && connection.authType === 'oauth';
+}
+
+/**
+ * Whether a started chat on `current` may move to `target` (OSS #1155). Only the
+ * credentials may change, never the backend, endpoint, billing mode or model: both are
+ * Claude subscription sign-ins on Anthropic's own API, the target lists the chat's model,
+ * and they aren't known to be the same account and organization (nothing would change).
+ */
+export function canSwitchClaudeAccount(
+  current: LlmConnection | null | undefined,
+  target: LlmConnection,
+  model: string,
+): boolean {
+  return !!current && !!model && current.slug !== target.slug
+    && isClaudeAccountConnection(current) && isClaudeAccountConnection(target)
+    && !current.baseUrl && !target.baseUrl
+    && !isSameClaudeIdentity(current, target)
+    && (target.models ?? ANTHROPIC_MODELS).some(entry => (typeof entry === 'string' ? entry : entry.id) === model);
+}
+
+function isSameClaudeIdentity(
+  a: Pick<LlmConnection, 'oauthAccountUuid' | 'oauthOrganizationUuid'>,
+  b: Pick<LlmConnection, 'oauthAccountUuid' | 'oauthOrganizationUuid'>,
+): boolean {
+  return !!a.oauthAccountUuid && a.oauthAccountUuid === b.oauthAccountUuid
+    && !!a.oauthOrganizationUuid && a.oauthOrganizationUuid === b.oauthOrganizationUuid;
+}
+
+/**
+ * The connection "Publish as Claude artifact" runs on: the default connection
+ * when it is a claude.ai account, else the first one. Shared by the Pages
+ * button (visibility) and the publish handler (execution).
+ */
+export function findClaudeArtifactConnection<T extends Pick<LlmConnection, 'slug' | 'providerType' | 'authType'>>(
+  connections: readonly T[],
+  defaultSlug?: string | null,
+): T | undefined {
+  return connections.find(c => c.slug === defaultSlug && isClaudeAccountConnection(c))
+    ?? connections.find(isClaudeAccountConnection);
+}
+
+/**
  * Get the summarization model ID for a connection.
  * Same provider-aware logic as getMiniModel(), but separate
  * so summarization and mini agent models can diverge independently.
@@ -459,20 +507,6 @@ export function isCompatProvider(providerType: LlmProviderType): boolean {
  */
 export function isAnthropicProvider(providerType: LlmProviderType): boolean {
   return providerType === 'anthropic';
-}
-
-/**
- * Why Smith can't run this connection, or null when it can. Upstream's `anthropic` provider ran
- * Claude through Anthropic's Claude Agent SDK, which Smith doesn't ship (it bundled a native
- * binary that reports telemetry to Anthropic). Claude itself is fine: connect it through the
- * Smith backend with an Anthropic API key (piAuthProvider 'anthropic'), or through a provider
- * that offers it, like OpenRouter or Bedrock.
- */
-export function unsupportedConnectionProblem(conn: Pick<LlmConnection, 'providerType'>): string | null {
-  if ((conn.providerType as string) === 'anthropic') {
-    return "Smith runs Claude through its own backend: add it as an API key connection with the Anthropic preset.";
-  }
-  return null;
 }
 
 /**
@@ -1131,19 +1165,75 @@ export interface ResolvedAuthEnvVars {
 /**
  * Resolve authentication environment variables for an LLM connection.
  *
- * Upstream set ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN here for its Claude backend. Smith has
- * no Claude backend: every connection runs on Pi, which handles its own auth in postInit(), so
- * this returns no variables, and refuses a stored Anthropic connection.
+ * Provider-agnostic: switches on providerType to determine which env vars
+ * to set and how to retrieve credentials. The result goes only to the CLI processes it is
+ * resolved for (`ClaudeAgent.postInit()` → buildClaudeSubprocessEnv, the Publish as Claude
+ * artifact query), never into process.env.
+ *
+ * Providers that handle auth internally (openai, copilot, pi) return
+ * empty envVars — their auth is managed in postInit() via native mechanisms.
+ *
+ * @param connection - The LLM connection config
+ * @param connectionSlug - Connection slug for credential lookup
+ * @param credentialManager - Credential manager instance
+ * @param getValidOAuthToken - Function to get a valid (refreshed) OAuth token
+ * @returns Resolved env vars and status
  */
 export async function resolveAuthEnvVars(
   connection: LlmConnection,
-  _connectionSlug: string,
-  _credentialManager: CredentialManager,
+  connectionSlug: string,
+  credentialManager: CredentialManager,
+  getValidOAuthToken: (slug: string) => Promise<{ accessToken?: string | null }>,
 ): Promise<ResolvedAuthEnvVars> {
-  if (isAnthropicProvider(connection.providerType)) {
-    return { envVars: {}, success: false, warning: "Smith doesn't connect to Claude or other Anthropic models." };
+  const envVars: Record<string, string> = {};
+
+  // Only Anthropic-SDK-based providers use env var auth
+  // OpenAI (Codex), Copilot, and Pi handle auth internally in their postInit()
+  if (!isAnthropicProvider(connection.providerType)) {
+    return { envVars, success: true };
   }
-  return { envVars: {}, success: true };
+
+  // Set base URL if configured
+  if (connection.baseUrl) {
+    envVars.ANTHROPIC_BASE_URL = connection.baseUrl;
+  }
+
+  const authType = connection.authType;
+
+  if (authType === 'api_key' || authType === 'api_key_with_endpoint' || authType === 'bearer_token') {
+    const apiKey = await credentialManager.getLlmApiKey(connectionSlug);
+    if (apiKey) {
+      envVars.ANTHROPIC_API_KEY = apiKey;
+    } else if (connection.baseUrl) {
+      // Keyless provider (e.g. Ollama)
+      envVars.ANTHROPIC_API_KEY = 'not-needed';
+    } else {
+      return { envVars, success: false, warning: `No API key found for: ${connectionSlug}` };
+    }
+  } else if (authType === 'oauth') {
+    if (connection.providerType === 'anthropic') {
+      // Anthropic OAuth uses getValidClaudeOAuthToken which handles token refresh
+      const tokenResult = await getValidOAuthToken(connectionSlug);
+      if (tokenResult.accessToken) {
+        envVars.CLAUDE_CODE_OAUTH_TOKEN = tokenResult.accessToken;
+      } else {
+        return { envVars, success: false, warning: `Failed to get OAuth token for: ${connectionSlug}` };
+      }
+    } else {
+      // Fallback OAuth path (should not be reached after legacy migration)
+      const llmOAuth = await credentialManager.getLlmOAuth(connectionSlug);
+      if (llmOAuth?.accessToken) {
+        envVars.CLAUDE_CODE_OAUTH_TOKEN = llmOAuth.accessToken;
+      } else {
+        return { envVars, success: false, warning: `No OAuth token found for: ${connectionSlug}` };
+      }
+    }
+  } else if (authType === 'environment') {
+    // Environment auth — credentials come from process.env, nothing to inject
+    return { envVars, success: true };
+  }
+
+  return { envVars, success: true };
 }
 
 /**

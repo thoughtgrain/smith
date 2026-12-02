@@ -1,7 +1,7 @@
 export * from './types.ts';
 export { CONFIG_DIR, DEFAULT_CONFIG_DIR_NAME, resolveConfigDir } from './paths.ts';
 export * from './llm-connections.ts';
-export * from './connection-errors.ts';
+export * from './llm-validation.ts';
 export * from './models.ts';
 export * from './models-pi.ts';
 export * from './model-fetcher.ts';
@@ -15,3 +15,4 @@ export {
   createConfigWatcher,
   type ConfigWatcherCallbacks,
 } from './watcher.ts';
+export * from './smith-modules.ts';

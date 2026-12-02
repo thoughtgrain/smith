@@ -45,6 +45,8 @@ interface OnboardingWizardProps {
   onFinish: () => void
 
   // Claude OAuth (two-step flow)
+  isWaitingForCode?: boolean
+  onSubmitAuthCode?: (code: string) => void
   onCancelOAuth?: () => void
 
   // Copilot device flow
@@ -95,6 +97,8 @@ export function OnboardingWizard({
   onStartOAuth,
   onFinish,
   // Two-step OAuth flow
+  isWaitingForCode,
+  onSubmitAuthCode,
   onCancelOAuth,
   // Copilot device flow
   copilotDeviceCode,
@@ -164,6 +168,8 @@ export function OnboardingWizard({
             onSubmit={onSubmitCredential}
             onStartOAuth={onStartOAuth}
             onBack={onBack}
+            isWaitingForCode={isWaitingForCode}
+            onSubmitAuthCode={onSubmitAuthCode}
             editInitialValues={editInitialValues}
             onCancelOAuth={onCancelOAuth}
             copilotDeviceCode={copilotDeviceCode}

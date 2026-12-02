@@ -8,7 +8,7 @@ import { basename, dirname, join } from 'path'
 import { existsSync } from 'fs'
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
-import { type AgentEvent, type ChatOptions, getPermissionMode, setPermissionMode, setGuardedModeActiveResolver, clampPermissionMode, planExecutionMode, parsePermissionMode, hydratePreviousPermissionMode, getPermissionModeDiagnostics, type PermissionMode, unregisterSessionScopedToolCallbacks, mergeSessionScopedToolCallbacks, AbortReason, type AuthRequest, type AuthResult, type CredentialAuthRequest, type BrowserPaneFns, generateConversationSummary } from '@craft-agent/shared/agent'
+import { type AgentEvent, type ChatOptions, getPermissionMode, setPermissionMode, setGuardedModeActiveResolver, clampPermissionMode, planExecutionMode, parsePermissionMode, hydratePreviousPermissionMode, getPermissionModeDiagnostics, type PermissionMode, unregisterSessionScopedToolCallbacks, mergeSessionScopedToolCallbacks, AbortReason, type AuthRequest, type AuthResult, type CredentialAuthRequest, type BrowserPaneFns, generateConversationSummary, resolveKeepBackgroundTasksAlive } from '@craft-agent/shared/agent'
 import {
   resolveSessionConnection,
   createBackendFromConnection,
@@ -20,7 +20,7 @@ import {
   type BackendHostRuntimeContext,
   type PostInitResult,
 } from '@craft-agent/shared/agent/backend'
-import { getLlmConnection, getLlmConnections, getDefaultThinkingLevel, resetManagedAnthropicAuthEnvVars, resolveMidStreamBehavior, getPersistedUiLanguage, resolveTitleLanguageName } from '@craft-agent/shared/config'
+import { getLlmConnection, getLlmConnections, getDefaultThinkingLevel, canSwitchClaudeAccount, resetManagedAnthropicAuthEnvVars, resolveMidStreamBehavior, getPersistedUiLanguage, resolveTitleLanguageName } from '@craft-agent/shared/config'
 import type { MidStreamBehavior } from '@craft-agent/shared/config'
 import { PrivilegedExecutionBroker } from '@craft-agent/server-core/services'
 import { isValidWorkingDirectory } from '../utils/path-validation'
@@ -1390,10 +1390,10 @@ export class SessionManager implements ISessionManager {
    * false (kill-switch), sub-agents are bound to a single turn's subprocess and
    * die at turn end, so markOrphanedBackgroundTasks() flips still-running registry
    * entries to `orphaned` on turn completion. Resolved via the shared
-   * `resolveKeepBackgroundTasksAlive`. Keep-alive was a Claude backend feature (one CLI process per
-   * session, kept across turns); Smith runs on Pi, so it's off.
+   * `resolveKeepBackgroundTasksAlive` so the main process and the Claude backend
+   * can never disagree about whether keep-alive is on.
    */
-  private readonly keepBackgroundTasksAlive: boolean = false
+  private readonly keepBackgroundTasksAlive: boolean = resolveKeepBackgroundTasksAlive()
   /**
    * Per-session in-flight runtime-refresh promise. Ensures `updateRuntimeConfig`
    * (or a dispose) cannot overlap with another refresh OR with a send-path
@@ -5592,11 +5592,11 @@ export class SessionManager implements ISessionManager {
 
   /**
    * Set the LLM connection for a session. Any connection can be chosen before the first
-   * message; after it the connection is locked. (Upstream's `switchAccount` moves a chat between
-   * Claude subscription sign-ins, OSS #1155; Smith has no Claude sign-ins, so it's refused.)
+   * message; after it the connection is locked, except for an explicit `switchAccount` to
+   * another Claude subscription account that can continue the chat (OSS #1155).
    */
   async setSessionConnection(sessionId: string, connectionSlug: string, switchAccount = false): Promise<void> {
-    if (switchAccount) throw new Error("Smith has no Claude account sign-ins to switch between")
+    if (switchAccount) return this.switchClaudeAccount(sessionId, connectionSlug)
 
     // Serialized with sends, so a first message can't be admitted while the connection changes.
     await this.sendInSlot(this.reserveAdmission(sessionId), async () => {
@@ -5633,6 +5633,99 @@ export class SessionManager implements ISessionManager {
         supportsBranching: resolveSupportsBranching(managed),
       }, managed.workspace.id)
     })
+  }
+
+  /**
+   * Move a started chat to another Claude subscription account (OSS #1155), e.g. when the
+   * current one hit its usage limit. The transcript (SDK session id), model and draft stay;
+   * the next turn runs on the new account. Refused while the chat has work in flight, or
+   * when the account can't continue it (`canSwitchClaudeAccount`).
+   */
+  private async switchClaudeAccount(sessionId: string, connectionSlug: string): Promise<void> {
+    const target = getLlmConnection(connectionSlug)
+    if (!target) throw new Error(`LLM connection "${connectionSlug}" not found`)
+    if (this.sessions.get(sessionId)?.llmConnection === connectionSlug) return
+
+    // Before taking the admission slot: this may refresh the token over the network, and
+    // the user's sends would wait on a slot held meanwhile. It reads the connection's own
+    // sign-in, including the legacy slot a default connection may run on.
+    const token = await this.getClaudeAccountToken(connectionSlug)
+    if (!token.accessToken) {
+      throw new Error(token.transientRefreshError
+        ? `Couldn't refresh the sign-in of ${target.name}: ${token.transientRefreshError}`
+        : `${target.name} is not signed in`)
+    }
+
+    await this.sendInSlot(this.reserveAdmission(sessionId), async () => {
+      const managed = this.sessions.get(sessionId)
+      if (!managed) throw new Error(`Session ${sessionId} not found`)
+      if (managed.llmConnection === connectionSlug) return
+
+      const busy = this.accountSwitchBlocker(managed)
+      if (busy) {
+        sessionLog.info(`switchClaudeAccount: refused for ${sessionId}: ${busy}`)
+        throw new Error(busy)
+      }
+
+      // The model the chat runs now (normalized, else its connection's default), so the new
+      // account continues with it instead of switching to its own default.
+      const workspaceConfig = loadWorkspaceConfig(managed.workspace.rootPath)
+      const { connection: current, resolvedModel } = resolveBackendContext({
+        sessionConnectionSlug: managed.llmConnection,
+        workspaceDefaultConnectionSlug: workspaceConfig?.defaults?.defaultLlmConnection,
+        managedModel: managed.model,
+      })
+      if (!canSwitchClaudeAccount(current, target, resolvedModel)) {
+        throw new Error(`${target.name} can't continue this chat`)
+      }
+
+      // A keep-alive agent keeps its CLI, started with the old account's credentials, open
+      // between turns and reports isProcessing() all along, so tryRefreshAgentRuntime would
+      // never restart it. Dispose it: the next turn starts a CLI with the new account and
+      // resumes the same SDK session (transcripts don't depend on the account).
+      if (managed.agent) await this.disposeManagedAgentRuntime(managed, 'Claude account switch')
+
+      const previousSlug = managed.llmConnection
+      const modelChanged = managed.model !== resolvedModel
+      managed.llmConnection = connectionSlug
+      managed.model = resolvedModel
+      this.persistSession(managed)
+      await this.flushSession(managed.id)
+      sessionLog.info(`Switched session ${sessionId} from connection ${previousSlug} to ${connectionSlug} (model ${resolvedModel})`)
+
+      this.sendEvent({
+        type: 'connection_changed',
+        sessionId,
+        connectionSlug,
+        supportsBranching: resolveSupportsBranching(managed),
+      }, managed.workspace.id)
+      if (modelChanged) {
+        this.sendEvent({ type: 'session_model_changed', sessionId, model: resolvedModel }, managed.workspace.id)
+      }
+    })
+  }
+
+  /** Why the chat can't switch accounts now, or null: a switch replaces the agent, which would cut off work in flight. */
+  private accountSwitchBlocker(managed: ManagedSession): string | null {
+    if (managed.isProcessing || managed.isAsyncOperationOngoing || managed.pendingActivationResend || managed.autoRetryTimer) {
+      return 'Wait for the chat to finish before switching accounts'
+    }
+    if (managed.messageQueue.length > 0 || managed.pendingQueueReplays) {
+      return 'Wait for the queued messages to be sent before switching accounts'
+    }
+    if (managed.pendingHandoffSummary) {
+      return 'Wait for the handoff summary before switching accounts'
+    }
+    if (this.keepBackgroundTasksAlive && [...managed.backgroundTaskRegistry.values()].some(task => task.status === 'running')) {
+      return 'Stop the running background tasks before switching accounts'
+    }
+    return null
+  }
+
+  /** The connection's own Claude sign-in, refreshed when expired (a test seam). */
+  private async getClaudeAccountToken(connectionSlug: string): Promise<{ accessToken: string | null; transientRefreshError?: string }> {
+    const { getValidClaudeOAuthToken } = await import('@craft-agent/shared/auth')
+    return getValidClaudeOAuthToken(connectionSlug)
   }
 
   // ============================================

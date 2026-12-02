@@ -5,6 +5,8 @@
 #   scripts/smith-mac-setup.sh --dry-run     print what would happen, change nothing
 #   scripts/smith-mac-setup.sh --no-app      dependencies and the on-device addon only (for electron:dev)
 #   scripts/smith-mac-setup.sh --yes         don't ask before replacing an installed copy
+#   scripts/smith-mac-setup.sh --with-claude include Anthropic's claude binary (~210 MB), which the
+#                                            optional Claude sign-in module runs (Settings → AI)
 #
 # mac-setup.sh runs this from its smith section, so the steps live next to the code they build and
 # change with it. It's also fine to run by hand from anywhere.
@@ -26,10 +28,12 @@ set -euo pipefail
 DRY_RUN=0
 BUILD_APP=1
 ASSUME_YES=0
+WITH_CLAUDE=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --no-app) BUILD_APP=0 ;;
+    --with-claude) WITH_CLAUDE=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
     -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
@@ -214,7 +218,11 @@ if (( BUILD_APP )); then
   # /Applications. The first version of this script used electron:dist:dev:mac's shortcut instead,
   # which leaves those in the checkout and only works for an app that stays inside it.
   # electron:build inside it compiles the addon again (seconds).
-  run bash apps/electron/scripts/build-dmg.sh arm64 --app-only
+  if (( WITH_CLAUDE )); then
+    run bash apps/electron/scripts/build-dmg.sh arm64 --app-only --with-claude
+  else
+    run bash apps/electron/scripts/build-dmg.sh arm64 --app-only
+  fi
   BUILT="$ROOT/apps/electron/release/mac-arm64/$APP_NAME.app"
   (( DRY_RUN )) || [[ -d "$BUILT" ]] || die "No app at $BUILT after the build."
   if (( ON_DEVICE && ! DRY_RUN )); then

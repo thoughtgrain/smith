@@ -23,10 +23,10 @@ export interface AuthState {
     type: AuthType | null;
     /** True if we have the required credentials for the configured billing type */
     hasCredentials: boolean;
-    /** The default connection's API key (api_key auth type) */
+    /** Anthropic API key (if using api_key auth type) */
     apiKey: string | null;
-    /** The default connection's OAuth access token (oauth auth type) */
-    oauthAccessToken: string | null;
+    /** Claude Max OAuth token (if using oauth_token auth type) */
+    claudeOAuthToken: string | null;
     /** Migration info if user needs to re-authenticate */
     migrationRequired?: MigrationInfo;
   };

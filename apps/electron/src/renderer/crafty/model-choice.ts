@@ -7,6 +7,7 @@
  * opens.
  */
 
+import { ANTHROPIC_MODELS } from '@config/models'
 import { resolveEffectiveConnectionSlug, type LlmConnectionWithStatus } from '@config/llm-connections'
 import { normalizeThinkingLevel, type ThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
 import type { CraftySessionModel } from '../../shared/crafty'
