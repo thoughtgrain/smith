@@ -6,7 +6,7 @@
 #
 # Where the glyphs repo comes from, first match wins:
 #   1. $GLYPHS_DIR, a checkout you point at (handy while drawing: edit, sync, look)
-#   2. ../glyphs next to this app's checkout
+#   2. ../glyphs next to this app's git checkout
 #   3. a cache clone in ${XDG_CACHE_HOME:-~/.cache}/thoughtgrain-glyphs, pulled each run
 # GLYPHS_REF picks a branch or tag for the cache clone (default main).
 #
@@ -16,16 +16,18 @@ set -euo pipefail
 
 # This app
 TARGET="smith"   # smith, lookout or crate (python3 build.py list)
-INTO="."       # the folder build.py writes into, relative to this repo's root
+INTO="."       # the folder build.py writes into, relative to the folder holding scripts/
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The checkout's top, for the sibling lookup (Crate's app lives in app/, one level down)
+TOP="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || echo "$ROOT")"
 REMOTE="${GLYPHS_REMOTE:-https://github.com/thoughtgrain/glyphs.git}"
 REF="${GLYPHS_REF:-main}"
 
 if [[ -n "${GLYPHS_DIR:-}" ]]; then
   SRC="$GLYPHS_DIR"
-elif [[ -f "$ROOT/../glyphs/build.py" ]]; then
-  SRC="$(cd "$ROOT/../glyphs" && pwd)"
+elif [[ -f "$TOP/../glyphs/build.py" ]]; then
+  SRC="$(cd "$TOP/../glyphs" && pwd)"
 else
   SRC="${XDG_CACHE_HOME:-$HOME/.cache}/thoughtgrain-glyphs"
   if [[ -d "$SRC/.git" ]]; then
