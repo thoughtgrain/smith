@@ -2,7 +2,7 @@
 
 Smith is my desktop app for working with agents: chats with local and hosted models, connected to my sources, skills and folders, with a writing space and a reader built in. It's a fork of [Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss) (v0.16.0, updated to v0.16.2), reshaped around how I work on a Mac.
 
-The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, local folders), skills, permission modes, automations and the headless server. On top of that, I've added the pieces below and taken out the parts that depended on Craft's own servers.
+The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, local folders), skills, permission modes, automations and the headless server. On top of that, I've added the pieces below. Where upstream does something I don't want by default (talk to Craft's servers, run Anthropic's `claude` program, phone home), I keep its code as it comes and put a switch in front of it, set to off, rather than cutting it out. [How the fork stays light](#how-the-fork-stays-light) explains why.
 
 ## What's different from Craft Agents
 
@@ -25,6 +25,9 @@ The agent core is still Craft Agents': sessions, sources (MCP servers, APIs, loc
 - **`smith-cli setup`** (`docs/cli.md`). Configures Smith from a script: a local model server, MCP sources with their guides, and a status listing. It works on the running app, or on a headless server it starts when the app isn't open, through the same calls the Settings screens make. It's what replaced OpenCode's config file in my Mac setup.
 - **A bridge for Nod** (`docs/cli.md`). `smith-cli nod-bridge` lets Nod, n8n's personal agent, hand tasks to Smith over MCP on 127.0.0.1. It needs a bearer token, it only sees sessions it started, and it only runs in Explore or Ask mode, so anything that changes files waits for my approval.
 - **Contrast checks.** `apps/electron/scripts/contrast/` audits every text colour in every theme against WCAG 2.2 AA.
+- **My own name and icon** (Settings → Appearance). The app can be called anything, with one of five anvil icons or my own image. Text in the app, window titles and the Dock change at once. The menu bar, Cmd-Tab, Finder and Notifications follow after a relaunch: Smith writes the name and icon into the installed `Smith.app` (`apps/electron/resources/app-icons/apply-app-identity.sh`) and re-signs it ad-hoc, since an edited Info.plist breaks the code seal. The bundle ID, the `Smith.app` file name and `~/.smith` stay as built, and `smith-mac-setup.sh` puts my choice back after every rebuild. More in [docs/rebrand.md](docs/rebrand.md#renaming-it-again-without-a-rebuild).
+- **Settings → Privacy.** A switch for each thing upstream could send off the Mac, all off by default. The table [below](#privacy-what-leaves-my-mac) lists them.
+- **What's New with Smith's notes.** The sidebar's What's New shows Smith's own notes first (`apps/electron/resources/smith-notes/`, one file per day something changed), then Craft Agents' release notes under their own heading. I add a dated file there whenever I change something I'd want to read about later.
 
 ### Optional: Claude sign-in
 
@@ -42,7 +45,6 @@ How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#tak
 Craft Agents talks to Craft's servers for a few things. Smith doesn't:
 
 - **Updates.** There's no update feed. The app never checks, so an update can't replace my build with Craft's, and it shows no update controls: no Check for Updates in the app menu, the debug menu or Settings → App (`APP_UPDATES_ENABLED` in `packages/shared/src/branding.ts`).
-- **What's New** is hidden (`WHATS_NEW_ENABLED`): its notes describe Craft Agents releases, not Smith.
 - **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`CRAFT_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
 - **Help links** go to this repo instead of Craft's site.
 
@@ -83,6 +85,7 @@ git clone https://github.com/thoughtgrain/smith.git ~/Projects/smith
 cd ~/Projects/smith
 bash scripts/smith-mac-setup.sh --dry-run   # what it would do
 bash scripts/smith-mac-setup.sh
+bash scripts/smith-mac-setup.sh --with-claude   # include Anthropic's claude program, for Claude sign-in
 ```
 
 The setup script checks the Mac first, then installs bun if it's missing and installs the locked dependencies. Next it builds the on-device model addon; that step needs Xcode 26, and without it the Writing view falls back to a local model. Last, it builds an unsigned `Smith.app` into `/Applications`, moving any older copy to the Trash, and writes two launchers to `~/.local/bin`: `smith` for the terminal app and `smith-cli`. It's safe to run again. mac-setup then runs `smith-cli setup` to point Smith at oMLX and add the MCP servers its other sections install (Hindsight, REA), so the app opens already set up.
@@ -98,6 +101,8 @@ bun run typecheck:all
 bun test
 ```
 
+`bun test` turns the Claude sign-in module on for its own run (`scripts/test-preload.ts`), so upstream's Claude tests keep running; Smith's tests check the off state.
+
 The workspace layout is upstream's:
 
 | Path | What's there |
@@ -109,18 +114,32 @@ The workspace layout is upstream's:
 | `packages/server-core` | Sessions, RPC handlers, the web UI server |
 | `packages/ui` | Shared components and the Lookout glyphs |
 | `scripts/rebrand` | The Craft-to-Smith rename and its artwork |
+| `apps/electron/resources/smith-notes` | Smith's own What's New notes, one Markdown file per day |
+| `packages/shared/src/config/smith-*.ts` | Smith's modules and privacy switches |
 
 Upstream's own feature docs (sources, permissions, automations, themes, the headless server and Docker) still apply, apart from the renames: [Craft Agents README at v0.16.0](https://github.com/craft-ai-agents/craft-agents-oss/blob/ce04aa3/README.md).
 
+## How the fork stays light
+
+The first version of Smith deleted what I didn't want: about 18,000 lines of upstream's code, most of it the Claude backend. Every upstream release then came back as conflicts in files I'd deleted. So now the rule is to switch things off instead of cutting them out:
+
+- **Modules** turn a whole feature on or off. Claude sign-in is the first (`packages/shared/src/config/smith-modules.ts`, off by default). Writing, Workbench and Feed are next.
+- **Privacy switches** sit in front of each outbound call (`packages/shared/src/config/smith-privacy.ts`, all off by default).
+- **Flags** hide upstream features that can't work in Smith, like the update controls (`APP_UPDATES_ENABLED` in `packages/shared/src/branding.ts`).
+- **Smith's own code lives in its own files** wherever it can, and touches upstream files with one-line calls.
+
+That took the fork from deleting about 18,100 upstream lines to about 1,600, and from changing 234 upstream files to 151.
+
 ## Keeping up with Craft Agents
 
-Smith is a plain copy of upstream, not a GitHub fork, so I update it by hand:
+Smith is a plain copy of upstream, not a GitHub fork, so I take each release with a three-way merge where both sides are already rebranded:
 
-1. Copy in a newer upstream tree as its own commit.
-2. Replay my commits on top.
-3. Rerun `scripts/rebrand/rebrand.py`. A rule reports `STALE` when upstream moved the text it changes; I fix those before anything else.
+1. In a scratch worktree, rebrand the release Smith is on with today's rules, and commit that as the base.
+2. Copy in the new release, commit the raw tree, then run `scripts/rebrand/rebrand.py --apply`. A rule reports `STALE` when upstream moved the text it changes; I fix those first.
+3. Turn the result into one commit on top of the base and cherry-pick it onto `main`, so git only sees what upstream changed.
+4. Resolve conflicts, run `bun install --lockfile-only`, `bun run typecheck:all` and `bun test`, and check that the module and privacy gates still hold (their tests fail if not). Any new outbound call upstream added gets a privacy switch.
 
-`PORTED.md` and `docs/rebrand.md` have the details.
+[docs/rebrand.md](docs/rebrand.md#taking-a-new-upstream-release) has the details, and `PORTED.md` records which release Smith is on.
 
 ## Licence and credits
 

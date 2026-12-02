@@ -23,6 +23,8 @@ EXCLUDE = [
     'scripts/rebrand/**', 'bun.lock', '**/*.pdf',
     # My README for Smith is written by hand; upstream's lives on in PORTED.md's link
     'README.md',
+    # Smith's own What's New notes and their page, which name Craft Agents on purpose
+    'apps/electron/resources/smith-notes/**', 'packages/shared/src/release-notes/smith.ts',
 ]
 
 # Lines with these are about Craft Docs (the product) or upstream, and stay as they are
@@ -120,9 +122,7 @@ RULES = [
          "/** Smith has no session viewer of its own, so sharing a session is turned off. */\n"
          "export const SESSION_SHARING_ENABLED = false;\n\n"
          "/** Smith has no update feed (auto-update.ts never checks), so the app shows no update controls. */\n"
-         "export const APP_UPDATES_ENABLED = false;\n\n"
-         "/** What's New shows upstream's release notes, which describe Craft Agents rather than Smith, so it's hidden. */\n"
-         "export const WHATS_NEW_ENABLED = false;",
+         "export const APP_UPDATES_ENABLED = false;",
          "Shared sessions opened on Craft's site."),
     Edit('session-sharing-off', 'packages/server-core/src/sessions/SessionManager.ts',
          "  async shareToViewer(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {\n"

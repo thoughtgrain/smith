@@ -171,13 +171,15 @@ export function registerSystemCoreHandlers(server: RpcServer, deps: HandlerDeps)
 
   // Release notes
   server.handle(RPC_CHANNELS.releaseNotes.GET, async () => {
-    const { getCombinedReleaseNotes } = require('@craft-agent/shared/release-notes') as typeof import('@craft-agent/shared/release-notes')
-    return getCombinedReleaseNotes()
+    // Smith: Smith's own notes first, then upstream's (release-notes/smith.ts)
+    const { getWhatsNewPage } = require('@craft-agent/shared/release-notes/smith') as typeof import('@craft-agent/shared/release-notes/smith')
+    return getWhatsNewPage()
   })
 
   server.handle(RPC_CHANNELS.releaseNotes.GET_LATEST_VERSION, async () => {
-    const { getLatestReleaseVersion } = require('@craft-agent/shared/release-notes') as typeof import('@craft-agent/shared/release-notes')
-    return getLatestReleaseVersion()
+    // Smith: changes when either Smith or upstream has a new note, for the sidebar's unseen dot
+    const { getWhatsNewKey } = require('@craft-agent/shared/release-notes/smith') as typeof import('@craft-agent/shared/release-notes/smith')
+    return getWhatsNewKey()
   })
 
   // Current branch of a directory: null outside a repo, on a detached HEAD, or without git.
