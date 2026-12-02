@@ -110,6 +110,7 @@ import { extractWorkspaceSlug } from '../utils/workspace.ts';
 import { LLM_QUERY_TIMEOUT_MS, type LLMQueryRequest, type LLMQueryResult } from './llm-tool.ts';
 import { executeBrowserToolCommand } from './browser-tool-runtime.ts';
 import { saveBinaryResponse } from '../utils/binary-detection.ts';
+import { privacyAllows } from '../config/smith-privacy.ts';
 
 // ============================================================
 // PiAgent Implementation
@@ -180,11 +181,13 @@ export function buildPiSubprocessEnv(input: {
     ...(input.sessionDir ? { CRAFT_SESSION_DIR: input.sessionDir } : {}),
     // Propagate debug mode
     CRAFT_DEBUG: (process.argv.includes('--debug') || process.env.CRAFT_DEBUG === '1') ? '1' : '0',
-    // No phoning home from the Pi SDK: PI_TELEMETRY=0 drops its attribution headers (it tags
-    // OpenRouter, NVIDIA and Cloudflare requests as coming from pi), and PI_OFFLINE stops it
-    // refreshing model catalogs from pi.dev. Provider model lists come from Smith's own refresh.
-    PI_TELEMETRY: '0',
-    PI_OFFLINE: '1',
+    // Smith: Settings → Privacy (both off by default). PI_TELEMETRY=0 drops the Pi SDK's
+    // attribution headers (it tags OpenRouter, NVIDIA and Cloudflare requests as coming from pi),
+    // and PI_OFFLINE stops it refreshing model catalogs from pi.dev; provider model lists come from
+    // Smith's own refresh either way. Read when the subprocess starts, so a change applies to the
+    // next session.
+    ...(privacyAllows('piAttribution') ? {} : { PI_TELEMETRY: '0' }),
+    ...(privacyAllows('piModelCatalog') ? {} : { PI_OFFLINE: '1' }),
   };
 }
 

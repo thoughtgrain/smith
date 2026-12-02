@@ -16,3 +16,4 @@ export {
   type ConfigWatcherCallbacks,
 } from './watcher.ts';
 export * from './smith-modules.ts';
+export * from './smith-privacy.ts';

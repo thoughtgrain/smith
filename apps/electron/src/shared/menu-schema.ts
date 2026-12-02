@@ -381,6 +381,7 @@ export interface SettingsMenuItem {
 const SETTINGS_ICONS: Record<SettingsSubpage, string> = {
   app: 'ToggleRight',
   ai: 'Sparkles',
+  privacy: 'Lock',
   appearance: 'Palette',
   writing: 'PenLine',
   input: 'Keyboard',

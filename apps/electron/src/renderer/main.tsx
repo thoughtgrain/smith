@@ -9,6 +9,7 @@ import { ThemeProvider } from './context/ThemeContext'
 import { windowWorkspaceIdAtom } from './atoms/sessions'
 import { Toaster } from '@/components/ui/sonner'
 import { setupI18n, i18n, setDisplayAppName } from '@craft-agent/shared/i18n'
+import { loadRendererPrivacy } from './lib/privacy-state'
 import { redactSensitiveHeadersInPlace, redactSensitiveKeysInPlace } from '@craft-agent/shared/utils/redaction'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
@@ -18,6 +19,9 @@ import './index.css'
 // opened with comes in as a launch argument, so the first paint already uses it.
 const appIdentityApi = window.electronAPI?.appIdentity
 if (appIdentityApi?.initialAppName) setDisplayAppName(appIdentityApi.initialAppName)
+
+// Settings → Privacy switches the renderer itself needs (remote provider icons)
+void loadRendererPrivacy()
 
 // Initialize i18n before any React rendering
 setupI18n([LanguageDetector, initReactI18next])

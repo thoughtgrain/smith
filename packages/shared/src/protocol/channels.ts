@@ -298,6 +298,11 @@ export const RPC_CHANNELS = {
     GET: 'modules:get',
     SET: 'modules:set',
   },
+  // Smith: Settings → Privacy (config/smith-privacy.ts)
+  privacy: {
+    GET: 'privacy:get',
+    SET: 'privacy:set',
+  },
   statuses: {
     LIST: 'statuses:list',
     REORDER: 'statuses:reorder',

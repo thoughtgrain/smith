@@ -450,6 +450,9 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
   // modules — they gate what the server runs, so they live in its config.json
   RPC_CHANNELS.modules.GET,
   RPC_CHANNELS.modules.SET,
+  // privacy — the server does the sending, so the switches live in its config.json
+  RPC_CHANNELS.privacy.GET,
+  RPC_CHANNELS.privacy.SET,
   // statuses — workspace metadata
   RPC_CHANNELS.statuses.LIST,
   RPC_CHANNELS.statuses.REORDER,

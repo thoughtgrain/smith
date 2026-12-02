@@ -21,6 +21,7 @@ import piIcon from '@/assets/provider-icons/pi.svg'
 import vercelIcon from '@/assets/provider-icons/vercel.svg'
 
 import type { LlmProviderType } from '@craft-agent/shared/config/llm-connections'
+import { privacyAllowsInRenderer } from './privacy-state'
 
 /**
  * Icon URLs for each provider
@@ -141,6 +142,19 @@ function piAuthProviderToIcon(piAuthProvider: string): ProviderIconKey | null {
 }
 
 /**
+ * Domain map for providers without static SVG icons.
+ * Used to generate Google Favicon V2 URLs as fallback.
+ */
+const PI_AUTH_PROVIDER_DOMAINS: Record<string, string> = {
+  groq: 'groq.com',
+  xai: 'x.ai',
+  cerebras: 'cerebras.ai',
+  deepseek: 'deepseek.com',
+  zai: 'z.ai',
+  'cloudflare-ai-gateway': 'cloudflare.com',
+}
+
+/**
  * Get provider icon URL for a given provider type and optional base URL.
  * Base URL detection takes precedence for compatible providers (openai_compat, pi_compat).
  * For Pi connections, resolves to the upstream provider's icon via piAuthProvider.
@@ -161,8 +175,15 @@ export function getProviderIcon(
     if (detectedProvider) {
       return providerIcons[detectedProvider]
     }
-    // Upstream fetched icons for Manifest and OpenCode from Google's favicon service. Smith loads no
-    // remote icons (it would tell Google which providers I use), so they get the default icon.
+    // Manifest has no bundled SVG — fall back to Google Favicon V2 (same trick used for groq/xai elsewhere).
+    // Smith: remote icons only with Settings → Privacy → Remote icons on (off by default)
+    if (privacyAllowsInRenderer('remoteIcons') && baseUrl.toLowerCase().includes('manifest.build')) {
+      return 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=https://app.manifest.build'
+    }
+    // OpenCode Go has no bundled SVG — same Favicon V2 fallback.
+    if (privacyAllowsInRenderer('remoteIcons') && baseUrl.toLowerCase().includes('opencode.ai')) {
+      return 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=https://opencode.ai'
+    }
   }
 
   // Map provider type to icon
@@ -180,7 +201,11 @@ export function getProviderIcon(
       if (piAuthProvider) {
         const iconKey = piAuthProviderToIcon(piAuthProvider)
         if (iconKey) return providerIcons[iconKey]
-        // No remote favicon fallback in Smith (see above): the caller shows the default icon
+        // Favicon fallback for providers without static SVGs
+        const domain = PI_AUTH_PROVIDER_DOMAINS[piAuthProvider]
+        if (domain && privacyAllowsInRenderer('remoteIcons')) {
+          return `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=https://${domain}`
+        }
       }
       return null  // Unknown/custom Pi provider — caller shows brain icon
     }

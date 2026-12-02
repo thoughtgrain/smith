@@ -117,6 +117,7 @@ async function getExpectedChannels(): Promise<Set<string>> {
     workbench,
     icons,
     modules,
+    privacy,
   ] = await Promise.all([
     import('@craft-agent/server-core/handlers/rpc/auth'),
     import('@craft-agent/server-core/handlers/rpc/automations'),
@@ -145,6 +146,7 @@ async function getExpectedChannels(): Promise<Set<string>> {
     import('@craft-agent/server-core/handlers/rpc/workbench'),
     import('@craft-agent/server-core/handlers/rpc/icons'),
     import('@craft-agent/server-core/handlers/rpc/modules'),
+    import('@craft-agent/server-core/handlers/rpc/privacy'),
   ])
 
   // GUI handler channels (remain in electron)
@@ -183,6 +185,7 @@ async function getExpectedChannels(): Promise<Set<string>> {
     ...workbench.HANDLED_CHANNELS,
     ...icons.HANDLED_CHANNELS,
     ...modules.HANDLED_CHANNELS,
+    ...privacy.HANDLED_CHANNELS,
     ...browser.HANDLED_CHANNELS,
     ...guiSystem.GUI_HANDLED_CHANNELS,
     ...guiWorkspace.GUI_HANDLED_CHANNELS,

@@ -575,6 +575,9 @@ export interface ElectronAPI {
   /** Smith's optional modules (Claude sign-in): what's on, and switching one */
   getSmithModules(): Promise<import('@craft-agent/shared/config/smith-modules').SmithModulesState>
   setSmithModules(patch: import('@craft-agent/shared/config/smith-modules').SmithModules): Promise<import('@craft-agent/shared/config/smith-modules').SmithModulesState>
+  /** Settings → Privacy: what may leave the machine */
+  getSmithPrivacy(): Promise<import('@craft-agent/shared/config/smith-privacy').SmithPrivacyState>
+  setSmithPrivacy(patch: import('@craft-agent/shared/config/smith-privacy').SmithPrivacy): Promise<import('@craft-agent/shared/config/smith-privacy').SmithPrivacyState>
   setEntityIcon(workspaceId: string, target: import('@craft-agent/shared/icons/set-entity-icon').IconTarget, icon: string | null): Promise<string | null>
   onStatusesChanged(callback: (workspaceId: string) => void): () => void
 

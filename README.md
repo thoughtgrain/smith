@@ -49,19 +49,23 @@ Running Smith needs nothing from Craft's servers: models, sessions and local sou
 
 ### Privacy: what leaves my Mac
 
-Besides the models and sources I set up, here's everything Smith could send off this machine, and where each stands:
+Besides the models and sources I set up, here's everything Smith could send off this machine. Most of it is a switch in **Settings → Privacy**, every one off by default; turning one on gives back upstream's behaviour for that item, using upstream's own code:
 
 | What | Upstream | Smith |
 |---|---|---|
-| Crash reports | Sentry, when its ingest URL is baked in at build time | Off: `enabled: false`, and the build no longer passes the URL |
-| Update checks | Craft's update feed | Off: no feed |
-| Source and provider logos | Google's favicon service and Microsoft's CDN, one request per source, naming the service | Off: local icons or the default glyph |
-| Source sign-ins (OAuth) | Every desktop sign-in went through Craft's relay at `thecraftagents.com/auth/callback` | Straight to a callback server on this Mac. The relay is used only for the Web UI or a source that sets `"oauthRelay": true`. Slack still needs upstream's Slack relay and app |
-| Claude Agent SDK (`claude` program) | Runs for Claude sign-ins and reports telemetry, errors and update checks to Anthropic | Off with the Claude sign-in module, which is off by default; when on, those reports are switched off and only the chats go to Anthropic. Builds leave the program out unless asked |
-| Pi SDK attribution and model catalog | Tags OpenRouter, NVIDIA and Cloudflare requests as `pi`, and can refresh model catalogs from `pi.dev` | Off: the Pi subprocess runs with `PI_TELEMETRY=0` and `PI_OFFLINE=1` |
-| Page and session sharing | Uploads to Craft's servers | Off (see above) |
+| Crash reports | Sentry, when its ingest URL is baked in at build time | Switch, off. Even on, it needs a build made with `SENTRY_ELECTRON_INGEST_URL`, and mine pass none. Read at launch |
+| Source and provider logos | Google's favicon service and Microsoft's CDN, one request per source, naming the service (also when a source is created) | Switch (Remote icons), off: local icons or the default glyph |
+| Source sign-ins (OAuth) | Every desktop sign-in went through Craft's relay at `thecraftagents.com/auth/callback` | Switch (Sign-in relay), off: straight to a callback server on this Mac. The relay is still used for the Web UI or a source that sets `"oauthRelay": true`; Slack needs upstream's Slack relay and app |
+| Pi SDK attribution | Tags OpenRouter, NVIDIA and Cloudflare requests as `pi` | Switch, off (`PI_TELEMETRY=0`). Applies to new chats |
+| Pi model catalog | Refreshes model catalogs from `pi.dev` | Switch, off (`PI_OFFLINE=1`). Applies to new chats |
+| Page sharing | Uploads pages to Craft's Pages Worker | Switch, off. `CRAFT_FEATURE_PAGES_SHARING` still overrides it either way |
+| Claude Agent SDK (`claude` program) | Runs for Claude sign-ins and reports telemetry, errors and update checks to Anthropic | Settings → AI → Claude sign-in, off. When on, those reports are switched off and only the chats go to Anthropic. Builds leave the program out unless asked |
+| Update checks | Craft's update feed | Off: no feed (nothing to switch on) |
+| Session sharing | Uploads to Craft's servers | Off: Smith has no session viewer |
 | Product docs | The agent reads `thecraftagents.com/docs` for setup guides | It reads the local guides in `~/.smith/docs` first, and the site only when they don't cover something |
 | Web search | The agent's `web_search` tool | Unchanged: with a local model, queries go to DuckDuckGo. That's the tool doing its job, so it stays |
+
+The switches live in `~/.smith/config.json` (`privacy`), so the app, the headless server and `smith-cli` all read the same values. The code is `packages/shared/src/config/smith-privacy.ts`.
 
 Google, Microsoft and Slack sources need OAuth client IDs, which Craft's official builds bake in and mine don't (`GOOGLE_OAUTH_CLIENT_ID` and the like, or a client ID in the source's settings). For Google, a client of the **Desktop app** type works with the direct sign-in, since it accepts any `localhost` redirect. The Craft Docs source connects to Craft's MCP server, and only if I add it.
 

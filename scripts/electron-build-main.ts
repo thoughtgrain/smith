@@ -57,6 +57,7 @@ function getBuildDefines(): string[] {
     "SLACK_OAUTH_CLIENT_SECRET",
     "MICROSOFT_OAUTH_CLIENT_ID",
     "MICROSOFT_OAUTH_CLIENT_SECRET",
+    "SENTRY_ELECTRON_INGEST_URL",
     "CRAFT_DEV_RUNTIME",
   ];
 

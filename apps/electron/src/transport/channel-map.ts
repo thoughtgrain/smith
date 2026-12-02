@@ -258,6 +258,8 @@ export const CHANNEL_MAP = {
   setEntityIcon: invoke(RPC_CHANNELS.icons.SET),
   getSmithModules: invoke(RPC_CHANNELS.modules.GET),
   setSmithModules: invoke(RPC_CHANNELS.modules.SET),
+  getSmithPrivacy: invoke(RPC_CHANNELS.privacy.GET),
+  setSmithPrivacy: invoke(RPC_CHANNELS.privacy.SET),
 
   // Labels
   listLabels: invoke(RPC_CHANNELS.labels.LIST),

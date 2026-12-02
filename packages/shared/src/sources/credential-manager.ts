@@ -64,6 +64,7 @@ import {
 } from '../auth/generic-oauth.ts';
 import { debug } from '../utils/debug.ts';
 import { markSourceAuthenticated, loadSourceConfig, saveSourceConfig } from './storage.ts';
+import { privacyAllows } from '../config/smith-privacy.ts';
 
 /**
  * Result of authentication attempt
@@ -431,12 +432,14 @@ export class SourceCredentialManager {
     // Smith signs in straight to this machine: the provider redirects to the local callback server
     // (http://127.0.0.1:<port>/callback), so the authorization code never passes through anyone
     // else's server. Upstream sent every desktop sign-in through its hosted relay
-    // (https://thecraftagents.com/auth/callback) for one stable redirect URI. The relay is used
-    // only when the callback isn't on this machine (the Web UI), or when a source asks for it
-    // with `mcp.oauthRelay: true` (a server that only accepts HTTPS redirects).
+    // (https://thecraftagents.com/auth/callback) for one stable redirect URI; Settings → Privacy →
+    // Sign-in relay (off by default) goes back to that. Otherwise the relay is used only when the
+    // callback isn't on this machine (the Web UI), or when a source asks for it with
+    // `mcp.oauthRelay: true` (a server that only accepts HTTPS redirects).
     const relaySetting = source.config.mcp?.oauthRelay;
     const useRelay = !!options.callbackUrl
-      && (relaySetting === true || (relaySetting !== false && !isLoopbackCallbackUrl(options.callbackUrl)));
+      && (relaySetting === true || (relaySetting !== false
+        && (privacyAllows('oauthRelay') || !isLoopbackCallbackUrl(options.callbackUrl))));
     const relayReturnTo = useRelay ? options.callbackUrl : undefined;
     const providerCallbackUrl = useRelay ? OAUTH_RELAY_CALLBACK_URL : options.callbackUrl;
     const provider = this.detectProvider(source);

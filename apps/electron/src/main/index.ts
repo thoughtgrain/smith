@@ -24,8 +24,9 @@ Sentry.init({
   release: app.getVersion(),
   // Enabled whenever the ingest URL is available — works in both production (baked via CI)
   // and development (injected via .env / 1Password). Filter by environment in Sentry dashboard.
-  // Smith sends no crash reports, whatever the environment holds (upstream reported to its Sentry)
-  enabled: false,
+  // Smith: only with Settings → Privacy → Crash reports on (off by default, read at launch), and
+  // only to the Sentry project this build was made for. Smith's own builds pass no ingest URL.
+  enabled: !!process.env.SENTRY_ELECTRON_INGEST_URL && privacyAllows('crashReports'),
 
   // Scrub sensitive data before sending to Sentry.
   // Shared logic in @craft-agent/shared/utils redaction.ts (also used by the
@@ -61,6 +62,7 @@ Sentry.init({
 import { setupI18n, i18n, getDisplayAppName, SUPPORTED_LANGUAGE_CODES, type LanguageCode } from '@craft-agent/shared/i18n'
 import { getPersistedUiLanguage, setPersistedUiLanguage } from '@craft-agent/shared/config'
 import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { privacyAllows } from '@craft-agent/shared/config/smith-privacy'
 import { removeLocalServerInfo, writeLocalServerInfo } from './local-server-discovery'
 import { registerDefaultZoomIpc } from './zoom'
 import { chosenDockIconPath, initAppIdentityName, registerAppIdentity } from './app-identity'

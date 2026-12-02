@@ -104,9 +104,14 @@ RULES = [
     Edit('pages-sharing-off', 'packages/shared/src/feature-flags.ts',
          "  const override = parseBooleanEnv(getEnv('CRAFT_FEATURE_PAGES_SHARING'));\n"
          "  if (override !== undefined) return override;\n  return true;\n}",
-         "  // Smith: off unless asked for. Publishing uploads the page to upstream's server.\n"
+         "  // Smith: off unless Settings → Privacy → Page sharing allows it. Publishing uploads the page\n"
+         "  // to upstream's server.\n"
          "  const override = parseBooleanEnv(getEnv('CRAFT_FEATURE_PAGES_SHARING'));\n"
-         "  if (override !== undefined) return override;\n  return false;\n}",
+         "  if (override !== undefined) return override;\n  return pagesSharingDefault();\n}\n\n"
+         "let pagesSharingDefault: () => boolean = () => false;\n\n"
+         "/** Smith: the server installs Settings → Privacy → Page sharing here, so this file stays fs-free. */\n"
+         "export function setPagesSharingDefault(resolve: () => boolean): void {\n"
+         "  pagesSharingDefault = resolve;\n}",
          "Shared pages shouldn't live on Craft's server under Craft's name."),
     Edit('session-sharing-flag', 'packages/shared/src/branding.ts',
          "/** Session viewer base URL */\nexport const VIEWER_URL = 'https://thecraftagents.com';",

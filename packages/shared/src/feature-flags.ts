@@ -71,10 +71,18 @@ export function isEmbeddedServerEnabled(): boolean {
  * so this is opt-out: set CRAFT_FEATURE_PAGES_SHARING=0 to hide the Share UI.
  */
 export function isPagesSharingEnabled(): boolean {
-  // Smith: off unless asked for. Publishing uploads the page to upstream's server.
+  // Smith: off unless Settings → Privacy → Page sharing allows it. Publishing uploads the page
+  // to upstream's server.
   const override = parseBooleanEnv(getEnv('CRAFT_FEATURE_PAGES_SHARING'));
   if (override !== undefined) return override;
-  return false;
+  return pagesSharingDefault();
+}
+
+let pagesSharingDefault: () => boolean = () => false;
+
+/** Smith: the server installs Settings → Privacy → Page sharing here, so this file stays fs-free. */
+export function setPagesSharingDefault(resolve: () => boolean): void {
+  pagesSharingDefault = resolve;
 }
 
 export const FEATURE_FLAGS = {

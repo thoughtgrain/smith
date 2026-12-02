@@ -100,6 +100,8 @@ export interface StoredConfig {
   gitBashPath?: string;
   // Smith: optional modules (config/smith-modules.ts). Unset = the defaults (Claude sign-in off)
   modules?: import('./smith-modules.ts').SmithModules;
+  // Smith: Settings → Privacy (config/smith-privacy.ts). Unset = everything private
+  privacy?: import('./smith-privacy.ts').SmithPrivacy;
   // Writing: The writing library's folder (absolute). Unset = ~/Knowledge/Writing
   writingLibraryPath?: string;
   /** the writing model: an LLM connection slug. Only a local (loopback) connection is used */

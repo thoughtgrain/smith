@@ -10,15 +10,13 @@ import { join } from 'path';
 import { existsSync } from 'fs';
 import { readJsonFileSync } from './files.ts';
 import { CONFIG_DIR } from '../config/paths.ts';
+import { privacyAllows } from '../config/smith-privacy.ts';
 
 // Cache path for persisted provider domains
 const PROVIDER_DOMAINS_CACHE_PATH = join(CONFIG_DIR, 'provider-domains.json');
 
 // Google Favicon V2 API - free, reliable, no API key needed
 // Updated URL: Google migrated from /s2/favicons to faviconV2
-/** Off in Smith: see getLogoUrl */
-const REMOTE_LOGOS = false;
-
 const GOOGLE_FAVICON_URL = 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=';
 
 /**
@@ -292,6 +290,9 @@ function pickBestFavicon(favicons: Array<{href: string, sizes: string | null}>):
  * @param provider - Optional provider name (e.g., 'gmail') to use canonical domain mapping
  */
 export async function getHighQualityLogoUrl(serviceUrl: string, provider?: string): Promise<string | null> {
+  // Smith: Settings → Privacy → Remote icons (off by default). This one probes Google's favicon
+  // service when a source is created, naming the service.
+  if (!privacyAllows('remoteIcons')) return null;
   // Check if provider has a direct icon URL (highest priority)
   if (provider) {
     const directIconUrl = PROVIDER_ICON_URLS[provider.toLowerCase()];
@@ -378,10 +379,10 @@ export async function getHighQualityLogoUrl(serviceUrl: string, provider?: strin
  * @param provider - Optional provider name (e.g., 'gmail') to use canonical domain mapping
  */
 export function getLogoUrl(serviceUrl: string, provider?: string): string | null {
-  // Smith loads no remote logos: Google's favicon service (and Microsoft's CDN) would learn which
-  // services and MCP servers I connect, one request per source. Sources show their local icon
-  // or the default glyph instead. Upstream's lookup is kept below for an opt-in later.
-  if (!REMOTE_LOGOS) return null
+  // Smith: Settings → Privacy → Remote icons (off by default). Google's favicon service and
+  // Microsoft's CDN would learn which services and MCP servers I connect, one request per source;
+  // off, sources show their local icon or the default glyph.
+  if (!privacyAllows('remoteIcons')) return null
   // Check if provider has a direct icon URL (highest priority)
   if (provider) {
     const directIconUrl = PROVIDER_ICON_URLS[provider.toLowerCase()];
