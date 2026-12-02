@@ -351,7 +351,7 @@ export const PERMISSION_MODE_CONFIG: Record<PermissionMode, {
   displayName: string;
   shortName: string;
   description: string;
-  /** The mode's Lookout glyph (Icons/lookout_icons.py), drawn with <Glyph> */
+  /** The mode's Lookout glyph (lookout_icons.py in thoughtgrain/glyphs), drawn with <Glyph> */
   glyph: 'eye' | 'hand' | 'shield-check' | 'loop';
   /** Tailwind color classes for consistent theming */
   colorClass: {

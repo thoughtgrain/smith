@@ -9,7 +9,7 @@ Every icon in the app becomes a glyph from `Icons/lookout_icons.py`, drawn the s
 - **Brand marks:** provider logos (Anthropic, OpenAI, Ollama…), source favicons, the MCP mark and GitHub's.
 - **Emoji** that people pick as icons for their own sources and skills. That's user content, not UI.
 
-The full map is `design/icon-map.py`: 225 names in all. It's the single source for these tables and for the code change, and it checks itself against the library (`python3 design/icon-map.py ../Icons`).
+The full map was `design/icon-map.py`: 225 names in all. It's the single source for these tables and for the code change. It now lives in the glyphs repo (thoughtgrain/glyphs) as `maps/lucide.py`, next to the drawings, and `scripts/sync-glyphs.sh` builds Smith's files from it.
 
 ## What stays as it is
 
