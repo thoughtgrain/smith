@@ -21,7 +21,7 @@ import {
   FolderOpen,
   AppWindow,
   Send,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { useMenuComponents } from '@/components/ui/menu-context'
 import { getFileManagerName } from '@/lib/platform'
 

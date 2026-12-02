@@ -31,7 +31,7 @@ import {
   MailOpen,
   Search,
   X,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {

@@ -17,7 +17,7 @@
 
 import * as React from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { X } from '@craft-agent/ui/glyphs'
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { PlatformOwner } from './types'
 

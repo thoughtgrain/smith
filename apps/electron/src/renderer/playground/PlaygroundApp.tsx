@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { PanelRight } from '@craft-agent/ui/glyphs'
+import { PanelRight } from 'lucide-react'
 import { CraftAgentsSymbol } from '@/components/icons/CraftAgentsSymbol'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/context/ThemeContext'

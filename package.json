@@ -194,6 +194,7 @@
     "js-yaml": "^4.1.1",
     "katex": "^0.16.33",
     "linkify-it": "^5.0.0",
+    "lucide-react": "workspace:*",
     "marked": "^17.0.1",
     "markitdown-js": "^0.0.14",
     "open": "^11.0.0",

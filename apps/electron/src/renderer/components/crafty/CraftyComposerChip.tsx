@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { X } from '@craft-agent/ui/glyphs'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'

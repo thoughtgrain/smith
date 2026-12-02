@@ -13,7 +13,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Trash2, CalendarDays, ExternalLink } from '@craft-agent/ui/glyphs'
+import { Trash2, CalendarDays, ExternalLink } from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from './popover'
 import { Calendar } from './calendar'
 import { LabelIcon } from './label-icon'

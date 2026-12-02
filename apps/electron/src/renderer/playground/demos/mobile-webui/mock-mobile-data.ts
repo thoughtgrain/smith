@@ -14,7 +14,7 @@ import type { LoadedSource, LoadedSkill, Session, Workspace } from '../../../../
 import type { SessionMeta } from '@/atoms/sessions'
 import type { SessionStatus } from '@/config/session-status-config'
 import * as React from 'react'
-import { Circle } from '@craft-agent/ui/glyphs'
+import { Circle } from 'lucide-react'
 
 const ONE_MINUTE = 60_000
 const ONE_HOUR = 60 * ONE_MINUTE

@@ -12,7 +12,7 @@
  */
 
 import * as React from 'react'
-import { Circle } from '@craft-agent/ui/glyphs'
+import { Circle } from 'lucide-react'
 import type { SessionStatus } from '@/config/session-status-config'
 import type {
   KanbanProject,

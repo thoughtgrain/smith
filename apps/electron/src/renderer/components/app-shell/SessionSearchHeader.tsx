@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, X } from '@craft-agent/ui/glyphs'
+import { Search, X } from 'lucide-react'
 import { Spinner } from '@craft-agent/ui'
 
 /**

@@ -2,7 +2,7 @@
  * Header - App header with branding and controls
  */
 
-import { Sun, Moon, X } from '@craft-agent/ui/glyphs'
+import { Sun, Moon, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 /**

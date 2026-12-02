@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import * as Icons from "@craft-agent/ui/glyphs"
+import * as Icons from "lucide-react"
 import { isMac } from "@/lib/platform"
 import { useActionLabel } from "@/actions"
 import {

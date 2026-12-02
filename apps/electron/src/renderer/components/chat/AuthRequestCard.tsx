@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useState, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Key, KeyRound, User, Lock, Eye, EyeOff, CheckCircle2, ShieldCheck, XCircle, type LucideIcon } from '@craft-agent/ui/glyphs'
+import { Key, KeyRound, User, Lock, Eye, EyeOff, CheckCircle2, ShieldCheck, XCircle, type LucideIcon } from 'lucide-react'
 import { Spinner } from '@craft-agent/ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

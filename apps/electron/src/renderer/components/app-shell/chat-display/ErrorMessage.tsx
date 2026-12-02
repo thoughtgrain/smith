@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { motion } from "motion/react"
-import { ChevronRight, CircleAlert } from "@craft-agent/ui/glyphs"
+import { ChevronRight, CircleAlert } from "lucide-react"
 import { SPRING } from "@craft-agent/ui/motion"
 import { Button } from "@/components/ui/button"
 import { AnimatedCollapsibleContent } from "@/components/ui/collapsible"

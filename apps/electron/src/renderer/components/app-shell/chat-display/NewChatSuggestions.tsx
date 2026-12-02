@@ -1,4 +1,4 @@
-import { CalendarDays, CircleDot, FileText, FolderOpen, GitPullRequest, Lightbulb, ListTodo, Mail, MailPlus, MessageSquare, Newspaper, Zap, type LucideIcon } from '@craft-agent/ui/glyphs'
+import { CalendarDays, CircleDot, FileText, FolderOpen, GitPullRequest, Lightbulb, ListTodo, Mail, MailPlus, MessageSquare, Newspaper, Zap, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { newChatSuggestionLabel, type NewChatSuggestion, type NewChatSuggestionKind } from './new-chat-suggestions'
 

@@ -10,7 +10,7 @@ import type { EntityColor } from '@craft-agent/shared/colors'
 import { resolveEntityColor } from '@craft-agent/shared/colors'
 import { useTheme } from '@/context/ThemeContext'
 import { cn } from '@/lib/utils'
-import { Hash, CalendarDays, Type, Link } from '@craft-agent/ui/glyphs'
+import { Hash, CalendarDays, Type, Link } from 'lucide-react'
 import type { LabelConfig } from '@craft-agent/shared/labels'
 
 interface LabelIconProps {

@@ -1,5 +1,5 @@
 import { useEffect, type CSSProperties } from 'react'
-import { Check, Copy, CornerDownLeft, Languages, PenLine, RotateCcw, X } from '@craft-agent/ui/glyphs'
+import { Check, Copy, CornerDownLeft, Languages, PenLine, RotateCcw, X } from 'lucide-react'
 import { Spinner } from '@craft-agent/ui'
 import { Button, IconButton } from '@/components/ui/button'
 import type { CraftyTransform } from '../../shared/crafty'

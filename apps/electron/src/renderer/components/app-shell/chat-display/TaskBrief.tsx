@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pencil, Play } from '@craft-agent/ui/glyphs'
+import { Pencil, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { Spinner, type FileOpenHandler } from '@craft-agent/ui'
 import { Markdown } from '@/components/markdown'

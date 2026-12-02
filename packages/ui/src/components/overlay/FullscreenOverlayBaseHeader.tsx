@@ -13,7 +13,7 @@
 import { useState, useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as ContextMenu from '@radix-ui/react-context-menu'
-import { Check, Copy, ExternalLink, FolderOpen, type LucideIcon } from '../icons/lucide-compat.generated'
+import { Check, Copy, ExternalLink, FolderOpen, type LucideIcon } from 'lucide-react'
 import { PreviewHeader, PreviewHeaderBadge, type PreviewBadgeVariant } from '../ui/PreviewHeader'
 import {
   DropdownMenu,

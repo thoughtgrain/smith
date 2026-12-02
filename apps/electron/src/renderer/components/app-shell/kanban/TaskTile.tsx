@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Check, ChevronDown, ChevronRight, Flag, MessageSquare, Pencil, Play, Plus } from '@craft-agent/ui/glyphs'
+import { Check, ChevronDown, ChevronRight, Flag, MessageSquare, Pencil, Play, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAtomValue } from 'jotai'
 import { AnimatedCollapsibleContent, Spinner } from '@craft-agent/ui'

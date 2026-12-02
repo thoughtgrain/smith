@@ -1,4 +1,4 @@
-import { ArrowUp, Workflow } from '@craft-agent/ui/glyphs'
+import { ArrowUp, Workflow } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SessionStatus } from '@/config/session-status-config'
 import { StatusBadge } from './StatusBadge'

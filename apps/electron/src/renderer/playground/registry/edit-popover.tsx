@@ -9,7 +9,7 @@ import { FocusProvider } from '../../context/FocusContext'
 import { EscapeInterruptProvider } from '../../context/EscapeInterruptContext'
 import { AppShellProvider } from '../../context/AppShellContext'
 import { ensureMockElectronAPI } from '../mock-utils'
-import { GripHorizontal, Pencil } from '@craft-agent/ui/glyphs'
+import { GripHorizontal, Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 

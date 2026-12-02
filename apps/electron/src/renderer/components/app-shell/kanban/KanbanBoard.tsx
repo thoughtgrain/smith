@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Plus } from '@craft-agent/ui/glyphs'
+import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   DndContext,

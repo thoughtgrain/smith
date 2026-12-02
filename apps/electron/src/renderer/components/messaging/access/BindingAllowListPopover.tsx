@@ -15,7 +15,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Lock, Globe, ShieldCheck } from '@craft-agent/ui/glyphs'
+import { Check, ChevronDown, Lock, Globe, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { BindingAccess, BindingAccessMode, PlatformOwner } from './types'

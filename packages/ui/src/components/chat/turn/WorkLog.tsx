@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronRight } from '../../icons/lucide-compat.generated'
+import { ChevronRight } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { SPRING, TWEEN } from '../../../motion/presets'
 import type { ActivityItem, TodoItem } from '../TurnCard'

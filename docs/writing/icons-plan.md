@@ -255,6 +255,8 @@ The smallest change that's still clean:
 3. **A compatibility module,** `@craft-agent/ui/glyphs`, exports every Lucide name in the map as a component that draws its Lookout glyph, plus a `LucideIcon` type. Most of the 262 files then change one line, the import path, so the diff is easy to review and the `Icons[name]` lookups keep working.
 4. **Smith's own icon components** are rewritten to draw glyphs. The to-do status set moves onto the status family.
 5. **`lucide-react` comes out of the dependencies**, and a lint rule blocks it, so it can't creep back.
+
+   *Changed later (December 2026):* the import-path edits in step 3 touched 268 of upstream's files, and every upstream release conflicted on them. Now a workspace package, `packages/lucide-glyphs`, takes the name `lucide-react` and re-exports the compatibility module, so upstream's files keep their Lucide imports unchanged and still draw the glyphs. The real `lucide-react` stays out of the dependencies: the root `package.json`, `packages/ui` and `apps/viewer` depend on the workspace package (`workspace:*`), and `lucide-alias.test.tsx` fails if a manifest points anywhere else. The lint rule went, since the name is safe now. Smith's own files still import `@craft-agent/ui/glyphs`.
 6. **Checks:** typecheck and tests, a screenshot of every screen that has icons, and a contrast check on any glyph used as the only sign of a state (3:1).
 
 Over time, call sites can move from the Lucide names to `<Glyph name>`, but that's cleanup, not part of this change.

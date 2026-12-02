@@ -3,7 +3,7 @@
  * (sessions and resources). Presentational only: selection and remote health live in the dialog.
  */
 
-import { Cloud, CloudOff, Laptop } from '@craft-agent/ui/glyphs'
+import { Cloud, CloudOff, Laptop } from 'lucide-react'
 import { WorkspaceAvatar } from '@/components/ui/workspace-avatar'
 import { cn } from '@/lib/utils'
 import type { Workspace } from '../../../shared/types'

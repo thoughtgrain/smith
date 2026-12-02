@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { codeToHtml, bundledLanguages, type BundledLanguage } from 'shiki'
-import { Check, Copy, Play } from '../icons/lucide-compat.generated'
+import { Check, Copy, Play } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { TurnIconButton } from '../chat/turn/TurnIconButton'
 import { useShikiTheme } from '../../context/ShikiThemeContext'

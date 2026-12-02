@@ -1,6 +1,6 @@
 import * as React from 'react'
 import type { ComponentEntry } from './types'
-import { SquareSlash } from '@craft-agent/ui/glyphs'
+import { SquareSlash } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FreeFormInput } from '@/components/app-shell/input/FreeFormInput'
 import type { PermissionMode } from '@craft-agent/shared/agent/modes'

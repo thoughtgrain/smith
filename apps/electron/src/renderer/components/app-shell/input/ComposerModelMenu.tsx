@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, Check, ChevronDown, Image as ImageIcon } from '@craft-agent/ui/glyphs'
+import { AlertCircle, Check, ChevronDown, Image as ImageIcon } from 'lucide-react'
 import { Spinner, Tooltip, TooltipContent, TooltipTrigger } from '@craft-agent/ui'
 import * as storage from '@/lib/local-storage'
 import { cn } from '@/lib/utils'

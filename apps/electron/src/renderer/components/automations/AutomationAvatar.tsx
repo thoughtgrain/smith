@@ -17,7 +17,7 @@ import {
   AlertTriangle,
   MessageSquare,
   Webhook,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getEventCategory, type AutomationTrigger, type EventCategory } from './types'
 

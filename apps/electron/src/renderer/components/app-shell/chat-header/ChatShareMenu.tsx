@@ -4,7 +4,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
-import { Copy, Globe, Info, Link2Off, RefreshCw } from '@craft-agent/ui/glyphs'
+import { Copy, Globe, Info, Link2Off, RefreshCw } from 'lucide-react'
 import { Glyph } from '@craft-agent/ui'
 import {
   DropdownMenu,

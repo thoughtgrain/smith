@@ -28,7 +28,7 @@
  */
 
 import * as React from 'react'
-import { FileText, Maximize2, Minimize2 } from '../icons/lucide-compat.generated'
+import { FileText, Maximize2, Minimize2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { CodeBlock } from './CodeBlock'
 import {

@@ -5,7 +5,7 @@
  * Use `fluid` prop for fill-parent sizing (e.g., Info_Page.Hero).
  */
 
-import { Zap } from '@craft-agent/ui/glyphs'
+import { Zap } from 'lucide-react'
 import { EntityIcon } from '@/components/ui/entity-icon'
 import { useEntityIcon } from '@/lib/icon-cache'
 import type { IconSize } from '@craft-agent/shared/icons'

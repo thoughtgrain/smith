@@ -11,7 +11,7 @@
  * - New Session (model selector group names)
  */
 
-import { Brain } from '@craft-agent/ui/glyphs'
+import { Brain } from 'lucide-react'
 import { getProviderIcon } from '@/lib/provider-icons'
 import { getModelDisplayName } from '@config/models'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@craft-agent/ui'

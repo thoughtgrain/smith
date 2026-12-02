@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { X } from '@craft-agent/ui/glyphs'
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SkillAvatar } from '@/components/ui/skill-avatar'
 import { SourceAvatar } from '@/components/ui/source-avatar'

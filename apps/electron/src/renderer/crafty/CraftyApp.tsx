@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowUp, Camera, Check, CircleAlert, Copy, CornerDownLeft, ExternalLink, Image as ImageIcon, X } from '@craft-agent/ui/glyphs'
+import { ArrowUp, Camera, Check, CircleAlert, Copy, CornerDownLeft, ExternalLink, Image as ImageIcon, X } from 'lucide-react'
 import { Markdown, Spinner } from '@craft-agent/ui'
 import { Button, IconButton } from '@/components/ui/button'
 import { ipcErrorMessage } from '@/lib/ipc-error'

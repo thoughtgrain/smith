@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { LayoutGrid, List, X } from '@craft-agent/ui/glyphs'
+import { LayoutGrid, List, X } from 'lucide-react'
 import type { ComponentEntry } from './types'
 import { cn } from '@/lib/utils'
 import { getModelShortName } from '@config/models'

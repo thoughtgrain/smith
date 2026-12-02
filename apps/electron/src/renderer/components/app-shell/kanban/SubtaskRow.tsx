@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, XCircle } from '@craft-agent/ui/glyphs'
+import { CheckCircle2, Circle, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Spinner } from '@craft-agent/ui'
 import { cn } from '@/lib/utils'

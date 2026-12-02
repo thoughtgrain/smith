@@ -11,7 +11,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, Check, ChevronLeft, ChevronRight } from '../icons/lucide-compat.generated'
+import { AlertCircle, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { TurnIconButton, type TurnIconButtonProps } from '../chat/turn/TurnIconButton'
 import { Spinner } from '../ui/LoadingIndicator'

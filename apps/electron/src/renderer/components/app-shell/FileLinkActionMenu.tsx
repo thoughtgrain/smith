@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { AppWindow, ArrowUpRight, Copy, Eye, FolderOpen, Globe } from '@craft-agent/ui/glyphs'
+import { AppWindow, ArrowUpRight, Copy, Eye, FolderOpen, Globe } from 'lucide-react'
 import { classifyFile } from '@craft-agent/ui'
 import {
   DropdownMenu,

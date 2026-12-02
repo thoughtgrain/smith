@@ -5,7 +5,7 @@
  * Used by both Electron app and web viewer.
  */
 
-import { File, Image as ImageIcon } from '../icons/lucide-compat.generated'
+import { File, Image as ImageIcon } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import type { AttachmentType } from '@craft-agent/core'
 

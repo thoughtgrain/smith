@@ -9,7 +9,7 @@
  */
 
 import { useTranslation } from "react-i18next"
-import * as Icons from "@craft-agent/ui/glyphs"
+import * as Icons from "lucide-react"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@craft-agent/ui"
 import { PanelLeftRounded } from "../icons/PanelLeftRounded"
 import { TopBarButton } from "../ui/TopBarButton"

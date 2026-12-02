@@ -1,4 +1,4 @@
-import { FileCode, MessageSquare, Webhook } from '@craft-agent/ui/glyphs'
+import { FileCode, MessageSquare, Webhook } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AutomationAction } from './types'
 

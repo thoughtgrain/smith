@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { MoreHorizontal, AppWindow, ExternalLink } from '@craft-agent/ui/glyphs'
+import { MoreHorizontal, AppWindow, ExternalLink } from 'lucide-react'
 import { HeaderIconButton } from './HeaderIconButton'
 import {
   DropdownMenu,

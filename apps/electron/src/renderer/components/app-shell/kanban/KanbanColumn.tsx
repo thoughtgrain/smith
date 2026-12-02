@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Plus, Trash2 } from '@craft-agent/ui/glyphs'
+import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PROJECT_COLOR_PALETTE, type ProjectColorTreatment } from '@/utils/project-colors'
 import { type SessionStatus, getStatusIconStyle } from '@/config/session-status-config'

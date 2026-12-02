@@ -22,7 +22,7 @@ import {
   Reply,
   RotateCcw,
   type LucideIcon,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { DURATION, EASE, SPRING, TWEEN, prefersReducedMotion } from '@craft-agent/ui/motion'
 import { Button } from '@/components/ui/button'

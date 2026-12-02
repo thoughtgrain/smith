@@ -34,7 +34,7 @@ import {
   RefreshCcw,
   Settings2,
   Trash2,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { Button, IconButton } from '@/components/ui/button'
 import {
   DropdownMenu,

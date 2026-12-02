@@ -17,7 +17,7 @@
 import * as React from 'react'
 import { PatchDiff, type PatchDiffProps } from '@pierre/diffs/react'
 import { DIFFS_TAG_NAME } from '@pierre/diffs'
-import { FileDiff } from '../icons/lucide-compat.generated'
+import { FileDiff } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { CodeBlock } from './CodeBlock'
 import { ensureUnifiedDiffFormat } from './diff-normalize'

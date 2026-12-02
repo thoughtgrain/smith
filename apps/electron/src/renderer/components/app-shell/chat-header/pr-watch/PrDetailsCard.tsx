@@ -31,7 +31,7 @@ import {
   ShieldAlert,
   Wrench,
   type LucideIcon,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { Spinner } from '@craft-agent/ui'
 import { Switch } from '@/components/ui/switch'
 import { CardButton } from '@/components/ui/card-button'

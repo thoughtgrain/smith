@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { MousePointer2 } from '@craft-agent/ui/glyphs'
+import { MousePointer2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMenuComponents } from '@/components/ui/menu-context'
 import { useOptionalAppShellContext } from '@/context/AppShellContext'

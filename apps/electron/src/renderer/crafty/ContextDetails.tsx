@@ -1,4 +1,4 @@
-import { ChevronRight } from '@craft-agent/ui/glyphs'
+import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { CraftyProvenance, CraftySelectionResult } from '../../shared/crafty'
 import { contextSummary } from './context'

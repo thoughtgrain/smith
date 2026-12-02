@@ -17,7 +17,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import * as ReactDOM from 'react-dom'
-import { type LucideIcon } from '../icons/lucide-compat.generated'
+import { type LucideIcon } from 'lucide-react'
 import { useOverlayMode, OVERLAY_LAYOUT } from '../../lib/layout'
 import { FullscreenOverlayBase } from './FullscreenOverlayBase'
 import { FullscreenOverlayBaseHeader } from './FullscreenOverlayBaseHeader'

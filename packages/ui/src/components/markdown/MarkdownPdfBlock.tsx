@@ -28,7 +28,7 @@
  */
 
 import * as React from 'react'
-import { FileText, Maximize2 } from '../icons/lucide-compat.generated'
+import { FileText, Maximize2 } from 'lucide-react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import { CodeBlock } from './CodeBlock'
 import { PDFPreviewOverlay } from '../overlay/PDFPreviewOverlay'

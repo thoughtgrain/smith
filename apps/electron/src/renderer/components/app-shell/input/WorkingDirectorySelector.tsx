@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Command as CommandPrimitive } from 'cmdk'
-import { Check, X } from '@craft-agent/ui/glyphs'
+import { Check, X } from 'lucide-react'
 import { Icon_Folder } from '@craft-agent/ui'
 
 import { ServerDirectoryBrowser } from '@/components/ServerDirectoryBrowser'

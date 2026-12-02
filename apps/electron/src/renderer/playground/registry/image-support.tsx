@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Check, Image as ImageIcon } from '@craft-agent/ui/glyphs'
+import { Check, Image as ImageIcon } from 'lucide-react'
 import type { ComponentEntry } from './types'
 import { ImageSupportWarningBanner } from '@/components/app-shell/input/ImageSupportWarningBanner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@craft-agent/ui'

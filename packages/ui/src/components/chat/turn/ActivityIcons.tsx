@@ -23,7 +23,7 @@ import {
   Wrench,
   XCircle,
   type LucideIcon,
-} from '../../icons/lucide-compat.generated'
+} from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { TWEEN } from '../../../motion/presets'
 import { Spinner } from '../../ui/LoadingIndicator'

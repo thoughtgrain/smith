@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useSetAtom } from 'jotai'
 import { useTranslation } from 'react-i18next'
-import { Play, X } from '@craft-agent/ui/glyphs'
+import { Play, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CHAT_LAYOUT } from '@/config/layout'
 import { extractLabelId, flattenLabels, type LabelConfig } from '@craft-agent/shared/labels'

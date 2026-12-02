@@ -25,7 +25,7 @@ import {
   Plus,
   Trash2,
   ExternalLink,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { useMenuComponents } from '@/components/ui/menu-context'
 import { getDocUrl, type DocFeature } from '@craft-agent/shared/docs/doc-links'
 

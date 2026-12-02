@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useTranslation } from "react-i18next"
 import type { TFunction } from 'i18next'
 import { Command as CommandPrimitive } from 'cmdk'
-import { Archive, ArchiveRestore, Ban } from '@craft-agent/ui/glyphs'
+import { Archive, ArchiveRestore, Ban } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   type SessionStatusId,

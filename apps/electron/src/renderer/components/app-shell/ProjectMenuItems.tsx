@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { Check } from "@craft-agent/ui/glyphs"
+import { Check } from "lucide-react"
 import type { MenuComponents } from "@/components/ui/menu-context"
 
 // Kept apart from SessionMenuParts (whose label menus pull in the theme context) so the picker

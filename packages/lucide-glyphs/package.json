@@ -1,0 +1,12 @@
+{
+  "name": "lucide-react",
+  "version": "0.561.0-smith-glyphs",
+  "private": true,
+  "description": "Smith's stand-in for lucide-react: the same icon names, drawn with the Lookout glyphs. Upstream's code keeps its Lucide imports, so they merge cleanly.",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts"
+  }
+}

@@ -1,7 +1,7 @@
 import { Glyph } from '../icons/Glyph'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown } from '../icons/lucide-compat.generated'
+import { ChevronDown } from 'lucide-react'
 import {
   Drawer,
   DrawerTrigger,

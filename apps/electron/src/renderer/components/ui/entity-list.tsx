@@ -12,7 +12,7 @@
  */
 
 import * as React from 'react'
-import { ChevronRight } from '@craft-agent/ui/glyphs'
+import { ChevronRight } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   ContextMenu,

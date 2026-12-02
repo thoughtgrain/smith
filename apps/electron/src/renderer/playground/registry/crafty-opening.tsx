@@ -9,7 +9,7 @@
  */
 
 import * as React from 'react'
-import { RotateCcw } from '@craft-agent/ui/glyphs'
+import { RotateCcw } from 'lucide-react'
 import { animate, motion, useMotionValue, useTransform, type MotionValue, type Transition } from 'motion/react'
 import { DURATION, EASE, SPRING, TWEEN, prefersReducedMotion } from '@craft-agent/ui/motion'
 import { Button } from '@/components/ui/button'

@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useRef, useId } from 'react'
-import { Grip, Trash2, Plus, Zap } from '@craft-agent/ui/glyphs'
+import { Grip, Trash2, Plus, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { InlineMentionMenu, useInlineMention } from '@/components/ui/mention-menu'

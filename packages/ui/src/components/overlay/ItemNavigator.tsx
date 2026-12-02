@@ -10,7 +10,7 @@
 
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, ChevronRight, Check } from '../icons/lucide-compat.generated'
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuTrigger,

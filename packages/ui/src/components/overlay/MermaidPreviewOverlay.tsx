@@ -4,7 +4,7 @@
 
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GitGraph } from '../icons/lucide-compat.generated'
+import { GitGraph } from 'lucide-react'
 import { PreviewOverlay } from './PreviewOverlay'
 import { CopyButton } from './CopyButton'
 import { ZoomControls } from './ZoomControls'

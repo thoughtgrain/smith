@@ -16,7 +16,7 @@ import {
   Link2,
   ListTodo,
   User,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MetadataBadge } from '@/components/ui/metadata-badge'

@@ -11,7 +11,7 @@
  * Uses FullscreenOverlayBase for portal, traffic lights, ESC handling, and header.
  */
 
-import { ListTodo } from '../icons/lucide-compat.generated'
+import { ListTodo } from 'lucide-react'
 import { Markdown, type FileOpenHandler } from '../markdown'
 import type { AnnotationV1 } from '@craft-agent/core'
 import type { ExternalOpenAnnotationRequest } from '../annotations/use-annotation-interaction-controller'

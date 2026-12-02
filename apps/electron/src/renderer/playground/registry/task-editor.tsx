@@ -9,7 +9,7 @@ import {
   Check,
   Hash,
   Clock3,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { getModelShortName } from '@config/models'

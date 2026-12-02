@@ -17,7 +17,7 @@ import {
   Tag,
   ToggleRight,
   UserCircle,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { glyphIcon } from '@craft-agent/ui'
 import type { SettingsSubpage } from '../../../shared/types'
 

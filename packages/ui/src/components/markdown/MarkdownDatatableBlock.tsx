@@ -28,7 +28,7 @@
 
 import * as React from 'react'
 import niceTicks from 'nice-ticks'
-import { ArrowUpDown, Check, ChevronRight, Group, ListFilter, Maximize2, Table2 } from '../icons/lucide-compat.generated'
+import { ArrowUpDown, Check, ChevronRight, Group, ListFilter, Maximize2, Table2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Glyph } from '../icons/Glyph'
 import { CodeBlock } from './CodeBlock'

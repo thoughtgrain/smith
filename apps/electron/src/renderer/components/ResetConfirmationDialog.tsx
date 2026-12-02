@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { AlertTriangle } from "@craft-agent/ui/glyphs"
+import { AlertTriangle } from "lucide-react"
 import { useRegisterModal } from "@/context/ModalContext"
 
 interface ResetConfirmationDialogProps {

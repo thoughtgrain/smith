@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Globe2, Lock, RefreshCw, Trash2 } from '@craft-agent/ui/glyphs'
+import { Globe2, Lock, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'

@@ -7,7 +7,7 @@
  */
 
 import * as React from 'react'
-import { X } from '@craft-agent/ui/glyphs'
+import { X } from 'lucide-react'
 import type { Message } from '@craft-agent/core/types'
 import { ChatDisplay } from '@/components/app-shell/ChatDisplay'
 import { ChatHeader } from '@/components/app-shell/chat-header/ChatHeader'

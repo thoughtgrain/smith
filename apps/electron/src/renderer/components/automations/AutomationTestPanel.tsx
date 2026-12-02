@@ -6,7 +6,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, XCircle } from '@craft-agent/ui/glyphs'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import { Spinner } from '@craft-agent/ui'
 import { Info_Alert } from '@/components/info'
 import { cn } from '@/lib/utils'

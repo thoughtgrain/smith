@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import * as Icons from '@craft-agent/ui/glyphs'
+import * as Icons from 'lucide-react'
 import { Spinner } from '@craft-agent/ui'
 import {
   DropdownMenu,

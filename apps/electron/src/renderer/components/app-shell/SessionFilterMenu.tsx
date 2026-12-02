@@ -23,7 +23,7 @@ import {
   Tag,
   Trash2,
   X,
-} from "@craft-agent/ui/glyphs"
+} from "lucide-react"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@craft-agent/ui"
 import { cn } from "@/lib/utils"
 import { isMac } from "@/lib/platform"

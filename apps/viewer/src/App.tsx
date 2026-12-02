@@ -11,7 +11,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText } from '@craft-agent/ui/glyphs'
+import { FileText } from 'lucide-react'
 import type { StoredSession } from '@craft-agent/core'
 import {
   SessionViewer,

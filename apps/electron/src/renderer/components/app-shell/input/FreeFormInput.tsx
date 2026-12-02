@@ -5,7 +5,7 @@ import { checkAttachmentSizes, DEFAULT_MAX_MESSAGE_BYTES, formatAttachmentBytes,
 import {
   Paperclip,
   ChevronUp,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { Icon_Home, consoleSnippetCommand } from '@craft-agent/ui'
 
 import { IconButton } from '@/components/ui/button'

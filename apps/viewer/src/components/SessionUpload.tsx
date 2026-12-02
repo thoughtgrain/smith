@@ -10,7 +10,7 @@
 import * as React from 'react'
 import { useState, useCallback, useRef, useEffect } from 'react'
 import type { StoredSession } from '@craft-agent/core'
-import { Upload, FileJson, AlertCircle } from '@craft-agent/ui/glyphs'
+import { Upload, FileJson, AlertCircle } from 'lucide-react'
 
 interface SessionUploadProps {
   onSessionLoad: (session: StoredSession) => void

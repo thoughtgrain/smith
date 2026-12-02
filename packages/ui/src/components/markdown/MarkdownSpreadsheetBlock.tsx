@@ -23,7 +23,7 @@
  */
 
 import * as React from 'react'
-import { Maximize2, Sheet } from '../icons/lucide-compat.generated'
+import { Maximize2, Sheet } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { CodeBlock } from './CodeBlock'
 import { DataTableOverlay } from '../overlay/DataTableOverlay'

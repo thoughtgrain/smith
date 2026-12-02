@@ -13,7 +13,7 @@ import {
   Share,
   Sparkles,
   Trash2,
-} from '@craft-agent/ui/glyphs'
+} from 'lucide-react'
 import { SPRING, TWEEN } from '@craft-agent/ui/motion'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@craft-agent/ui'
 import { Button, IconButton } from '@/components/ui/button'

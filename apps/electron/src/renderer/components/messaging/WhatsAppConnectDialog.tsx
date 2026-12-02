@@ -3,7 +3,7 @@
  */
 
 import * as React from 'react'
-import { Check } from '@craft-agent/ui/glyphs'
+import { Check } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useTranslation } from 'react-i18next'
 import {
