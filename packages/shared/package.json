@@ -25,6 +25,7 @@
     "./config/app-identity": "./src/config/app-identity.ts",
     "./config/smith-modules": "./src/config/smith-modules.ts",
     "./config/smith-privacy": "./src/config/smith-privacy.ts",
+    "./config/smith-workbench": "./src/config/smith-workbench.ts",
     "./docs": "./src/docs/index.ts",
     "./docs/doc-links": "./src/docs/doc-links.ts",
     "./config/types": "./src/config/types.ts",

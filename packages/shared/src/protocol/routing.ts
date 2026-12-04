@@ -112,6 +112,13 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.workbench.REMOVE_PROJECT,
   RPC_CHANNELS.workbench.OPEN_FILE,
   RPC_CHANNELS.workbench.WRITE_EDITS,
+  RPC_CHANNELS.workbench.GET_MODELS,
+  RPC_CHANNELS.workbench.SET_MODEL,
+  RPC_CHANNELS.workbench.ASK,
+  RPC_CHANNELS.workbench.LIST_TURNS,
+  RPC_CHANNELS.workbench.GET_TURN,
+  RPC_CHANNELS.workbench.KEEP_TURN,
+  RPC_CHANNELS.workbench.SKIP_TURN,
 
   // theme — app/OS-level preferences, not workspace content
   RPC_CHANNELS.theme.GET_SYSTEM_PREFERENCE,

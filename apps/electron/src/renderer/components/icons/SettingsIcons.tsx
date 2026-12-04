@@ -30,6 +30,8 @@ export const PrivacySettingsIcon = ({ className }: IconProps) => <Lock className
 export const AppearanceIcon = ({ className }: IconProps) => <Palette className={className} />
 const WritingGlyph = glyphIcon('pen', 'WritingGlyph')
 export const WritingSettingsIcon = ({ className }: IconProps) => <WritingGlyph className={className} />
+const WorkbenchGlyph = glyphIcon('layers', 'WorkbenchGlyph')
+export const WorkbenchSettingsIcon = ({ className }: IconProps) => <WorkbenchGlyph className={className} />
 export const InputIcon = ({ className }: IconProps) => <Keyboard className={className} />
 export const WorkspaceIcon = ({ className }: IconProps) => <Building2 className={className} />
 export const PermissionsIcon = ({ className }: IconProps) => <ShieldCheck className={className} />
@@ -49,6 +51,7 @@ export const SETTINGS_ICONS: Record<SettingsSubpage, React.ComponentType<IconPro
   privacy: PrivacySettingsIcon,
   appearance: AppearanceIcon,
   writing: WritingSettingsIcon,
+  workbench: WorkbenchSettingsIcon,
   input: InputIcon,
   workspace: WorkspaceIcon,
   permissions: PermissionsIcon,

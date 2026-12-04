@@ -13,12 +13,14 @@ import { join } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { CONFIG_DIR } from '@craft-agent/shared/config'
 import {
-  ProjectRegistry, SidecarError, openDocument, projectId, scanProject, writeEdits,
+  ProjectRegistry, SidecarError, openDocument, projectId, scanProject,
   type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult,
   type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
 } from '@craft-agent/workbench'
+import { TurnStore } from '@craft-agent/workbench/agent'
 import type { RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
+import { createWorkbenchAgent, type WorkbenchAgentEnv } from './workbench-agent'
 
 export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.LIST_PROJECTS,
@@ -27,6 +29,13 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.REMOVE_PROJECT,
   RPC_CHANNELS.workbench.OPEN_FILE,
   RPC_CHANNELS.workbench.WRITE_EDITS,
+  RPC_CHANNELS.workbench.GET_MODELS,
+  RPC_CHANNELS.workbench.SET_MODEL,
+  RPC_CHANNELS.workbench.ASK,
+  RPC_CHANNELS.workbench.LIST_TURNS,
+  RPC_CHANNELS.workbench.GET_TURN,
+  RPC_CHANNELS.workbench.KEEP_TURN,
+  RPC_CHANNELS.workbench.SKIP_TURN,
 ] as const
 
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult }
@@ -38,7 +47,13 @@ export function workbenchDir(base = CONFIG_DIR): string {
   return join(base, 'workbench')
 }
 
-export function registerWorkbenchHandlers(server: RpcServer, deps: HandlerDeps, registry = new ProjectRegistry(workbenchDir())): void {
+export function registerWorkbenchHandlers(
+  server: RpcServer,
+  deps: HandlerDeps,
+  registry = new ProjectRegistry(workbenchDir()),
+  turns = new TurnStore(join(workbenchDir(), 'turns')),
+  env?: WorkbenchAgentEnv,
+): void {
   const log = deps.platform.logger
 
   async function project(id: unknown): Promise<{ record: ProjectRecord; scan: ScanResult }> {
@@ -83,8 +98,8 @@ export function registerWorkbenchHandlers(server: RpcServer, deps: HandlerDeps, 
     }
     const entry = scan.tailwindEntries[0]
     try {
-      const { document, linesChanged } = await writeEdits(record.root, file, version, ops, entry)
-      return { ok: true, document, linesChanged }
+      // The code bridge places what it can; a className built at runtime goes to the edit model
+      return await agent.writeEdits(record, scan, file, version, ops)
     } catch (err) {
       if (err instanceof SidecarError && err.code === 'FILE_CHANGED') {
         return { ok: false, reason: 'changed', document: await openDocument(record.root, file, entry) }
@@ -92,4 +107,25 @@ export function registerWorkbenchHandlers(server: RpcServer, deps: HandlerDeps, 
       throw err
     }
   })
+
+  // ─── Workbench's models and the ask bar (workbench-agent.ts) ──────────────
+
+  const agent = createWorkbenchAgent(deps, turns, project, env)
+
+  server.handle(RPC_CHANNELS.workbench.GET_MODELS, async () => agent.models())
+
+  server.handle(RPC_CHANNELS.workbench.SET_MODEL, async (_ctx, role: 'edit' | 'agent', slug: string | null) =>
+    agent.setModel(role, typeof slug === 'string' ? slug : null))
+
+  server.handle(RPC_CHANNELS.workbench.ASK, async (ctx, id: string, scope: unknown, text: unknown) =>
+    agent.ask(id, scope, text, ctx.workspaceId))
+
+  server.handle(RPC_CHANNELS.workbench.LIST_TURNS, async (_ctx, id: string) => {
+    if (typeof id !== 'string') throw new Error('Unknown project')
+    return agent.list(id)
+  })
+
+  server.handle(RPC_CHANNELS.workbench.GET_TURN, async (_ctx, turnId: string) => agent.get(String(turnId)))
+  server.handle(RPC_CHANNELS.workbench.KEEP_TURN, async (_ctx, turnId: string) => agent.keep(String(turnId)))
+  server.handle(RPC_CHANNELS.workbench.SKIP_TURN, async (_ctx, turnId: string) => agent.skip(String(turnId)))
 }

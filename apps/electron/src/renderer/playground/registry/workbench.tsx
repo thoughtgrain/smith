@@ -11,11 +11,55 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { WorkbenchPage } from '@/components/workbench/WorkbenchPage'
 import type { WorkbenchNavigationState } from '../../../shared/types'
-import type { PatchOp, WorkbenchWriteResult } from '@craft-agent/workbench/canvas'
+import type { AskScope, PatchOp, WorkbenchTurn, WorkbenchWriteResult } from '@craft-agent/workbench/canvas'
 import { DOCUMENTS, PROJECT } from './workbench-fixture.generated'
 
-function installMocks(missing: boolean) {
+/** A turn the agent finished: two files changed, one check with a problem it introduced */
+function readyTurn(id: string, scope: AskScope, text: string): WorkbenchTurn {
+  return {
+    id, projectId: PROJECT.record.id, sessionId: 'playground-session', scope, text, connection: 'qwen-agent',
+    createdAt: Date.now(), status: 'ready',
+    changes: [
+      {
+        file: 'src/pages/Landing.tsx', kind: 'modified', added: 2, removed: 2, afterHash: 'x',
+        diff: '@@ -12,7 +12,7 @@\n   return (\n-    <header className="flex items-center justify-between px-6 py-4">\n+    <header className="sticky top-0 z-10 flex items-center justify-between bg-paper/90 px-6 py-4 backdrop-blur">\n       <Logo />\n-      <nav className="flex gap-4">\n+      <nav aria-label="Main" className="flex gap-4">\n',
+      },
+      {
+        file: 'src/components/MenuButton.tsx', kind: 'added', added: 5, removed: 0, afterHash: 'y',
+        diff: '@@ -0,0 +1,5 @@\n+export function MenuButton() {\n+  return (\n+    <button className="rounded-md p-2"><MenuIcon /></button>\n+  )\n+}\n',
+      },
+    ],
+    checks: [
+      { id: 'parse', status: 'pass', problems: [] },
+      { id: 'names', status: 'fail', problems: [{ file: 'src/components/MenuButton.tsx', line: 3, message: 'A button with only an icon in it needs aria-label' }] },
+      { id: 'types', status: 'skipped', note: "TypeScript isn't installed in the project", problems: [] },
+    ],
+  }
+}
+
+function installMocks(missing: boolean, turn: 'none' | 'running' | 'ready') {
   const api = window.electronAPI as unknown as Record<string, unknown>
+  const turns = new Map<string, WorkbenchTurn>()
+  const scope: AskScope = { kind: 'page', file: 'src/pages/Landing.tsx' }
+  if (turn === 'ready') turns.set('t-ready', readyTurn('t-ready', scope, 'Make the header sticky and give the nav a name'))
+  if (turn === 'running') turns.set('t-run', { ...readyTurn('t-run', scope, 'Make the header sticky'), status: 'running', changes: [], checks: [] })
+  let polls = 0
+  api.getWorkbenchModels = async () => ({ edit: { picked: null, effective: 'gemma-dev' }, agent: { picked: 'qwen-agent', effective: 'qwen-agent' } })
+  api.listWorkbenchTurns = async () => [...turns.values()]
+  api.askWorkbench = async (_id: string, s: AskScope, text: string) => {
+    const running: WorkbenchTurn = { ...readyTurn(`t-${Date.now()}`, s, text), status: 'running', changes: [], checks: [] }
+    turns.set(running.id, running)
+    polls = 0
+    return { ok: true, turn: running }
+  }
+  // A running turn becomes ready after a few checks, like a short chat turn
+  api.getWorkbenchTurn = async (id: string) => {
+    const t = turns.get(id)
+    if (t && t.status === 'running' && ++polls >= 3) turns.set(id, { ...readyTurn(id, t.scope, t.text) })
+    return turns.get(id) ?? null
+  }
+  api.keepWorkbenchTurn = async (id: string) => { const t = { ...turns.get(id)!, status: 'kept' as const }; turns.set(id, t); return t }
+  api.skipWorkbenchTurn = async (id: string) => { const t = turns.get(id)!; const next = { ...t, status: 'skipped' as const, restored: t.changes.map(c => c.file), leftAsIs: [] }; turns.set(id, next); return next }
   const other = { ...PROJECT.record, id: 'aaaaaaaaaaaaaaaa', name: 'orbit-landing', root: '~/code/orbit-landing', openedAt: PROJECT.record.openedAt - 86_400_000, summary: { framework: 'react', styling: 'tailwind-v4', files: 31, jj: true } }
   const gone = { ...PROJECT.record, id: 'bbbbbbbbbbbbbbbb', name: 'recipe-box', root: '~/old/recipe-box', openedAt: PROJECT.record.openedAt - 9 * 86_400_000, summary: { framework: 'react', styling: 'css', files: 8, jj: false } }
   api.listWorkbenchProjects = async () => [
@@ -56,8 +100,8 @@ function installMocks(missing: boolean) {
   }
 }
 
-function WorkbenchDemo({ view = 'canvas', missing = true }: { view?: string; missing?: boolean }) {
-  installMocks(missing)
+function WorkbenchDemo({ view = 'canvas', missing = true, turn = 'none' }: { view?: string; missing?: boolean; turn?: 'none' | 'running' | 'ready' }) {
+  installMocks(missing, turn)
   const id = PROJECT.record.id
   const navState: WorkbenchNavigationState = view === 'home'
     ? { navigator: 'workbench', details: null }
@@ -66,7 +110,7 @@ function WorkbenchDemo({ view = 'canvas', missing = true }: { view?: string; mis
       : { navigator: 'workbench', details: { type: 'project', projectId: id, file: view === 'card' ? 'src/components/CollectionCard.tsx' : 'src/pages/Landing.tsx' } }
   return (
     <ActionRegistryProvider>
-      <div key={`${view}-${missing}`} data-workbench-demo="" className="flex h-[820px] w-[1440px] shrink-0 overflow-hidden rounded-xl bg-paper shadow-elev-1">
+      <div key={`${view}-${missing}-${turn}`} data-workbench-demo="" className="flex h-[820px] w-[1440px] shrink-0 overflow-hidden rounded-xl bg-paper shadow-elev-1">
         <div className="min-w-0 flex-1">
           <WorkbenchPage navState={navState} />
         </div>
@@ -90,12 +134,16 @@ export const workbenchComponents: ComponentEntry[] = [
         { label: 'Canvas: landing page', value: 'canvas' }, { label: 'Canvas: one component', value: 'card' },
       ] }, defaultValue: 'canvas' },
       { name: 'missing', description: 'A recent project whose folder is gone', control: { type: 'boolean' }, defaultValue: true },
+      { name: 'turn', description: 'An ask-bar turn for the project', control: { type: 'select', options: [
+        { label: 'None', value: 'none' }, { label: 'Running', value: 'running' }, { label: 'Ready to keep or skip', value: 'ready' },
+      ] }, defaultValue: 'none' },
     ],
     variants: [
       { name: 'Canvas', props: {} },
       { name: 'Home', props: { view: 'home' } },
       { name: 'What I found', props: { view: 'found' } },
       { name: 'One component', props: { view: 'card' } },
+      { name: 'Proposal', props: { turn: 'ready' } },
     ],
   },
 ]

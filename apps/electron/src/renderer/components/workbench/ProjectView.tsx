@@ -14,12 +14,14 @@ import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { AskBar } from './AskBar'
 import { Canvas } from './Canvas'
 import { FoundPanel } from './FoundPanel'
 import { Inspector } from './Inspector'
 import { LayersTree } from './LayersTree'
 import { BREAKPOINTS, defaultBreakpoint, type BreakpointId } from './patterns'
-import { useCanvasDocument } from './useWorkbench'
+import { TurnPanel } from './TurnPanel'
+import { useCanvasDocument, useWorkbenchTurn } from './useWorkbench'
 
 interface Props {
   project: WorkbenchProject
@@ -82,6 +84,14 @@ export function ProjectView({ project, file }: Props) {
   const [previews, setPreviews] = React.useState<Map<string, string[]>>(new Map())
   const [breakpoint, setBreakpoint] = React.useState<BreakpointId>(() => defaultBreakpoint(file))
   const send = React.useRef<((nodeId: string, message: HostToFrame) => void) | null>(null)
+  const turns = useWorkbenchTurn(record.id, reload)
+  // Whether a local edit model is set, so the inspector can edit classes built in code
+  const [editModel, setEditModel] = React.useState(false)
+  React.useEffect(() => {
+    let live = true
+    window.electronAPI.getWorkbenchModels().then(m => { if (live) setEditModel(m.edit.effective !== null) }, () => undefined)
+    return () => { live = false }
+  }, [])
 
   const layers = React.useMemo(() => flattenLayers(document?.roots ?? []), [document])
   const width = BREAKPOINTS.find(b => b.id === breakpoint)!.width
@@ -157,7 +167,8 @@ export function ProjectView({ project, file }: Props) {
           </div>
         </nav>
 
-        <main className="relative min-h-0" aria-label={t('workbench.canvas.label')}>
+        <div className="flex min-h-0 flex-col">
+        <main className="relative min-h-0 flex-1" aria-label={t('workbench.canvas.label')}>
           {!file ? (
             <FoundPanel scan={scan} />
           ) : error ? (
@@ -186,6 +197,11 @@ export function ProjectView({ project, file }: Props) {
             </>
           )}
         </main>
+          {turns.turn && (
+            <TurnPanel turn={turns.turn} error={turns.error} onKeep={() => void turns.keep()} onSkip={() => void turns.skip()} onDismiss={turns.dismiss} />
+          )}
+          <AskBar file={document ? document.file : null} node={node} busy={turns.busy} onAsk={turns.ask} />
+        </div>
 
         <aside aria-label={t('workbench.inspector.label')} className="min-h-0 border-l border-subtle">
           <Inspector
@@ -196,6 +212,7 @@ export function ProjectView({ project, file }: Props) {
             onChange={onChange}
             items={items}
             onDismiss={dismiss}
+            editModel={editModel}
           />
         </aside>
       </div>

@@ -102,6 +102,8 @@ export interface StoredConfig {
   modules?: import('./smith-modules.ts').SmithModules;
   // Smith: Settings → Privacy (config/smith-privacy.ts). Unset = everything private
   privacy?: import('./smith-privacy.ts').SmithPrivacy;
+  /** Smith: Workbench's two local models (config/smith-workbench.ts) */
+  workbench?: import('./smith-workbench.ts').SmithWorkbenchSettings;
   // Writing: The writing library's folder (absolute). Unset = ~/Knowledge/Writing
   writingLibraryPath?: string;
   /** the writing model: an LLM connection slug. Only a local (loopback) connection is used */

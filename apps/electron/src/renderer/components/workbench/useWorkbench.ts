@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import type {
-  CanvasDocument, PatchOp, WorkbenchProject, WorkbenchProjectListing,
+  AskScope, CanvasDocument, PatchOp, WorkbenchAskResult, WorkbenchProject, WorkbenchProjectListing, WorkbenchTurn,
 } from '@craft-agent/workbench/canvas'
 
 export interface Loaded<T> {
@@ -69,6 +69,8 @@ export interface EditItem {
   status: EditStatus
   /** Lines changed, or why it failed */
   detail?: string
+  /** Written by the edit model (a className built in code), not the code bridge */
+  model?: string
 }
 
 /** How long the queue waits for more edits before writing */
@@ -112,12 +114,20 @@ export function useCanvasDocument(projectId: string, file: string | null) {
     try {
       const result = await window.electronAPI.writeWorkbenchEdits(projectId, current.file, current.version, batch.map(i => i.op))
       setDocument(result.document)
+      // Ops the code bridge couldn't place went to the edit model: each says how it did
+      const byModel = new Map((result.ok ? result.byModel ?? [] : []).map(m => [batch[m.index]!.key, m.outcome]))
+      const directLines = result.ok
+        ? result.linesChanged - [...byModel.values()].reduce((n, o) => n + (o.ok ? o.linesChanged : 0), 0)
+        : 0
       setItems(list => {
-        const next = list.map(i => {
+        const next = list.map((i): EditItem => {
           if (!keys.has(i.key)) return i
-          return result.ok
-            ? { ...i, status: 'written' as const, detail: String(result.linesChanged) }
-            : { ...i, status: 'conflict' as const }
+          if (!result.ok) return { ...i, status: 'conflict' }
+          const outcome = byModel.get(i.key)
+          if (!outcome) return { ...i, status: 'written', detail: String(directLines) }
+          return outcome.ok
+            ? { ...i, status: 'written', detail: String(outcome.linesChanged), model: outcome.model }
+            : { ...i, status: 'failed', detail: outcome.message }
         })
         const written = next.filter(i => i.status === 'written')
         const drop = new Set(written.slice(0, Math.max(0, written.length - KEEP_WRITTEN)).map(i => i.key))
@@ -152,4 +162,78 @@ export function useCanvasDocument(projectId: string, file: string | null) {
   const dismiss = React.useCallback((key: number) => setItems(list => list.filter(i => i.key !== key)), [])
 
   return { document, error: doc.error, loading: doc.loading, reload: doc.reload, items, enqueue, dismiss }
+}
+
+/** How often an open turn is checked on while the chat works */
+export const TURN_POLL_MS = 1500
+
+const isOpen = (t: WorkbenchTurn | null) => t?.status === 'running' || t?.status === 'checking'
+
+/**
+ * The project's current ask-bar turn: the newest one still running, being checked or waiting for
+ * Keep or Skip. While it runs it's checked on every TURN_POLL_MS. `onFilesChanged` fires when a
+ * turn's changes land on disk (it's ready) or are put back (skipped), so the canvas reloads.
+ */
+export function useWorkbenchTurn(projectId: string, onFilesChanged: () => void) {
+  const [turn, setTurn] = React.useState<WorkbenchTurn | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+  const changed = React.useRef(onFilesChanged)
+  changed.current = onFilesChanged
+
+  React.useEffect(() => {
+    let live = true
+    setTurn(null)
+    window.electronAPI.listWorkbenchTurns(projectId).then(
+      turns => { if (live) setTurn(turns.find(t => t.status === 'running' || t.status === 'checking' || t.status === 'ready') ?? null) },
+      err => { if (live) setError(message(err)) },
+    )
+    return () => { live = false }
+  }, [projectId])
+
+  // Check on an open turn until it settles
+  const openId = turn && isOpen(turn) ? turn.id : null
+  React.useEffect(() => {
+    if (!openId) return
+    let live = true
+    const timer = setInterval(() => {
+      window.electronAPI.getWorkbenchTurn(openId).then(next => {
+        if (!live || !next) return
+        setTurn(prev => {
+          if (prev && isOpen(prev) && next.status === 'ready') changed.current()
+          return next
+        })
+      }, () => undefined)
+    }, TURN_POLL_MS)
+    return () => { live = false; clearInterval(timer) }
+  }, [openId])
+
+  const ask = React.useCallback(async (scope: AskScope, text: string): Promise<WorkbenchAskResult> => {
+    setError(null)
+    const result = await window.electronAPI.askWorkbench(projectId, scope, text)
+    if (result.ok) setTurn(result.turn)
+    return result
+  }, [projectId])
+
+  const keep = React.useCallback(async () => {
+    if (!turn) return
+    try {
+      setTurn(await window.electronAPI.keepWorkbenchTurn(turn.id))
+    } catch (err) {
+      setError(message(err))
+    }
+  }, [turn])
+
+  const skip = React.useCallback(async () => {
+    if (!turn) return
+    try {
+      setTurn(await window.electronAPI.skipWorkbenchTurn(turn.id))
+      changed.current()
+    } catch (err) {
+      setError(message(err))
+    }
+  }, [turn])
+
+  const dismiss = React.useCallback(() => setTurn(t => (t && !isOpen(t) && t.status !== 'ready' ? null : t)), [])
+
+  return { turn, error, ask, keep, skip, dismiss, busy: isOpen(turn) }
 }

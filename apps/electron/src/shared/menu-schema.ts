@@ -388,6 +388,7 @@ const SETTINGS_ICONS: Record<SettingsSubpage, string> = {
   privacy: 'Lock',
   appearance: 'Palette',
   writing: 'PenLine',
+  workbench: 'Layers',
   input: 'Keyboard',
   workspace: 'Building2',
   permissions: 'ShieldCheck',

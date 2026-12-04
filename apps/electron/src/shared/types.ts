@@ -851,6 +851,15 @@ export interface ElectronAPI {
   removeWorkbenchProject(id: string): Promise<void>
   openWorkbenchFile(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').CanvasDocument>
   writeWorkbenchEdits(id: string, file: string, version: string, ops: import('@craft-agent/workbench/canvas').PatchOp[]): Promise<import('@craft-agent/workbench/canvas').WorkbenchWriteResult>
+  // Settings → Workbench: the edit model and the agent model, local connections only
+  getWorkbenchModels(): Promise<import('@craft-agent/shared/config/smith-workbench').WorkbenchModels>
+  setWorkbenchModel(role: 'edit' | 'agent', slug: string | null): Promise<import('@craft-agent/shared/config/smith-workbench').WorkbenchModels>
+  // The ask bar: a turn in a Coding-mode chat, then keep or skip what it changed
+  askWorkbench(id: string, scope: import('@craft-agent/workbench/canvas').AskScope, text: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchAskResult>
+  listWorkbenchTurns(id: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn[]>
+  getWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  keepWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  skipWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
 
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
   getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>

@@ -17,3 +17,4 @@ export {
 } from './watcher.ts';
 export * from './smith-modules.ts';
 export * from './smith-privacy.ts';
+export * from './smith-workbench.ts';

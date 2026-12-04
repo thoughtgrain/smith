@@ -87,18 +87,40 @@ export interface WriteResult {
  */
 export async function writeEdits(root: string, file: string, version: string, ops: readonly PatchOp[], entry?: string): Promise<WriteResult> {
   if (!Array.isArray(ops) || ops.length === 0) throw new SidecarError('INVALID_PARAMS', 'No edits to write')
+  return writeSource(root, file, version, (source, rel) => {
+    const { theme } = loadProjectTheme(path.resolve(root))
+    return patchJsx(source, rel, ops, { theme }).source
+  }, entry)
+}
+
+/** Lines that differ between two versions of a file, for the edit queue's "Written" line */
+export function linesChangedBetween(a: string, b: string): number {
+  const before = a.split('\n')
+  const after = b.split('\n')
+  let changed = Math.abs(after.length - before.length)
+  for (let i = 0; i < Math.min(before.length, after.length); i++) if (before[i] !== after[i]) changed++
+  return changed
+}
+
+/**
+ * Reads a file, checks it's still the version the canvas read, and writes what `change` makes of
+ * it. The one write path: the code bridge's patch and the edit model's search-and-replace both go
+ * through here, so neither can land on a file that changed on disk.
+ */
+export async function writeSource(
+  root: string,
+  file: string,
+  version: string,
+  change: (source: string, rel: string) => string,
+  entry?: string,
+): Promise<WriteResult> {
   const abs = resolveInRoot(root, file)
   const source = await readFile(abs, 'utf8')
   if (versionOf(source) !== version) {
     throw new SidecarError('FILE_CHANGED', `${file} changed on disk since the canvas read it`)
   }
-  const { theme } = loadProjectTheme(path.resolve(root))
   const rel = path.relative(path.resolve(root), abs)
-  const result = patchJsx(source, rel, ops, { theme })
-  await writeFile(abs, result.source, 'utf8')
-  const before = source.split('\n')
-  const after = result.source.split('\n')
-  let linesChanged = Math.abs(after.length - before.length)
-  for (let i = 0; i < Math.min(before.length, after.length); i++) if (before[i] !== after[i]) linesChanged++
-  return { document: await renderDocument(root, file, result.source, entry), linesChanged }
+  const next = change(source, rel)
+  await writeFile(abs, next, 'utf8')
+  return { document: await renderDocument(root, file, next, entry), linesChanged: linesChangedBetween(source, next) }
 }

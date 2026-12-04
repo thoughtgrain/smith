@@ -533,6 +533,15 @@ export const RPC_CHANNELS = {
     REMOVE_PROJECT: 'workbench:removeProject',
     OPEN_FILE: 'workbench:openFile',
     WRITE_EDITS: 'workbench:writeEdits',
+    // Settings → Workbench: the edit model and the agent model (local connections only)
+    GET_MODELS: 'workbench:getModels',
+    SET_MODEL: 'workbench:setModel',
+    // The ask bar: a turn in a Coding-mode chat, then keep or skip what it changed
+    ASK: 'workbench:ask',
+    LIST_TURNS: 'workbench:listTurns',
+    GET_TURN: 'workbench:getTurn',
+    KEEP_TURN: 'workbench:keepTurn',
+    SKIP_TURN: 'workbench:skipTurn',
   },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)

@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./canvas": "./src/canvas/index.ts",
-    "./history": "./src/history/index.ts"
+    "./history": "./src/history/index.ts",
+    "./agent": "./src/agent/index.ts"
   },
   "scripts": {
     "test": "bun test",

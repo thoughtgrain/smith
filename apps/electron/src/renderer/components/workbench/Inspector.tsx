@@ -24,6 +24,8 @@ interface Props {
   onChange: (control: Control, classes: string[], op: import('@craft-agent/workbench/canvas').PatchOp, label: string) => void
   items: EditItem[]
   onDismiss: (key: number) => void
+  /** A local edit model is set, so classes built in code can be edited too */
+  editModel: boolean
 }
 
 const NONE = '__none__'
@@ -37,7 +39,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function Inspector({ node, file, theme, classes, onChange, items, onDismiss }: Props) {
+export function Inspector({ node, file, theme, classes, onChange, items, onDismiss, editModel }: Props) {
   const { t } = useTranslation()
   const controls = React.useMemo(() => buildControls(theme), [theme])
   const merge = React.useMemo(() => createMerge(theme), [theme])
@@ -51,7 +53,9 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
   }
   const controlLabel = (c: Control) => t(`workbench.control.${c.id}`)
 
-  const editable = node && (node.kind === 'element' || node.kind === 'component') && node.classSource !== 'expression'
+  const computed = node?.classSource === 'expression'
+  // Classes built in code go to the edit model, so they're editable only when there is one
+  const editable = node && (node.kind === 'element' || node.kind === 'component') && (!computed || editModel)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -66,6 +70,9 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
                 {file}:{node.sourceRef.line}
               </p>
             </div>
+            {editable && computed && (
+              <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">{t('workbench.inspector.computedByModel')}</p>
+            )}
             {!editable && (
               <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">
                 {node.classSource === 'expression' ? t('workbench.inspector.computedClasses') : t('workbench.inspector.notEditable')}
@@ -135,7 +142,12 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-mono text-label-sm">{item.label}</span>
-                  {item.status === 'written' && <span className="text-tertiary">{t('workbench.queue.lines', { count: Number(item.detail ?? 0) })}</span>}
+                  {item.status === 'written' && (
+                    <span className="text-tertiary">
+                      {t('workbench.queue.lines', { count: Number(item.detail ?? 0) })}
+                      {item.model && ` · ${t('workbench.queue.byModel', { model: item.model })}`}
+                    </span>
+                  )}
                   {item.status === 'conflict' && <span className="text-secondary">{t('workbench.queue.conflictDetail')}</span>}
                   {item.status === 'failed' && <span className="break-words text-secondary">{item.detail}</span>}
                 </span>
