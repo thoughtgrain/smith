@@ -27,7 +27,8 @@ import {
 import {
   TurnStore, applyModelEdit, buildAskMessage, buildEditPrompt, changesSince, newTurnId, parseEditReply,
   readCurrent, restoreChanges, runChecks, takeSnapshot, SnapshotTooLarge,
-  type AskScope, type ClassChangeOp, type ModelEditOutcome, type WorkbenchAskResult, type WorkbenchTurn,
+  anchorsFor, keepJjTurn, loadKeptFiles, manualAnchor, projectJj, resolveFileAnchors, revertFiles, saveKeptFiles, startJjTurn,
+  type ResolvedAnchor, type AskScope, type ClassChangeOp, type ModelEditOutcome, type WorkbenchAskResult, type WorkbenchTurn,
 } from '@craft-agent/workbench/agent'
 import { createMerge } from '@craft-agent/workbench/canvas'
 import type { HandlerDeps } from '../handler-deps'
@@ -60,6 +61,12 @@ export interface WorkbenchAgent {
   get(turnId: string): Promise<WorkbenchTurn | null>
   keep(turnId: string): Promise<WorkbenchTurn | null>
   skip(turnId: string): Promise<WorkbenchTurn | null>
+  /** Takes a kept turn back out of the project (history) */
+  revert(turnId: string): Promise<WorkbenchTurn | null>
+  /** The kept turns tied to layers in a file, resolved against it as it is now */
+  fileHistory(record: ProjectRecord, file: string): Promise<ResolvedAnchor[]>
+  /** Ties one of a turn's anchors to a layer I picked (from the orphaned tray) */
+  reattach(turnId: string, index: number, file: string, nodeId: string): Promise<WorkbenchTurn | null>
   /**
    * Writes ops the way the edit queue asks: the code bridge places what it can in one write, and
    * each op it can't (UNRESOLVABLE_CLASSNAME) goes to the edit model on its own.
@@ -103,7 +110,8 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
       const changes = await changesSince(snapshot)
       const after = await readCurrent(snapshot.root)
       const checks = await runChecks(snapshot.root, snapshot.files, after, changes)
-      await store.update(id, t => ({ ...t, status: 'ready', changes, checks, message: undefined }))
+      const anchors = anchorsFor(snapshot.files, after, changes)
+      await store.update(id, t => ({ ...t, status: 'ready', changes, checks, anchors, message: undefined }))
       log.info(`[workbench] turn ${id}: ${changes.length} files changed`)
     } catch (err) {
       log.warn?.(`[workbench] turn ${id} couldn't be checked:`, err)
@@ -131,6 +139,17 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
     }
     const open = (await store.forProject(record.id)).find(t => t.status === 'running' || t.status === 'checking')
     if (open) return { ok: false, reason: 'busy', message: 'A turn is still running for this project. Wait for it, or stop it in its chat.' }
+
+    // With jj, edits already in the working copy go into their own change first, so the turn's
+    // change holds only the turn (history.ts startJjTurn)
+    const jj = projectJj(record.root)
+    if (jj) {
+      try {
+        startJjTurn(jj)
+      } catch (err) {
+        log.warn?.('[workbench] jj could not start a change for the turn:', err)
+      }
+    }
 
     let snapshot
     try {
@@ -184,12 +203,78 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
   }
 
   async function keep(id: string): Promise<WorkbenchTurn | null> {
-    const turn = await store.update(id, t => (t.status === 'ready' || t.status === 'failed' ? { ...t, status: 'kept' } : null))
-    if (turn?.status === 'kept') {
-      bySession.delete(turn.sessionId)
-      await store.dropSnapshot(id)
+    const open = await store.get(id)
+    if (!open || (open.status !== 'ready' && open.status !== 'failed')) return open
+    // The turn's files before and after, so it can be reverted from history without jj
+    let jjChange: string | undefined
+    try {
+      const snapshot = await store.snapshot(id)
+      const now = await readCurrent(snapshot.root)
+      const before: Record<string, string> = {}
+      const after: Record<string, string> = {}
+      for (const c of open.changes) {
+        if (snapshot.files[c.file] !== undefined) before[c.file] = snapshot.files[c.file]!
+        if (now[c.file] !== undefined) after[c.file] = now[c.file]!
+      }
+      await saveKeptFiles(store.keptPath(id), { before, after })
+      const jj = projectJj(snapshot.root)
+      if (jj && open.changes.length) jjChange = keepJjTurn(jj, open)
+    } catch (err) {
+      log.warn?.(`[workbench] turn ${id}: history copy not saved:`, err)
     }
+    const turn = await store.update(id, t => ({ ...t, status: 'kept', keptAt: Date.now(), ...(jjChange ? { jjChange } : {}) }))
+    bySession.delete(open.sessionId)
+    await store.dropSnapshot(id)
     return turn
+  }
+
+  async function revert(id: string): Promise<WorkbenchTurn | null> {
+    const turn = await store.get(id)
+    if (!turn || turn.status !== 'kept') return turn
+    const { record } = await project(turn.projectId)
+    let reverted: string[] = []
+    let conflicts: string[] = []
+    const jj = turn.jjChange ? projectJj(record.root) : null
+    if (jj && turn.jjChange) {
+      // jj rebases what came after; a later change that depended on it gets a recorded conflict
+      jj.abandon(turn.jjChange)
+      reverted = turn.changes.map(c => c.file)
+      conflicts = jj.run(['log', '--no-graph', '-r', 'conflicts() & ::@', '-T', 'change_id ++ "\\n"'], { allowFail: true }).trim()
+        ? jj.run(['resolve', '--list'], { allowFail: true }).split('\n').map(l => l.trim().split(/\s+/)[0]!).filter(Boolean)
+        : []
+    } else {
+      const kept = await loadKeptFiles(store.keptPath(id))
+      ;({ reverted, conflicts } = await revertFiles(record.root, kept))
+    }
+    log.info(`[workbench] turn ${id} reverted: ${reverted.length} files, ${conflicts.length} left`)
+    return store.update(id, t => ({
+      ...t, status: 'reverted', revertedAt: Date.now(), restored: reverted, conflicts,
+      ...(conflicts.length ? { message: `Left as they are, because later edits changed the same lines: ${conflicts.join(', ')}` } : { message: undefined }),
+    }))
+  }
+
+  async function fileHistory(record: ProjectRecord, file: string): Promise<ResolvedAnchor[]> {
+    const rel = path.relative(record.root, path.resolve(record.root, file)).split(path.sep).join('/')
+    if (rel.startsWith('..')) throw new Error(`${file} is outside the project`)
+    const kept = (await store.forProject(record.id)).filter(t => t.status === 'kept')
+    let source: string
+    try {
+      source = await readFile(path.join(record.root, rel), 'utf8')
+    } catch {
+      return []
+    }
+    return resolveFileAnchors(kept, rel, source)
+  }
+
+  async function reattach(id: string, index: number, file: string, nodeId: string): Promise<WorkbenchTurn | null> {
+    const turn = await store.get(id)
+    if (!turn) return null
+    const { record } = await project(turn.projectId)
+    const anchor = turn.anchors?.[index]
+    if (!anchor || anchor.file !== file) throw new Error('That history entry has no layer in this file')
+    const source = await readFile(path.join(record.root, file), 'utf8')
+    const fresh = manualAnchor(source, file, nodeId)
+    return store.update(id, t => ({ ...t, anchors: (t.anchors ?? []).map((a, i) => (i === index ? fresh : a)) }))
   }
 
   async function skip(id: string): Promise<WorkbenchTurn | null> {
@@ -304,6 +389,9 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
     get: async id => current(await store.get(id)),
     keep,
     skip,
+    revert,
+    fileHistory,
+    reattach,
     writeEdits,
   }
 }

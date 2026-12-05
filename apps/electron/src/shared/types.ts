@@ -860,6 +860,11 @@ export interface ElectronAPI {
   getWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
   keepWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
   skipWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  // History: take back a kept turn, the turns tied to layers in a file, attach a lost one to a layer
+  revertWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  getWorkbenchFileHistory(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').ResolvedAnchor[]>
+  reattachWorkbenchAnchor(turnId: string, index: number, file: string, nodeId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  initWorkbenchJj(id: string): Promise<{ jj: boolean }>
 
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
   getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>

@@ -12,8 +12,12 @@ import path from 'node:path'
 import { loadSnapshot, saveSnapshot, type Snapshot } from './snapshot'
 import type { WorkbenchTurn } from './types'
 
-/** Finished turns kept per project; older ones (and their folders) are removed */
+/**
+ * Turns kept per project: the newest MAX_TURNS_PER_PROJECT of any kind, and the project's history
+ * (kept and reverted turns) up to MAX_HISTORY_PER_PROJECT. Older ones and their folders are removed.
+ */
 export const MAX_TURNS_PER_PROJECT = 30
+export const MAX_HISTORY_PER_PROJECT = 500
 
 export function newTurnId(): string {
   return `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`
@@ -88,6 +92,11 @@ export class TurnStore {
     return loadSnapshot(path.join(this.folder(id), 'snapshot.json.gz'))
   }
 
+  /** Where a kept turn's before-and-after copies live (agent/history.ts saveKeptFiles) */
+  keptPath(id: string): string {
+    return path.join(this.folder(id), 'kept.json.gz')
+  }
+
   async dropSnapshot(id: string): Promise<void> {
     await rm(path.join(this.folder(id), 'snapshot.json.gz'), { force: true })
   }
@@ -103,7 +112,10 @@ export class TurnStore {
   private async prune(projectId: string): Promise<void> {
     const turns = await this.forProject(projectId)
     const open = (t: WorkbenchTurn) => t.status === 'running' || t.status === 'checking' || t.status === 'ready'
-    for (const old of turns.slice(MAX_TURNS_PER_PROJECT).filter(t => !open(t))) {
+    const history = (t: WorkbenchTurn) => t.status === 'kept' || t.status === 'reverted'
+    const older = turns.slice(MAX_TURNS_PER_PROJECT).filter(t => !open(t))
+    const keptHistory = new Set(turns.filter(history).slice(0, MAX_HISTORY_PER_PROJECT).map(t => t.id))
+    for (const old of older.filter(t => !keptHistory.has(t.id))) {
       await rm(this.folder(old.id), { recursive: true, force: true })
     }
   }

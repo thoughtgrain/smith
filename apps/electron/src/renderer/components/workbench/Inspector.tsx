@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   buildControls, changeControl, createMerge, currentValue, layerName,
-  type Control, type IRNode, type TailwindTheme,
+  type Control, type IRNode, type TailwindTheme, type WorkbenchTurn,
 } from '@craft-agent/workbench/canvas'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,9 @@ interface Props {
   onDismiss: (key: number) => void
   /** A local edit model is set, so classes built in code can be edited too */
   editModel: boolean
+  /** Kept turns tied to this layer ('self') or a layer inside it ('child'), newest first */
+  history: { turn: WorkbenchTurn; via: 'self' | 'child' }[]
+  onShowTurn: (turnId: string) => void
 }
 
 const NONE = '__none__'
@@ -39,7 +42,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function Inspector({ node, file, theme, classes, onChange, items, onDismiss, editModel }: Props) {
+export function Inspector({ node, file, theme, classes, onChange, items, onDismiss, editModel, history, onShowTurn }: Props) {
   const { t } = useTranslation()
   const controls = React.useMemo(() => buildControls(theme), [theme])
   const merge = React.useMemo(() => createMerge(theme), [theme])
@@ -121,6 +124,29 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
             })}
             <Section title={t('workbench.inspector.classes')}>
               <p className="break-words font-mono text-label-sm text-secondary">{classes.join(' ') || t('workbench.inspector.noClasses')}</p>
+            </Section>
+            <Section title={t('workbench.history.label')}>
+              {history.length === 0 ? (
+                <p className="text-caption text-tertiary">{t('workbench.history.noneForLayer')}</p>
+              ) : (
+                <ul className="-mx-2 flex flex-col">
+                  {history.map(({ turn, via }) => (
+                    <li key={turn.id}>
+                      <button
+                        type="button"
+                        onClick={() => onShowTurn(turn.id)}
+                        className="flex w-full flex-col items-start rounded-sm px-2 py-1 text-left outline-none hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-focus"
+                      >
+                        <span className={cn('line-clamp-2 text-label', turn.status === 'reverted' && 'text-secondary line-through decoration-tertiary')}>{turn.text}</span>
+                        <span className="text-caption text-tertiary">
+                          {t(`workbench.turn.status.${turn.status}`)}
+                          {via === 'child' && ` · ${t('workbench.history.viaChild')}`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Section>
           </>
         )}

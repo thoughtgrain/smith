@@ -20,8 +20,9 @@ import { FoundPanel } from './FoundPanel'
 import { Inspector } from './Inspector'
 import { LayersTree } from './LayersTree'
 import { BREAKPOINTS, defaultBreakpoint, type BreakpointId } from './patterns'
+import { HistoryList } from './HistoryList'
 import { TurnPanel } from './TurnPanel'
-import { useCanvasDocument, useWorkbenchTurn } from './useWorkbench'
+import { useCanvasDocument, useFileHistory, useWorkbenchTurn } from './useWorkbench'
 
 interface Props {
   project: WorkbenchProject
@@ -85,6 +86,9 @@ export function ProjectView({ project, file }: Props) {
   const [breakpoint, setBreakpoint] = React.useState<BreakpointId>(() => defaultBreakpoint(file))
   const send = React.useRef<((nodeId: string, message: HostToFrame) => void) | null>(null)
   const turns = useWorkbenchTurn(record.id, reload)
+  const historyKey = turns.history.map(h => `${h.id}:${h.status}`).join(',')
+  const fileHistory = useFileHistory(record.id, document?.file ?? null, document?.version ?? null, historyKey)
+  const [railTab, setRailTab] = React.useState<'layers' | 'history'>('layers')
   // Whether a local edit model is set, so the inspector can edit classes built in code
   const [editModel, setEditModel] = React.useState(false)
   React.useEffect(() => {
@@ -104,6 +108,23 @@ export function ProjectView({ project, file }: Props) {
   }, [layers, selectedId, document])
 
   const node = selectedId ? layers.get(selectedId)?.node ?? null : null
+
+  // History on layers: kept turns anchored to the selected layer, or to one inside it
+  const layerHistory = React.useMemo(() => {
+    if (!selectedId) return []
+    const inside = (id: string | null): boolean => {
+      for (let at = id; at; at = layers.get(at)?.parentId ?? null) if (at === selectedId) return true
+      return false
+    }
+    const seen = new Map<string, 'self' | 'child'>()
+    for (const a of fileHistory.anchors) {
+      if (!a.nodeId || !inside(a.nodeId)) continue
+      const via = a.nodeId === selectedId ? 'self' : 'child'
+      if (seen.get(a.turnId) !== 'self') seen.set(a.turnId, via)
+    }
+    return turns.history.filter(h => seen.has(h.id)).map(turn => ({ turn, via: seen.get(turn.id)! }))
+  }, [selectedId, layers, fileHistory.anchors, turns.history])
+  const lost = fileHistory.anchors.filter(a => a.state === 'orphaned' || a.state === 'ambiguous')
   const classes = node ? previews.get(node.id) ?? node.classes : []
 
   const onChange = React.useCallback((control: Control, next: string[], op: PatchOp, label: string) => {
@@ -159,9 +180,45 @@ export function ProjectView({ project, file }: Props) {
           <div className="flex max-h-[45%] min-h-0 flex-col">
             <FileList scan={scan} file={file} projectId={record.id} />
           </div>
-          <h2 className="border-t border-subtle px-3 pt-3 text-label-sm font-semibold text-secondary">{t('workbench.layers.label')}</h2>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {document ? <LayersTree key={document.file} layers={layers} selectedId={selectedId} onSelect={setSelectedId} /> : (
+          <div role="tablist" aria-label={t('workbench.history.railLabel')} className="flex gap-1 border-t border-subtle px-2 pt-2">
+            {(['layers', 'history'] as const).map(tab => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                id={`wb-tab-${tab}`}
+                aria-selected={railTab === tab}
+                aria-controls={`wb-panel-${tab}`}
+                tabIndex={railTab === tab ? 0 : -1}
+                onClick={() => setRailTab(tab)}
+                onKeyDown={e => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    const next = railTab === 'layers' ? 'history' : 'layers'
+                    setRailTab(next)
+                    ;(e.currentTarget.parentElement?.querySelector(`#wb-tab-${next}`) as HTMLElement | null)?.focus()
+                  }
+                }}
+                className={cn(
+                  'h-control-sm rounded-sm px-2 text-label-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  railTab === tab ? 'bg-fill-selected text-foreground' : 'text-secondary hover:bg-fill-hover',
+                )}
+              >
+                {t(tab === 'layers' ? 'workbench.layers.label' : 'workbench.history.label')}
+                {tab === 'history' && lost.length > 0 && <span className="ml-1 text-caption text-tertiary">({t('workbench.history.lostCount', { count: lost.length })})</span>}
+              </button>
+            ))}
+          </div>
+          <div id={`wb-panel-${railTab}`} role="tabpanel" aria-labelledby={`wb-tab-${railTab}`} className="min-h-0 flex-1 overflow-y-auto pt-1">
+            {railTab === 'history' ? (
+              <HistoryList
+                history={turns.history}
+                shownId={turns.turn?.id ?? null}
+                onShow={turns.show}
+                lost={lost}
+                node={node}
+                onReattach={a => { if (node) void fileHistory.reattach(a, node.id) }}
+              />
+            ) : document ? <LayersTree key={document.file} layers={layers} selectedId={selectedId} onSelect={setSelectedId} /> : (
               <p className="px-3 py-2 text-caption text-tertiary">{t('workbench.layers.noFile')}</p>
             )}
           </div>
@@ -170,7 +227,7 @@ export function ProjectView({ project, file }: Props) {
         <div className="flex min-h-0 flex-col">
         <main className="relative min-h-0 flex-1" aria-label={t('workbench.canvas.label')}>
           {!file ? (
-            <FoundPanel scan={scan} />
+            <FoundPanel scan={scan} projectId={record.id} />
           ) : error ? (
             <div role="alert" className="p-6 text-label">
               <p className="font-medium text-destructive">{t('workbench.openFailed')}</p>
@@ -198,7 +255,7 @@ export function ProjectView({ project, file }: Props) {
           )}
         </main>
           {turns.turn && (
-            <TurnPanel turn={turns.turn} error={turns.error} onKeep={() => void turns.keep()} onSkip={() => void turns.skip()} onDismiss={turns.dismiss} />
+            <TurnPanel turn={turns.turn} error={turns.error} onKeep={() => void turns.keep()} onSkip={() => void turns.skip()} onRevert={() => void turns.revert()} onDismiss={turns.dismiss} />
           )}
           <AskBar file={document ? document.file : null} node={node} busy={turns.busy} onAsk={turns.ask} />
         </div>
@@ -213,6 +270,8 @@ export function ProjectView({ project, file }: Props) {
             items={items}
             onDismiss={dismiss}
             editModel={editModel}
+            history={layerHistory}
+            onShowTurn={turns.show}
           />
         </aside>
       </div>

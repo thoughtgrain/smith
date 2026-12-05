@@ -542,6 +542,12 @@ export const RPC_CHANNELS = {
     GET_TURN: 'workbench:getTurn',
     KEEP_TURN: 'workbench:keepTurn',
     SKIP_TURN: 'workbench:skipTurn',
+    // History: revert a kept turn, the turns tied to layers in a file, attach a lost one by hand
+    REVERT_TURN: 'workbench:revertTurn',
+    FILE_HISTORY: 'workbench:fileHistory',
+    REATTACH: 'workbench:reattach',
+    // Adds jj next to the project's Git (colocated), when I ask
+    INIT_JJ: 'workbench:initJj',
   },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)

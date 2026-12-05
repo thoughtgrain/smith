@@ -21,6 +21,8 @@ interface Props {
   error: string | null
   onKeep: () => void
   onSkip: () => void
+  /** Takes a kept turn back out (history) */
+  onRevert: () => void
   onDismiss: () => void
 }
 
@@ -99,11 +101,12 @@ function CheckRow({ check }: { check: CheckResult }) {
   )
 }
 
-export function TurnPanel({ turn, error, onKeep, onSkip, onDismiss }: Props) {
+export function TurnPanel({ turn, error, onKeep, onSkip, onRevert, onDismiss }: Props) {
   const { t } = useTranslation()
   const { navigate } = useNavigation()
   const [confirmSkip, setConfirmSkip] = React.useState(false)
-  React.useEffect(() => setConfirmSkip(false), [turn.id, turn.status])
+  const [confirmRevert, setConfirmRevert] = React.useState(false)
+  React.useEffect(() => { setConfirmSkip(false); setConfirmRevert(false) }, [turn.id, turn.status])
 
   const added = turn.changes.reduce((n, c) => n + c.added, 0)
   const removed = turn.changes.reduce((n, c) => n + c.removed, 0)
@@ -144,7 +147,7 @@ export function TurnPanel({ turn, error, onKeep, onSkip, onDismiss }: Props) {
         {turn.message && <p role={turn.status === 'failed' ? 'alert' : undefined} className="text-caption text-secondary">{turn.message}</p>}
         {error && <p role="alert" className="text-caption text-destructive">{error}</p>}
 
-        {(turn.status === 'ready' || turn.status === 'kept' || turn.status === 'skipped') && (
+        {(turn.status === 'ready' || turn.status === 'kept' || turn.status === 'skipped' || turn.status === 'reverted') && (
           <>
             {turn.checks.length > 0 && (
               <>
@@ -161,12 +164,35 @@ export function TurnPanel({ turn, error, onKeep, onSkip, onDismiss }: Props) {
                 : t('workbench.turn.summary', { count: turn.changes.length, added, removed })}
             </h3>
             {turn.changes.length > 0 && <ul className="mt-1 flex flex-col">{turn.changes.map(c => <ChangeRow key={c.file} change={c} />)}</ul>}
+            {turn.status === 'reverted' && turn.restored && (
+              <p className="mt-2 text-caption text-secondary">{t('workbench.history.revertedFiles', { count: turn.restored.length })}</p>
+            )}
             {turn.status === 'skipped' && turn.restored && (
               <p className="mt-2 text-caption text-secondary">{t('workbench.turn.restored', { count: turn.restored.length })}</p>
             )}
           </>
         )}
       </div>
+
+      {turn.status === 'kept' && (
+        <footer className="flex items-center gap-2 border-t border-subtle px-3 py-2">
+          <p className="flex-1 text-caption text-tertiary">
+            {confirmRevert ? t('workbench.history.revertConfirm') : t('workbench.history.revertHint')}
+          </p>
+          {confirmRevert ? (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmRevert(false)}>{t('common.cancel')}</Button>
+              <Button size="sm" variant="danger" onClick={onRevert}>
+                <Glyph name="undo" className="size-3.5" /> {t('workbench.history.revertNow')}
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" variant="ghost" disabled={turn.changes.length === 0} onClick={() => setConfirmRevert(true)}>
+              <Glyph name="undo" className="size-3.5" /> {t('workbench.history.revert')}
+            </Button>
+          )}
+        </footer>
+      )}
 
       {turn.status === 'ready' && (
         <footer className="flex items-center gap-2 border-t border-subtle px-3 py-2">

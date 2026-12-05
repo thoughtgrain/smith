@@ -8,15 +8,40 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { PATTERN_ORDER, frameworkName } from './patterns'
 import type { ScanResult } from '@craft-agent/workbench/canvas'
+import { Button } from '@/components/ui/button'
 
-export function FoundPanel({ scan }: { scan: ScanResult }) {
+export function FoundPanel({ scan, projectId }: { scan: ScanResult; projectId: string }) {
   const { t } = useTranslation()
+  // jj next to Git, set up only when I ask (docs/workbench/plan.md → History)
+  const [jjNow, setJjNow] = React.useState(scan.jj)
+  const [jjError, setJjError] = React.useState<string | null>(null)
+  const [adding, setAdding] = React.useState(false)
+  const addJj = async () => {
+    setAdding(true)
+    setJjError(null)
+    try {
+      setJjNow((await window.electronAPI.initWorkbenchJj(projectId)).jj)
+    } catch (err) {
+      setJjError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAdding(false)
+    }
+  }
   const rows: Array<[string, React.ReactNode]> = [
     [t('workbench.found.builtWith'), scan.framework === 'unknown' ? t('workbench.styling.unknown') : [frameworkName(scan.framework), ...scan.tooling].join(', ')],
     [t('workbench.found.styling'), t(`workbench.styling.${scan.styling}`)],
     [t('workbench.found.libraries'), scan.libraries.length ? scan.libraries.join(', ') : t('workbench.found.noLibraries')],
     [t('workbench.found.files'), t('workbench.found.fileCount', { count: scan.canvasFiles.length })],
-    [t('workbench.found.history'), scan.jj ? t('workbench.found.jj') : scan.git ? t('workbench.found.gitOnly') : t('workbench.found.noRepo')],
+    [t('workbench.found.history'), jjNow ? t('workbench.found.jj') : (
+      <>
+        {scan.git ? t('workbench.found.gitOnly') : t('workbench.found.noRepo')}
+        <span className="mt-1 block text-label-sm text-secondary">{t('workbench.found.jjOffer')}</span>
+        <Button size="sm" variant="secondary" className="mt-1.5" disabled={adding} onClick={() => void addJj()}>
+          {t(scan.git ? 'workbench.found.addJj' : 'workbench.found.startJj')}
+        </Button>
+        {jjError && <span role="alert" className="mt-1 block text-label-sm text-destructive">{jjError}</span>}
+      </>
+    )],
   ]
   const byPattern = PATTERN_ORDER.map(p => ({ pattern: p, found: scan.components.filter(c => c.pattern === p) })).filter(p => p.found.length)
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { ProjectRegistry } from '@craft-agent/workbench'
 import { TurnStore, type WorkbenchAskResult, type WorkbenchTurn } from '@craft-agent/workbench/agent'
@@ -194,5 +195,72 @@ describe('workbench rpc', () => {
     const doc = await call<{ version: string }>(RPC_CHANNELS.workbench.OPEN_FILE, opened.record.id, 'src/Card.tsx')
     const written = await call<WorkbenchWriteResult>(RPC_CHANNELS.workbench.WRITE_EDITS, opened.record.id, 'src/Card.tsx', doc.version, [{ op: 'setClasses', id: 'r0', add: ['p-6'], remove: ['p-4'] }])
     expect(written).toMatchObject({ ok: true, byModel: [{ index: 0, outcome: { ok: false, reason: 'noEditModel' } }] })
+  })
+
+  test('a kept turn is history: tied to the layer it changed, and revertable on its own', async () => {
+    const { call, sessions } = setup()
+    const root = project()
+    const opened = await call<WorkbenchProject>(RPC_CHANNELS.workbench.OPEN_FOLDER, root)
+    const asked = await call<WorkbenchAskResult>(RPC_CHANNELS.workbench.ASK, opened.record.id, { kind: 'page', file: 'src/Hero.tsx' }, 'Bigger heading')
+    if (!asked.ok) throw new Error('ask refused')
+    writeFileSync(path.join(root, 'src/Hero.tsx'), 'export function Hero() {\n  return <section className="flex p-4"><h1 className="text-ink text-4xl">Hi</h1></section>\n}\n')
+    sessions.endTurn(asked.turn.sessionId)
+    const ready = await until(call, asked.turn.id, 'ready')
+    // Both layers open on the line it changed
+    expect(ready.anchors?.map(a => a.tag)).toEqual(['section', 'h1'])
+    await call(RPC_CHANNELS.workbench.KEEP_TURN, asked.turn.id)
+
+    const anchors = await call<any[]>(RPC_CHANNELS.workbench.FILE_HISTORY, opened.record.id, 'src/Hero.tsx')
+    expect(anchors.map(a => [a.tag, a.state, a.nodeId])).toEqual([['section', 'exact', 'r0'], ['h1', 'exact', 'r0.0']])
+
+    // A later edit elsewhere in the file stays when the turn is reverted
+    writeFileSync(path.join(root, 'src/Hero.tsx'), 'export function Hero() {\n  return <section className="flex p-4"><h1 className="text-ink text-4xl">Hi</h1></section>\n}\n\nexport const later = 1\n')
+    const reverted = await call<WorkbenchTurn>(RPC_CHANNELS.workbench.REVERT_TURN, asked.turn.id)
+    expect(reverted).toMatchObject({ status: 'reverted', restored: ['src/Hero.tsx'], conflicts: [] })
+    const now = readFileSync(path.join(root, 'src/Hero.tsx'), 'utf8')
+    expect(now).toContain('<section className="flex p-4">')
+    expect(now).not.toContain('text-4xl')
+    expect(now).toContain('export const later = 1')
+    // A reverted turn is no longer tied to layers
+    expect(await call<unknown[]>(RPC_CHANNELS.workbench.FILE_HISTORY, opened.record.id, 'src/Hero.tsx')).toEqual([])
+  })
+
+  // With jj: each kept turn is its own change with the thread trailer, and revert abandons it.
+  // Needs jj ≥ 0.45 (WORKBENCH_JJ or on PATH); skipped where it isn't installed.
+  const JJ = process.env.WORKBENCH_JJ ?? 'jj'
+  const hasJj = spawnSync(JJ, ['--version']).status === 0
+  test.skipIf(!hasJj)('with jj, a kept turn is a jj change and reverting it keeps later turns', async () => {
+    const { call, sessions } = setup()
+    const root = project()
+    writeFileSync(path.join(root, '.gitignore'), 'node_modules\n')
+    const jj = (...args: string[]) => {
+      const r = spawnSync(JJ, ['--no-pager', '--color=never', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, JJ_USER: 'Test', JJ_EMAIL: 'test@localhost' } })
+      if (r.status !== 0) throw new Error(r.stderr)
+      return r.stdout
+    }
+    jj('git', 'init', '--colocate')
+    jj('describe', '-m', 'start')
+    jj('new')
+    const opened = await call<WorkbenchProject>(RPC_CHANNELS.workbench.OPEN_FOLDER, root)
+
+    const turn = async (text: string, source: string) => {
+      const asked = await call<WorkbenchAskResult>(RPC_CHANNELS.workbench.ASK, opened.record.id, { kind: 'project' }, text)
+      if (!asked.ok) throw new Error(asked.message)
+      writeFileSync(path.join(root, 'src/Hero.tsx'), source)
+      sessions.endTurn(asked.turn.sessionId)
+      await until(call, asked.turn.id, 'ready')
+      return call<WorkbenchTurn>(RPC_CHANNELS.workbench.KEEP_TURN, asked.turn.id)
+    }
+    const first = await turn('Padding', 'export function Hero() {\n  return <section className="flex p-8"><h1 className="text-ink">Hi</h1></section>\n}\n')
+    const second = await turn('Footer', 'export function Hero() {\n  return <section className="flex p-8"><h1 className="text-ink">Hi</h1></section>\n}\n\nexport const Footer = () => <footer>Bye</footer>\n')
+    expect(first.jjChange).toBeTruthy()
+    expect(jj('log', '--no-graph', '-r', first.jjChange!, '-T', 'description')).toContain(`Workbench-Thread: ${first.id}`)
+
+    const reverted = await call<WorkbenchTurn>(RPC_CHANNELS.workbench.REVERT_TURN, first.id)
+    expect(reverted.status).toBe('reverted')
+    const now = readFileSync(path.join(root, 'src/Hero.tsx'), 'utf8')
+    expect(now).toContain('flex p-4')
+    expect(now).toContain('export const Footer')
+    expect(second.jjChange).toBeTruthy()
   })
 })

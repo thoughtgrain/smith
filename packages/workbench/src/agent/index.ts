@@ -10,4 +10,5 @@ export { takeSnapshot, readCurrent, loadSnapshot, saveSnapshot, listSourceFiles,
 export { diffFiles, changesSince, restoreChanges, DIFF_MAX_CHARS } from './changes'
 export { runChecks, checkParse, checkNames, checkTypes, nameIssues, parseTscOutput } from './checks'
 export { buildAskMessage, buildEditPrompt, parseEditReply, applyModelEdit, type AskContext, type ClassChangeOp, type ModelEditReply } from './prompts'
-export { TurnStore, newTurnId, MAX_TURNS_PER_PROJECT } from './turns'
+export { TurnStore, newTurnId, MAX_TURNS_PER_PROJECT, MAX_HISTORY_PER_PROJECT } from './turns'
+export { anchorsFor, resolveFileAnchors, manualAnchor, projectJj, startJjTurn, keepJjTurn, saveKeptFiles, loadKeptFiles, revertFiles, type KeptFiles, type RevertResult } from './history'

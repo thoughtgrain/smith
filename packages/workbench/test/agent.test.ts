@@ -9,6 +9,7 @@ import {
   type WorkbenchTurn,
 } from '../src/agent'
 import { writeSource } from '../src/project/document'
+import { anchorsFor, manualAnchor, resolveFileAnchors, revertFiles } from '../src/agent'
 
 function tempDir(prefix: string): string {
   return mkdtempSync(path.join(tmpdir(), prefix))
@@ -239,10 +240,17 @@ describe('turns', () => {
     const snap = await takeSnapshot(root)
     const store = new TurnStore(tempDir('wb-turns-'))
     const open = await store.create(turn('p1', 0, 'ready'), snap)
-    for (let i = 1; i <= MAX_TURNS_PER_PROJECT + 2; i++) await store.create(turn('p1', i), snap)
+    for (let i = 1; i <= MAX_TURNS_PER_PROJECT + 2; i++) await store.create(turn('p1', i, 'skipped'), snap)
     const left = await store.forProject('p1')
     expect(left.length).toBe(MAX_TURNS_PER_PROJECT + 1)
     expect(left.some(t => t.id === open.id)).toBe(true)
+  })
+
+  test('kept turns stay as history past the pruning limit', async () => {
+    const snap = await takeSnapshot(project())
+    const store = new TurnStore(tempDir('wb-turns-'))
+    for (let i = 1; i <= MAX_TURNS_PER_PROJECT + 3; i++) await store.create(turn('p1', i, 'kept'), snap)
+    expect((await store.forProject('p1')).length).toBe(MAX_TURNS_PER_PROJECT + 3)
   })
 
   test('unknown ids are refused, not read from elsewhere', async () => {
@@ -255,5 +263,55 @@ describe('writeSource', () => {
   test('refuses a file that changed since the canvas read it', async () => {
     const root = project()
     await expect(writeSource(root, 'src/App.tsx', 'stale', s => s)).rejects.toThrow('changed on disk')
+  })
+})
+
+describe('history', () => {
+  const before = 'export function Page() {\n  return (\n    <main className="p-4">\n      <h1 className="text-xl">Hello</h1>\n      <p>Body</p>\n    </main>\n  )\n}\n'
+  const after = before.replace('<h1 className="text-xl">', '<h1 className="text-4xl font-bold">')
+
+  function keptTurn(anchors: WorkbenchTurn['anchors']): WorkbenchTurn {
+    return { id: newTurnId(), projectId: 'p', sessionId: 's', scope: { kind: 'project' }, text: 'Bigger title', connection: 'c', createdAt: 1, status: 'kept', changes: [], checks: [], anchors }
+  }
+
+  test("a turn is anchored to the layers whose opening line it changed", () => {
+    const anchors = anchorsFor({ 'src/Page.tsx': before }, { 'src/Page.tsx': after }, diffFiles({ 'src/Page.tsx': before }, { 'src/Page.tsx': after }))
+    expect(anchors.map(a => [a.file, a.tag])).toEqual([['src/Page.tsx', 'h1']])
+  })
+
+  test('the anchor follows its layer when the file moves around it, and is orphaned when it goes', () => {
+    const anchors = anchorsFor({ 'src/Page.tsx': before }, { 'src/Page.tsx': after }, diffFiles({ 'src/Page.tsx': before }, { 'src/Page.tsx': after }))
+    const turn = keptTurn(anchors)
+    const moved = after.replace('<main className="p-4">', '<main className="p-4">\n      <nav>Top</nav>')
+    const [found] = resolveFileAnchors([turn], 'src/Page.tsx', moved)
+    expect(found!.state === 'exact' || found!.state === 'moved').toBe(true)
+    const h1 = parseJsx(moved, 'src/Page.tsx').roots[0]!.children.find(c => c.tag === 'h1')!
+    expect(found!.nodeId).toBe(h1.id)
+    const gone = after.replace(/\s*<h1[^]*?<\/h1>/, '')
+    expect(resolveFileAnchors([turn], 'src/Page.tsx', gone)[0]!.state).toBe('orphaned')
+  })
+
+  test('an anchor attached by hand resolves to the layer I picked, marked manual', () => {
+    const p = parseJsx(after, 'src/Page.tsx').roots[0]!.children.find(c => c.tag === 'p')!
+    const turn = keptTurn([manualAnchor(after, 'src/Page.tsx', p.id)])
+    expect(resolveFileAnchors([turn], 'src/Page.tsx', after)[0]).toMatchObject({ state: 'manual', nodeId: p.id })
+  })
+
+  test('revert puts back a file the turn left, undoes its lines under later edits, and leaves a clash alone', async () => {
+    const root = tempDir('wb-revert-')
+    write(root, 'a.tsx', after)
+    write(root, 'b.tsx', after.replace('Body', 'Body edited later'))
+    write(root, 'c.tsx', after.replace('text-4xl font-bold', 'text-5xl'))
+    write(root, 'new.tsx', 'export const N = 1\n')
+    const result = await revertFiles(root, {
+      before: { 'a.tsx': before, 'b.tsx': before, 'c.tsx': before },
+      after: { 'a.tsx': after, 'b.tsx': after, 'c.tsx': after, 'new.tsx': 'export const N = 1\n' },
+    })
+    expect(result.reverted.sort()).toEqual(['a.tsx', 'b.tsx', 'new.tsx'])
+    expect(result.conflicts).toEqual(['c.tsx'])
+    expect(readFileSync(path.join(root, 'a.tsx'), 'utf8')).toBe(before)
+    expect(readFileSync(path.join(root, 'b.tsx'), 'utf8')).toBe(before.replace('Body', 'Body edited later'))
+    expect(readFileSync(path.join(root, 'c.tsx'), 'utf8')).toContain('text-5xl')
+    expect(existsSync(path.join(root, 'new.tsx'))).toBe(false)
   })
 })

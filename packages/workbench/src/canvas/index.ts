@@ -15,4 +15,4 @@ export type { CanvasDocument, CanvasFrame, WriteResult } from '../project/docume
 export type { ScanResult, ComponentCandidate, Pattern, Framework, Styling } from '../project/scan'
 export type { ProjectRecord } from '../project/registry'
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult } from '../project/rpc-types'
-export type { AskScope, TurnStatus, TurnChange, CheckId, CheckProblem, CheckResult, WorkbenchTurn, WorkbenchAskResult, ModelEditOutcome } from '../agent/types'
+export type { AskScope, ResolvedAnchor, TurnAnchor, TurnStatus, TurnChange, CheckId, CheckProblem, CheckResult, WorkbenchTurn, WorkbenchAskResult, ModelEditOutcome } from '../agent/types'

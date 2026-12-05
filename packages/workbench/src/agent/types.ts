@@ -3,6 +3,11 @@
  * Types only, so the renderer can import them through `@craft-agent/workbench/canvas`.
  */
 
+import type { Fingerprint } from '../anchors/fingerprint'
+
+/** A layer a turn touched, as a fingerprint; `manual` when I attached it to a layer by hand */
+export type TurnAnchor = Fingerprint & { manual?: boolean }
+
 /** What an ask is about: one layer, the open file (a page), or the whole project */
 export type AskScope =
   | { kind: 'layer'; file: string; layerId: string }
@@ -18,6 +23,8 @@ export type TurnStatus =
   | 'ready'
   | 'kept'
   | 'skipped'
+  /** Kept, then taken back from history */
+  | 'reverted'
   /** It didn't start, or the snapshot couldn't be read back */
   | 'failed'
 
@@ -68,6 +75,25 @@ export interface WorkbenchTurn {
   /** After Skip: files put back, and files left because they changed after the turn */
   restored?: string[]
   leftAsIs?: string[]
+  /** The layers it touched, for history on layers */
+  anchors?: TurnAnchor[]
+  /** When kept in a jj project: its jj change id (Workbench-Thread trailer) */
+  jjChange?: string
+  /** When kept */
+  keptAt?: number
+  /** After Revert: when, and files that couldn't be put back because later edits touched the same lines */
+  revertedAt?: number
+  conflicts?: string[]
+}
+
+/** A turn's anchor in the open file, resolved against what's on disk now (agent/history.ts) */
+export interface ResolvedAnchor {
+  turnId: string
+  index: number
+  state: 'exact' | 'moved' | 'manual' | 'ambiguous' | 'orphaned'
+  nodeId: string | null
+  tag: string
+  text: string
 }
 
 export type WorkbenchAskResult =

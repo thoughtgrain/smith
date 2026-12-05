@@ -14,7 +14,8 @@
 # What it does, in order:
 #   1. Checks: Apple Silicon, macOS 26+ (Apple's on-device model needs it; the rest runs on 15),
 #      and whether Xcode 26 is the active developer directory (only the on-device addon needs it).
-#   2. bun: uses the one on PATH, or installs it with mise (or Homebrew without mise).
+#   2. bun: uses the one on PATH, or installs it with mise (or Homebrew without mise). Then checks
+#      for jj 0.45+, which Workbench history uses when a project has it (a warning if missing).
 #   3. `bun install --frozen-lockfile`, so the build uses exactly what bun.lock pins.
 #   4. The on-device model addon (scripts/build/on-device-model.ts). If it can't build, the Writing view still
 #      works with a local model from Settings → Writing, so that's a warning, not a stop.
@@ -159,6 +160,21 @@ else
   die "No bun, and neither mise nor Homebrew to install it with. Run mac-setup.sh first."
 fi
 (( DRY_RUN )) || has bun || die "bun still isn't on PATH. Open a new terminal and run this again."
+
+# ---------------------------------------------------------------------------------------------------
+step "jj (Workbench history)"
+# Workbench keeps each turn I keep as its own jj change in projects that use jj, so one can be
+# reverted without touching later ones. Without jj it keeps before-and-after copies instead, so
+# this is a warning, not a stop. 0.45 or newer.
+if has jj; then
+  JJ_VERSION="$(jj --version 2>/dev/null | awk '{print $2}')"
+  case "$JJ_VERSION" in
+    0.[0-9].*|0.[1-3][0-9].*|0.4[0-4].*) warn "jj $JJ_VERSION is older than Workbench needs (0.45). Update it: brew upgrade jj" ;;
+    *) ok "jj $JJ_VERSION at $(command -v jj)" ;;
+  esac
+else
+  warn "jj isn't installed. Workbench history still works, using copies of each kept turn; for jj changes: brew install jj"
+fi
 
 # ---------------------------------------------------------------------------------------------------
 step "Dependencies (bun.lock)"

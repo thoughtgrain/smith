@@ -9,6 +9,7 @@
  *   file is never overwritten; the canvas gets the new version back instead.
  */
 
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { CONFIG_DIR } from '@craft-agent/shared/config'
@@ -18,6 +19,7 @@ import {
   type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
 } from '@craft-agent/workbench'
 import { TurnStore } from '@craft-agent/workbench/agent'
+import { Jj } from '@craft-agent/workbench/history'
 import type { RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 import { createWorkbenchAgent, type WorkbenchAgentEnv } from './workbench-agent'
@@ -36,6 +38,10 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.GET_TURN,
   RPC_CHANNELS.workbench.KEEP_TURN,
   RPC_CHANNELS.workbench.SKIP_TURN,
+  RPC_CHANNELS.workbench.REVERT_TURN,
+  RPC_CHANNELS.workbench.FILE_HISTORY,
+  RPC_CHANNELS.workbench.REATTACH,
+  RPC_CHANNELS.workbench.INIT_JJ,
 ] as const
 
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult }
@@ -128,4 +134,30 @@ export function registerWorkbenchHandlers(
   server.handle(RPC_CHANNELS.workbench.GET_TURN, async (_ctx, turnId: string) => agent.get(String(turnId)))
   server.handle(RPC_CHANNELS.workbench.KEEP_TURN, async (_ctx, turnId: string) => agent.keep(String(turnId)))
   server.handle(RPC_CHANNELS.workbench.SKIP_TURN, async (_ctx, turnId: string) => agent.skip(String(turnId)))
+  server.handle(RPC_CHANNELS.workbench.REVERT_TURN, async (_ctx, turnId: string) => agent.revert(String(turnId)))
+
+  server.handle(RPC_CHANNELS.workbench.FILE_HISTORY, async (_ctx, id: string, file: string) => {
+    const { record } = await project(id)
+    if (typeof file !== 'string' || !file) throw new Error('Pick a file')
+    return agent.fileHistory(record, file)
+  })
+
+  // jj colocated with Git: .git stays a normal repo, .jj sits beside it (docs/workbench/plan.md → History)
+  server.handle(RPC_CHANNELS.workbench.INIT_JJ, async (_ctx, id: string): Promise<{ jj: boolean }> => {
+    const { record } = await project(id)
+    if (existsSync(join(record.root, '.jj'))) return { jj: true }
+    const jj = new Jj(record.root)
+    try {
+      jj.run(['--version'])
+    } catch {
+      throw new Error("jj isn't installed. Install it (brew install jj), then try again.")
+    }
+    jj.initColocated()
+    return { jj: true }
+  })
+
+  server.handle(RPC_CHANNELS.workbench.REATTACH, async (_ctx, turnId: string, index: number, file: string, nodeId: string) => {
+    if (typeof index !== 'number' || typeof file !== 'string' || typeof nodeId !== 'string') throw new Error('Pick a layer to attach it to')
+    return agent.reattach(String(turnId), index, file, nodeId)
+  })
 }

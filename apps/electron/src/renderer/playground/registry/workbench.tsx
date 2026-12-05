@@ -42,6 +42,19 @@ function installMocks(missing: boolean, turn: 'none' | 'running' | 'ready') {
   const turns = new Map<string, WorkbenchTurn>()
   const scope: AskScope = { kind: 'page', file: 'src/pages/Landing.tsx' }
   if (turn === 'ready') turns.set('t-ready', readyTurn('t-ready', scope, 'Make the header sticky and give the nav a name'))
+  // History: two kept turns and one reverted, the first tied to the hero heading and one lost layer
+  const kept = (id: string, text: string, at: number, status: WorkbenchTurn['status'] = 'kept'): WorkbenchTurn =>
+    ({ ...readyTurn(id, scope, text), status, createdAt: at, keptAt: at, checks: [] })
+  turns.set('h1', kept('h1', 'Make the hero headline larger on desktop', Date.now() - 3_600_000))
+  turns.set('h2', kept('h2', 'Give the card grid more air', Date.now() - 86_400_000))
+  turns.set('h3', kept('h3', 'Try a darker footer', Date.now() - 2 * 86_400_000, 'reverted'))
+  api.getWorkbenchFileHistory = async () => [
+    { turnId: 'h1', index: 0, state: 'exact', nodeId: 'r0.1.0', tag: 'h1', text: 'Spot good design' },
+    { turnId: 'h2', index: 0, state: 'orphaned', nodeId: null, tag: 'ul', text: '' },
+  ]
+  api.revertWorkbenchTurn = async (id: string) => { const t = { ...turns.get(id)!, status: 'reverted' as const, restored: turns.get(id)!.changes.map(c => c.file), conflicts: [] }; turns.set(id, t); return t }
+  api.reattachWorkbenchAnchor = async (id: string) => turns.get(id) ?? null
+  api.initWorkbenchJj = async () => ({ jj: true })
   if (turn === 'running') turns.set('t-run', { ...readyTurn('t-run', scope, 'Make the header sticky'), status: 'running', changes: [], checks: [] })
   let polls = 0
   api.getWorkbenchModels = async () => ({ edit: { picked: null, effective: 'gemma-dev' }, agent: { picked: 'qwen-agent', effective: 'qwen-agent' } })

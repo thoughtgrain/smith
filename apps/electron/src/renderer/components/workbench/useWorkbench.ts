@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import type {
-  AskScope, CanvasDocument, PatchOp, WorkbenchAskResult, WorkbenchProject, WorkbenchProjectListing, WorkbenchTurn,
+  AskScope, CanvasDocument, PatchOp, ResolvedAnchor, WorkbenchAskResult, WorkbenchProject, WorkbenchProjectListing, WorkbenchTurn,
 } from '@craft-agent/workbench/canvas'
 
 export interface Loaded<T> {
@@ -167,73 +167,116 @@ export function useCanvasDocument(projectId: string, file: string | null) {
 /** How often an open turn is checked on while the chat works */
 export const TURN_POLL_MS = 1500
 
-const isOpen = (t: WorkbenchTurn | null) => t?.status === 'running' || t?.status === 'checking'
+const isOpen = (t: WorkbenchTurn | null | undefined) => t?.status === 'running' || t?.status === 'checking'
+const isPending = (t: WorkbenchTurn) => isOpen(t) || t.status === 'ready'
 
 /**
- * The project's current ask-bar turn: the newest one still running, being checked or waiting for
- * Keep or Skip. While it runs it's checked on every TURN_POLL_MS. `onFilesChanged` fires when a
- * turn's changes land on disk (it's ready) or are put back (skipped), so the canvas reloads.
+ * The project's ask-bar turns: the one shown in the proposal panel (the newest still running,
+ * being checked or waiting for Keep or Skip, or one I opened from History) and the project's
+ * history (kept and reverted turns, newest first). A running turn is checked on every
+ * TURN_POLL_MS. `onFilesChanged` fires when a turn's changes land on disk (ready), or are put back
+ * (skipped, reverted), so the canvas reloads.
  */
 export function useWorkbenchTurn(projectId: string, onFilesChanged: () => void) {
-  const [turn, setTurn] = React.useState<WorkbenchTurn | null>(null)
+  const [all, setAll] = React.useState<WorkbenchTurn[]>([])
+  const [shownId, setShownId] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const changed = React.useRef(onFilesChanged)
   changed.current = onFilesChanged
 
+  const put = React.useCallback((next: WorkbenchTurn | null) => {
+    if (!next) return
+    setAll(list => [next, ...list.filter(t => t.id !== next.id)].sort((a, b) => b.createdAt - a.createdAt))
+  }, [])
+
   React.useEffect(() => {
     let live = true
-    setTurn(null)
+    setAll([])
+    setShownId(null)
     window.electronAPI.listWorkbenchTurns(projectId).then(
-      turns => { if (live) setTurn(turns.find(t => t.status === 'running' || t.status === 'checking' || t.status === 'ready') ?? null) },
+      turns => {
+        if (!live) return
+        setAll(turns)
+        setShownId(turns.find(isPending)?.id ?? null)
+      },
       err => { if (live) setError(message(err)) },
     )
     return () => { live = false }
   }, [projectId])
 
+  const turn = all.find(t => t.id === shownId) ?? null
+  const history = React.useMemo(() => all.filter(t => t.status === 'kept' || t.status === 'reverted'), [all])
+
   // Check on an open turn until it settles
-  const openId = turn && isOpen(turn) ? turn.id : null
+  const openId = all.find(t => isOpen(t))?.id ?? null
   React.useEffect(() => {
     if (!openId) return
     let live = true
     const timer = setInterval(() => {
       window.electronAPI.getWorkbenchTurn(openId).then(next => {
         if (!live || !next) return
-        setTurn(prev => {
-          if (prev && isOpen(prev) && next.status === 'ready') changed.current()
-          return next
-        })
+        if (next.status === 'ready') changed.current()
+        put(next)
       }, () => undefined)
     }, TURN_POLL_MS)
     return () => { live = false; clearInterval(timer) }
-  }, [openId])
+  }, [openId, put])
 
   const ask = React.useCallback(async (scope: AskScope, text: string): Promise<WorkbenchAskResult> => {
     setError(null)
     const result = await window.electronAPI.askWorkbench(projectId, scope, text)
-    if (result.ok) setTurn(result.turn)
+    if (result.ok) {
+      put(result.turn)
+      setShownId(result.turn.id)
+    }
     return result
-  }, [projectId])
+  }, [projectId, put])
 
-  const keep = React.useCallback(async () => {
+  const act = React.useCallback(async (call: (id: string) => Promise<WorkbenchTurn | null>, filesChange: boolean) => {
     if (!turn) return
+    setError(null)
     try {
-      setTurn(await window.electronAPI.keepWorkbenchTurn(turn.id))
+      put(await call(turn.id))
+      if (filesChange) changed.current()
     } catch (err) {
       setError(message(err))
     }
-  }, [turn])
+  }, [turn, put])
 
-  const skip = React.useCallback(async () => {
-    if (!turn) return
-    try {
-      setTurn(await window.electronAPI.skipWorkbenchTurn(turn.id))
-      changed.current()
-    } catch (err) {
-      setError(message(err))
-    }
-  }, [turn])
+  const keep = React.useCallback(() => act(id => window.electronAPI.keepWorkbenchTurn(id), false), [act])
+  const skip = React.useCallback(() => act(id => window.electronAPI.skipWorkbenchTurn(id), true), [act])
+  const revert = React.useCallback(() => act(id => window.electronAPI.revertWorkbenchTurn(id), true), [act])
 
-  const dismiss = React.useCallback(() => setTurn(t => (t && !isOpen(t) && t.status !== 'ready' ? null : t)), [])
+  /** Opens a turn from History in the proposal panel */
+  const show = React.useCallback((id: string) => setShownId(id), [])
+  /** Closes the panel, unless the turn shown still needs Keep or Skip */
+  const dismiss = React.useCallback(() => setShownId(id => {
+    const t = all.find(x => x.id === id)
+    return t && isPending(t) ? id : null
+  }), [all])
 
-  return { turn, error, ask, keep, skip, dismiss, busy: isOpen(turn) }
+  return { turn, history, error, ask, keep, skip, revert, show, dismiss, busy: all.some(t => isOpen(t)) }
+}
+
+/**
+ * The kept turns tied to layers in the open file, resolved against it as it is now. Reloads
+ * whenever the file changes on disk (its version) or history changes.
+ */
+export function useFileHistory(projectId: string, file: string | null, version: string | null, historyKey: string) {
+  const [anchors, setAnchors] = React.useState<ResolvedAnchor[]>([])
+  const [tick, setTick] = React.useState(0)
+  React.useEffect(() => {
+    if (!file) { setAnchors([]); return }
+    let live = true
+    window.electronAPI.getWorkbenchFileHistory(projectId, file).then(a => { if (live) setAnchors(a) }, () => { if (live) setAnchors([]) })
+    return () => { live = false }
+  }, [projectId, file, version, historyKey, tick])
+
+  const reattach = React.useCallback(async (anchor: ResolvedAnchor, nodeId: string) => {
+    if (!file) return
+    await window.electronAPI.reattachWorkbenchAnchor(anchor.turnId, anchor.index, file, nodeId)
+    setTick(n => n + 1)
+  }, [file])
+
+  return { anchors, reattach }
 }
