@@ -548,6 +548,10 @@ export const RPC_CHANNELS = {
     REATTACH: 'workbench:reattach',
     // Adds jj next to the project's Git (colocated), when I ask
     INIT_JJ: 'workbench:initJj',
+    // New project: a React + Tailwind project in an empty folder, on a blank page
+    NEW_PROJECT: 'workbench:newProject',
+    // Runs the project's package install, when I ask (it downloads)
+    INSTALL_DEPS: 'workbench:installDeps',
   },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)

@@ -35,6 +35,22 @@ export function WorkbenchHome() {
     }
   }, [navigate, t])
 
+  // New project: an empty folder I pick (or make in the dialog) gets a React + Tailwind project and
+  // opens on its blank page. No framework questions (docs/workbench/plan.md → Decisions)
+  const newProject = React.useCallback(async () => {
+    const folder = await window.electronAPI.openFolderDialog()
+    if (!folder) return
+    setOpening(true)
+    try {
+      const { record, page } = await window.electronAPI.newWorkbenchProject(folder)
+      navigate(routes.view.workbench({ type: 'project', projectId: record.id, file: page }))
+    } catch (err) {
+      toast.error(t('workbench.home.newFailed'), { description: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setOpening(false)
+    }
+  }, [navigate, t])
+
   const remove = React.useCallback(async (p: WorkbenchProjectListing) => {
     await window.electronAPI.removeWorkbenchProject(p.id)
     projects.reload()
@@ -47,9 +63,14 @@ export function WorkbenchHome() {
     <div className="flex h-full flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-gutter">
         <h1 className="truncate text-label-lg font-semibold">{t('sidebar.workbench')}</h1>
-        <Button type="button" variant="secondary" onClick={openFolder} disabled={opening}>
-          <Glyph name="folder" className="size-4" /> {t('workbench.home.openFolder')}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="ghost" onClick={newProject} disabled={opening} title={t('workbench.home.newProjectHint')}>
+            <Glyph name="plus" className="size-4" /> {t('workbench.home.newProject')}
+          </Button>
+          <Button type="button" variant="secondary" onClick={openFolder} disabled={opening}>
+            <Glyph name="folder" className="size-4" /> {t('workbench.home.openFolder')}
+          </Button>
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -61,9 +82,14 @@ export function WorkbenchHome() {
             title={t('workbench.home.emptyTitle')}
             description={t('workbench.home.emptyDescription')}
           >
-            <Button type="button" variant="secondary" onClick={openFolder} disabled={opening}>
-              <Glyph name="folder" className="size-4" /> {t('workbench.home.openFolder')}
-            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" onClick={openFolder} disabled={opening}>
+                <Glyph name="folder" className="size-4" /> {t('workbench.home.openFolder')}
+              </Button>
+              <Button type="button" variant="ghost" onClick={newProject} disabled={opening}>
+                <Glyph name="plus" className="size-4" /> {t('workbench.home.newProject')}
+              </Button>
+            </div>
           </EntityListEmptyScreen>
         ) : (
           <>

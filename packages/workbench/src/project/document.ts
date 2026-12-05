@@ -35,6 +35,8 @@ export interface CanvasDocument {
   css: string
   theme: TailwindTheme
   notes: string[]
+  /** The project's dependencies aren't installed yet (a new project): the canvas offers Install */
+  needsInstall?: boolean
 }
 
 export function resolveInRoot(root: string, file: string): string {
@@ -65,9 +67,9 @@ export async function renderDocument(root: string, file: string, source: string,
     name: enclosingName(source, r.sourceRef.start) ?? r.tag ?? r.id,
     body: renderNode(r, { source }),
   }))
-  const { css, notes } = await compileCanvasCss(root, entry, collectClasses(parsed.roots))
+  const { css, notes, needsInstall } = await compileCanvasCss(root, entry, collectClasses(parsed.roots))
   const { theme } = loadProjectTheme(path.resolve(root))
-  return { file: rel, version: versionOf(source), roots: parsed.roots, frames, css, theme, notes }
+  return { file: rel, version: versionOf(source), roots: parsed.roots, frames, css, theme, notes, ...(needsInstall ? { needsInstall } : {}) }
 }
 
 export async function openDocument(root: string, file: string, entry?: string): Promise<CanvasDocument> {

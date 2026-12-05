@@ -865,6 +865,8 @@ export interface ElectronAPI {
   getWorkbenchFileHistory(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').ResolvedAnchor[]>
   reattachWorkbenchAnchor(turnId: string, index: number, file: string, nodeId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
   initWorkbenchJj(id: string): Promise<{ jj: boolean }>
+  newWorkbenchProject(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject & { page: string }>
+  installWorkbenchDependencies(id: string): Promise<{ ok: boolean; tool: string; output: string }>
 
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
   getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>

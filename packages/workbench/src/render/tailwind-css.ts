@@ -9,6 +9,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { compile } from 'tailwindcss'
 
@@ -16,6 +17,8 @@ export interface CanvasCss {
   css: string
   /** Why the CSS is missing or partial, in words */
   notes: string[]
+  /** The project's dependencies aren't installed; styled with Smith's copy of Tailwind */
+  needsInstall?: boolean
 }
 
 function inside(root: string, file: string): boolean {
@@ -35,14 +38,32 @@ function tailwindDir(root: string): string | null {
   return null
 }
 
+/**
+ * Smith's own copy of Tailwind (the one this package depends on), for a project whose
+ * dependencies aren't installed yet, such as a new one: its page gets styled before the download.
+ */
+function bundledTailwindDir(): string | null {
+  try {
+    const dir = path.dirname(createRequire(import.meta.url).resolve('tailwindcss/package.json'))
+    return existsSync(path.join(dir, 'index.css')) ? dir : null
+  } catch {
+    return null
+  }
+}
+
 export async function compileCanvasCss(root: string, entry: string | undefined, classes: Iterable<string>): Promise<CanvasCss> {
   const notes: string[] = []
   if (!entry) return { css: '', notes: ['No Tailwind v4 stylesheet found, so the canvas shows the markup without the project\'s styles.'] }
   const projectRoot = path.resolve(root)
   const entryAbs = path.resolve(projectRoot, entry)
   if (!inside(projectRoot, entryAbs)) throw new Error(`${entry} is outside the project`)
-  const tw = tailwindDir(projectRoot)
-  if (!tw) return { css: '', notes: ['Tailwind isn\'t installed in this project yet (run its package manager\'s install), so the canvas has no styles.'] }
+  let tw = tailwindDir(projectRoot)
+  const usingBundled = !tw
+  if (!tw) {
+    tw = bundledTailwindDir()
+    if (!tw) return { css: '', notes: ['Tailwind isn\'t installed in this project yet (run its package manager\'s install), so the canvas has no styles.'] }
+    notes.push('This project\'s dependencies aren\'t installed yet, so the canvas styles it with Smith\'s copy of Tailwind until they are.')
+  }
 
   const skippedPlugins: string[] = []
   const compiler = await compile(readFileSync(entryAbs, 'utf8'), {
@@ -65,5 +86,5 @@ export async function compileCanvasCss(root: string, entry: string | undefined, 
     },
   })
   if (skippedPlugins.length) notes.push(`Tailwind plugins aren't loaded on the canvas yet: ${skippedPlugins.join(', ')}.`)
-  return { css: compiler.build([...classes]), notes }
+  return { css: compiler.build([...classes]), notes, ...(usingBundled ? { needsInstall: true } : {}) }
 }

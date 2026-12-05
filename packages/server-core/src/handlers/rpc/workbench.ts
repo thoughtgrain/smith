@@ -9,12 +9,13 @@
  *   file is never overwritten; the canvas gets the new version back instead.
  */
 
+import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { CONFIG_DIR } from '@craft-agent/shared/config'
 import {
-  ProjectRegistry, SidecarError, openDocument, projectId, scanProject,
+  ProjectRegistry, createProject, installDependencies, packageManager, NEW_PROJECT_PAGE, type InstallResult, SidecarError, openDocument, projectId, scanProject,
   type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult,
   type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
 } from '@craft-agent/workbench'
@@ -42,6 +43,8 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.FILE_HISTORY,
   RPC_CHANNELS.workbench.REATTACH,
   RPC_CHANNELS.workbench.INIT_JJ,
+  RPC_CHANNELS.workbench.NEW_PROJECT,
+  RPC_CHANNELS.workbench.INSTALL_DEPS,
 ] as const
 
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult }
@@ -79,6 +82,22 @@ export function registerWorkbenchHandlers(
     const record = await registry.touch(scan)
     log.info(`[workbench] opened ${scan.root}: ${scan.framework}, ${scan.styling}, ${scan.canvasFiles.length} canvas files`)
     return { record, scan }
+  })
+
+  server.handle(RPC_CHANNELS.workbench.NEW_PROJECT, async (_ctx, folder: string): Promise<WorkbenchProject & { page: string }> => {
+    if (typeof folder !== 'string' || !folder.trim()) throw new Error('Pick an empty folder for the new project')
+    await createProject(folder)
+    const scan = scanProject(folder)
+    const record = await registry.touch(scan)
+    log.info(`[workbench] new project in ${scan.root}`)
+    return { record, scan, page: NEW_PROJECT_PAGE }
+  })
+
+  server.handle(RPC_CHANNELS.workbench.INSTALL_DEPS, async (_ctx, id: string): Promise<InstallResult> => {
+    const { record } = await project(id)
+    const tool = packageManager(record.root, cmd => spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status === 0)
+    log.info(`[workbench] ${tool} install in ${record.root}`)
+    return installDependencies(record.root, tool)
   })
 
   server.handle(RPC_CHANNELS.workbench.GET_PROJECT, async (_ctx, id: string): Promise<WorkbenchProject> => {

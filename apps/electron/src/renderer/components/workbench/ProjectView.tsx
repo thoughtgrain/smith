@@ -21,6 +21,7 @@ import { Inspector } from './Inspector'
 import { LayersTree } from './LayersTree'
 import { BREAKPOINTS, defaultBreakpoint, type BreakpointId } from './patterns'
 import { HistoryList } from './HistoryList'
+import { InstallBanner } from './InstallBanner'
 import { TurnPanel } from './TurnPanel'
 import { useCanvasDocument, useFileHistory, useWorkbenchTurn } from './useWorkbench'
 
@@ -246,7 +247,8 @@ export function ProjectView({ project, file }: Props) {
                 onSelect={setSelectedId}
                 onReady={onReady}
               />
-              {document.notes.length > 0 && (
+              {document.needsInstall && <InstallBanner projectId={record.id} onInstalled={reload} />}
+              {document.notes.length > 0 && !document.needsInstall && (
                 <div className="absolute left-3 top-3 max-w-[60%] rounded-md bg-raised px-3 py-2 text-caption text-secondary shadow-elev-1">
                   {document.notes.map(n => <p key={n}>{n}</p>)}
                 </div>

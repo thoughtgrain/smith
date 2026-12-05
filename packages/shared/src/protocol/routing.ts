@@ -123,6 +123,8 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.workbench.FILE_HISTORY,
   RPC_CHANNELS.workbench.REATTACH,
   RPC_CHANNELS.workbench.INIT_JJ,
+  RPC_CHANNELS.workbench.NEW_PROJECT,
+  RPC_CHANNELS.workbench.INSTALL_DEPS,
 
   // theme — app/OS-level preferences, not workspace content
   RPC_CHANNELS.theme.GET_SYSTEM_PREFERENCE,

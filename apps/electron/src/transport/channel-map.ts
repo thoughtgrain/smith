@@ -495,6 +495,8 @@ export const CHANNEL_MAP = {
   getWorkbenchFileHistory: invoke(RPC_CHANNELS.workbench.FILE_HISTORY),
   reattachWorkbenchAnchor: invoke(RPC_CHANNELS.workbench.REATTACH),
   initWorkbenchJj: invoke(RPC_CHANNELS.workbench.INIT_JJ),
+  newWorkbenchProject: invoke(RPC_CHANNELS.workbench.NEW_PROJECT),
+  installWorkbenchDependencies: invoke(RPC_CHANNELS.workbench.INSTALL_DEPS),
   getFeedOverview: invoke(RPC_CHANNELS.feed.GET_OVERVIEW),
   listFeed: invoke(RPC_CHANNELS.feed.LIST),
   refreshFeed: invoke(RPC_CHANNELS.feed.REFRESH),
