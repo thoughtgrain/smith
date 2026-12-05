@@ -20,6 +20,7 @@ import AppearanceSettingsPage from './AppearanceSettingsPage'
 import InputSettingsPage from './InputSettingsPage'
 import WritingSettingsPage from './WritingSettingsPage'
 import WorkbenchSettingsPage from './WorkbenchSettingsPage'
+import FeaturesSettingsPage from './FeaturesSettingsPage'
 import PrivacySettingsPage from './PrivacySettingsPage'
 import WorkspaceSettingsPage from './WorkspaceSettingsPage'
 import PermissionsSettingsPage from './PermissionsSettingsPage'
@@ -37,6 +38,7 @@ export const SETTINGS_PAGE_COMPONENTS: Record<SettingsSubpage, ComponentType> = 
   app: AppSettingsPage,
   ai: AiSettingsPage,
   privacy: PrivacySettingsPage,
+  features: FeaturesSettingsPage,
   appearance: AppearanceSettingsPage,
   writing: WritingSettingsPage,
   workbench: WorkbenchSettingsPage,

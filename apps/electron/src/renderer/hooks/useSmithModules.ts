@@ -8,8 +8,11 @@ import type { SmithModules, SmithModulesState } from '@craft-agent/shared/config
 
 type Modules = Required<SmithModules>
 
-/** Until the server answers, everything optional counts as off: nothing appears and then vanishes. */
-const ALL_OFF: Modules = { claude: false }
+/**
+ * Until the server answers: Claude sign-in counts as off (nothing appears and then vanishes), and
+ * the features as on, their default, so most people never see them flicker in.
+ */
+const ALL_OFF: Modules = { claude: false, writing: true, workbench: true, feed: true }
 const CHANGED_EVENT = 'smith:modules-changed'
 
 let cached: Modules | null = null
@@ -40,4 +43,12 @@ export function useSmithModules(): Modules {
     return () => { live = false; window.removeEventListener(CHANGED_EVENT, onChange) }
   }, [])
   return modules
+}
+
+/** Settings pages that belong to a feature module, hidden while it's off */
+const FEATURE_SETTINGS: Record<string, keyof Modules> = { writing: 'writing', workbench: 'workbench' }
+
+export function settingsPageVisible(id: string, modules: Modules): boolean {
+  const owner = FEATURE_SETTINGS[id]
+  return owner === undefined || modules[owner]
 }

@@ -24,6 +24,7 @@ import { registerPagesHandlers } from './pages'
 import { registerWritingHandlers } from './writing'
 import { registerFeedHandlers } from './feed'
 import { registerWorkbenchHandlers } from './workbench'
+import { featureServer } from './feature-gate'
 import { registerSkillsHandlers } from './skills'
 import { registerSourcesHandlers } from './sources'
 import { registerStatusesHandlers } from './statuses'
@@ -55,9 +56,10 @@ export function registerCoreRpcHandlers(
   registerSettingsHandlers(server, deps)
   registerProjectsHandlers(server, deps)
   registerPagesHandlers(server, deps)
-  registerWritingHandlers(server, deps)
-  registerFeedHandlers(server, deps)
-  registerWorkbenchHandlers(server, deps)
+  // Smith's feature modules: each refuses its channels while it's off (Settings → Features)
+  registerWritingHandlers(featureServer(server, 'writing'), deps)
+  registerFeedHandlers(featureServer(server, 'feed'), deps)
+  registerWorkbenchHandlers(featureServer(server, 'workbench'), deps)
   registerPrWatchHandlers(server, deps)
   registerCodingReposHandlers(server, deps)
   registerSkillsHandlers(server, deps)

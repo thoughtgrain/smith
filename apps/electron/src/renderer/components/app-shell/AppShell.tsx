@@ -135,6 +135,7 @@ import { WRITING_SECTION_LIST, writingSectionInfo, folderName } from "../writing
 import { FeedNavigator } from "../feed/FeedNavigator"
 import { FEED_SECTION_LIST, FOLLOWING_SECTION, feedSectionTitle, hostOf } from "../feed/feed-sections"
 import { useFeedOverview } from "../feed/useFeed"
+import { useSmithModules } from "@/hooks/useSmithModules"
 import { Glyph } from "@craft-agent/ui"
 import { APP_EVENTS, AGENT_EVENTS, type AutomationFilterKind, AUTOMATION_TYPE_TO_FILTER_KIND } from "../automations/types"
 import { useAutomations } from "@/hooks/useAutomations"
@@ -245,7 +246,9 @@ function AppShellContent({
 
   const { t } = useTranslation()
   // Feed's counts for the sidebar and titles (one shared store; components/feed/useFeed.ts)
-  const { overview: feedOverview } = useFeedOverview()
+  // Smith's feature modules (Settings → Features): a feature that's off leaves the sidebar
+  const smithModules = useSmithModules()
+  const { overview: feedOverview } = useFeedOverview(smithModules.feed)
 
   // Get hotkey labels from centralized action registry
   const newChatHotkey = useActionLabel('app.newChat').hotkey
@@ -2362,7 +2365,7 @@ function AppShellContent({
         onClick: () => handleJumpToProjectSessions(p.config.id),
       })),
     },
-    {
+    ...(!smithModules.writing ? [] : [{
       id: "nav:writing",
       title: t("sidebar.writing"),
       icon: <Glyph name="pen" className="h-3.5 w-3.5" />,
@@ -2379,8 +2382,8 @@ function AppShellContent({
         variant: (isWritingNavigation(navState) && navState.section === info.section) ? "default" as const : "ghost" as const,
         onClick: () => navigate(routes.view.writing(info.section)),
       })),
-    },
-    {
+    }] satisfies SidebarNavItem[]),
+    ...(!smithModules.feed ? [] : [{
       id: "nav:feed",
       title: t("sidebar.feed"),
       label: feedOverview && feedOverview.counts.unread > 0 ? String(feedOverview.counts.unread) : undefined,
@@ -2392,14 +2395,14 @@ function AppShellContent({
       expanded: isExpanded('nav:feed'),
       onToggle: () => toggleExpanded('nav:feed'),
       items: feedSidebarItems,
-    },
-    {
+    }] satisfies SidebarNavItem[]),
+    ...(!smithModules.workbench ? [] : [{
       id: "nav:workbench",
       title: t("sidebar.workbench"),
       icon: <Glyph name="layers" className="h-3.5 w-3.5" />,
       variant: isWorkbenchNavigation(navState) ? "default" : "ghost",
       onClick: () => navigate(routes.view.workbench()),
-    },
+    }] satisfies SidebarNavItem[]),
     {
       id: "nav:pages",
       title: t("sidebar.pages"),

@@ -17,6 +17,7 @@ import {
 import { CraftAgentsSymbol } from "../icons/CraftAgentsSymbol"
 import { SquarePenRounded } from "../icons/SquarePenRounded"
 import { SETTINGS_ICONS } from "../icons/SettingsIcons"
+import { settingsPageVisible, useSmithModules } from "@/hooks/useSmithModules"
 import { TopBarButton } from "../ui/TopBarButton"
 import {
   EDIT_MENU,
@@ -147,6 +148,7 @@ export function DesktopAppMenu({
   onToggleFocusMode,
 }: AppMenuProps) {
   const { t } = useTranslation()
+  const modules = useSmithModules()
   const [isDebugMode, setIsDebugMode] = useState(false)
 
   const newChatHotkey = useActionLabel('app.newChat').hotkey
@@ -205,7 +207,7 @@ export function DesktopAppMenu({
               {settingsHotkey && <DropdownMenuShortcut className="pl-6">{settingsHotkey}</DropdownMenuShortcut>}
             </StyledDropdownMenuItem>
             <StyledDropdownMenuSeparator />
-            {SETTINGS_ITEMS.map((item) => {
+            {SETTINGS_ITEMS.filter(item => settingsPageVisible(item.id, modules)).map((item) => {
               const Icon = SETTINGS_ICONS[item.id]
               return (
                 <StyledDropdownMenuItem

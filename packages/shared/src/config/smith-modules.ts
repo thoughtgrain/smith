@@ -1,7 +1,12 @@
 /**
  * Smith's optional modules: parts of the app that can be switched off as a whole.
  *
- * The first is **Claude sign-in**: upstream's Claude backend (ClaudeAgent on Anthropic's Claude
+ * **Features** (Settings → Features): Writing, Workbench and Feed, each on by default. Off hides
+ * the feature everywhere (sidebar, its view, its settings page) and the server refuses its
+ * channels (`assertSmithModuleEnabled`), so nothing of it runs, fetches or watches. Its data stays
+ * on disk and comes back when it's turned on again.
+ *
+ * **Claude sign-in**: upstream's Claude backend (ClaudeAgent on Anthropic's Claude
  * Agent SDK and its native `claude` binary). The code ships unchanged so upstream merges stay
  * simple; this switch decides whether it may run. Off by default, because the binary talks to
  * Anthropic beyond the model requests themselves (telemetry, error reports, update checks).
@@ -20,6 +25,12 @@ import { loadStoredConfig, saveConfig } from './storage.ts';
 export interface SmithModules {
   /** Claude sign-in: upstream's Claude Agent SDK backend. */
   claude?: boolean;
+  /** Writing: the daily page, drafts and the margin (on by default) */
+  writing?: boolean;
+  /** Workbench: the design canvas on a project's code (on by default) */
+  workbench?: boolean;
+  /** Feed: followed sites and topics (on by default) */
+  feed?: boolean;
 }
 
 export type SmithModuleId = keyof SmithModules;
@@ -36,7 +47,26 @@ export interface SmithModulesState {
 
 export const SMITH_MODULE_DEFAULTS: Required<SmithModules> = {
   claude: false,
+  writing: true,
+  workbench: true,
+  feed: true,
 };
+
+/** The modules Settings → Features lists, in its order */
+export const FEATURE_MODULES = ['writing', 'workbench', 'feed'] as const satisfies readonly SmithModuleId[];
+export type FeatureModuleId = (typeof FEATURE_MODULES)[number];
+
+const FEATURE_NAMES: Record<FeatureModuleId, string> = { writing: 'Writing', workbench: 'Workbench', feed: 'Feed' };
+
+/** What a refused call says while a feature is off */
+export function featureOffMessage(id: FeatureModuleId): string {
+  return `${FEATURE_NAMES[id]} is turned off. Turn it on in Settings → Features.`;
+}
+
+/** Throws the readable message when a feature is off. The server calls it before each of the feature's channels. */
+export function assertFeatureEnabled(id: FeatureModuleId): void {
+  if (!isSmithModuleEnabled(id)) throw new Error(featureOffMessage(id));
+}
 
 function envModules(): Set<string> {
   return new Set(

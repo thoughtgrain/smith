@@ -124,7 +124,7 @@ Upstream's own feature docs (sources, permissions, automations, themes, the head
 
 The first version of Smith deleted what I didn't want: about 18,000 lines of upstream's code, most of it the Claude backend. Every upstream release then came back as conflicts in files I'd deleted. So now the rule is to switch things off instead of cutting them out:
 
-- **Modules** turn a whole feature on or off. Claude sign-in is the first (`packages/shared/src/config/smith-modules.ts`, off by default). Writing, Workbench and Feed are next.
+- **Modules** turn a whole feature on or off (`packages/shared/src/config/smith-modules.ts`). Claude sign-in is off by default (Settings → AI). Writing, Workbench and Feed are on by default and switch in Settings → Features: one that's off leaves the sidebar, its view and its settings page, and the server refuses its channels (`server-core/src/handlers/rpc/feature-gate.ts`), so nothing of it runs or fetches. Its files stay.
 - **Privacy switches** sit in front of each outbound call (`packages/shared/src/config/smith-privacy.ts`, all off by default).
 - **Flags** hide upstream features that can't work in Smith, like the update controls (`APP_UPDATES_ENABLED` in `packages/shared/src/branding.ts`).
 - **Smith's own code lives in its own files** wherever it can, and touches upstream files with one-line calls.

@@ -79,8 +79,13 @@ export async function refreshFeed(force: boolean): Promise<void> {
   }
 }
 
-export function useFeedOverview(): OverviewState {
-  return React.useSyncExternalStore(subscribe, () => overviewState, () => overviewState)
+const NO_SUBSCRIBE = () => () => undefined
+const EMPTY: OverviewState = { overview: null, error: null, refreshing: false }
+
+/** Feed's counts, shared. `enabled` false (Feed turned off) neither loads nor listens */
+export function useFeedOverview(enabled = true): OverviewState {
+  const state = React.useSyncExternalStore(enabled ? subscribe : NO_SUBSCRIBE, () => overviewState, () => overviewState)
+  return enabled ? state : EMPTY
 }
 
 /** Keeps the feeds fresh while the component that calls it is mounted (Feed's navigator) */

@@ -386,6 +386,7 @@ const SETTINGS_ICONS: Record<SettingsSubpage, string> = {
   app: 'ToggleRight',
   ai: 'Sparkles',
   privacy: 'Lock',
+  features: 'LayoutGrid',
   appearance: 'Palette',
   writing: 'PenLine',
   workbench: 'Layers',

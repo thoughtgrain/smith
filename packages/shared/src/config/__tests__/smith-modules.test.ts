@@ -29,6 +29,9 @@ function run(script: string, env: Record<string, string> = {}): { out: unknown; 
   return { out: JSON.parse(lines[lines.length - 1]!), dir };
 }
 
+/** Writing, Workbench and Feed: on unless turned off */
+const FEATURES_ON = { writing: true, workbench: true, feed: true };
+
 function cleanup(dir: string) {
   rmSync(dir, { recursive: true, force: true });
 }
@@ -42,7 +45,7 @@ describe('Claude sign-in module', () => {
       console.log(JSON.stringify({ before, after, again: m.isSmithModuleEnabled('claude') }));
     `);
     try {
-      expect(out).toEqual({ before: { claude: false }, after: { claude: true }, again: true });
+      expect(out).toEqual({ before: { ...FEATURES_ON, claude: false }, after: { ...FEATURES_ON, claude: true }, again: true });
       const config = JSON.parse(readFileSync(join(dir, 'config.json'), 'utf-8'));
       expect(config.modules).toEqual({ claude: true });
     } finally {
@@ -56,7 +59,7 @@ describe('Claude sign-in module', () => {
       console.log(JSON.stringify(m.getSmithModules()));
     `, { SMITH_MODULES: 'claude' });
     try {
-      expect(out).toEqual({ claude: true });
+      expect(out).toEqual({ ...FEATURES_ON, claude: true });
     } finally {
       cleanup(dir);
     }
@@ -114,7 +117,32 @@ describe('Claude sign-in module', () => {
       console.log(JSON.stringify(m.getSmithModules()));
     `);
     try {
-      expect(out).toEqual({ claude: true });
+      expect(out).toEqual({ ...FEATURES_ON, claude: true });
+    } finally {
+      cleanup(dir);
+    }
+  });
+});
+
+describe('feature modules', () => {
+  it('Writing, Workbench and Feed are on by default; one turned off stays off and refuses', () => {
+    const { out, dir } = run(`
+      const m = await import(${src('config/smith-modules.ts')});
+      const before = m.getSmithModules();
+      m.setSmithModules({ feed: false });
+      let refused = null;
+      try { m.assertFeatureEnabled('feed') } catch (e) { refused = e.message }
+      let workbench = 'ok';
+      try { m.assertFeatureEnabled('workbench') } catch (e) { workbench = e.message }
+      console.log(JSON.stringify({ before, after: m.getSmithModules(), refused, workbench }));
+    `);
+    try {
+      expect(out).toEqual({
+        before: { ...FEATURES_ON, claude: false },
+        after: { ...FEATURES_ON, feed: false, claude: false },
+        refused: 'Feed is turned off. Turn it on in Settings → Features.',
+        workbench: 'ok',
+      });
     } finally {
       cleanup(dir);
     }

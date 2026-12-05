@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import type { DetailsPageMeta } from '@/lib/navigation-registry'
 import type { SettingsSubpage } from '../../../shared/types'
 import { SETTINGS_ITEMS } from '../../../shared/menu-schema'
+import { settingsPageVisible, useSmithModules } from '@/hooks/useSmithModules'
 import { SETTINGS_ICONS } from '@/components/icons/SettingsIcons'
 
 export const meta: DetailsPageMeta = {
@@ -138,14 +139,15 @@ export default function SettingsNavigator({
 }: SettingsNavigatorProps) {
   const { t } = useTranslation()
 
+  const modules = useSmithModules()
   const settingsItems: SettingsItem[] = useMemo(() =>
-    SETTINGS_ITEMS.map((item) => ({
+    SETTINGS_ITEMS.filter(item => settingsPageVisible(item.id, modules)).map((item) => ({
       id: item.id,
       label: t(item.labelKey),
       icon: SETTINGS_ICONS[item.id],
       description: t(item.descriptionKey),
     })),
-    [t]
+    [t, modules]
   )
 
   return (

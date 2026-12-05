@@ -1,5 +1,5 @@
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getSmithModules, setSmithModules, type SmithModules, type SmithModulesState } from '@craft-agent/shared/config/smith-modules'
+import { SMITH_MODULE_DEFAULTS, getSmithModules, setSmithModules, type SmithModuleId, type SmithModules, type SmithModulesState } from '@craft-agent/shared/config/smith-modules'
 import { resolveBackendRuntimePaths } from '@craft-agent/shared/agent/backend/internal/runtime-resolver'
 import { getHostRuntime } from '../../model-fetchers/runtime'
 import type { RpcServer } from '@craft-agent/server-core/transport'
@@ -31,7 +31,11 @@ export function registerModulesHandlers(server: RpcServer, _deps: HandlerDeps): 
 
   server.handle(RPC_CHANNELS.modules.SET, async (_ctx, patch: SmithModules) => {
     const safe: SmithModules = {}
-    if (patch && typeof patch === 'object' && typeof patch.claude === 'boolean') safe.claude = patch.claude
+    if (patch && typeof patch === 'object') {
+      for (const id of Object.keys(SMITH_MODULE_DEFAULTS) as SmithModuleId[]) {
+        if (typeof patch[id] === 'boolean') safe[id] = patch[id]
+      }
+    }
     const next = setSmithModules(safe)
     if (!next) throw new Error('Could not save the module settings: config.json could not be loaded')
     return state(next)

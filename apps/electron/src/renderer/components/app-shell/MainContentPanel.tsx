@@ -57,6 +57,8 @@ import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
 import { sharedProjectId } from '@/lib/project-move'
+import { useSmithModules } from '@/hooks/useSmithModules'
+import { FeatureOffPanel } from './FeatureOffPanel'
 
 export interface MainContentPanelProps {
   /** Whether both sidebar and navigator are hidden (focus mode / CMD+.) */
@@ -77,6 +79,8 @@ export function MainContentPanel({
   navStateOverride,
 }: MainContentPanelProps) {
   const { t } = useTranslation()
+  // Smith's feature modules: a view whose feature is off shows the way to its switch
+  const smithModules = useSmithModules()
   const globalNavState = useNavigationState()
   const navState = navStateOverride ?? globalNavState
   const {
@@ -390,7 +394,7 @@ export function MainContentPanel({
   if (isWritingNavigation(navState)) {
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
-        <WritingPage navState={navState} />
+        {smithModules.writing ? <WritingPage navState={navState} /> : <FeatureOffPanel feature="writing" />}
       </Panel>
     )
   }
@@ -399,7 +403,7 @@ export function MainContentPanel({
   if (isFeedNavigation(navState)) {
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
-        <FeedPage navState={navState} />
+        {smithModules.feed ? <FeedPage navState={navState} /> : <FeatureOffPanel feature="feed" />}
       </Panel>
     )
   }
@@ -408,7 +412,7 @@ export function MainContentPanel({
   if (isWorkbenchNavigation(navState)) {
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
-        <WorkbenchPage navState={navState} />
+        {smithModules.workbench ? <WorkbenchPage navState={navState} /> : <FeatureOffPanel feature="workbench" />}
       </Panel>
     )
   }
