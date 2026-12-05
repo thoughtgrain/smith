@@ -52,3 +52,16 @@ describe('new project', () => {
     expect(packageManager(root, cmd => cmd === 'bun')).toBe('pnpm')
   })
 })
+
+describe('findComponent', () => {
+  test("finds the file and root layer that define a component, and nothing for a library's", async () => {
+    const { findComponent } = await import('../src/project/components')
+    const root = mkdtempSync(path.join(tmpdir(), 'wb-comp-'))
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(path.join(root, 'src/ui'), { recursive: true })
+    writeFileSync(path.join(root, 'src/ui/Card.tsx'), 'import x from "y"\n\nexport function Card({ children }) {\n  return <article className="rounded-lg p-4">{children}</article>\n}\n')
+    writeFileSync(path.join(root, 'src/App.tsx'), 'export const App = () => <main><Card>Hi</Card></main>\n')
+    expect(await findComponent(root, ['src/App.tsx', 'src/ui/Card.tsx'], 'Card')).toEqual({ name: 'Card', file: 'src/ui/Card.tsx', line: 4, rootId: 'r0' })
+    expect(await findComponent(root, ['src/App.tsx', 'src/ui/Card.tsx'], 'Dialog.Root')).toBeNull()
+  })
+})

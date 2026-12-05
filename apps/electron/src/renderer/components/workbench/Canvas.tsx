@@ -13,7 +13,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  hitTest, indexBoxes, toCanvas, toScreen, zoomAt, clampZoom, siblingOf, describeLayer, layerName,
+  editableText, hitTest, indexBoxes, toCanvas, toScreen, zoomAt, clampZoom, siblingOf, describeLayer, layerName,
   type CanvasFrame as FrameData, type HostToFrame, type Layer, type NodeBox, type Viewport,
 } from '@craft-agent/workbench/canvas'
 import { cn } from '@/lib/utils'
@@ -33,6 +33,8 @@ interface Props {
   onSelect: (id: string | null) => void
   /** Called with a function that sends a message to the frame holding a node */
   onReady?: (send: (nodeId: string, message: HostToFrame) => void) => void
+  /** A text layer's words were edited on the canvas (double-click or Return): write them */
+  onEditText?: (layerId: string, textId: string, before: string, after: string) => void
 }
 
 interface Placed {
@@ -46,7 +48,7 @@ export function rootOf(nodeId: string): string {
   return nodeId.split('.')[0]!
 }
 
-export function Canvas({ frames, css, width, layers, selectedId, onSelect, onReady }: Props) {
+export function Canvas({ frames, css, width, layers, selectedId, onSelect, onReady, onEditText }: Props) {
   const { t } = useTranslation()
   const container = React.useRef<HTMLDivElement>(null)
   const handles = React.useRef(new Map<string, CanvasFrameHandle>())
@@ -56,6 +58,32 @@ export function Canvas({ frames, css, width, layers, selectedId, onSelect, onRea
   const [announcement, setAnnouncement] = React.useState('')
   const fitted = React.useRef(false)
   const drag = React.useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null)
+  /** Text being edited on the canvas: the layer, its text node, the words before, and now */
+  const [editing, setEditing] = React.useState<{ layerId: string; textId: string; before: string; text: string } | null>(null)
+
+  const previewText = (layerId: string, text: string) =>
+    handles.current.get(rootOf(layerId))?.send({ type: 'text', id: layerId, text })
+
+  /** Starts editing a layer's words, when it shows plain text and nothing else */
+  const startEditing = (layerId: string) => {
+    const node = layers.get(layerId)?.node
+    const editable = node && onEditText ? editableText(node) : null
+    if (!editable) return false
+    setEditing({ layerId, textId: editable.textId, before: editable.text, text: editable.text })
+    return true
+  }
+  const finishEditing = (commit: boolean) => {
+    if (!editing) return
+    if (commit && editing.text.trim() && editing.text !== editing.before) {
+      onEditText?.(editing.layerId, editing.textId, editing.before, editing.text)
+    } else {
+      previewText(editing.layerId, editing.before)
+    }
+    setEditing(null)
+    container.current?.focus({ preventScroll: true })
+  }
+  // A new document (written, reloaded) ends any edit
+  React.useEffect(() => setEditing(null), [frames])
 
   const placed: Placed[] = React.useMemo(
     () => frames.map((frame, i) => ({ frame, x: i * (width + GAP), y: LABEL_H })),
@@ -146,7 +174,12 @@ export function Canvas({ frames, css, width, layers, selectedId, onSelect, onRea
   function onPointerUp(e: React.PointerEvent) {
     const d = drag.current
     drag.current = null
-    if (d && !d.moved && e.button === 0) select(nodeAt(pointAt(e)))
+    if (d && !d.moved && e.button === 0) {
+      const id = nodeAt(pointAt(e))
+      select(id)
+      // A double-click on a text layer edits its words in place
+      if (e.detail === 2 && id) startEditing(id)
+    }
   }
 
   // Wheel pans; pinch (which Chromium reports as ctrl + wheel) or ⌘ + wheel zooms about the pointer
@@ -177,7 +210,13 @@ export function Canvas({ frames, css, width, layers, selectedId, onSelect, onRea
     switch (e.key) {
       case 'ArrowDown': next = current ? siblingOf(layers, current, 1) ?? current : first; break
       case 'ArrowUp': next = current ? siblingOf(layers, current, -1) ?? current : first; break
-      case 'Enter': next = current ? layers.get(current)?.childIds[0] ?? current : first; break
+      case 'Enter': {
+        // Into the first child; on a text layer with none, edit its words
+        const child = current ? layers.get(current)?.childIds[0] : undefined
+        if (current && !child && startEditing(current)) { e.preventDefault(); return }
+        next = current ? child ?? current : first
+        break
+      }
       case 'Escape': next = current ? layers.get(current)?.parentId ?? null : null; break
       case '+': case '=': zoomBy(1.25); e.preventDefault(); return
       case '-': zoomBy(0.8); e.preventDefault(); return
@@ -238,6 +277,34 @@ export function Canvas({ frames, css, width, layers, selectedId, onSelect, onRea
           ))}
         </div>
 
+        {editing && (() => {
+          const b = box(editing.layerId)
+          if (!b) return null
+          return (
+            <textarea
+              autoFocus
+              aria-label={t('workbench.canvas.editText')}
+              aria-describedby="wb-text-help"
+              value={editing.text}
+              onPointerDown={e => e.stopPropagation()}
+              onPointerUp={e => e.stopPropagation()}
+              onChange={e => {
+                const text = e.target.value
+                setEditing(ed => (ed ? { ...ed, text } : ed))
+                previewText(editing.layerId, text)
+              }}
+              onKeyDown={e => {
+                e.stopPropagation()
+                if (e.key === 'Escape') { e.preventDefault(); finishEditing(false) }
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finishEditing(true) }
+              }}
+              onBlur={() => finishEditing(true)}
+              className="absolute z-10 resize-none rounded-sm bg-raised px-1 text-label text-foreground shadow-elev-2 outline outline-2 outline-accent"
+              style={{ left: b.left, top: b.top + b.height + 4, width: Math.max(b.width, 220), height: 64 }}
+            />
+          )
+        })()}
+
         {/* Overlay, in screen space */}
         {hoverBox && (
           <div aria-hidden="true" className="pointer-events-none absolute border border-accent" style={hoverBox} />
@@ -263,7 +330,8 @@ export function Canvas({ frames, css, width, layers, selectedId, onSelect, onRea
         <button type="button" onClick={() => zoomBy(1.25)} title={t('workbench.canvas.zoomInKey')} aria-label={t('workbench.canvas.zoomIn')} className="inline-flex size-control items-center justify-center rounded-md text-label state-overlay">+</button>
       </div>
 
-      <p id="wb-canvas-help" className="sr-only">{t('workbench.canvas.help')}</p>
+      <p id="wb-canvas-help" className="sr-only">{t('workbench.canvas.help')} {onEditText ? t('workbench.canvas.helpEditText') : ''}</p>
+      <p id="wb-text-help" className="sr-only">{t('workbench.canvas.editTextHelp')}</p>
       <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
     </div>
   )

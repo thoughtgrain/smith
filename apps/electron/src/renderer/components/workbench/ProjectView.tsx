@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
 import {
-  flattenLayers, type Control, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
+  flattenLayers, type ComponentDefinition, type Control, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
 } from '@craft-agent/workbench/canvas'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
@@ -110,6 +110,30 @@ export function ProjectView({ project, file }: Props) {
 
   const node = selectedId ? layers.get(selectedId)?.node ?? null : null
 
+  // A component instance: changes go to this call site; its definition can be opened instead
+  const [definition, setDefinition] = React.useState<ComponentDefinition | null>(null)
+  React.useEffect(() => {
+    setDefinition(null)
+    if (node?.kind !== 'component' || !node.tag) return
+    let live = true
+    window.electronAPI.findWorkbenchComponent(record.id, node.tag).then(d => { if (live) setDefinition(d) }, () => undefined)
+    return () => { live = false }
+  }, [record.id, node?.id, node?.kind, node?.tag])
+  // Selected once the definition's file opens
+  const selectAfterOpen = React.useRef<string | null>(null)
+  const openComponent = React.useCallback(() => {
+    if (!definition) return
+    selectAfterOpen.current = definition.rootId
+    navigate(routes.view.workbench({ type: 'project', projectId: record.id, file: definition.file }))
+  }, [definition, navigate, record.id])
+  React.useEffect(() => {
+    const pending = selectAfterOpen.current
+    if (pending && document && layers.has(pending)) {
+      selectAfterOpen.current = null
+      setSelectedId(pending)
+    }
+  }, [document, layers])
+
   // History on layers: kept turns anchored to the selected layer, or to one inside it
   const layerHistory = React.useMemo(() => {
     if (!selectedId) return []
@@ -134,6 +158,12 @@ export function ProjectView({ project, file }: Props) {
     send.current?.(node.id, { type: 'preview', id: node.id, classes: next })
     enqueue(node.id, control.id, op, label)
   }, [node, enqueue])
+
+  // Words edited on the canvas: the frame already shows them; the queue writes setText
+  const onEditText = React.useCallback((layerId: string, textId: string, before: string, after: string) => {
+    const short = (s: string) => (s.length > 24 ? `${s.slice(0, 24)}…` : s)
+    enqueue(layerId, 'text', { op: 'setText', id: textId, text: after }, `${t('workbench.inspector.text')} “${short(before)}” → “${short(after)}”`)
+  }, [enqueue, t])
 
   const onReady = React.useCallback((fn: (nodeId: string, message: HostToFrame) => void) => { send.current = fn }, [])
 
@@ -246,6 +276,7 @@ export function ProjectView({ project, file }: Props) {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 onReady={onReady}
+                onEditText={onEditText}
               />
               {document.needsInstall && <InstallBanner projectId={record.id} onInstalled={reload} />}
               {document.notes.length > 0 && !document.needsInstall && (
@@ -274,6 +305,7 @@ export function ProjectView({ project, file }: Props) {
             editModel={editModel}
             history={layerHistory}
             onShowTurn={turns.show}
+            component={node?.kind === 'component' ? { definition, open: openComponent } : undefined}
           />
         </aside>
       </div>

@@ -404,6 +404,7 @@ const EXPECTED_CHANNELS: string[] = [
   'window:switchWorkspace',
   'workbench:ask',
   'workbench:fileHistory',
+  'workbench:findComponent',
   'workbench:getModels',
   'workbench:getProject',
   'workbench:getTurn',

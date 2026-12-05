@@ -54,7 +54,7 @@ export function versionOf(source: string): string {
 }
 
 /** Frames are top-level JSX trees, minus tiny ones (a lone `<br />` in a helper isn't a frame) */
-function frameRoots(roots: IRNode[]): IRNode[] {
+export function frameRoots(roots: IRNode[]): IRNode[] {
   const big = roots.filter(r => r.kind !== 'text' && r.kind !== 'expression' && (r.children.length > 0 || r.kind === 'component'))
   return big.length ? big : roots
 }

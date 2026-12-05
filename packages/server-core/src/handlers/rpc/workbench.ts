@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { CONFIG_DIR } from '@craft-agent/shared/config'
 import {
-  ProjectRegistry, createProject, installDependencies, packageManager, NEW_PROJECT_PAGE, type InstallResult, SidecarError, openDocument, projectId, scanProject,
+  ProjectRegistry, findComponent, type ComponentDefinition, createProject, installDependencies, packageManager, NEW_PROJECT_PAGE, type InstallResult, SidecarError, openDocument, projectId, scanProject,
   type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult,
   type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
 } from '@craft-agent/workbench'
@@ -45,6 +45,7 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.INIT_JJ,
   RPC_CHANNELS.workbench.NEW_PROJECT,
   RPC_CHANNELS.workbench.INSTALL_DEPS,
+  RPC_CHANNELS.workbench.FIND_COMPONENT,
 ] as const
 
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult }
@@ -98,6 +99,12 @@ export function registerWorkbenchHandlers(
     const tool = packageManager(record.root, cmd => spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status === 0)
     log.info(`[workbench] ${tool} install in ${record.root}`)
     return installDependencies(record.root, tool)
+  })
+
+  server.handle(RPC_CHANNELS.workbench.FIND_COMPONENT, async (_ctx, id: string, name: string): Promise<ComponentDefinition | null> => {
+    if (typeof name !== 'string') return null
+    const { record, scan } = await project(id)
+    return findComponent(record.root, scan.canvasFiles, name)
   })
 
   server.handle(RPC_CHANNELS.workbench.GET_PROJECT, async (_ctx, id: string): Promise<WorkbenchProject> => {

@@ -108,3 +108,15 @@ export function describeLayer(layers: Map<string, Layer>, id: string): string {
   if (layer.childIds.length) parts.push(`${layer.childIds.length} ${layer.childIds.length === 1 ? 'child' : 'children'}`)
   return parts.join(', ')
 }
+
+/**
+ * The words a layer shows, when they can be edited on the canvas: an element or component whose
+ * only content is one piece of plain text (`<h1>Hello</h1>`). Returns the text node's id, which
+ * `setText` targets, or null when the layer mixes text with other layers or computes its text.
+ */
+export function editableText(node: IRNode): { textId: string; text: string } | null {
+  if (node.kind !== 'element' && node.kind !== 'component') return null
+  const content = node.children.filter(c => !(c.kind === 'text' && !(c.text ?? '').trim()))
+  if (content.length !== 1 || content[0]!.kind !== 'text') return null
+  return { textId: content[0]!.id, text: (content[0]!.text ?? '').trim() }
+}

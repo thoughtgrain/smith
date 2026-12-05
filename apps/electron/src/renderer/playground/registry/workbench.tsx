@@ -55,6 +55,8 @@ function installMocks(missing: boolean, turn: 'none' | 'running' | 'ready') {
   api.revertWorkbenchTurn = async (id: string) => { const t = { ...turns.get(id)!, status: 'reverted' as const, restored: turns.get(id)!.changes.map(c => c.file), conflicts: [] }; turns.set(id, t); return t }
   api.reattachWorkbenchAnchor = async (id: string) => turns.get(id) ?? null
   api.initWorkbenchJj = async () => ({ jj: true })
+  api.findWorkbenchComponent = async (_id: string, name: string) =>
+    name === 'CollectionCard' ? { name, file: 'src/components/CollectionCard.tsx', line: 3, rootId: 'r0' } : null
   if (turn === 'running') turns.set('t-run', { ...readyTurn('t-run', scope, 'Make the header sticky'), status: 'running', changes: [], checks: [] })
   let polls = 0
   api.getWorkbenchModels = async () => ({ edit: { picked: null, effective: 'gemma-dev' }, agent: { picked: 'qwen-agent', effective: 'qwen-agent' } })

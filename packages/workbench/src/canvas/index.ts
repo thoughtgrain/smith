@@ -16,3 +16,4 @@ export type { ScanResult, ComponentCandidate, Pattern, Framework, Styling } from
 export type { ProjectRecord } from '../project/registry'
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult } from '../project/rpc-types'
 export type { AskScope, ResolvedAnchor, TurnAnchor, TurnStatus, TurnChange, CheckId, CheckProblem, CheckResult, WorkbenchTurn, WorkbenchAskResult, ModelEditOutcome } from '../agent/types'
+export type { ComponentDefinition } from '../project/components'

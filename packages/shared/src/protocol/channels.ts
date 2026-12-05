@@ -552,6 +552,8 @@ export const RPC_CHANNELS = {
     NEW_PROJECT: 'workbench:newProject',
     // Runs the project's package install, when I ask (it downloads)
     INSTALL_DEPS: 'workbench:installDeps',
+    // Where a component is defined, to edit the component instead of one instance
+    FIND_COMPONENT: 'workbench:findComponent',
   },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)

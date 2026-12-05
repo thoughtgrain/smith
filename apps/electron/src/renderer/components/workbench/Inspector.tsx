@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   buildControls, changeControl, createMerge, currentValue, layerName,
-  type Control, type IRNode, type TailwindTheme, type WorkbenchTurn,
+  type ComponentDefinition, type Control, type IRNode, type TailwindTheme, type WorkbenchTurn,
 } from '@craft-agent/workbench/canvas'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,8 @@ interface Props {
   /** Kept turns tied to this layer ('self') or a layer inside it ('child'), newest first */
   history: { turn: WorkbenchTurn; via: 'self' | 'child' }[]
   onShowTurn: (turnId: string) => void
+  /** For a component instance: where it's defined in the project (null: a library's), and opening it */
+  component?: { definition: ComponentDefinition | null; open: () => void }
 }
 
 const NONE = '__none__'
@@ -42,7 +44,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function Inspector({ node, file, theme, classes, onChange, items, onDismiss, editModel, history, onShowTurn }: Props) {
+export function Inspector({ node, file, theme, classes, onChange, items, onDismiss, editModel, history, onShowTurn, component }: Props) {
   const { t } = useTranslation()
   const controls = React.useMemo(() => buildControls(theme), [theme])
   const merge = React.useMemo(() => createMerge(theme), [theme])
@@ -73,6 +75,23 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
                 {file}:{node.sourceRef.line}
               </p>
             </div>
+            {node.kind === 'component' && component && (
+              <div className="border-b border-subtle px-4 py-3">
+                <p className="text-caption text-secondary">
+                  {component.definition
+                    ? t('workbench.inspector.instanceOnly', { name: node.tag })
+                    : t('workbench.inspector.libraryComponent', { name: node.tag })}
+                </p>
+                {component.definition && (
+                  <Button size="sm" variant="secondary" className="mt-2" onClick={component.open}>
+                    {t('workbench.inspector.editComponent', { name: node.tag })}
+                  </Button>
+                )}
+                {component.definition && (
+                  <p className="mt-1 font-mono text-label-sm text-tertiary">{component.definition.file}:{component.definition.line}</p>
+                )}
+              </div>
+            )}
             {editable && computed && (
               <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">{t('workbench.inspector.computedByModel')}</p>
             )}

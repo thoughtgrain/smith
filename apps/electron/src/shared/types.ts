@@ -867,6 +867,7 @@ export interface ElectronAPI {
   initWorkbenchJj(id: string): Promise<{ jj: boolean }>
   newWorkbenchProject(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject & { page: string }>
   installWorkbenchDependencies(id: string): Promise<{ ok: boolean; tool: string; output: string }>
+  findWorkbenchComponent(id: string, name: string): Promise<import('@craft-agent/workbench/canvas').ComponentDefinition | null>
 
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
   getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>
