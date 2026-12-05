@@ -164,7 +164,9 @@ export default function SkillInfoPage({ skillSlug, workspaceId, workingDirectory
               canShowInFinder={canRevealLocally}
               onDelete={canDeleteSkill ? handleDelete : undefined}
               canDelete={canDeleteSkill}
-              deleteLabel={canDeleteSkill ? t('skillInfo.deleteSkill') : t('skillInfo.managedByProject')}
+              deleteLabel={canDeleteSkill ? t('skillInfo.deleteSkill')
+                : skill?.source === 'bundled' ? t('skillInfo.managedBySmith')
+                : t('skillInfo.managedByProject')}
             />
           </Info_HeaderMenu>
         }
@@ -226,6 +228,7 @@ export default function SkillInfoPage({ skillSlug, workspaceId, workingDirectory
               <Info_Table.Row label={t('common.source')}>
                 {skill.source === 'project' ? t('skillInfo.sourceProject') :
                  skill.source === 'global' ? t('skillInfo.sourceGlobal') :
+                 skill.source === 'bundled' ? t('skillInfo.sourceBundled') :
                  t('skillInfo.sourceWorkspace')}
               </Info_Table.Row>
               <Info_Table.Row label={t('common.location')}>

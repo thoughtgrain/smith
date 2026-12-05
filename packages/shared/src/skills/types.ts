@@ -29,7 +29,8 @@ export interface SkillMetadata {
 }
 
 /** Source of a loaded skill */
-export type SkillSource = 'global' | 'workspace' | 'project';
+/** 'bundled' = Smith's own skills shipped in the app (resources/skills/), lowest priority. */
+export type SkillSource = 'bundled' | 'global' | 'workspace' | 'project';
 
 /**
  * Plugin name for project-level and global skills.

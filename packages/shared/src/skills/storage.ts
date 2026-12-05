@@ -24,6 +24,7 @@ import {
   needsIconDownload,
   isIconUrl,
 } from '../utils/icon.ts';
+import { getBundledSkillsDir } from './bundled.ts';
 
 // ============================================================
 // Agent Skills Paths (Issue #171)
@@ -205,7 +206,7 @@ export function invalidateSkillsCache(): void {
 /**
  * Load all skills from all sources (global, workspace, project)
  * Skills with the same slug are overridden by higher-priority sources.
- * Priority: global (lowest) < workspace < project (highest)
+ * Priority: bundled (lowest) < global < workspace < project (highest)
  *
  * Results are cached per (workspaceRoot, projectRoot) pair. Call
  * invalidateSkillsCache() on working directory changes or skill file events.
@@ -223,7 +224,15 @@ export function loadAllSkills(workspaceRoot: string, projectRoot?: string): Load
 
   const skillsBySlug = new Map<string, LoadedSkill>();
 
-  // 1. Global skills (lowest priority): ~/.agents/skills/
+  // 0. Smith's bundled skills (lowest priority): app resources/skills/
+  const bundledDir = getBundledSkillsDir();
+  if (bundledDir) {
+    for (const skill of loadSkillsFromDir(bundledDir, 'bundled')) {
+      skillsBySlug.set(skill.slug, skill);
+    }
+  }
+
+  // 1. Global skills: ~/.agents/skills/
   for (const skill of loadSkillsFromDir(GLOBAL_AGENT_SKILLS_DIR, 'global')) {
     skillsBySlug.set(skill.slug, skill);
   }
@@ -266,8 +275,13 @@ export function loadSkillBySlug(workspaceRoot: string, slug: string, projectRoot
   const workspaceSkill = loadSkillFromDir(getWorkspaceSkillsPath(workspaceRoot), slug, 'workspace');
   if (workspaceSkill) return workspaceSkill;
 
-  // Lowest priority: global
-  return loadSkillFromDir(GLOBAL_AGENT_SKILLS_DIR, slug, 'global');
+  // Then global
+  const globalSkill = loadSkillFromDir(GLOBAL_AGENT_SKILLS_DIR, slug, 'global');
+  if (globalSkill) return globalSkill;
+
+  // Lowest priority: Smith's bundled skills
+  const bundledDir = getBundledSkillsDir();
+  return bundledDir ? loadSkillFromDir(bundledDir, slug, 'bundled') : null;
 }
 
 /**
