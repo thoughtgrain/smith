@@ -2576,6 +2576,7 @@
   "workbench.styling.tailwind-v4": "Tailwind v4",
   "workbench.styling.unknown": "見つかりません",
   "workbench.turn.check.names": "アクセシブルな名前",
+  "workbench.turn.check.page": "ページ上",
   "workbench.turn.check.parse": "構文",
   "workbench.turn.check.types": "型",
   "workbench.turn.checkStatus.fail": "問題あり",

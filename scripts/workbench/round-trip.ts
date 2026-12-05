@@ -9,6 +9,7 @@
  *   4. The pick is matched to the layer in src/App.tsx
  *   5. An inspector edit on that layer is written to the file
  *   6. Vite's hot reload shows it on the page, without a reload
+ *   7. The verify loop's page check flags text that loses contrast on the rendered page
  *
  *   bun scripts/workbench/round-trip.ts          prints each step; exit 1 on the first failure
  *
@@ -21,6 +22,7 @@ import { chromium } from 'playwright'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { ProjectRegistry } from '@craft-agent/workbench'
 import { TurnStore } from '@craft-agent/workbench/agent'
+import { PAGE_CHECK_SCRIPT, parsePageCheck } from '@craft-agent/workbench/browser'
 import { registerWorkbenchHandlers } from '../../packages/server-core/src/handlers/rpc/workbench'
 
 const step = (n: number, what: string) => console.log(`\n${n}. ${what}`)
@@ -90,6 +92,17 @@ try {
   const sameDocument = await page.evaluate(() => (window as unknown as { __marker?: number }).__marker === 1)
   if (!cls?.includes('text-accent')) fail(`h1 class is ${cls}`)
   ok(`h1 now "Round trip" with ${cls}${sameDocument && marker ? ', updated in place (no page reload)' : ''}`)
+
+  step(7, "The verify loop's page check sees what the source can't")
+  const clean = parsePageCheck(await page.evaluate(PAGE_CHECK_SCRIPT))
+  if (!clean) fail('the page check sent nothing back')
+  const doc2 = await call<{ version: string }>(RPC_CHANNELS.workbench.OPEN_FILE, id, picked.best.file)
+  await call(RPC_CHANNELS.workbench.WRITE_EDITS, id, picked.best.file, doc2.version, [{ op: 'setClasses', id: picked.best.nodeId, add: ['text-paper'], remove: ['text-accent'] }])
+  await page.waitForFunction(() => document.querySelector('h1')?.className.includes('text-paper'), null, { timeout: 15_000 })
+  const faint = parsePageCheck(await page.evaluate(PAGE_CHECK_SCRIPT))
+  const contrast = faint?.issues.filter(i => i.rule === 'contrast') ?? []
+  if (!contrast.length) fail(`paper-on-paper text wasn't flagged: ${JSON.stringify(faint)}`)
+  ok(`${clean.issues.length} issue(s) before; after paper-coloured text: ${contrast[0]!.where} (${contrast[0]!.detail})`)
 
   await call(RPC_CHANNELS.workbench.BROWSER_STOP, id)
   console.log('\nRound trip passed.')

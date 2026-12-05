@@ -28,7 +28,7 @@ import {
   TurnStore, applyModelEdit, buildAskMessage, buildEditPrompt, changesSince, newTurnId, parseEditReply,
   readCurrent, restoreChanges, runChecks, takeSnapshot, SnapshotTooLarge,
   anchorsFor, keepJjTurn, loadKeptFiles, manualAnchor, projectJj, resolveFileAnchors, revertFiles, saveKeptFiles, startJjTurn,
-  type ResolvedAnchor, type AskScope, type ClassChangeOp, type ModelEditOutcome, type WorkbenchAskResult, type WorkbenchTurn,
+  type CheckResult, type ResolvedAnchor, type AskScope, type ClassChangeOp, type ModelEditOutcome, type WorkbenchAskResult, type WorkbenchTurn,
 } from '@craft-agent/workbench/agent'
 import { createMerge } from '@craft-agent/workbench/canvas'
 import type { HandlerDeps } from '../handler-deps'
@@ -78,9 +78,11 @@ export interface WorkbenchAgent {
 export interface WorkbenchAgentEnv {
   connection(role: WorkbenchModelRole): LlmConnection | null
   workspaces(): Array<{ id: string }>
+  /** The running page's check, when the project is open in the browser (workbench-browser.ts) */
+  checkPage?(projectId: string): Promise<CheckResult | null>
 }
 
-const CONFIG_ENV: WorkbenchAgentEnv = {
+export const CONFIG_ENV: WorkbenchAgentEnv = {
   connection: role => workbenchConnection(role, getLlmConnections()),
   workspaces: () => getWorkspaces(),
 }
@@ -110,6 +112,10 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
       const changes = await changesSince(snapshot)
       const after = await readCurrent(snapshot.root)
       const checks = await runChecks(snapshot.root, snapshot.files, after, changes)
+      if (changes.length) {
+        const page = await env.checkPage?.(started.projectId).catch(() => null)
+        if (page) checks.push(page)
+      }
       const anchors = anchorsFor(snapshot.files, after, changes)
       await store.update(id, t => ({ ...t, status: 'ready', changes, checks, anchors, message: undefined }))
       log.info(`[workbench] turn ${id}: ${changes.length} files changed`)

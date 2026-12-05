@@ -2576,6 +2576,7 @@
   "workbench.styling.tailwind-v4": "Tailwind v4",
   "workbench.styling.unknown": "Not found",
   "workbench.turn.check.names": "Accessible names",
+  "workbench.turn.check.page": "On the page",
   "workbench.turn.check.parse": "Still parses",
   "workbench.turn.check.types": "Types",
   "workbench.turn.checkStatus.fail": "problems found",

@@ -23,7 +23,7 @@ import { TurnStore } from '@craft-agent/workbench/agent'
 import { Jj } from '@craft-agent/workbench/history'
 import type { RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
-import { createWorkbenchAgent, type WorkbenchAgentEnv } from './workbench-agent'
+import { CONFIG_ENV, createWorkbenchAgent, type WorkbenchAgentEnv } from './workbench-agent'
 import { createWorkbenchBrowser } from './workbench-browser'
 
 export const HANDLED_CHANNELS = [
@@ -159,7 +159,11 @@ export function registerWorkbenchHandlers(
 
   // ─── Workbench's models and the ask bar (workbench-agent.ts) ──────────────
 
-  const agent = createWorkbenchAgent(deps, turns, project, env)
+  const agent = createWorkbenchAgent(deps, turns, project, {
+    ...(env ?? CONFIG_ENV),
+    // The verify loop looks at the running page too, when the project is open in the browser
+    checkPage: id => browser.checkPage(id),
+  })
 
   server.handle(RPC_CHANNELS.workbench.GET_MODELS, async () => agent.models())
 

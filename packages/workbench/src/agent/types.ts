@@ -40,7 +40,8 @@ export interface TurnChange {
   afterHash?: string
 }
 
-export type CheckId = 'parse' | 'names' | 'types'
+/** `page`: the running page in the browser, when the project is open there (browser/page-check.ts) */
+export type CheckId = 'parse' | 'names' | 'types' | 'page'
 
 export interface CheckProblem {
   file: string

@@ -17,7 +17,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { packageManager, type ProjectRecord, type ScanResult } from '@craft-agent/workbench'
-import { DevServers, PICKER_SCRIPT, READ_PICK, STOP_PICK, matchCapture, parseCapture, type CaptureResult } from '@craft-agent/workbench/browser'
+import { DevServers, PAGE_CHECK_SCRIPT, PICKER_SCRIPT, READ_PICK, STOP_PICK, matchCapture, pageCheckResult, parseCapture, parsePageCheck, type CaptureResult } from '@craft-agent/workbench/browser'
+import type { CheckResult } from '@craft-agent/workbench/agent'
 import type { HandlerDeps } from '../handler-deps'
 
 export interface BrowserOpenResult {
@@ -28,6 +29,9 @@ export interface BrowserOpenResult {
 export type PickReadResult =
   | { status: 'none' | 'waiting' | 'cancelled' }
   | ({ status: 'picked'; tag: string; text: string } & CaptureResult)
+
+/** How long a turn's page check waits for the dev server's hot reload */
+export const HOT_RELOAD_SETTLE_MS = 1500
 
 type ProjectLookup = (id: unknown) => Promise<{ record: ProjectRecord; scan: ScanResult }>
 
@@ -102,5 +106,21 @@ export function createWorkbenchBrowser(deps: HandlerDeps, project: ProjectLookup
     return servers.stop(record.root)
   }
 
-  return { open, pickStart, pickRead, pickStop, status, stop }
+  /**
+   * The verify loop's page check: only when the project is already open in the browser (a turn
+   * never starts a dev server by itself). Waits for the hot reload to land first.
+   */
+  async function checkPage(projectId: string): Promise<CheckResult | null> {
+    const { record } = await project(projectId)
+    if (!deps.browserPaneManager || !servers.get(record.root)) return null
+    try {
+      const id = await pane(record.id)
+      await new Promise(r => setTimeout(r, HOT_RELOAD_SETTLE_MS))
+      return pageCheckResult(parsePageCheck(await panes().evaluate(id, PAGE_CHECK_SCRIPT)))
+    } catch (err) {
+      return pageCheckResult(null, `The page couldn't be checked: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
+  return { open, pickStart, pickRead, pickStop, status, stop, checkPage }
 }
