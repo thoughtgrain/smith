@@ -11,7 +11,8 @@
     ".": "./src/index.ts",
     "./canvas": "./src/canvas/index.ts",
     "./history": "./src/history/index.ts",
-    "./agent": "./src/agent/index.ts"
+    "./agent": "./src/agent/index.ts",
+    "./browser": "./src/browser/index.ts"
   },
   "scripts": {
     "test": "bun test",

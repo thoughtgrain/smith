@@ -24,6 +24,7 @@ import { Jj } from '@craft-agent/workbench/history'
 import type { RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 import { createWorkbenchAgent, type WorkbenchAgentEnv } from './workbench-agent'
+import { createWorkbenchBrowser } from './workbench-browser'
 
 export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.LIST_PROJECTS,
@@ -46,6 +47,12 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.workbench.NEW_PROJECT,
   RPC_CHANNELS.workbench.INSTALL_DEPS,
   RPC_CHANNELS.workbench.FIND_COMPONENT,
+  RPC_CHANNELS.workbench.BROWSER_OPEN,
+  RPC_CHANNELS.workbench.BROWSER_STATUS,
+  RPC_CHANNELS.workbench.BROWSER_STOP,
+  RPC_CHANNELS.workbench.PICK_START,
+  RPC_CHANNELS.workbench.PICK_READ,
+  RPC_CHANNELS.workbench.PICK_STOP,
 ] as const
 
 export type { WorkbenchProject, WorkbenchProjectListing, WorkbenchWriteResult }
@@ -100,6 +107,16 @@ export function registerWorkbenchHandlers(
     log.info(`[workbench] ${tool} install in ${record.root}`)
     return installDependencies(record.root, tool)
   })
+
+  // ─── The browser round trip (workbench-browser.ts) ────────────────────────
+
+  const browser = createWorkbenchBrowser(deps, project)
+  server.handle(RPC_CHANNELS.workbench.BROWSER_OPEN, async (_ctx, id: string) => browser.open(id))
+  server.handle(RPC_CHANNELS.workbench.BROWSER_STATUS, async (_ctx, id: string) => browser.status(id))
+  server.handle(RPC_CHANNELS.workbench.BROWSER_STOP, async (_ctx, id: string) => browser.stop(id))
+  server.handle(RPC_CHANNELS.workbench.PICK_START, async (_ctx, id: string) => browser.pickStart(id))
+  server.handle(RPC_CHANNELS.workbench.PICK_READ, async (_ctx, id: string) => browser.pickRead(id))
+  server.handle(RPC_CHANNELS.workbench.PICK_STOP, async (_ctx, id: string) => browser.pickStop(id))
 
   server.handle(RPC_CHANNELS.workbench.FIND_COMPONENT, async (_ctx, id: string, name: string): Promise<ComponentDefinition | null> => {
     if (typeof name !== 'string') return null

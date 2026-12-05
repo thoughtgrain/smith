@@ -868,6 +868,13 @@ export interface ElectronAPI {
   newWorkbenchProject(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject & { page: string }>
   installWorkbenchDependencies(id: string): Promise<{ ok: boolean; tool: string; output: string }>
   findWorkbenchComponent(id: string, name: string): Promise<import('@craft-agent/workbench/canvas').ComponentDefinition | null>
+  // The browser round trip: the project's dev server in a browser pane, and picking an element on it
+  openWorkbenchBrowser(id: string): Promise<{ url: string; instanceId: string }>
+  getWorkbenchBrowserStatus(id: string): Promise<{ url: string | null }>
+  stopWorkbenchBrowser(id: string): Promise<boolean>
+  startWorkbenchPick(id: string): Promise<void>
+  readWorkbenchPick(id: string): Promise<{ status: 'none' | 'waiting' | 'cancelled' } | ({ status: 'picked'; tag: string; text: string } & import('@craft-agent/workbench/canvas').CaptureResult)>
+  stopWorkbenchPick(id: string): Promise<void>
 
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
   getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>

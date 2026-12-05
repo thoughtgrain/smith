@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
 import {
-  flattenLayers, type ComponentDefinition, type Control, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
+  flattenLayers, type CaptureMatch, type ComponentDefinition, type Control, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
 } from '@craft-agent/workbench/canvas'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { AskBar } from './AskBar'
+import { BrowserBar } from './BrowserBar'
 import { Canvas } from './Canvas'
 import { FoundPanel } from './FoundPanel'
 import { Inspector } from './Inspector'
@@ -119,8 +120,17 @@ export function ProjectView({ project, file }: Props) {
     window.electronAPI.findWorkbenchComponent(record.id, node.tag).then(d => { if (live) setDefinition(d) }, () => undefined)
     return () => { live = false }
   }, [record.id, node?.id, node?.kind, node?.tag])
-  // Selected once the definition's file opens
+  // Selected once the definition's file (or a picked layer's) opens
   const selectAfterOpen = React.useRef<string | null>(null)
+  // A layer picked on the project's page in the browser: select it, opening its file when needed
+  const onPicked = React.useCallback((match: CaptureMatch) => {
+    if (document?.file === match.file) {
+      setSelectedId(match.nodeId)
+      return
+    }
+    selectAfterOpen.current = match.nodeId
+    navigate(routes.view.workbench({ type: 'project', projectId: record.id, file: match.file }))
+  }, [document?.file, navigate, record.id])
   const openComponent = React.useCallback(() => {
     if (!definition) return
     selectAfterOpen.current = definition.rootId
@@ -178,6 +188,7 @@ export function ProjectView({ project, file }: Props) {
           {file && <span className="font-normal text-tertiary"> / {file}</span>}
         </h1>
         <div className="ml-auto flex items-center gap-2">
+          <BrowserBar projectId={record.id} onPicked={onPicked} />
           {file && (
             <div role="radiogroup" aria-label={t('workbench.breakpoint.label')} className="flex rounded-md bg-foreground-5 p-0.5">
               {BREAKPOINTS.map(b => (

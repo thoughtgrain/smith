@@ -126,6 +126,12 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.workbench.NEW_PROJECT,
   RPC_CHANNELS.workbench.INSTALL_DEPS,
   RPC_CHANNELS.workbench.FIND_COMPONENT,
+  RPC_CHANNELS.workbench.BROWSER_OPEN,
+  RPC_CHANNELS.workbench.BROWSER_STATUS,
+  RPC_CHANNELS.workbench.BROWSER_STOP,
+  RPC_CHANNELS.workbench.PICK_START,
+  RPC_CHANNELS.workbench.PICK_READ,
+  RPC_CHANNELS.workbench.PICK_STOP,
 
   // theme — app/OS-level preferences, not workspace content
   RPC_CHANNELS.theme.GET_SYSTEM_PREFERENCE,

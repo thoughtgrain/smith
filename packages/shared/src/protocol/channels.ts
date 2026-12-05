@@ -554,6 +554,13 @@ export const RPC_CHANNELS = {
     INSTALL_DEPS: 'workbench:installDeps',
     // Where a component is defined, to edit the component instead of one instance
     FIND_COMPONENT: 'workbench:findComponent',
+    // The browser round trip: the project's dev server in a browser pane, and picking an element on it
+    BROWSER_OPEN: 'workbench:browserOpen',
+    BROWSER_STATUS: 'workbench:browserStatus',
+    BROWSER_STOP: 'workbench:browserStop',
+    PICK_START: 'workbench:pickStart',
+    PICK_READ: 'workbench:pickRead',
+    PICK_STOP: 'workbench:pickStop',
   },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)
