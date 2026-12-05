@@ -2585,7 +2585,7 @@
   "workbench.turn.checkingDetail": "The turn has finished. Checking what it changed…",
   "workbench.turn.checks": "Checks",
   "workbench.turn.decide": "Keep the changes, or skip them to put the files back.",
-  "workbench.turn.failing_one": "1 check found problems",
+  "workbench.turn.failing_one": "{{count}} check found problems",
   "workbench.turn.failing_other": "{{count}} checks found problems",
   "workbench.turn.keep": "Keep",
   "workbench.turn.kind.added": "added",

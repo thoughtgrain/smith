@@ -2585,7 +2585,7 @@
   "workbench.turn.checkingDetail": "El turno terminó. Comprobando lo que cambió…",
   "workbench.turn.checks": "Comprobaciones",
   "workbench.turn.decide": "Conserva los cambios o descártalos para restaurar los archivos.",
-  "workbench.turn.failing_one": "1 comprobación encontró problemas",
+  "workbench.turn.failing_one": "{{count}} comprobación encontró problemas",
   "workbench.turn.failing_other": "{{count}} comprobaciones encontraron problemas",
   "workbench.turn.keep": "Conservar",
   "workbench.turn.kind.added": "añadido",

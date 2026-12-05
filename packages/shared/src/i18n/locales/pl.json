@@ -2645,7 +2645,7 @@
   "workbench.turn.decide": "Zachowaj zmiany albo je pomiń, aby przywrócić pliki.",
   "workbench.turn.failing_few": "{{count}} kontrole znalazły problemy",
   "workbench.turn.failing_many": "{{count}} kontroli znalazło problemy",
-  "workbench.turn.failing_one": "1 kontrola znalazła problemy",
+  "workbench.turn.failing_one": "{{count}} kontrola znalazła problemy",
   "workbench.turn.failing_other": "{{count}} kontroli znalazło problemy",
   "workbench.turn.keep": "Zachowaj",
   "workbench.turn.kind.added": "dodany",

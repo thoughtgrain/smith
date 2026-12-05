@@ -2585,7 +2585,7 @@
   "workbench.turn.checkingDetail": "Der Durchgang ist fertig. Die Änderungen werden geprüft…",
   "workbench.turn.checks": "Prüfungen",
   "workbench.turn.decide": "Behalte die Änderungen oder verwirf sie, um die Dateien zurückzusetzen.",
-  "workbench.turn.failing_one": "1 Prüfung hat Probleme gefunden",
+  "workbench.turn.failing_one": "{{count}} Prüfung hat Probleme gefunden",
   "workbench.turn.failing_other": "{{count}} Prüfungen haben Probleme gefunden",
   "workbench.turn.keep": "Behalten",
   "workbench.turn.kind.added": "neu",

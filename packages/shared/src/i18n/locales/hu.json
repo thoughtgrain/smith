@@ -2585,7 +2585,7 @@
   "workbench.turn.checkingDetail": "A kör befejeződött. A módosítások ellenőrzése…",
   "workbench.turn.checks": "Ellenőrzések",
   "workbench.turn.decide": "Tartsd meg a módosításokat, vagy vesd el őket a fájlok visszaállításához.",
-  "workbench.turn.failing_one": "1 ellenőrzés hibát talált",
+  "workbench.turn.failing_one": "{{count}} ellenőrzés hibát talált",
   "workbench.turn.failing_other": "{{count}} ellenőrzés hibát talált",
   "workbench.turn.keep": "Megtartás",
   "workbench.turn.kind.added": "új",
