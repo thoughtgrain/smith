@@ -12,6 +12,7 @@ import { CraftyGlow } from '@/components/crafty/CraftyGlow'
 import { CraftyChip } from '@/components/crafty/CraftyComposerChip'
 import { craftyOpeningComponents } from './crafty-opening'
 import { craftyRadialComponents } from './crafty-radial'
+import { craftyLauncherComponents } from './crafty-launcher'
 
 interface CraftyTargetDemoProps {
   /** Start as Quick Ask's target, the glow moving */
@@ -48,6 +49,7 @@ function CraftyTargetDemo({ autoplay = true }: CraftyTargetDemoProps) {
 
 export const craftyComponents: ComponentEntry[] = [
   ...craftyOpeningComponents,
+  ...craftyLauncherComponents,
   ...craftyRadialComponents,
   {
     id: 'crafty-target',

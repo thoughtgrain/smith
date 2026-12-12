@@ -39,6 +39,9 @@ import { useCraftyModel } from './useCraftyModel'
 import { sessionTitle, targetSession } from './target'
 import { OneShotCard, type OneShot } from './OneShotCard'
 import { CraftyPie, type PieRelease } from './pie/CraftyPie'
+import type { LauncherItem } from '@craft-agent/shared/launcher'
+import { LauncherResults, optionId } from './LauncherResults'
+import { askText, autoSelect, launcherQuery } from './launcher'
 import type { PieAction } from './pie/slots'
 
 const crafty = window.electronAPI.crafty!
@@ -168,6 +171,13 @@ export function CraftyApp() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  /** The launcher (docs/lookout/plan.md): results for what's typed, before the first question */
+  const [results, setResults] = useState<LauncherItem[]>([])
+  const [picked, setPicked] = useState(-1)
+  /** An action that moves or deletes something, waiting for a second Return */
+  const [confirming, setConfirming] = useState<{ itemId: string; actionId: string; text: string } | null>(null)
+  const searchSeqRef = useRef(0)
+  const resultsId = useId()
   const [follow, setFollow] = useState<CraftyFollowStrategy>('off')
   /** The capture's details under the header (closed by default: you know what you selected). */
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -231,6 +241,9 @@ export function CraftyApp() {
     setInput('')
     setBusy(null)
     setNotice(null)
+    setResults([])
+    setPicked(-1)
+    setConfirming(null)
     setDetailsOpen(false)
     setCopied(false)
     setClosingFrom(null)
@@ -471,12 +484,53 @@ export function CraftyApp() {
     textareaRef.current?.focus()
   }, [followTarget, session?.sessionId])
 
+  // ---- The launcher ----
+  const hasSelection = !!selection?.selection?.text.trim()
+  const launcherActive = phase === 'panel' && !session && !turn
+  const query = launcherQuery(input, launcherActive)
+  useEffect(() => {
+    setConfirming(null)
+    if (query === null) {
+      searchSeqRef.current++
+      setResults([])
+      setPicked(-1)
+      return
+    }
+    const seq = ++searchSeqRef.current
+    const timer = window.setTimeout(() => {
+      crafty.launcherSearch(query).then(found => {
+        if (seq !== searchSeqRef.current) return
+        setResults(found.items)
+        setPicked(autoSelect(found.items, hasSelection))
+      }, () => {
+        if (seq === searchSeqRef.current) setResults([])
+      })
+    }, 90)
+    return () => window.clearTimeout(timer)
+  }, [query, hasSelection])
+
+  /** Runs a result's action; one that moves or deletes something waits for a second Return */
+  const runResult = useCallback(async (index: number, actionIndex = 0, confirmed = false) => {
+    const item = results[index]
+    const action = item?.actions[actionIndex]
+    if (!item || !action) return
+    if (action.confirm && !confirmed) {
+      setConfirming({ itemId: item.id, actionId: action.id, text: action.confirm })
+      return
+    }
+    setConfirming(null)
+    const outcome = await crafty.launcherRun(item.id, action.id).catch((err: unknown) => ({ outcome: 'message' as const, text: ipcErrorMessage(err) }))
+    if (outcome.outcome === 'close') void close('launcher')
+    else if (outcome.outcome === 'setQuery') setInput(outcome.query)
+    else setNotice(outcome.text)
+  }, [results, close])
+
   // ---- Sending ----
   /** `preset`: a question the pie picked (Summarize, Explain, Reply) instead of the input's. */
   const send = useCallback(async (preset?: string) => {
     const inv = invocationRef.current
     if (!inv || busy || turn?.streaming) return
-    const question = (preset ?? input).trim() || DEFAULT_QUESTION
+    const question = (preset ?? askText(input)).trim() || DEFAULT_QUESTION
     const isFirst = !session
     // A session the panel didn't just create may be busy: tag the message to find its turn
     const existing = session ?? (target ? targetSession(target) : null)
@@ -967,20 +1021,69 @@ export function CraftyApp() {
               </div>
             )}
 
+            {/* The launcher's results, before the first question */}
+            {results.length > 0 && (
+              <>
+                <LauncherResults
+                  id={resultsId}
+                  items={results}
+                  selected={picked}
+                  onHover={setPicked}
+                  onPick={index => { setPicked(index); void runResult(index, 0, confirming?.itemId === results[index]?.id) }}
+                />
+                {confirming && (
+                  <div role="alert" className="mx-card-pad mb-1 rounded-lg bg-info-tint px-2.5 py-2 text-label-sm">
+                    {confirming.text} Press Return again to go ahead, or Escape to stop.
+                  </div>
+                )}
+                <p id={`${resultsId}-hint`} className="px-card-pad pb-1 text-caption text-tertiary">
+                  {picked >= 0 && results[picked]
+                    ? `Return: ${results[picked]!.actions[0]?.title ?? 'Open'}${results[picked]!.actions[1] ? ` · ⌘Return: ${results[picked]!.actions[1]!.title}` : ''} · Up past the top to ask instead`
+                    : 'Return asks · Down arrow to pick a result · ? in front always asks'}
+                </p>
+              </>
+            )}
+
             {/* Input */}
             <div className="flex items-end gap-1.5 border-t border-subtle px-card-pad py-2">
               <textarea
                 ref={textareaRef}
                 value={input}
                 rows={1}
-                placeholder={session ? 'Ask a follow-up…' : 'Ask about this…'}
+                placeholder={session ? 'Ask a follow-up…' : hasSelection ? 'Ask about this…' : 'Ask, or find an app, file or project…'}
                 className="max-h-28 min-h-control flex-1 resize-none rounded-md bg-sunken px-2.5 py-1.5 text-label outline-none placeholder:text-tertiary"
                 onChange={e => setInput(e.target.value)}
+                role={results.length ? 'combobox' : undefined}
+                aria-expanded={results.length ? true : undefined}
+                aria-controls={results.length ? resultsId : undefined}
+                aria-autocomplete={results.length ? 'list' : undefined}
+                aria-activedescendant={picked >= 0 && results.length ? optionId(resultsId, picked) : undefined}
+                aria-describedby={results.length ? `${resultsId}-hint` : undefined}
                 onKeyDown={e => {
-                  // Enter sends; not while an input method composes (dead keys, IME)
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  if (e.nativeEvent.isComposing) return
+                  // The launcher's results: arrows move, Escape lets go, Return runs the picked one
+                  if (results.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
                     e.preventDefault()
-                    void send()
+                    setConfirming(null)
+                    setPicked(i => e.key === 'ArrowDown' ? Math.min(results.length - 1, i + 1) : Math.max(-1, i - 1))
+                    return
+                  }
+                  if (results.length && picked >= 0 && e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setConfirming(null)
+                    setPicked(-1)
+                    return
+                  }
+                  // Enter sends; not while an input method composes (dead keys, IME)
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    if (picked >= 0 && results[picked]) {
+                      const second = e.metaKey && results[picked]!.actions.length > 1
+                      void runResult(picked, second ? 1 : 0, !!confirming && confirming.itemId === results[picked]!.id)
+                    } else {
+                      void send()
+                    }
                   }
                 }}
               />

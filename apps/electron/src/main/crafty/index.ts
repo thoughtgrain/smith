@@ -16,6 +16,7 @@ import {
 } from '../../shared/crafty'
 import { CraftyController, type CraftyDeps } from './controller'
 import { parseTransform } from './transform-prompt'
+import { createLauncher } from '../launcher'
 
 export { CraftyController } from './controller'
 
@@ -126,6 +127,10 @@ export function initCrafty(deps: CraftyDeps): CraftyController {
   fromCrafty('crafty:openCraft', (invocationId: unknown) => crafty.openCraft(String(invocationId)))
   fromCrafty('crafty:warp', (invocationId: unknown, point: unknown) => crafty.warp(String(invocationId), windowPoint(point)))
   fromCrafty('crafty:transform', (request: unknown) => crafty.transform(transformRequest(request)))
+  // The launcher (docs/lookout/plan.md, phase 1): results carry ids only; actions run here
+  const launcher = createLauncher()
+  fromCrafty('crafty:launcherSearch', (query: unknown) => launcher.search(typeof query === 'string' ? query : ''))
+  fromCrafty('crafty:launcherRun', (itemId: unknown, actionId: unknown) => launcher.run(String(itemId), String(actionId)))
   fromCrafty('crafty:metric', (metric: unknown) => {
     if (metric && typeof metric === 'object' && typeof (metric as CraftyMetric).kind === 'string') crafty.rendererMetric(metric as CraftyMetric)
   })

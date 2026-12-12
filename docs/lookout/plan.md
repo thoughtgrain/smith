@@ -9,6 +9,15 @@ Lookout is my native menu bar app (about 46,000 lines of Swift): a launcher, an 
 - **The GPU helper stays, and Smith drives it.** Setting the GPU memory ceiling needs root, so the tiny helper (`/usr/local/libexec/lookout/lookout-gpu-limit` and its one sudoers rule) stays, renamed for Smith. Smith shows memory pressure, the models oMLX has loaded and the ceiling, and sets the ceiling through the helper.
 - **Lookout gets archived, not deleted.** Once every phase below lands, the repo is archived on GitHub with a README that points here.
 
+## Progress
+
+- **Phase 1, the launcher (12 Dec): built, not yet run on the Mac.**
+  - **Core:** the pure launcher core is in `packages/shared/src/launcher/`, with Lookout's own Swift test cases for the calculator, units and matcher ported, and they pass.
+  - **Providers:** apps, files (mdfind), projects (folders in `~/projects` with `.git` or `.context`), system commands, `quit <app>` and web addresses. They're in `apps/electron/src/main/launcher/`, behind Quick Ask's window-only channels (`crafty:launcherSearch`, `crafty:launcherRun`). Results carry ids only, and actions run in the main process.
+  - **Quick Ask:** the panel searches as I type, before the first question. Return runs the top hit only for a calculator answer, or for a strong match while nothing is selected underneath. Otherwise Return asks as before, and `?` in front always asks. Empty Trash waits for a second Return.
+  - **Playground:** Quick Ask → Launcher results shows the list.
+  - **Still to do in this phase:** knowledge and crew-question providers (with phases 3 and 5), the kinds' order and file folders in Settings, and running apps' Switch To.
+
 ## What moves where
 
 | Lookout | In Smith | Phase |

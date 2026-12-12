@@ -319,4 +319,8 @@ export interface CraftyApi {
   resignKey(invocationId: string): Promise<void>
   /** Rewrite or translate the selection: one completion, outside any session. */
   transform(request: CraftyTransformRequest): Promise<CraftyTransformResult>
+  /** The launcher: apps, files, projects, the calculator, commands (docs/lookout/plan.md) */
+  launcherSearch(query: string): Promise<import('@craft-agent/shared/launcher').LauncherSearch>
+  /** Runs one of the latest results' actions, by ids */
+  launcherRun(itemId: string, actionId: string): Promise<import('@craft-agent/shared/launcher').LauncherRunResult>
 }

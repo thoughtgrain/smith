@@ -501,6 +501,8 @@ const crafty: CraftyApi = {
   warp: (invocationId, point) => ipcRenderer.invoke('crafty:warp', invocationId, point),
   resignKey: (invocationId) => ipcRenderer.invoke('crafty:resignKey', invocationId),
   transform: (request) => ipcRenderer.invoke('crafty:transform', request),
+  launcherSearch: (query) => ipcRenderer.invoke('crafty:launcherSearch', query),
+  launcherRun: (itemId, actionId) => ipcRenderer.invoke('crafty:launcherRun', itemId, actionId),
 }
 ;(api as ElectronAPI).crafty = crafty
 ;(api as ElectronAPI).invokeOnServer = (url: string, token: string, channel: string, ...args: any[]) =>
