@@ -39,12 +39,12 @@ Lookout is my native menu bar app (about 46,000 lines of Swift): a launcher, an 
 | Memory and the oMLX models | oMLX's own dashboard | none |
 | Crew: manager and specialists | Smith task board; the agent files become a skill per role | content |
 | Crew questions, permissions, reports | Smith's permission prompts, task verdicts and notifications | none |
-| Scout's nightly run (3:40) | a Smith automation on a schedule, running `scout prepare` and then the scout session | config |
 | Topics and the Reader | Feed (already) | none |
 | `kb` knowledge | a skill that says how to use `kb search`, `kb show` and `kb add` | content |
 | Editor | Writing (already) | none |
 
 **Dropped, because Smith or oMLX already covers it, or it isn't needed:**
+- Scout's nightly run. It was never run, so there's nothing to move. If I want Scout later, a Smith automation can run anything on a schedule: `SchedulerTick` with a cron line and a time zone, starting a prompt, a script or a webhook.
 - Today and its brief
 - Project pages and time tracking
 - Use the Defaults
@@ -59,7 +59,7 @@ Any of these can come back if I find I miss it.
 ## Order
 
 1. GPU ceiling LaunchDaemon in mac-setup, and Lookout's helper removed.
-2. The crew's agent files and `kb` as skills; Scout as a scheduled automation.
+2. The crew's agent files and `kb` as skills.
 3. Run a week without Lookout open. Anything I reach for and can't find goes on this list.
 4. Archive Lookout.
 
