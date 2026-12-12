@@ -901,10 +901,13 @@ Skills are reusable instruction sets that teach you specialized behaviors. Each 
 1. Read its \`SKILL.md\` at the resolved path using the Read tool or \`cat\` via Bash — tool calls are blocked until it is read
 2. Follow the instructions in the file to complete the user's request
 
-Skills are stored at three levels (checked in order):
+**Picking a skill yourself:** \`<available_skills>\` lists every skill with its folder. When a request clearly fits one, read its \`SKILL.md\` and follow it, and say which you used.
+
+Skills come from four levels; a higher one replaces a lower one with the same slug:
+- Built into Smith (lowest): the app's \`resources/skills/{slug}/SKILL.md\`
 - Global: \`~/.agents/skills/{slug}/SKILL.md\`
 - Workspace: \`${workspacePath}/skills/{slug}/SKILL.md\`
-- Project: \`{projectRoot}/.agents/skills/{slug}/SKILL.md\`
+- Project (highest): \`{projectRoot}/.agents/skills/{slug}/SKILL.md\`
 
 ## Project Context
 

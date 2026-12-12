@@ -26,6 +26,8 @@ import type {
   ContextBlockOptions,
   RecoveryMessage,
 } from './types.ts';
+import { loadAllSkills } from '../../skills/storage.ts';
+import { formatSkillIndex } from '../../skills/skill-index.ts';
 
 /**
  * PromptBuilder provides utilities for building prompts and context blocks.
@@ -164,6 +166,10 @@ export class PromptBuilder {
       parts.push(this.formatWorkspaceCapabilities());
     }
 
+    // The skills the agent may pick by itself (skills/skill-index.ts)
+    const skillIndex = this.getSkillIndex();
+    if (skillIndex) parts.push(skillIndex);
+
     // Working directory context
     const workingDirContext = this.getWorkingDirectoryContext();
     if (workingDirContext) {
@@ -194,6 +200,16 @@ export class PromptBuilder {
     }
 
     return `<workspace_capabilities>\n${capabilities.join('\n')}\n</workspace_capabilities>`;
+  }
+
+  /** The skill list, or null without a workspace or skills (never throws: a bad skill folder can't break a turn) */
+  getSkillIndex(): string | null {
+    if (!this.workspaceRootPath) return null;
+    try {
+      return formatSkillIndex(loadAllSkills(this.workspaceRootPath, this.config.session?.workingDirectory));
+    } catch {
+      return null;
+    }
   }
 
   /**
