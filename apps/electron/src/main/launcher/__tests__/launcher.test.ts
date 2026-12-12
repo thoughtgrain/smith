@@ -69,6 +69,18 @@ describe('providers', () => {
     expect(await projectsProvider(host).results('scr', signal)).toEqual([])
   })
 
+  test('Open in uses Rex when it is installed, then Ghostty, then Terminal', async () => {
+    const { preferredTerminal } = await import('../terminal')
+    expect(await preferredTerminal(fakeHost({ files: ['/Applications/Rex.app', '/Applications/Ghostty.app'] }))).toBe('Rex')
+    expect(await preferredTerminal(fakeHost({ files: ['/Users/b/Applications/Ghostty.app'] }))).toBe('Ghostty')
+    expect(await preferredTerminal(fakeHost())).toBe('Terminal')
+    const host = fakeHost({ dirs: { '/Users/b/projects': ['felucca'], '/Users/b/projects/felucca': [] }, files: ['/Users/b/projects/felucca/.git'] })
+    const [r] = await projectsProvider(host, async () => 'Rex').results('fel', signal)
+    expect(r!.item.actions[1]!.title).toBe('Open in Rex')
+    await r!.run.terminal!()
+    expect(host.calls.exec.at(-1)).toEqual(['open', ['-a', 'Rex', '/Users/b/projects/felucca']])
+  })
+
   test('system commands match by name or alias; Empty Trash asks first', async () => {
     const host = fakeHost()
     const items = await systemProvider(host).results('trash', signal)

@@ -41,6 +41,10 @@ export interface Transcript {
   processing: boolean
   /** A short "what's happening" line, such as "Compacting" or a retry notice */
   status?: string
+  /** Smith waits on me for something only the app can take: a plan to review, a sign-in */
+  waitingFor?: 'question' | 'auth'
+  /** How the last turn ended, until the next one starts (for Rex's tab status) */
+  outcome?: 'done' | 'error'
   items: Item[]
 }
 
@@ -143,6 +147,8 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
       if (existing >= 0) t.items[existing] = item
       else t.items.push(item)
       if (e.status === 'processing') t.processing = true
+      t.waitingFor = undefined
+      t.outcome = undefined
       break
     }
     case 'text_delta': {
@@ -220,6 +226,7 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
       t.items.push({ kind: 'notice', id: noticeId(), level: 'error', text: e.error })
       t.processing = false
       t.status = undefined
+      t.outcome = 'error'
       break
     case 'typed_error': {
       finishStreaming(t)
@@ -227,6 +234,7 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
       t.items.push({ kind: 'notice', id: noticeId(), level: 'error', text: [err.title, err.message].filter(Boolean).join(': ') || 'Something went wrong' })
       t.processing = false
       t.status = undefined
+      t.outcome = 'error'
       break
     }
     case 'complete':
@@ -234,6 +242,7 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
       t.processing = false
       t.status = undefined
       settleRunningTools(t)
+      if (t.outcome !== 'error') t.outcome = 'done'
       break
     case 'interrupted':
       finishStreaming(t)
@@ -255,10 +264,12 @@ export function applyEvent(prev: Transcript, event: SessionEvent): Transcript {
     case 'plan_submitted':
       finishStreaming(t)
       t.items.push({ kind: 'notice', id: noticeId(), level: 'warning', text: 'Smith has a plan ready for you. Review it in the app (/open).' })
+      t.waitingFor = 'question'
       break
     case 'credential_request':
     case 'auth_request':
       t.items.push({ kind: 'notice', id: noticeId(), level: 'warning', text: 'Smith needs you to sign in or enter a credential. Do that in the app (/open).' })
+      t.waitingFor = 'auth'
       break
     case 'permission_mode_changed':
       t.mode = e.permissionMode

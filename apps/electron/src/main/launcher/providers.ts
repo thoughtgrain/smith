@@ -180,11 +180,12 @@ export async function findProjects(host: LauncherHost): Promise<string[]> {
   return [...out]
 }
 
-export function projectsProvider(host: LauncherHost, terminalApp = 'Terminal'): Provider {
+export function projectsProvider(host: LauncherHost, terminal: () => Promise<string> = async () => 'Terminal'): Provider {
   return {
     kind: 'projects',
     async results(query) {
       if (!query.trim()) return []
+      const terminalApp = await terminal()
       const out: LiveItem[] = []
       for (const dir of await findProjects(host)) {
         const name = path.basename(dir)

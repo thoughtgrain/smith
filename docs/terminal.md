@@ -30,6 +30,20 @@ In a session:
 
 Commands: `/new`, `/sessions`, `/mode`, `/stop`, `/open` (opens the session in the app), `/theme`, `/help`, `/quit`. Typing `/` lists them as I go, and Tab completes one.
 
+## In Rex
+
+When `smith` runs in [Rex](https://www.superlogical.com/rex), it tells Rex what the session is doing, so Rex's tab shows it even while I'm in another tab:
+- **Working:** a reply is running.
+- **Blocked:**
+  - on a permission, with the tool and command;
+  - on a plan to review;
+  - on a sign-in.
+- **Done** or **failed:** the turn ended. Rex keeps these until I've seen them.
+
+It uses Rex's status escape sequence (OSC 7501, `apps/tui/src/rex-status.ts`). It sends only inside Rex, which sets `REX_BLOCK` in its terminals, and only when the state changes. It clears the status on exit.
+
+mac-setup also installs Rex, its terminal type, and its skill (`~/.agents/skills/rex`). Smith reads that skill as a global one, so a chat knows Rex's own commands: sessions, sending input, reading a pane. The Quick Ask launcher opens projects in Rex when it's installed, else Ghostty, else Terminal.
+
 ## How it finds Smith
 
 Smith always runs its RPC server. Without server mode it listens on 127.0.0.1 on a random port with a random token, which nothing else could know. So while Smith runs, it writes both to `~/.smith/local-server.json` (`apps/electron/src/main/local-server-discovery.ts`):

@@ -14,6 +14,7 @@ import {
   type LauncherHost,
 } from './providers'
 import { LauncherService } from './service'
+import { preferredTerminal } from './terminal'
 
 const iconCache = new Map<string, string | null>()
 
@@ -51,7 +52,7 @@ export function createLauncher(host: LauncherHost = electronLauncherHost()): Lau
     providers: [
       calculatorProvider(host),
       applicationsProvider(host),
-      projectsProvider(host),
+      projectsProvider(host, () => preferredTerminal(host)),
       filesProvider(host),
       systemProvider(host),
       webProvider(host),

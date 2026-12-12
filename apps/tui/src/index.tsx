@@ -20,6 +20,7 @@ import { NotRunningError, SessionController, findEndpoint } from './connection.t
 import { runPlain } from './plain.ts'
 import { detectTheme } from './theme.ts'
 import type { PermissionMode } from './transcript.ts'
+import { inRex, rexReporter } from './rex-status.ts'
 
 interface Args {
   plain: boolean
@@ -104,6 +105,14 @@ async function main() {
     console.error(e instanceof Error ? e.message : String(e))
     controller.close()
     process.exit(1)
+  }
+
+  // Inside Rex, its tab shows whether this session is working, waiting on me, done or failed
+  const rex = inRex(process.env) && process.stdout.isTTY ? rexReporter(text => { process.stdout.write(text) }) : null
+  if (rex) {
+    controller.subscribe(rex.update)
+    rex.update(controller.current)
+    process.on('exit', () => rex.clear())
   }
 
   const plain = args.plain || !process.stdout.isTTY || process.env.TERM === 'dumb'
