@@ -39,6 +39,7 @@
     "./projects": "./src/projects/index.ts",
     "./projects/types": "./src/projects/types.ts",
     "./pages": "./src/pages/index.ts",
+    "./launcher": "./src/launcher/index.ts",
     "./writing": "./src/writing/index.ts",
     "./writing/types": "./src/writing/types.ts",
     "./writing/quick-actions": "./src/writing/quick-actions.ts",
