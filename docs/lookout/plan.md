@@ -37,10 +37,10 @@ Lookout is my native menu bar app (about 46,000 lines of Swift): a launcher, an 
 | Launcher | Quick Ask (built) | done |
 | GPU ceiling preset | a LaunchDaemon from mac-setup | script |
 | Memory and the oMLX models | oMLX's own dashboard | none |
-| Crew: manager and specialists | Smith task board; the agent files become a skill per role | content |
+| Crew: manager and specialists | Smith's task board as it is (the agent files aren't carried over) | none |
 | Crew questions, permissions, reports | Smith's permission prompts, task verdicts and notifications | none |
 | Topics and the Reader | Feed (already) | none |
-| `kb` knowledge | a skill that says how to use `kb search`, `kb show` and `kb add` | content |
+| `kb` knowledge | `kb` stays a command; no skill | none |
 | Editor | Writing (already) | none |
 
 **Dropped, because Smith or oMLX already covers it, or it isn't needed:**
@@ -63,9 +63,8 @@ Any of these can come back if I find I miss it.
    - **Lookout's helper:** after asking, it removes Lookout's helper and its passwordless sudo rule.
    - **Checking it:** `ai-status` shows the ceiling.
    - **Lil Pewter:** stays on macOS's default.
-2. The crew's agent files and `kb` as skills.
-3. Run a week without Lookout open. Anything I reach for and can't find goes on this list.
-4. Archive Lookout.
+2. Run a week without Lookout open. Anything I reach for and can't find goes on this list.
+3. Archive Lookout.
 
 ## Accessibility
 
