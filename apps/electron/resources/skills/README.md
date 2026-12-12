@@ -8,17 +8,17 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 
 | Skill | What it does |
 |---|---|
-| `design-critique` | Review a screen or component for hierarchy, clarity, consistency, craft and character, and name the one fix that matters most. Use for "what do you think of this design". |
-| `design-polish` | Final pass before shipping a UI: alignment, spacing, radii, icon sizing and every interactive state. Use for "polish this" or before a release. |
-| `design-quieter` | Tone down a screen that is too loud: fewer colors, borders, shadows and accents, one clear focal point. |
-| `design-bolder` | Give a safe, generic screen one decisive move (type scale, one accent, asymmetric layout or a signature detail). |
+| `design-critique` | Review a screen or component for hierarchy, clarity, consistency, craft, access and character, and name the one fix that matters most. Use for "what do you think of this design". |
+| `design-polish` | Final pass before shipping a UI: alignment, spacing, radii, icon sizing, every interactive state, and the access details that go missing last. |
+| `design-quieter` | Tone down a screen that is too loud: fewer colors, borders, shadows and accents, one clear focal point, without losing contrast or structure. |
+| `design-bolder` | Give a safe, generic screen one decisive move (type scale, one accent, asymmetric layout or a signature detail) that everyone can still use. |
 | `design-distill` | Strip a screen down to what its task needs: remove, merge or move behind disclosure anything the user would not miss. |
-| `design-type` | Check and fix typography: pairing, scale, measure, line height, figures and punctuation. |
-| `design-color` | Check and fix color: roles over hues, one accent, state colors with meaning, both themes. |
-| `design-space` | Check and fix spacing and rhythm: one scale, proximity, consistent sections, tokens over magic numbers. |
-| `design-motion` | Check and fix animation: purpose, duration, easing, transform-only, and reduced motion. |
+| `design-type` | Check and fix typography: pairing, scale, measure, line height, figures and punctuation, readable for low vision and dyslexia. |
+| `design-color` | Check and fix color: roles over hues, one accent, state colors with meaning, both themes, every pair at its contrast. |
+| `design-space` | Check and fix spacing and rhythm: one scale, proximity, consistent sections, tokens over magic numbers, room to hit and to zoom. |
+| `design-motion` | Check and fix animation: purpose, duration, easing, transform-only, and a safe version for people who need less motion. |
 | `design-motion-perf` | Find and fix janky animation: layout thrashing, scroll handlers, big blurs, stray will-change. Use when motion stutters. |
-| `design-states` | List every state a component can be in and design the missing ones (loading, empty, error, overflow, zoom). |
+| `design-states` | List every state a component can be in and design the missing ones (loading, empty, error, overflow, zoom), heard as well as seen. |
 
 ## Accessibility
 
@@ -26,16 +26,17 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 |---|---|
 | `a11y-names` | Check that buttons, links, fields, dialogs and images have accessible names and meaningful link text (WCAG 4.1.2, 1.1.1, 2.4.4, 2.5.3). |
 | `a11y-contrast` | Check text and UI contrast in both themes and every state (WCAG 1.4.3, 1.4.11). |
-| `a11y-keyboard` | Check that everything works from the keyboard in a sensible order, with no traps, and custom widgets follow their patterns (WCAG 2.1.1, 2.1.2, 2.4.3). |
-| `a11y-focus` | Check focus visibility and management: visible rings, nothing hidden under sticky bars, focus into and back from dialogs, never lost (WCAG 2.4.7, 2.4.11, 2.4.13). |
-| `a11y-targets` | Check pointer and touch target sizes and drag alternatives (WCAG 2.5.8, 2.5.7). |
-| `a11y-forms` | Check form labels, required fields, errors and sign-in (WCAG 1.3.1, 3.3.1, 3.3.2, 3.3.7, 3.3.8). |
-| `a11y-structure` | Check headings, landmarks, lists, tables, skip links and page titles (WCAG 1.3.1, 2.4.1, 2.4.2, 2.4.6). |
-| `a11y-color` | Check that no meaning depends on color alone: status, required, errors, chart series, selection (WCAG 1.4.1). |
-| `a11y-motion` | Check reduced-motion support, pausable movement and flashing (WCAG 2.2.2, 2.3.1, 2.3.3). |
+| `a11y-keyboard` | Check that everything works from the keyboard in a sensible order, with no traps, custom widgets follow their patterns, and hover content can be dismissed (WCAG 2.1.1, 2.1.2, 2.1.4, 2.4.3, 1.4.13). |
+| `a11y-focus` | Check focus visibility and management: visible rings, nothing hidden under sticky bars, focus into and back from dialogs, never lost (WCAG 2.4.7, 2.4.11, 2.4.13, 3.2.1). |
+| `a11y-targets` | Check target sizes, drag alternatives and pointer gestures (WCAG 2.5.8, 2.5.7, 2.5.1, 2.5.2). |
+| `a11y-forms` | Check labels, required fields, errors, autocomplete, time limits and sign-in (WCAG 1.3.1, 1.3.5, 3.3.1, 3.3.2, 3.3.7, 3.3.8, 2.2.1). |
+| `a11y-structure` | Check headings, landmarks, lists, tables, skip links, page titles, language and consistent navigation and help (WCAG 1.3.1, 2.4.1, 2.4.2, 2.4.6, 3.1.1, 3.1.2, 3.2.3, 3.2.6). |
+| `a11y-color` | Check that no meaning depends on color alone: status, required, errors, links in text, chart series, selection (WCAG 1.4.1). |
+| `a11y-motion` | Check reduced-motion support, pausable movement, flashing and autoplaying sound (WCAG 2.2.2, 2.3.1, 2.3.3, 1.4.2). |
 | `a11y-dialogs` | Check modal dialogs: role and label, focus trap, Escape, inert background, focus return. |
-| `a11y-reflow` | Check 320 px width, 200% zoom and raised text spacing without loss or sideways scrolling (WCAG 1.4.10, 1.4.4, 1.4.12). |
+| `a11y-reflow` | Check 320 px width, 200% zoom, raised text spacing and both orientations without loss or sideways scrolling (WCAG 1.4.10, 1.4.4, 1.4.12, 1.3.4). |
 | `a11y-announce` | Check that status messages (saved, copied, results, errors) reach screen readers without moving focus (WCAG 4.1.3). |
+| `a11y-media` | Check video and audio: captions, transcripts, audio description, controls and autoplay (WCAG 1.2.1, 1.2.2, 1.2.3, 1.2.5, 1.4.2). |
 
 ## Writing
 
@@ -45,8 +46,8 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 | `writing-clarify` | Make prose clearer: one idea per sentence, point first, concrete words, terms defined. |
 | `writing-voice` | Bring text to my documentation voice: first person, plain verbs, explains how and why; strips hype and AI tells. |
 | `writing-plain` | Rewrite for a general reader: common words, short sentences, active voice, no unexplained acronyms. |
-| `writing-microcopy` | Write or fix UI text: buttons, labels, empty states, consistent terms, room for translation. |
-| `writing-errors` | Write or fix error messages: what happened, why if it helps, and what to do next, without blame. |
+| `writing-microcopy` | Write or fix UI text: buttons, labels, empty states, consistent terms, room for translation, names that match what assistive tech says. |
+| `writing-errors` | Write or fix error messages: what happened, why if it helps, and what to do next, without blame, findable by everyone. |
 | `writing-alt` | Write alt text that says what an image is for in its context; empty for decoration; the takeaway for charts. |
 | `writing-headings` | Fix headings so skimming them gives the gist: telling, parallel, in order. |
 | `writing-tells` | Find what makes copy read as model-written (invented specifics, stat strips, contrast frames, virtue words) and replace each with a fact. |
@@ -56,7 +57,7 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 
 | Skill | What it does |
 |---|---|
-| `web-metadata` | Check and fix page titles, descriptions, canonical URLs, Open Graph and social cards, icons and lang. Use before shipping a page. |
+| `web-metadata` | Check and fix page titles, descriptions, canonical URLs, Open Graph and social cards, icons, lang and the viewport. Use before shipping a page. |
 
 ## Where the ideas come from
 

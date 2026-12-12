@@ -70,7 +70,7 @@ describe('shipped bundled skills', () => {
 
   it('ships the design, accessibility and writing passes', () => {
     expect(slugs.filter(s => s.startsWith('design-')).length).toBeGreaterThanOrEqual(10);
-    expect(slugs.filter(s => s.startsWith('a11y-')).length).toBeGreaterThanOrEqual(12);
+    expect(slugs.filter(s => s.startsWith('a11y-')).length).toBeGreaterThanOrEqual(13);
     expect(slugs.filter(s => s.startsWith('writing-')).length).toBeGreaterThanOrEqual(9);
   });
 
@@ -87,6 +87,8 @@ describe('shipped bundled skills', () => {
       expect(glyphs.includes(`\`${icon.slice('glyph:'.length)}\``), `${slug} ${icon}`).toBe(true);
       // Bite-size: one job each. A skill that outgrows this should be split.
       expect(skill!.content.split('\n').length, slug).toBeLessThanOrEqual(30);
+      // Accessibility is built into every skill: the a11y ones are about it, the rest carry a section
+      if (!slug.startsWith('a11y-')) expect(skill!.content.includes('## Accessibility'), `${slug} has no Accessibility section`).toBe(true);
     }
   });
 });
