@@ -2,7 +2,7 @@
  * Workbench in the playground: the real Home and project view on the demo project
  * (packages/workbench/demo/fieldnote), with `window.electronAPI`'s workbench calls answered from a
  * fixture the code bridge generated (workbench-fixture.generated.ts). The canvas frames are the
- * real renderer's output with the project's compiled Tailwind, so what shows here is what the app
+ * real renderer's output with the project's own CSS (plain CSS and CSS modules), so what shows here is what the app
  * shows. Writes are simulated: they wait a moment and report one line changed.
  */
 
@@ -11,7 +11,7 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { WorkbenchPage } from '@/components/workbench/WorkbenchPage'
 import type { WorkbenchNavigationState } from '../../../shared/types'
-import type { AskScope, PatchOp, WorkbenchTurn, WorkbenchWriteResult } from '@craft-agent/workbench/canvas'
+import type { AskScope, WorkbenchOp, WorkbenchTurn, WorkbenchWriteResult } from '@craft-agent/workbench/canvas'
 import { DOCUMENTS, PROJECT } from './workbench-fixture.generated'
 
 /** A turn the agent finished: two files changed, one check with a problem it introduced */
@@ -59,6 +59,15 @@ function installMocks(missing: boolean, turn: 'none' | 'running' | 'ready') {
     name === 'CollectionCard' ? { name, file: 'src/components/CollectionCard.tsx', line: 3, rootId: 'r0' } : null
   if (turn === 'running') turns.set('t-run', { ...readyTurn('t-run', scope, 'Make the header sticky'), status: 'running', changes: [], checks: [] })
   let polls = 0
+  // The browser round trip and New project need a real project folder: here they say so
+  api.getWorkbenchBrowserStatus = async () => ({ url: null })
+  api.openWorkbenchBrowser = async () => { throw new Error('The playground has no dev server to open') }
+  api.stopWorkbenchBrowser = async () => false
+  api.startWorkbenchPick = async () => {}
+  api.readWorkbenchPick = async () => ({ status: 'none' as const })
+  api.stopWorkbenchPick = async () => {}
+  api.newWorkbenchProject = async () => { throw new Error('The playground can\'t write a project folder') }
+  api.installWorkbenchDependencies = async () => ({ ok: true, tool: 'bun', output: '' })
   api.getWorkbenchModels = async () => ({ edit: { picked: null, effective: 'gemma-dev' }, agent: { picked: 'qwen-agent', effective: 'qwen-agent' } })
   api.listWorkbenchTurns = async () => [...turns.values()]
   api.askWorkbench = async (_id: string, s: AskScope, text: string) => {
@@ -91,7 +100,7 @@ function installMocks(missing: boolean, turn: 'none' | 'running' | 'ready') {
     if (!doc) throw new Error(`${file} isn't in the playground fixture`)
     return doc
   }
-  api.writeWorkbenchEdits = async (_id: string, file: string, version: string, ops: PatchOp[]): Promise<WorkbenchWriteResult> => {
+  api.writeWorkbenchEdits = async (_id: string, file: string, version: string, ops: WorkbenchOp[]): Promise<WorkbenchWriteResult> => {
     await new Promise(r => setTimeout(r, 700))
     const doc = DOCUMENTS[file]!
     // Apply class changes to the fixture so the canvas keeps what was "written"
@@ -109,7 +118,20 @@ function installMocks(missing: boolean, turn: 'none' | 'running' | 'ready') {
       })(roots)
       return node ? out.replace(new RegExp(`(data-wb-id="${o.id.replace(/\./g, '\\.')}" class=")[^"]*"`), `$1${node.classes.join(' ')}"`) : out
     }, html)
-    const next = { ...doc, roots, version: `${version}+`, frames: doc.frames.map(f => ({ ...f, body: body(f.body) })) }
+    // Plain CSS declarations: the layer's rule takes the value, and the frame gets a rule that shows it
+    const nodeStyles = { ...doc.nodeStyles }
+    let css = doc.css
+    for (const o of ops) {
+      if (o.op !== 'setDeclaration') continue
+      const state = nodeStyles[o.id]
+      if (!state?.target) continue
+      const declarations = { ...state.declarations }
+      if (o.value) declarations[o.property] = o.value
+      else delete declarations[o.property]
+      nodeStyles[o.id] = { ...state, target: { ...state.target, exists: true }, declarations }
+      if (o.value) css += `\n[data-wb-id="${o.id}"] { ${o.property}: ${o.value}; }`
+    }
+    const next = { ...doc, roots, css, nodeStyles, version: `${version}+`, frames: doc.frames.map(f => ({ ...f, body: body(f.body) })) }
     DOCUMENTS[file] = next
     return { ok: true, document: next, linesChanged: ops.length }
   }

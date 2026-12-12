@@ -1,6 +1,6 @@
 /**
  * Writes the Workbench playground's fixture: the demo project (demo/fieldnote) scanned, and its
- * landing page rendered as a real canvas document with compiled Tailwind, so the playground shows
+ * landing page rendered as a real canvas document with its own CSS, so the playground shows
  * exactly what the app would. Rerun after changing the renderer or the demo:
  *
  *   bun bench/playground-fixture.ts
@@ -10,14 +10,15 @@ import path from 'node:path'
 import { openDocument } from '../src/project/document'
 import { projectId } from '../src/project/registry'
 import { scanProject } from '../src/project/scan'
+import { stylingFromScan } from '../src/styling'
 
 const demo = path.resolve(import.meta.dir, '../demo/fieldnote')
 const out = path.resolve(import.meta.dir, '../../../apps/electron/src/renderer/playground/registry/workbench-fixture.generated.ts')
 const shownRoot = '~/code/fieldnote'
 
 const scan = { ...scanProject(demo), root: shownRoot }
-const doc = await openDocument(demo, 'src/pages/Landing.tsx', scan.tailwindEntries[0])
-const card = await openDocument(demo, 'src/components/CollectionCard.tsx', scan.tailwindEntries[0])
+const doc = await openDocument(demo, 'src/pages/Landing.tsx', stylingFromScan(scan))
+const card = await openDocument(demo, 'src/components/CollectionCard.tsx', stylingFromScan(scan))
 const record = {
   id: projectId(demo), root: shownRoot, name: scan.name, openedAt: Date.UTC(2026, 10, 30, 22, 0),
   lastFile: 'src/pages/Landing.tsx',

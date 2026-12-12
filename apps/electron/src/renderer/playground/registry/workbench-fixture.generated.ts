@@ -10,8 +10,8 @@ export const PROJECT: WorkbenchProject = {
     "lastFile": "src/pages/Landing.tsx",
     "summary": {
       "framework": "react",
-      "styling": "tailwind-v4",
-      "files": 3,
+      "styling": "css",
+      "files": 4,
       "jj": false
     }
   },
@@ -22,9 +22,11 @@ export const PROJECT: WorkbenchProject = {
     "tooling": [
       "Vite"
     ],
-    "styling": "tailwind-v4",
-    "tailwindEntries": [
-      "src/app.css"
+    "styling": "css",
+    "tailwindEntries": [],
+    "stylesheets": [
+      "src/tokens.css",
+      "src/index.css"
     ],
     "libraries": [
       "Radix"
@@ -32,6 +34,7 @@ export const PROJECT: WorkbenchProject = {
     "canvasFiles": [
       "src/components/CollectionCard.tsx",
       "src/components/ui/dialog.tsx",
+      "src/main.tsx",
       "src/pages/Landing.tsx"
     ],
     "components": [
@@ -54,45 +57,29 @@ export const PROJECT: WorkbenchProject = {
 export const DOCUMENTS: Record<string, CanvasDocument> = {
   "src/pages/Landing.tsx": {
     "file": "src/pages/Landing.tsx",
-    "version": "3f8465a2a61b789e3ee577d1e0e0cacc628665f6efcfd9bcc42c9325fc0b54ba",
+    "version": "8d7921539e9aa2262d2182a23d7b94a740c3f7aa0fef79a6ddaf95423a107954",
     "roots": [
       {
         "id": "r0",
         "kind": "element",
-        "classes": [
-          "flex",
-          "flex-col",
-          "bg-paper"
-        ],
-        "classSource": "literal",
+        "classes": [],
+        "classSource": "module",
         "style": {},
         "props": {},
         "children": [
           {
             "id": "r0.0",
             "kind": "element",
-            "classes": [
-              "flex",
-              "items-center",
-              "justify-between",
-              "border-b",
-              "border-rule",
-              "px-12",
-              "py-5"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {},
             "children": [
               {
                 "id": "r0.0.0",
                 "kind": "element",
-                "classes": [
-                  "font-display",
-                  "text-2xl",
-                  "text-ink"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {
                   "href": {
@@ -111,34 +98,34 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 305,
-                      "end": 314,
-                      "line": 7,
-                      "column": 63
+                      "start": 267,
+                      "end": 276,
+                      "line": 8,
+                      "column": 45
                     },
                     "text": "Fieldnote"
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 250,
-                  "end": 318,
-                  "line": 7,
+                  "start": 230,
+                  "end": 280,
+                  "line": 8,
                   "column": 8
                 },
-                "tag": "a"
+                "tag": "a",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "brand"
+                  }
+                ]
               },
               {
                 "id": "r0.0.1",
                 "kind": "element",
-                "classes": [
-                  "flex",
-                  "items-center",
-                  "gap-8",
-                  "text-meta",
-                  "text-ink-soft"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {
                   "aria-label": {
@@ -170,9 +157,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                         "children": [],
                         "sourceRef": {
                           "file": "src/pages/Landing.tsx",
-                          "start": 443,
-                          "end": 453,
-                          "line": 9,
+                          "start": 368,
+                          "end": 378,
+                          "line": 10,
                           "column": 32
                         },
                         "text": "Collection"
@@ -180,9 +167,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     ],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 421,
-                      "end": 457,
-                      "line": 9,
+                      "start": 346,
+                      "end": 382,
+                      "line": 10,
                       "column": 10
                     },
                     "tag": "a"
@@ -210,9 +197,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                         "children": [],
                         "sourceRef": {
                           "file": "src/pages/Landing.tsx",
-                          "start": 486,
-                          "end": 492,
-                          "line": 10,
+                          "start": 411,
+                          "end": 417,
+                          "line": 11,
                           "column": 28
                         },
                         "text": "Places"
@@ -220,9 +207,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     ],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 468,
-                      "end": 496,
-                      "line": 10,
+                      "start": 393,
+                      "end": 421,
+                      "line": 11,
                       "column": 10
                     },
                     "tag": "a"
@@ -250,9 +237,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                         "children": [],
                         "sourceRef": {
                           "file": "src/pages/Landing.tsx",
-                          "start": 524,
-                          "end": 529,
-                          "line": 11,
+                          "start": 449,
+                          "end": 454,
+                          "line": 12,
                           "column": 27
                         },
                         "text": "About"
@@ -260,9 +247,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     ],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 507,
-                      "end": 533,
-                      "line": 11,
+                      "start": 432,
+                      "end": 458,
+                      "line": 12,
                       "column": 10
                     },
                     "tag": "a"
@@ -271,13 +258,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "id": "r0.0.1.3",
                     "kind": "element",
                     "classes": [
-                      "rounded-full",
-                      "bg-ink",
-                      "px-4",
-                      "py-2",
-                      "text-paper"
+                      "pill"
                     ],
-                    "classSource": "literal",
+                    "classSource": "module",
                     "style": {},
                     "props": {
                       "href": {
@@ -296,67 +279,74 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                         "children": [],
                         "sourceRef": {
                           "file": "src/pages/Landing.tsx",
-                          "start": 616,
-                          "end": 623,
-                          "line": 12,
-                          "column": 82
+                          "start": 524,
+                          "end": 531,
+                          "line": 13,
+                          "column": 65
                         },
                         "text": "Sign in"
                       }
                     ],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 544,
-                      "end": 627,
-                      "line": 12,
+                      "start": 469,
+                      "end": 535,
+                      "line": 13,
                       "column": 10
                     },
-                    "tag": "a"
+                    "tag": "a",
+                    "moduleClasses": [
+                      {
+                        "binding": "styles",
+                        "name": "signIn"
+                      }
+                    ]
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 327,
-                  "end": 642,
-                  "line": 8,
+                  "start": 289,
+                  "end": 550,
+                  "line": 9,
                   "column": 8
                 },
-                "tag": "nav"
+                "tag": "nav",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "nav"
+                  }
+                ]
               }
             ],
             "sourceRef": {
               "file": "src/pages/Landing.tsx",
-              "start": 155,
-              "end": 658,
-              "line": 6,
+              "start": 187,
+              "end": 566,
+              "line": 7,
               "column": 6
             },
-            "tag": "header"
+            "tag": "header",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "header"
+              }
+            ]
           },
           {
             "id": "r0.1",
             "kind": "element",
-            "classes": [
-              "flex",
-              "flex-col",
-              "gap-6",
-              "px-12",
-              "pb-16",
-              "pt-20"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {},
             "children": [
               {
                 "id": "r0.1.0",
                 "kind": "element",
-                "classes": [
-                  "text-meta",
-                  "font-semibold",
-                  "text-red"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {},
                 "children": [
@@ -370,34 +360,34 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 782,
-                      "end": 804,
-                      "line": 17,
-                      "column": 56
+                      "start": 646,
+                      "end": 668,
+                      "line": 18,
+                      "column": 38
                     },
                     "text": "A notebook for objects"
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 734,
-                  "end": 808,
-                  "line": 17,
+                  "start": 616,
+                  "end": 672,
+                  "line": 18,
                   "column": 8
                 },
-                "tag": "p"
+                "tag": "p",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "eyebrow"
+                  }
+                ]
               },
               {
                 "id": "r0.1.1",
                 "kind": "element",
-                "classes": [
-                  "max-w-3xl",
-                  "font-display",
-                  "text-7xl",
-                  "leading-none",
-                  "text-ink"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {},
                 "children": [
@@ -411,32 +401,34 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 887,
-                      "end": 924,
-                      "line": 18,
-                      "column": 78
+                      "start": 710,
+                      "end": 747,
+                      "line": 19,
+                      "column": 37
                     },
                     "text": "Spot good design, and remember where."
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 817,
-                  "end": 929,
-                  "line": 18,
+                  "start": 681,
+                  "end": 752,
+                  "line": 19,
                   "column": 8
                 },
-                "tag": "h1"
+                "tag": "h1",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "title"
+                  }
+                ]
               },
               {
                 "id": "r0.1.2",
                 "kind": "element",
-                "classes": [
-                  "max-w-xl",
-                  "text-body",
-                  "text-ink-soft"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {},
                 "children": [
@@ -450,32 +442,34 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 986,
-                      "end": 1152,
-                      "line": 19,
-                      "column": 56
+                      "start": 788,
+                      "end": 954,
+                      "line": 20,
+                      "column": 35
                     },
                     "text": "Save the chair in a café, the type on a train ticket, the handle on a hotel door. Fieldnote keeps the photo, the place and why it caught your eye."
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 938,
-                  "end": 1156,
-                  "line": 19,
+                  "start": 761,
+                  "end": 958,
+                  "line": 20,
                   "column": 8
                 },
-                "tag": "p"
+                "tag": "p",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "lead"
+                  }
+                ]
               },
               {
                 "id": "r0.1.3",
                 "kind": "element",
-                "classes": [
-                  "flex",
-                  "items-center",
-                  "gap-3"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {},
                 "children": [
@@ -483,15 +477,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "id": "r0.1.3.0",
                     "kind": "element",
                     "classes": [
-                      "rounded-full",
-                      "bg-red",
-                      "px-5",
-                      "py-3",
-                      "text-body",
-                      "font-semibold",
-                      "text-paper"
+                      "pill"
                     ],
-                    "classSource": "literal",
+                    "classSource": "module",
                     "style": {},
                     "props": {
                       "href": {
@@ -510,36 +498,36 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                         "children": [],
                         "sourceRef": {
                           "file": "src/pages/Landing.tsx",
-                          "start": 1311,
-                          "end": 1327,
-                          "line": 23,
-                          "column": 104
+                          "start": 1064,
+                          "end": 1080,
+                          "line": 24,
+                          "column": 64
                         },
                         "text": "Start a notebook"
                       }
                     ],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 1217,
-                      "end": 1331,
-                      "line": 23,
+                      "start": 1010,
+                      "end": 1084,
+                      "line": 24,
                       "column": 10
                     },
-                    "tag": "a"
+                    "tag": "a",
+                    "moduleClasses": [
+                      {
+                        "binding": "styles",
+                        "name": "primary"
+                      }
+                    ]
                   },
                   {
                     "id": "r0.1.3.1",
                     "kind": "element",
                     "classes": [
-                      "rounded-full",
-                      "px-5",
-                      "py-3",
-                      "text-body",
-                      "text-ink",
-                      "ring-1",
-                      "ring-rule"
+                      "pill"
                     ],
-                    "classSource": "literal",
+                    "classSource": "module",
                     "style": {},
                     "props": {
                       "href": {
@@ -558,56 +546,66 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                         "children": [],
                         "sourceRef": {
                           "file": "src/pages/Landing.tsx",
-                          "start": 1435,
-                          "end": 1451,
-                          "line": 24,
-                          "column": 103
+                          "start": 1156,
+                          "end": 1172,
+                          "line": 25,
+                          "column": 71
                         },
                         "text": "See a collection"
                       }
                     ],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 1342,
-                      "end": 1455,
-                      "line": 24,
+                      "start": 1095,
+                      "end": 1176,
+                      "line": 25,
                       "column": 10
                     },
-                    "tag": "a"
+                    "tag": "a",
+                    "moduleClasses": [
+                      {
+                        "binding": "styles",
+                        "name": "secondary"
+                      }
+                    ]
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 1165,
-                  "end": 1470,
-                  "line": 22,
+                  "start": 967,
+                  "end": 1191,
+                  "line": 23,
                   "column": 8
                 },
-                "tag": "div"
+                "tag": "div",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "actions"
+                  }
+                ]
               }
             ],
             "sourceRef": {
               "file": "src/pages/Landing.tsx",
-              "start": 666,
-              "end": 1487,
-              "line": 16,
+              "start": 574,
+              "end": 1208,
+              "line": 17,
               "column": 6
             },
-            "tag": "section"
+            "tag": "section",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "hero"
+              }
+            ]
           },
           {
             "id": "r0.2",
             "kind": "element",
-            "classes": [
-              "flex",
-              "flex-col",
-              "gap-6",
-              "border-t",
-              "border-rule",
-              "px-12",
-              "py-12"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {
               "aria-labelledby": {
@@ -619,12 +617,8 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
               {
                 "id": "r0.2.0",
                 "kind": "element",
-                "classes": [
-                  "font-display",
-                  "text-3xl",
-                  "text-ink"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {
                   "id": {
@@ -643,32 +637,34 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 1662,
-                      "end": 1676,
-                      "line": 29,
-                      "column": 67
+                      "start": 1328,
+                      "end": 1342,
+                      "line": 30,
+                      "column": 51
                     },
                     "text": "Recently saved"
                   }
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 1603,
-                  "end": 1681,
-                  "line": 29,
+                  "start": 1285,
+                  "end": 1347,
+                  "line": 30,
                   "column": 8
                 },
-                "tag": "h2"
+                "tag": "h2",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "heading"
+                  }
+                ]
               },
               {
                 "id": "r0.2.1",
                 "kind": "element",
-                "classes": [
-                  "grid",
-                  "grid-cols-3",
-                  "gap-6"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {},
                 "children": [
@@ -699,9 +695,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 1741,
-                      "end": 1852,
-                      "line": 31,
+                      "start": 1396,
+                      "end": 1507,
+                      "line": 32,
                       "column": 10
                     },
                     "tag": "CollectionCard"
@@ -729,9 +725,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 1863,
-                      "end": 1969,
-                      "line": 32,
+                      "start": 1518,
+                      "end": 1624,
+                      "line": 33,
                       "column": 10
                     },
                     "tag": "CollectionCard"
@@ -759,9 +755,9 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                     "children": [],
                     "sourceRef": {
                       "file": "src/pages/Landing.tsx",
-                      "start": 1980,
-                      "end": 2086,
-                      "line": 33,
+                      "start": 1635,
+                      "end": 1741,
+                      "line": 34,
                       "column": 10
                     },
                     "tag": "CollectionCard"
@@ -769,33 +765,40 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                 ],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 1690,
-                  "end": 2101,
-                  "line": 30,
+                  "start": 1356,
+                  "end": 1756,
+                  "line": 31,
                   "column": 8
                 },
-                "tag": "div"
+                "tag": "div",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "grid"
+                  }
+                ]
               }
             ],
             "sourceRef": {
               "file": "src/pages/Landing.tsx",
-              "start": 1495,
-              "end": 2118,
-              "line": 28,
+              "start": 1216,
+              "end": 1773,
+              "line": 29,
               "column": 6
             },
-            "tag": "section"
+            "tag": "section",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "recent"
+              }
+            ]
           },
           {
             "id": "r0.3",
             "kind": "element",
-            "classes": [
-              "px-12",
-              "py-8",
-              "text-meta",
-              "text-ink-soft"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {},
             "children": [
@@ -809,96 +812,538 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                 "children": [],
                 "sourceRef": {
                   "file": "src/pages/Landing.tsx",
-                  "start": 2181,
-                  "end": 2210,
-                  "line": 37,
-                  "column": 61
+                  "start": 1815,
+                  "end": 1844,
+                  "line": 38,
+                  "column": 40
                 },
                 "text": "Made with care in a notebook."
               }
             ],
             "sourceRef": {
               "file": "src/pages/Landing.tsx",
-              "start": 2126,
-              "end": 2219,
-              "line": 37,
+              "start": 1781,
+              "end": 1853,
+              "line": 38,
               "column": 6
             },
-            "tag": "footer"
+            "tag": "footer",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "footer"
+              }
+            ]
           }
         ],
         "sourceRef": {
           "file": "src/pages/Landing.tsx",
-          "start": 107,
-          "end": 2231,
-          "line": 5,
+          "start": 150,
+          "end": 1865,
+          "line": 6,
           "column": 4
         },
-        "tag": "main"
+        "tag": "main",
+        "moduleClasses": [
+          {
+            "binding": "styles",
+            "name": "page"
+          }
+        ]
       }
     ],
     "frames": [
       {
         "rootId": "r0",
         "name": "Landing",
-        "body": "<main data-wb-id=\"r0\" class=\"flex flex-col bg-paper\"><header data-wb-id=\"r0.0\" class=\"flex items-center justify-between border-b border-rule px-12 py-5\"><a data-wb-id=\"r0.0.0\" class=\"font-display text-2xl text-ink\" href=\"/\">Fieldnote</a><nav data-wb-id=\"r0.0.1\" class=\"flex items-center gap-8 text-meta text-ink-soft\" aria-label=\"Main\"><a data-wb-id=\"r0.0.1.0\" href=\"/collection\">Collection</a><a data-wb-id=\"r0.0.1.1\" href=\"/places\">Places</a><a data-wb-id=\"r0.0.1.2\" href=\"/about\">About</a><a data-wb-id=\"r0.0.1.3\" class=\"rounded-full bg-ink px-4 py-2 text-paper\" href=\"/sign-in\">Sign in</a></nav></header><section data-wb-id=\"r0.1\" class=\"flex flex-col gap-6 px-12 pb-16 pt-20\"><p data-wb-id=\"r0.1.0\" class=\"text-meta font-semibold text-red\">A notebook for objects</p><h1 data-wb-id=\"r0.1.1\" class=\"max-w-3xl font-display text-7xl leading-none text-ink\">Spot good design, and remember where.</h1><p data-wb-id=\"r0.1.2\" class=\"max-w-xl text-body text-ink-soft\">Save the chair in a café, the type on a train ticket, the handle on a hotel door. Fieldnote keeps the photo, the place and why it caught your eye.</p><div data-wb-id=\"r0.1.3\" class=\"flex items-center gap-3\"><a data-wb-id=\"r0.1.3.0\" class=\"rounded-full bg-red px-5 py-3 text-body font-semibold text-paper\" href=\"/start\">Start a notebook</a><a data-wb-id=\"r0.1.3.1\" class=\"rounded-full px-5 py-3 text-body text-ink ring-1 ring-rule\" href=\"/collection\">See a collection</a></div></section><section data-wb-id=\"r0.2\" class=\"flex flex-col gap-6 border-t border-rule px-12 py-12\" aria-labelledby=\"recent\"><h2 data-wb-id=\"r0.2.0\" class=\"font-display text-3xl text-ink\" id=\"recent\">Recently saved</h2><div data-wb-id=\"r0.2.1\" class=\"grid grid-cols-3 gap-6\"><div data-wb-id=\"r0.2.1.0\" title=\"Café chair\" place=\"Tokyo\" note=\"Bent ash, one bolt, and it stacks ten high.\" featured data-wb-component=\"CollectionCard\" data-wb-component-empty>CollectionCard</div><div data-wb-id=\"r0.2.1.1\" title=\"Ticket stub\" place=\"Zürich\" note=\"Two weights of one grotesque do all the work.\" data-wb-component=\"CollectionCard\" data-wb-component-empty>CollectionCard</div><div data-wb-id=\"r0.2.1.2\" title=\"Door pull\" place=\"Lisbon\" note=\"Cast brass, worn bright exactly where hands go.\" data-wb-component=\"CollectionCard\" data-wb-component-empty>CollectionCard</div></div></section><footer data-wb-id=\"r0.3\" class=\"px-12 py-8 text-meta text-ink-soft\">Made with care in a notebook.</footer></main>"
+        "body": "<main data-wb-id=\"r0\" class=\"styles__page\"><header data-wb-id=\"r0.0\" class=\"styles__header\"><a data-wb-id=\"r0.0.0\" class=\"styles__brand\" href=\"/\">Fieldnote</a><nav data-wb-id=\"r0.0.1\" class=\"styles__nav\" aria-label=\"Main\"><a data-wb-id=\"r0.0.1.0\" href=\"/collection\">Collection</a><a data-wb-id=\"r0.0.1.1\" href=\"/places\">Places</a><a data-wb-id=\"r0.0.1.2\" href=\"/about\">About</a><a data-wb-id=\"r0.0.1.3\" class=\"pill styles__signIn\" href=\"/sign-in\">Sign in</a></nav></header><section data-wb-id=\"r0.1\" class=\"styles__hero\"><p data-wb-id=\"r0.1.0\" class=\"styles__eyebrow\">A notebook for objects</p><h1 data-wb-id=\"r0.1.1\" class=\"styles__title\">Spot good design, and remember where.</h1><p data-wb-id=\"r0.1.2\" class=\"styles__lead\">Save the chair in a café, the type on a train ticket, the handle on a hotel door. Fieldnote keeps the photo, the place and why it caught your eye.</p><div data-wb-id=\"r0.1.3\" class=\"styles__actions\"><a data-wb-id=\"r0.1.3.0\" class=\"pill styles__primary\" href=\"/start\">Start a notebook</a><a data-wb-id=\"r0.1.3.1\" class=\"pill styles__secondary\" href=\"/collection\">See a collection</a></div></section><section data-wb-id=\"r0.2\" class=\"styles__recent\" aria-labelledby=\"recent\"><h2 data-wb-id=\"r0.2.0\" class=\"styles__heading\" id=\"recent\">Recently saved</h2><div data-wb-id=\"r0.2.1\" class=\"styles__grid\"><div data-wb-id=\"r0.2.1.0\" title=\"Café chair\" place=\"Tokyo\" note=\"Bent ash, one bolt, and it stacks ten high.\" featured data-wb-component=\"CollectionCard\" data-wb-component-empty>CollectionCard</div><div data-wb-id=\"r0.2.1.1\" title=\"Ticket stub\" place=\"Zürich\" note=\"Two weights of one grotesque do all the work.\" data-wb-component=\"CollectionCard\" data-wb-component-empty>CollectionCard</div><div data-wb-id=\"r0.2.1.2\" title=\"Door pull\" place=\"Lisbon\" note=\"Cast brass, worn bright exactly where hands go.\" data-wb-component=\"CollectionCard\" data-wb-component-empty>CollectionCard</div></div></section><footer data-wb-id=\"r0.3\" class=\"styles__footer\">Made with care in a notebook.</footer></main>"
       }
     ],
-    "css": "/*! tailwindcss v4.1.18 | MIT License | https://tailwindcss.com */\n@layer properties;\n@layer theme, base, components, utilities;\n@layer theme {\n  :root, :host {\n    --font-sans: \"SF Pro Text\", system-ui, sans-serif;\n    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\",\n      \"Courier New\", monospace;\n    --spacing: 0.25rem;\n    --container-xl: 36rem;\n    --container-3xl: 48rem;\n    --text-2xl: 1.5rem;\n    --text-2xl--line-height: calc(2 / 1.5);\n    --text-3xl: 1.875rem;\n    --text-3xl--line-height: calc(2.25 / 1.875);\n    --text-7xl: 4.5rem;\n    --text-7xl--line-height: 1;\n    --font-weight-semibold: 600;\n    --default-font-family: var(--font-sans);\n    --default-mono-font-family: var(--font-mono);\n    --font-display: \"New York\", \"Iowan Old Style\", Georgia, ui-serif, serif;\n    --text-body: 16px;\n    --text-body--line-height: 1.55;\n    --text-meta: 13px;\n    --color-paper: #f4f1ea;\n    --color-ink: #23211d;\n    --color-ink-soft: #625d53;\n    --color-rule: #d9d3c6;\n    --color-red: #b43a26;\n  }\n}\n@layer base {\n  *, ::after, ::before, ::backdrop, ::file-selector-button {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    border: 0 solid;\n  }\n  html, :host {\n    line-height: 1.5;\n    -webkit-text-size-adjust: 100%;\n    tab-size: 4;\n    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");\n    font-feature-settings: var(--default-font-feature-settings, normal);\n    font-variation-settings: var(--default-font-variation-settings, normal);\n    -webkit-tap-highlight-color: transparent;\n  }\n  hr {\n    height: 0;\n    color: inherit;\n    border-top-width: 1px;\n  }\n  abbr:where([title]) {\n    -webkit-text-decoration: underline dotted;\n    text-decoration: underline dotted;\n  }\n  h1, h2, h3, h4, h5, h6 {\n    font-size: inherit;\n    font-weight: inherit;\n  }\n  a {\n    color: inherit;\n    -webkit-text-decoration: inherit;\n    text-decoration: inherit;\n  }\n  b, strong {\n    font-weight: bolder;\n  }\n  code, kbd, samp, pre {\n    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);\n    font-feature-settings: var(--default-mono-font-feature-settings, normal);\n    font-variation-settings: var(--default-mono-font-variation-settings, normal);\n    font-size: 1em;\n  }\n  small {\n    font-size: 80%;\n  }\n  sub, sup {\n    font-size: 75%;\n    line-height: 0;\n    position: relative;\n    vertical-align: baseline;\n  }\n  sub {\n    bottom: -0.25em;\n  }\n  sup {\n    top: -0.5em;\n  }\n  table {\n    text-indent: 0;\n    border-color: inherit;\n    border-collapse: collapse;\n  }\n  :-moz-focusring {\n    outline: auto;\n  }\n  progress {\n    vertical-align: baseline;\n  }\n  summary {\n    display: list-item;\n  }\n  ol, ul, menu {\n    list-style: none;\n  }\n  img, svg, video, canvas, audio, iframe, embed, object {\n    display: block;\n    vertical-align: middle;\n  }\n  img, video {\n    max-width: 100%;\n    height: auto;\n  }\n  button, input, select, optgroup, textarea, ::file-selector-button {\n    font: inherit;\n    font-feature-settings: inherit;\n    font-variation-settings: inherit;\n    letter-spacing: inherit;\n    color: inherit;\n    border-radius: 0;\n    background-color: transparent;\n    opacity: 1;\n  }\n  :where(select:is([multiple], [size])) optgroup {\n    font-weight: bolder;\n  }\n  :where(select:is([multiple], [size])) optgroup option {\n    padding-inline-start: 20px;\n  }\n  ::file-selector-button {\n    margin-inline-end: 4px;\n  }\n  ::placeholder {\n    opacity: 1;\n  }\n  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {\n    ::placeholder {\n      color: currentcolor;\n      @supports (color: color-mix(in lab, red, red)) {\n        color: color-mix(in oklab, currentcolor 50%, transparent);\n      }\n    }\n  }\n  textarea {\n    resize: vertical;\n  }\n  ::-webkit-search-decoration {\n    -webkit-appearance: none;\n  }\n  ::-webkit-date-and-time-value {\n    min-height: 1lh;\n    text-align: inherit;\n  }\n  ::-webkit-datetime-edit {\n    display: inline-flex;\n  }\n  ::-webkit-datetime-edit-fields-wrapper {\n    padding: 0;\n  }\n  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {\n    padding-block: 0;\n  }\n  ::-webkit-calendar-picker-indicator {\n    line-height: 1;\n  }\n  :-moz-ui-invalid {\n    box-shadow: none;\n  }\n  button, input:where([type=\"button\"], [type=\"reset\"], [type=\"submit\"]), ::file-selector-button {\n    appearance: button;\n  }\n  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {\n    height: auto;\n  }\n  [hidden]:where(:not([hidden=\"until-found\"])) {\n    display: none !important;\n  }\n}\n@layer utilities {\n  .flex {\n    display: flex;\n  }\n  .grid {\n    display: grid;\n  }\n  .max-w-3xl {\n    max-width: var(--container-3xl);\n  }\n  .max-w-xl {\n    max-width: var(--container-xl);\n  }\n  .grid-cols-3 {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n  .flex-col {\n    flex-direction: column;\n  }\n  .items-center {\n    align-items: center;\n  }\n  .justify-between {\n    justify-content: space-between;\n  }\n  .gap-3 {\n    gap: calc(var(--spacing) * 3);\n  }\n  .gap-6 {\n    gap: calc(var(--spacing) * 6);\n  }\n  .gap-8 {\n    gap: calc(var(--spacing) * 8);\n  }\n  .rounded-full {\n    border-radius: calc(infinity * 1px);\n  }\n  .border-t {\n    border-top-style: var(--tw-border-style);\n    border-top-width: 1px;\n  }\n  .border-b {\n    border-bottom-style: var(--tw-border-style);\n    border-bottom-width: 1px;\n  }\n  .border-rule {\n    border-color: var(--color-rule);\n  }\n  .bg-ink {\n    background-color: var(--color-ink);\n  }\n  .bg-paper {\n    background-color: var(--color-paper);\n  }\n  .bg-red {\n    background-color: var(--color-red);\n  }\n  .px-4 {\n    padding-inline: calc(var(--spacing) * 4);\n  }\n  .px-5 {\n    padding-inline: calc(var(--spacing) * 5);\n  }\n  .px-12 {\n    padding-inline: calc(var(--spacing) * 12);\n  }\n  .py-2 {\n    padding-block: calc(var(--spacing) * 2);\n  }\n  .py-3 {\n    padding-block: calc(var(--spacing) * 3);\n  }\n  .py-5 {\n    padding-block: calc(var(--spacing) * 5);\n  }\n  .py-8 {\n    padding-block: calc(var(--spacing) * 8);\n  }\n  .py-12 {\n    padding-block: calc(var(--spacing) * 12);\n  }\n  .pt-20 {\n    padding-top: calc(var(--spacing) * 20);\n  }\n  .pb-16 {\n    padding-bottom: calc(var(--spacing) * 16);\n  }\n  .font-display {\n    font-family: var(--font-display);\n  }\n  .text-2xl {\n    font-size: var(--text-2xl);\n    line-height: var(--tw-leading, var(--text-2xl--line-height));\n  }\n  .text-3xl {\n    font-size: var(--text-3xl);\n    line-height: var(--tw-leading, var(--text-3xl--line-height));\n  }\n  .text-7xl {\n    font-size: var(--text-7xl);\n    line-height: var(--tw-leading, var(--text-7xl--line-height));\n  }\n  .text-body {\n    font-size: var(--text-body);\n    line-height: var(--tw-leading, var(--text-body--line-height));\n  }\n  .text-meta {\n    font-size: var(--text-meta);\n  }\n  .leading-none {\n    --tw-leading: 1;\n    line-height: 1;\n  }\n  .font-semibold {\n    --tw-font-weight: var(--font-weight-semibold);\n    font-weight: var(--font-weight-semibold);\n  }\n  .text-ink {\n    color: var(--color-ink);\n  }\n  .text-ink-soft {\n    color: var(--color-ink-soft);\n  }\n  .text-paper {\n    color: var(--color-paper);\n  }\n  .text-red {\n    color: var(--color-red);\n  }\n  .ring-1 {\n    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);\n    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);\n  }\n  .ring-rule {\n    --tw-ring-color: var(--color-rule);\n  }\n}\nbody {\n  background: var(--color-paper);\n  color: var(--color-ink);\n  font-family: var(--font-sans);\n}\n@property --tw-border-style {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: solid;\n}\n@property --tw-leading {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-font-weight {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-shadow-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-shadow-alpha {\n  syntax: \"<percentage>\";\n  inherits: false;\n  initial-value: 100%;\n}\n@property --tw-inset-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-inset-shadow-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-inset-shadow-alpha {\n  syntax: \"<percentage>\";\n  inherits: false;\n  initial-value: 100%;\n}\n@property --tw-ring-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-ring-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-inset-ring-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-inset-ring-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-ring-inset {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-ring-offset-width {\n  syntax: \"<length>\";\n  inherits: false;\n  initial-value: 0px;\n}\n@property --tw-ring-offset-color {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: #fff;\n}\n@property --tw-ring-offset-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@layer properties {\n  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {\n    *, ::before, ::after, ::backdrop {\n      --tw-border-style: solid;\n      --tw-leading: initial;\n      --tw-font-weight: initial;\n      --tw-shadow: 0 0 #0000;\n      --tw-shadow-color: initial;\n      --tw-shadow-alpha: 100%;\n      --tw-inset-shadow: 0 0 #0000;\n      --tw-inset-shadow-color: initial;\n      --tw-inset-shadow-alpha: 100%;\n      --tw-ring-color: initial;\n      --tw-ring-shadow: 0 0 #0000;\n      --tw-inset-ring-color: initial;\n      --tw-inset-ring-shadow: 0 0 #0000;\n      --tw-ring-inset: initial;\n      --tw-ring-offset-width: 0px;\n      --tw-ring-offset-color: #fff;\n      --tw-ring-offset-shadow: 0 0 #0000;\n    }\n  }\n}\n",
-    "theme": {
-      "font": [
-        "display",
-        "sans"
-      ],
-      "text": [
-        "body",
-        "meta"
-      ],
-      "color": [
-        "paper",
-        "card",
-        "ink",
-        "ink-soft",
-        "rule",
-        "red"
-      ],
-      "radius": [
-        "card"
-      ]
+    "css": "/* Fieldnote's design tokens. Everything else reads these. */\n:root {\n  --font-display: \"New York\", \"Iowan Old Style\", Georgia, ui-serif, serif;\n  --font-sans: \"SF Pro Text\", system-ui, sans-serif;\n\n  --font-size-meta: 0.8125rem;\n  --font-size-body: 1rem;\n  --font-size-lg: 1.5rem;\n  --font-size-xl: 1.875rem;\n  --font-size-display: 4.5rem;\n\n  --space-1: 0.25rem;\n  --space-2: 0.5rem;\n  --space-3: 0.75rem;\n  --space-4: 1rem;\n  --space-5: 1.25rem;\n  --space-6: 1.5rem;\n  --space-8: 2rem;\n  --space-12: 3rem;\n  --space-16: 4rem;\n  --space-20: 5rem;\n\n  --color-paper: #f4f1ea;\n  --color-card: #fbf9f4;\n  --color-ink: #23211d;\n  --color-ink-soft: #625d53;\n  --color-rule: #d9d3c6;\n  --color-red: #b43a26;\n\n  --radius-sm: 0.5rem;\n  --radius-card: 14px;\n  --radius-pill: 9999px;\n}\n\n*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  background: var(--color-paper);\n  color: var(--color-ink);\n  font-family: var(--font-sans);\n  font-size: var(--font-size-body);\n  line-height: 1.55;\n}\n\na {\n  color: inherit;\n  text-decoration: none;\n}\n\nh1,\nh2,\nh3,\np {\n  margin: 0;\n}\n\n/* A pill-shaped link, used for the main calls to action */\n.pill {\n  display: inline-flex;\n  align-items: center;\n  border-radius: var(--radius-pill);\n  padding: var(--space-3) var(--space-5);\n}\n\n.styles__page {\n  display: flex;\n  flex-direction: column;\n}\n\n.styles__header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  border-bottom: 1px solid var(--color-rule);\n  padding: var(--space-5) var(--space-12);\n}\n\n.styles__brand {\n  font-family: var(--font-display);\n  font-size: var(--font-size-lg);\n}\n\n.styles__nav {\n  display: flex;\n  align-items: center;\n  gap: var(--space-8);\n  font-size: var(--font-size-meta);\n  color: var(--color-ink-soft);\n}\n\n.styles__signIn {\n  background-color: var(--color-ink);\n  color: var(--color-paper);\n  padding: var(--space-2) var(--space-4);\n}\n\n.styles__hero {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-6);\n  padding: var(--space-20) var(--space-12) var(--space-16);\n}\n\n.styles__eyebrow {\n  font-size: var(--font-size-meta);\n  font-weight: 600;\n  color: var(--color-red);\n}\n\n.styles__title {\n  max-width: 48rem;\n  font-family: var(--font-display);\n  font-size: var(--font-size-display);\n  line-height: 1;\n}\n\n.styles__lead {\n  max-width: 36rem;\n  color: var(--color-ink-soft);\n}\n\n.styles__actions {\n  display: flex;\n  align-items: center;\n  gap: var(--space-3);\n}\n\n.styles__primary {\n  background-color: var(--color-red);\n  color: var(--color-paper);\n  font-weight: 600;\n}\n\n.styles__secondary {\n  box-shadow: inset 0 0 0 1px var(--color-rule);\n}\n\n.styles__recent {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-6);\n  border-top: 1px solid var(--color-rule);\n  padding: var(--space-12);\n}\n\n.styles__heading {\n  font-family: var(--font-display);\n  font-size: var(--font-size-xl);\n}\n\n.styles__grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: var(--space-6);\n}\n\n.styles__footer {\n  padding: var(--space-8) var(--space-12);\n  font-size: var(--font-size-meta);\n  color: var(--color-ink-soft);\n}\n",
+    "styling": "css",
+    "theme": {},
+    "tokens": [
+      {
+        "name": "--font-display",
+        "value": "\"New York\", \"Iowan Old Style\", Georgia, ui-serif, serif",
+        "kind": "font",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-sans",
+        "value": "\"SF Pro Text\", system-ui, sans-serif",
+        "kind": "font",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-meta",
+        "value": "0.8125rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-body",
+        "value": "1rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-lg",
+        "value": "1.5rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-xl",
+        "value": "1.875rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-display",
+        "value": "4.5rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-1",
+        "value": "0.25rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-2",
+        "value": "0.5rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-3",
+        "value": "0.75rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-4",
+        "value": "1rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-5",
+        "value": "1.25rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-6",
+        "value": "1.5rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-8",
+        "value": "2rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-12",
+        "value": "3rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-16",
+        "value": "4rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-20",
+        "value": "5rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-paper",
+        "value": "#f4f1ea",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-card",
+        "value": "#fbf9f4",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-ink",
+        "value": "#23211d",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-ink-soft",
+        "value": "#625d53",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-rule",
+        "value": "#d9d3c6",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-red",
+        "value": "#b43a26",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--radius-sm",
+        "value": "0.5rem",
+        "kind": "radius",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--radius-card",
+        "value": "14px",
+        "kind": "radius",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--radius-pill",
+        "value": "9999px",
+        "kind": "radius",
+        "file": "src/tokens.css"
+      }
+    ],
+    "nodeStyles": {
+      "r0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "page",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 1
+        },
+        "declarations": {
+          "display": "flex",
+          "flex-direction": "column"
+        }
+      },
+      "r0.0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "header",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 6
+        },
+        "declarations": {
+          "display": "flex",
+          "align-items": "center",
+          "justify-content": "space-between",
+          "border-bottom": "1px solid var(--color-rule)",
+          "padding": "var(--space-5) var(--space-12)"
+        }
+      },
+      "r0.0.0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "brand",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 14
+        },
+        "declarations": {
+          "font-family": "var(--font-display)",
+          "font-size": "var(--font-size-lg)"
+        }
+      },
+      "r0.0.1": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "nav",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 19
+        },
+        "declarations": {
+          "display": "flex",
+          "align-items": "center",
+          "gap": "var(--space-8)",
+          "font-size": "var(--font-size-meta)",
+          "color": "var(--color-ink-soft)"
+        }
+      },
+      "r0.0.1.0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "link",
+          "module": true,
+          "exists": false,
+          "shared": false,
+          "attach": {
+            "binding": "styles",
+            "specifier": "./Landing.module.css",
+            "addImport": false
+          }
+        },
+        "declarations": {}
+      },
+      "r0.0.1.1": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "link",
+          "module": true,
+          "exists": false,
+          "shared": false,
+          "attach": {
+            "binding": "styles",
+            "specifier": "./Landing.module.css",
+            "addImport": false
+          }
+        },
+        "declarations": {}
+      },
+      "r0.0.1.2": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "link",
+          "module": true,
+          "exists": false,
+          "shared": false,
+          "attach": {
+            "binding": "styles",
+            "specifier": "./Landing.module.css",
+            "addImport": false
+          }
+        },
+        "declarations": {}
+      },
+      "r0.0.1.3": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "signIn",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 27
+        },
+        "declarations": {
+          "background-color": "var(--color-ink)",
+          "color": "var(--color-paper)",
+          "padding": "var(--space-2) var(--space-4)"
+        }
+      },
+      "r0.1": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "hero",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 33
+        },
+        "declarations": {
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "var(--space-6)",
+          "padding": "var(--space-20) var(--space-12) var(--space-16)"
+        }
+      },
+      "r0.1.0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "eyebrow",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 40
+        },
+        "declarations": {
+          "font-size": "var(--font-size-meta)",
+          "font-weight": "600",
+          "color": "var(--color-red)"
+        }
+      },
+      "r0.1.1": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "title",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 46
+        },
+        "declarations": {
+          "max-width": "48rem",
+          "font-family": "var(--font-display)",
+          "font-size": "var(--font-size-display)",
+          "line-height": "1"
+        }
+      },
+      "r0.1.2": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "lead",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 53
+        },
+        "declarations": {
+          "max-width": "36rem",
+          "color": "var(--color-ink-soft)"
+        }
+      },
+      "r0.1.3": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "actions",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 58
+        },
+        "declarations": {
+          "display": "flex",
+          "align-items": "center",
+          "gap": "var(--space-3)"
+        }
+      },
+      "r0.1.3.0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "primary",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 64
+        },
+        "declarations": {
+          "background-color": "var(--color-red)",
+          "color": "var(--color-paper)",
+          "font-weight": "600"
+        }
+      },
+      "r0.1.3.1": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "secondary",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 70
+        },
+        "declarations": {
+          "box-shadow": "inset 0 0 0 1px var(--color-rule)"
+        }
+      },
+      "r0.2": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "recent",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 74
+        },
+        "declarations": {
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "var(--space-6)",
+          "border-top": "1px solid var(--color-rule)",
+          "padding": "var(--space-12)"
+        }
+      },
+      "r0.2.0": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "heading",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 82
+        },
+        "declarations": {
+          "font-family": "var(--font-display)",
+          "font-size": "var(--font-size-xl)"
+        }
+      },
+      "r0.2.1": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "grid",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 87
+        },
+        "declarations": {
+          "display": "grid",
+          "grid-template-columns": "repeat(3, minmax(0, 1fr))",
+          "gap": "var(--space-6)"
+        }
+      },
+      "r0.2.1.0": {
+        "target": null,
+        "declarations": {},
+        "reason": "component"
+      },
+      "r0.2.1.1": {
+        "target": null,
+        "declarations": {},
+        "reason": "component"
+      },
+      "r0.2.1.2": {
+        "target": null,
+        "declarations": {},
+        "reason": "component"
+      },
+      "r0.3": {
+        "target": {
+          "file": "src/pages/Landing.module.css",
+          "className": "footer",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 93
+        },
+        "declarations": {
+          "padding": "var(--space-8) var(--space-12)",
+          "font-size": "var(--font-size-meta)",
+          "color": "var(--color-ink-soft)"
+        }
+      }
     },
-    "notes": []
+    "notes": [],
+    "needsInstall": true
   },
   "src/components/CollectionCard.tsx": {
     "file": "src/components/CollectionCard.tsx",
-    "version": "eefdcabe27b83b92ec7bdb2761995c40f309f36fca2e42a2206d24e06d450419",
+    "version": "90e2d9aafc758e8332030242fe7a180dec44c30920da1052f7b088e92372ad37",
     "roots": [
       {
         "id": "r0",
         "kind": "element",
-        "classes": [
-          "flex",
-          "flex-col",
-          "gap-3",
-          "rounded-card",
-          "bg-card",
-          "p-5",
-          "ring-1",
-          "ring-rule"
-        ],
-        "classSource": "call",
+        "classes": [],
+        "classSource": "module",
         "style": {},
         "props": {},
         "children": [
           {
             "id": "r0.0",
             "kind": "element",
-            "classes": [
-              "aspect-[4/3]",
-              "w-full",
-              "rounded-lg",
-              "bg-rule"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {
               "aria-hidden": {
@@ -909,22 +1354,24 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
             "children": [],
             "sourceRef": {
               "file": "src/components/CollectionCard.tsx",
-              "start": 449,
-              "end": 519,
+              "start": 429,
+              "end": 473,
               "line": 14,
               "column": 6
             },
-            "tag": "div"
+            "tag": "div",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "photo"
+              }
+            ]
           },
           {
             "id": "r0.1",
             "kind": "element",
-            "classes": [
-              "font-display",
-              "text-2xl",
-              "text-ink"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {},
             "children": [
@@ -938,30 +1385,33 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                 "children": [],
                 "sourceRef": {
                   "file": "src/components/CollectionCard.tsx",
-                  "start": 573,
-                  "end": 580,
+                  "start": 509,
+                  "end": 516,
                   "line": 15,
-                  "column": 53
+                  "column": 35
                 }
               }
             ],
             "sourceRef": {
               "file": "src/components/CollectionCard.tsx",
-              "start": 526,
-              "end": 585,
+              "start": 480,
+              "end": 521,
               "line": 15,
               "column": 6
             },
-            "tag": "h3"
+            "tag": "h3",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "title"
+              }
+            ]
           },
           {
             "id": "r0.2",
             "kind": "element",
-            "classes": [
-              "text-body",
-              "text-ink-soft"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {},
             "children": [
@@ -975,46 +1425,41 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                 "children": [],
                 "sourceRef": {
                   "file": "src/components/CollectionCard.tsx",
-                  "start": 631,
-                  "end": 637,
+                  "start": 555,
+                  "end": 561,
                   "line": 16,
-                  "column": 45
+                  "column": 33
                 }
               }
             ],
             "sourceRef": {
               "file": "src/components/CollectionCard.tsx",
-              "start": 592,
-              "end": 641,
+              "start": 528,
+              "end": 565,
               "line": 16,
               "column": 6
             },
-            "tag": "p"
+            "tag": "p",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "note"
+              }
+            ]
           },
           {
             "id": "r0.3",
             "kind": "element",
-            "classes": [
-              "flex",
-              "items-center",
-              "gap-2",
-              "text-meta",
-              "text-ink-soft"
-            ],
-            "classSource": "literal",
+            "classes": [],
+            "classSource": "module",
             "style": {},
             "props": {},
             "children": [
               {
                 "id": "r0.3.0",
                 "kind": "element",
-                "classes": [
-                  "h-1.5",
-                  "w-1.5",
-                  "rounded-full",
-                  "bg-red"
-                ],
-                "classSource": "literal",
+                "classes": [],
+                "classSource": "module",
                 "style": {},
                 "props": {
                   "aria-hidden": {
@@ -1025,12 +1470,18 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                 "children": [],
                 "sourceRef": {
                   "file": "src/components/CollectionCard.tsx",
-                  "start": 720,
-                  "end": 784,
+                  "start": 608,
+                  "end": 651,
                   "line": 18,
                   "column": 8
                 },
-                "tag": "span"
+                "tag": "span",
+                "moduleClasses": [
+                  {
+                    "binding": "styles",
+                    "name": "dot"
+                  }
+                ]
               },
               {
                 "id": "r0.3.1",
@@ -1042,8 +1493,8 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
                 "children": [],
                 "sourceRef": {
                   "file": "src/components/CollectionCard.tsx",
-                  "start": 793,
-                  "end": 800,
+                  "start": 660,
+                  "end": 667,
                   "line": 19,
                   "column": 8
                 }
@@ -1051,53 +1502,306 @@ export const DOCUMENTS: Record<string, CanvasDocument> = {
             ],
             "sourceRef": {
               "file": "src/components/CollectionCard.tsx",
-              "start": 648,
-              "end": 811,
+              "start": 572,
+              "end": 678,
               "line": 17,
               "column": 6
             },
-            "tag": "p"
+            "tag": "p",
+            "moduleClasses": [
+              {
+                "binding": "styles",
+                "name": "meta"
+              }
+            ]
           }
         ],
         "sourceRef": {
           "file": "src/components/CollectionCard.tsx",
-          "start": 322,
-          "end": 826,
+          "start": 340,
+          "end": 693,
           "line": 13,
           "column": 4
         },
-        "tag": "article"
+        "tag": "article",
+        "moduleClasses": [
+          {
+            "binding": "styles",
+            "name": "card"
+          },
+          {
+            "binding": "styles",
+            "name": "featured",
+            "sometimes": true
+          }
+        ]
       }
     ],
     "frames": [
       {
         "rootId": "r0",
         "name": "CollectionCard",
-        "body": "<article data-wb-id=\"r0\" class=\"flex flex-col gap-3 rounded-card bg-card p-5 ring-1 ring-rule\"><div data-wb-id=\"r0.0\" class=\"aspect-[4/3] w-full rounded-lg bg-rule\" aria-hidden></div><h3 data-wb-id=\"r0.1\" class=\"font-display text-2xl text-ink\"><span data-wb-expr>title</span></h3><p data-wb-id=\"r0.2\" class=\"text-body text-ink-soft\"><span data-wb-expr>note</span></p><p data-wb-id=\"r0.3\" class=\"flex items-center gap-2 text-meta text-ink-soft\"><span data-wb-id=\"r0.3.0\" class=\"h-1.5 w-1.5 rounded-full bg-red\" aria-hidden></span><span data-wb-expr>place</span></p></article>"
+        "body": "<article data-wb-id=\"r0\" class=\"styles__card\"><div data-wb-id=\"r0.0\" class=\"styles__photo\" aria-hidden></div><h3 data-wb-id=\"r0.1\" class=\"styles__title\"><span data-wb-expr>title</span></h3><p data-wb-id=\"r0.2\" class=\"styles__note\"><span data-wb-expr>note</span></p><p data-wb-id=\"r0.3\" class=\"styles__meta\"><span data-wb-id=\"r0.3.0\" class=\"styles__dot\" aria-hidden></span><span data-wb-expr>place</span></p></article>"
       }
     ],
-    "css": "/*! tailwindcss v4.1.18 | MIT License | https://tailwindcss.com */\n@layer properties;\n@layer theme, base, components, utilities;\n@layer theme {\n  :root, :host {\n    --font-sans: \"SF Pro Text\", system-ui, sans-serif;\n    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\",\n      \"Courier New\", monospace;\n    --spacing: 0.25rem;\n    --text-2xl: 1.5rem;\n    --text-2xl--line-height: calc(2 / 1.5);\n    --radius-lg: 0.5rem;\n    --default-font-family: var(--font-sans);\n    --default-mono-font-family: var(--font-mono);\n    --font-display: \"New York\", \"Iowan Old Style\", Georgia, ui-serif, serif;\n    --text-body: 16px;\n    --text-body--line-height: 1.55;\n    --text-meta: 13px;\n    --color-paper: #f4f1ea;\n    --color-card: #fbf9f4;\n    --color-ink: #23211d;\n    --color-ink-soft: #625d53;\n    --color-rule: #d9d3c6;\n    --color-red: #b43a26;\n    --radius-card: 14px;\n  }\n}\n@layer base {\n  *, ::after, ::before, ::backdrop, ::file-selector-button {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    border: 0 solid;\n  }\n  html, :host {\n    line-height: 1.5;\n    -webkit-text-size-adjust: 100%;\n    tab-size: 4;\n    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");\n    font-feature-settings: var(--default-font-feature-settings, normal);\n    font-variation-settings: var(--default-font-variation-settings, normal);\n    -webkit-tap-highlight-color: transparent;\n  }\n  hr {\n    height: 0;\n    color: inherit;\n    border-top-width: 1px;\n  }\n  abbr:where([title]) {\n    -webkit-text-decoration: underline dotted;\n    text-decoration: underline dotted;\n  }\n  h1, h2, h3, h4, h5, h6 {\n    font-size: inherit;\n    font-weight: inherit;\n  }\n  a {\n    color: inherit;\n    -webkit-text-decoration: inherit;\n    text-decoration: inherit;\n  }\n  b, strong {\n    font-weight: bolder;\n  }\n  code, kbd, samp, pre {\n    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);\n    font-feature-settings: var(--default-mono-font-feature-settings, normal);\n    font-variation-settings: var(--default-mono-font-variation-settings, normal);\n    font-size: 1em;\n  }\n  small {\n    font-size: 80%;\n  }\n  sub, sup {\n    font-size: 75%;\n    line-height: 0;\n    position: relative;\n    vertical-align: baseline;\n  }\n  sub {\n    bottom: -0.25em;\n  }\n  sup {\n    top: -0.5em;\n  }\n  table {\n    text-indent: 0;\n    border-color: inherit;\n    border-collapse: collapse;\n  }\n  :-moz-focusring {\n    outline: auto;\n  }\n  progress {\n    vertical-align: baseline;\n  }\n  summary {\n    display: list-item;\n  }\n  ol, ul, menu {\n    list-style: none;\n  }\n  img, svg, video, canvas, audio, iframe, embed, object {\n    display: block;\n    vertical-align: middle;\n  }\n  img, video {\n    max-width: 100%;\n    height: auto;\n  }\n  button, input, select, optgroup, textarea, ::file-selector-button {\n    font: inherit;\n    font-feature-settings: inherit;\n    font-variation-settings: inherit;\n    letter-spacing: inherit;\n    color: inherit;\n    border-radius: 0;\n    background-color: transparent;\n    opacity: 1;\n  }\n  :where(select:is([multiple], [size])) optgroup {\n    font-weight: bolder;\n  }\n  :where(select:is([multiple], [size])) optgroup option {\n    padding-inline-start: 20px;\n  }\n  ::file-selector-button {\n    margin-inline-end: 4px;\n  }\n  ::placeholder {\n    opacity: 1;\n  }\n  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {\n    ::placeholder {\n      color: currentcolor;\n      @supports (color: color-mix(in lab, red, red)) {\n        color: color-mix(in oklab, currentcolor 50%, transparent);\n      }\n    }\n  }\n  textarea {\n    resize: vertical;\n  }\n  ::-webkit-search-decoration {\n    -webkit-appearance: none;\n  }\n  ::-webkit-date-and-time-value {\n    min-height: 1lh;\n    text-align: inherit;\n  }\n  ::-webkit-datetime-edit {\n    display: inline-flex;\n  }\n  ::-webkit-datetime-edit-fields-wrapper {\n    padding: 0;\n  }\n  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {\n    padding-block: 0;\n  }\n  ::-webkit-calendar-picker-indicator {\n    line-height: 1;\n  }\n  :-moz-ui-invalid {\n    box-shadow: none;\n  }\n  button, input:where([type=\"button\"], [type=\"reset\"], [type=\"submit\"]), ::file-selector-button {\n    appearance: button;\n  }\n  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {\n    height: auto;\n  }\n  [hidden]:where(:not([hidden=\"until-found\"])) {\n    display: none !important;\n  }\n}\n@layer utilities {\n  .flex {\n    display: flex;\n  }\n  .aspect-\\[4\\/3\\] {\n    aspect-ratio: 4/3;\n  }\n  .h-1\\.5 {\n    height: calc(var(--spacing) * 1.5);\n  }\n  .w-1\\.5 {\n    width: calc(var(--spacing) * 1.5);\n  }\n  .w-full {\n    width: 100%;\n  }\n  .flex-col {\n    flex-direction: column;\n  }\n  .items-center {\n    align-items: center;\n  }\n  .gap-2 {\n    gap: calc(var(--spacing) * 2);\n  }\n  .gap-3 {\n    gap: calc(var(--spacing) * 3);\n  }\n  .rounded-card {\n    border-radius: var(--radius-card);\n  }\n  .rounded-full {\n    border-radius: calc(infinity * 1px);\n  }\n  .rounded-lg {\n    border-radius: var(--radius-lg);\n  }\n  .bg-card {\n    background-color: var(--color-card);\n  }\n  .bg-red {\n    background-color: var(--color-red);\n  }\n  .bg-rule {\n    background-color: var(--color-rule);\n  }\n  .p-5 {\n    padding: calc(var(--spacing) * 5);\n  }\n  .font-display {\n    font-family: var(--font-display);\n  }\n  .text-2xl {\n    font-size: var(--text-2xl);\n    line-height: var(--tw-leading, var(--text-2xl--line-height));\n  }\n  .text-body {\n    font-size: var(--text-body);\n    line-height: var(--tw-leading, var(--text-body--line-height));\n  }\n  .text-meta {\n    font-size: var(--text-meta);\n  }\n  .text-ink {\n    color: var(--color-ink);\n  }\n  .text-ink-soft {\n    color: var(--color-ink-soft);\n  }\n  .ring-1 {\n    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);\n    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);\n  }\n  .ring-rule {\n    --tw-ring-color: var(--color-rule);\n  }\n}\nbody {\n  background: var(--color-paper);\n  color: var(--color-ink);\n  font-family: var(--font-sans);\n}\n@property --tw-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-shadow-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-shadow-alpha {\n  syntax: \"<percentage>\";\n  inherits: false;\n  initial-value: 100%;\n}\n@property --tw-inset-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-inset-shadow-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-inset-shadow-alpha {\n  syntax: \"<percentage>\";\n  inherits: false;\n  initial-value: 100%;\n}\n@property --tw-ring-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-ring-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-inset-ring-color {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-inset-ring-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@property --tw-ring-inset {\n  syntax: \"*\";\n  inherits: false;\n}\n@property --tw-ring-offset-width {\n  syntax: \"<length>\";\n  inherits: false;\n  initial-value: 0px;\n}\n@property --tw-ring-offset-color {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: #fff;\n}\n@property --tw-ring-offset-shadow {\n  syntax: \"*\";\n  inherits: false;\n  initial-value: 0 0 #0000;\n}\n@layer properties {\n  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {\n    *, ::before, ::after, ::backdrop {\n      --tw-shadow: 0 0 #0000;\n      --tw-shadow-color: initial;\n      --tw-shadow-alpha: 100%;\n      --tw-inset-shadow: 0 0 #0000;\n      --tw-inset-shadow-color: initial;\n      --tw-inset-shadow-alpha: 100%;\n      --tw-ring-color: initial;\n      --tw-ring-shadow: 0 0 #0000;\n      --tw-inset-ring-color: initial;\n      --tw-inset-ring-shadow: 0 0 #0000;\n      --tw-ring-inset: initial;\n      --tw-ring-offset-width: 0px;\n      --tw-ring-offset-color: #fff;\n      --tw-ring-offset-shadow: 0 0 #0000;\n    }\n  }\n}\n",
-    "theme": {
-      "font": [
-        "display",
-        "sans"
-      ],
-      "text": [
-        "body",
-        "meta"
-      ],
-      "color": [
-        "paper",
-        "card",
-        "ink",
-        "ink-soft",
-        "rule",
-        "red"
-      ],
-      "radius": [
-        "card"
-      ]
+    "css": "/* Fieldnote's design tokens. Everything else reads these. */\n:root {\n  --font-display: \"New York\", \"Iowan Old Style\", Georgia, ui-serif, serif;\n  --font-sans: \"SF Pro Text\", system-ui, sans-serif;\n\n  --font-size-meta: 0.8125rem;\n  --font-size-body: 1rem;\n  --font-size-lg: 1.5rem;\n  --font-size-xl: 1.875rem;\n  --font-size-display: 4.5rem;\n\n  --space-1: 0.25rem;\n  --space-2: 0.5rem;\n  --space-3: 0.75rem;\n  --space-4: 1rem;\n  --space-5: 1.25rem;\n  --space-6: 1.5rem;\n  --space-8: 2rem;\n  --space-12: 3rem;\n  --space-16: 4rem;\n  --space-20: 5rem;\n\n  --color-paper: #f4f1ea;\n  --color-card: #fbf9f4;\n  --color-ink: #23211d;\n  --color-ink-soft: #625d53;\n  --color-rule: #d9d3c6;\n  --color-red: #b43a26;\n\n  --radius-sm: 0.5rem;\n  --radius-card: 14px;\n  --radius-pill: 9999px;\n}\n\n*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  background: var(--color-paper);\n  color: var(--color-ink);\n  font-family: var(--font-sans);\n  font-size: var(--font-size-body);\n  line-height: 1.55;\n}\n\na {\n  color: inherit;\n  text-decoration: none;\n}\n\nh1,\nh2,\nh3,\np {\n  margin: 0;\n}\n\n/* A pill-shaped link, used for the main calls to action */\n.pill {\n  display: inline-flex;\n  align-items: center;\n  border-radius: var(--radius-pill);\n  padding: var(--space-3) var(--space-5);\n}\n\n.styles__card {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-3);\n  border-radius: var(--radius-card);\n  background-color: var(--color-card);\n  padding: var(--space-5);\n  box-shadow: inset 0 0 0 1px var(--color-rule);\n}\n\n.styles__featured {\n  box-shadow: inset 0 0 0 2px var(--color-red);\n}\n\n.styles__photo {\n  aspect-ratio: 4 / 3;\n  border-radius: var(--radius-sm);\n  background-color: var(--color-rule);\n}\n\n.styles__title {\n  font-family: var(--font-display);\n  font-size: var(--font-size-lg);\n}\n\n.styles__note {\n  color: var(--color-ink-soft);\n}\n\n.styles__meta {\n  display: flex;\n  align-items: center;\n  gap: var(--space-2);\n  font-size: var(--font-size-meta);\n  color: var(--color-ink-soft);\n}\n\n.styles__dot {\n  width: 6px;\n  height: 6px;\n  border-radius: var(--radius-pill);\n  background-color: var(--color-red);\n}\n",
+    "styling": "css",
+    "theme": {},
+    "tokens": [
+      {
+        "name": "--font-display",
+        "value": "\"New York\", \"Iowan Old Style\", Georgia, ui-serif, serif",
+        "kind": "font",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-sans",
+        "value": "\"SF Pro Text\", system-ui, sans-serif",
+        "kind": "font",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-meta",
+        "value": "0.8125rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-body",
+        "value": "1rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-lg",
+        "value": "1.5rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-xl",
+        "value": "1.875rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--font-size-display",
+        "value": "4.5rem",
+        "kind": "size",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-1",
+        "value": "0.25rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-2",
+        "value": "0.5rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-3",
+        "value": "0.75rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-4",
+        "value": "1rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-5",
+        "value": "1.25rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-6",
+        "value": "1.5rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-8",
+        "value": "2rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-12",
+        "value": "3rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-16",
+        "value": "4rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--space-20",
+        "value": "5rem",
+        "kind": "space",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-paper",
+        "value": "#f4f1ea",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-card",
+        "value": "#fbf9f4",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-ink",
+        "value": "#23211d",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-ink-soft",
+        "value": "#625d53",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-rule",
+        "value": "#d9d3c6",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--color-red",
+        "value": "#b43a26",
+        "kind": "color",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--radius-sm",
+        "value": "0.5rem",
+        "kind": "radius",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--radius-card",
+        "value": "14px",
+        "kind": "radius",
+        "file": "src/tokens.css"
+      },
+      {
+        "name": "--radius-pill",
+        "value": "9999px",
+        "kind": "radius",
+        "file": "src/tokens.css"
+      }
+    ],
+    "nodeStyles": {
+      "r0": {
+        "target": {
+          "file": "src/components/CollectionCard.module.css",
+          "className": "card",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 1
+        },
+        "declarations": {
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "var(--space-3)",
+          "border-radius": "var(--radius-card)",
+          "background-color": "var(--color-card)",
+          "padding": "var(--space-5)",
+          "box-shadow": "inset 0 0 0 1px var(--color-rule)"
+        }
+      },
+      "r0.0": {
+        "target": {
+          "file": "src/components/CollectionCard.module.css",
+          "className": "photo",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 15
+        },
+        "declarations": {
+          "aspect-ratio": "4 / 3",
+          "border-radius": "var(--radius-sm)",
+          "background-color": "var(--color-rule)"
+        }
+      },
+      "r0.1": {
+        "target": {
+          "file": "src/components/CollectionCard.module.css",
+          "className": "title",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 21
+        },
+        "declarations": {
+          "font-family": "var(--font-display)",
+          "font-size": "var(--font-size-lg)"
+        }
+      },
+      "r0.2": {
+        "target": {
+          "file": "src/components/CollectionCard.module.css",
+          "className": "note",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 26
+        },
+        "declarations": {
+          "color": "var(--color-ink-soft)"
+        }
+      },
+      "r0.3": {
+        "target": {
+          "file": "src/components/CollectionCard.module.css",
+          "className": "meta",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 30
+        },
+        "declarations": {
+          "display": "flex",
+          "align-items": "center",
+          "gap": "var(--space-2)",
+          "font-size": "var(--font-size-meta)",
+          "color": "var(--color-ink-soft)"
+        }
+      },
+      "r0.3.0": {
+        "target": {
+          "file": "src/components/CollectionCard.module.css",
+          "className": "dot",
+          "module": true,
+          "exists": true,
+          "shared": false,
+          "line": 38
+        },
+        "declarations": {
+          "width": "6px",
+          "height": "6px",
+          "border-radius": "var(--radius-pill)",
+          "background-color": "var(--color-red)"
+        }
+      }
     },
-    "notes": []
+    "notes": [],
+    "needsInstall": true
   }
 }

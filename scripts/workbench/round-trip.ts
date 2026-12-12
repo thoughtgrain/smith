@@ -7,7 +7,7 @@
  *      stands in for Smith's browser pane (same three calls: navigate, evaluate, focus)
  *   3. Pick from page: the picker script, then a real click on the heading
  *   4. The pick is matched to the layer in src/App.tsx
- *   5. An inspector edit on that layer is written to the file
+ *   5. An inspector edit on that layer is written: a declaration in its CSS module rule, and its words
  *   6. Vite's hot reload shows it on the page, without a reload
  *   7. The verify loop's page check flags text that loses contrast on the rendered page
  *
@@ -79,7 +79,7 @@ try {
   step(5, 'An inspector edit on that layer')
   const doc = await call<{ version: string }>(RPC_CHANNELS.workbench.OPEN_FILE, id, picked.best.file)
   const written = await call<{ ok: boolean; linesChanged: number }>(RPC_CHANNELS.workbench.WRITE_EDITS, id, picked.best.file, doc.version, [
-    { op: 'setClasses', id: picked.best.nodeId, add: ['text-accent'] },
+    { op: 'setDeclaration', id: picked.best.nodeId, property: 'color', value: 'var(--color-accent)' },
     { op: 'setText', id: `${picked.best.nodeId}.0`, text: 'Round trip' },
   ])
   if (!written.ok) fail('the write was refused')
@@ -88,17 +88,17 @@ try {
   step(6, 'Hot reload shows it on the page')
   const marker = await page.evaluate(() => { (window as unknown as { __marker: number }).__marker = 1; return 1 })
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Round trip', null, { timeout: 15_000 })
-  const cls = await page.getAttribute('h1', 'class')
+  const ACCENT = 'rgb(180, 67, 43)'
+  await page.waitForFunction(c => getComputedStyle(document.querySelector('h1')!).color === c, ACCENT, { timeout: 15_000 })
   const sameDocument = await page.evaluate(() => (window as unknown as { __marker?: number }).__marker === 1)
-  if (!cls?.includes('text-accent')) fail(`h1 class is ${cls}`)
-  ok(`h1 now "Round trip" with ${cls}${sameDocument && marker ? ', updated in place (no page reload)' : ''}`)
+  ok(`h1 now "Round trip" in the accent colour (${ACCENT})${sameDocument && marker ? ', updated in place (no page reload)' : ''}`)
 
   step(7, "The verify loop's page check sees what the source can't")
   const clean = parsePageCheck(await page.evaluate(PAGE_CHECK_SCRIPT))
   if (!clean) fail('the page check sent nothing back')
   const doc2 = await call<{ version: string }>(RPC_CHANNELS.workbench.OPEN_FILE, id, picked.best.file)
-  await call(RPC_CHANNELS.workbench.WRITE_EDITS, id, picked.best.file, doc2.version, [{ op: 'setClasses', id: picked.best.nodeId, add: ['text-paper'], remove: ['text-accent'] }])
-  await page.waitForFunction(() => document.querySelector('h1')?.className.includes('text-paper'), null, { timeout: 15_000 })
+  await call(RPC_CHANNELS.workbench.WRITE_EDITS, id, picked.best.file, doc2.version, [{ op: 'setDeclaration', id: picked.best.nodeId, property: 'color', value: 'var(--color-paper)' }])
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('h1')!).color === 'rgb(250, 248, 244)', null, { timeout: 15_000 })
   const faint = parsePageCheck(await page.evaluate(PAGE_CHECK_SCRIPT))
   const contrast = faint?.issues.filter(i => i.rule === 'contrast') ?? []
   if (!contrast.length) fail(`paper-on-paper text wasn't flagged: ${JSON.stringify(faint)}`)

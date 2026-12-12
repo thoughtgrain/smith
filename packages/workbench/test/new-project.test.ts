@@ -6,33 +6,42 @@ import { parseJsx } from '../src/adapters/react-jsx/parse'
 import { NEW_PROJECT_PAGE, createProject, folderIsEmpty, newProjectFiles, packageManager } from '../src/project/new-project'
 import { openDocument } from '../src/project/document'
 import { scanProject } from '../src/project/scan'
+import { stylingFromScan } from '../src/styling'
 
 const fresh = (name = 'My Shop') => path.join(mkdtempSync(path.join(tmpdir(), 'wb-new-')), name)
 
 describe('new project', () => {
-  test('writes a small React + Tailwind v4 project named after the folder', async () => {
+  test('writes a small React project on plain CSS, named after the folder', async () => {
     const root = fresh()
     const written = await createProject(root)
     expect(written).toContain(NEW_PROJECT_PAGE)
     const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
     expect(pkg.name).toBe('my-shop')
     expect(Object.keys(pkg.dependencies)).toEqual(['react', 'react-dom'])
-    expect(readFileSync(path.join(root, 'src/index.css'), 'utf8')).toContain('@import "tailwindcss";')
+    expect(JSON.stringify(pkg)).not.toContain('tailwind')
+    expect(readFileSync(path.join(root, 'src/tokens.css'), 'utf8')).toContain('--space-4: 1rem;')
+    expect(readFileSync(path.join(root, 'vite.config.ts'), 'utf8')).not.toContain('tailwind')
     // Every source file it writes parses
     for (const [file, text] of Object.entries(newProjectFiles(root))) if (file.endsWith('.tsx')) parseJsx(text, file)
   })
 
-  test("Workbench reads it as React with Tailwind v4, and the blank page opens styled before any install", async () => {
+  test('Workbench reads it as React on plain CSS, and the blank page opens styled before any install', async () => {
     const root = fresh()
     await createProject(root)
     const scan = scanProject(root)
     expect(scan.framework).toBe('react')
-    expect(scan.styling).toBe('tailwind-v4')
+    expect(scan.styling).toBe('css')
+    expect(scan.stylesheets).toEqual(['src/tokens.css', 'src/index.css'])
     expect(scan.canvasFiles).toContain(NEW_PROJECT_PAGE)
-    const doc = await openDocument(root, NEW_PROJECT_PAGE, scan.tailwindEntries[0])
+    const doc = await openDocument(root, NEW_PROJECT_PAGE, stylingFromScan(scan))
+    expect(doc.styling).toBe('css')
     expect(doc.needsInstall).toBe(true)
     expect(doc.css).toContain('--color-paper')
+    expect(doc.css).toContain('.styles__title')
     expect(doc.frames).toHaveLength(1)
+    expect(doc.tokens.find(t => t.name === '--space-8')?.kind).toBe('space')
+    // The first inspector change lands in the page's module rule
+    expect(doc.nodeStyles['r0.0']?.target).toMatchObject({ file: 'src/App.module.css', className: 'title', exists: true })
   })
 
   test('refuses a folder that already has files, and allows one holding only .git', async () => {

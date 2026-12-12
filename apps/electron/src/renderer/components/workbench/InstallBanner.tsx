@@ -1,6 +1,6 @@
 /**
  * Shown on the canvas while a project's dependencies aren't installed (a new project): the canvas
- * styles it with Smith's own Tailwind meanwhile, and Install runs the project's package manager.
+ * reads the CSS straight from the files meanwhile, and Install runs the project's package manager.
  * Installing downloads packages, so it only runs when I press it.
  */
 

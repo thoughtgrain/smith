@@ -115,7 +115,7 @@ describe('the inspector', () => {
 describe('canvas documents', () => {
   test('open renders frames with the project\'s compiled Tailwind', async () => {
     const root = makeProject()
-    const doc = await openDocument(root, 'src/components/Card.tsx', 'src/app.css')
+    const doc = await openDocument(root, 'src/components/Card.tsx', { kind: 'tailwind', entry: 'src/app.css' })
     expect(doc.frames.map(f => f.name)).toEqual(['CollectionCard'])
     expect(doc.css).toContain('.text-ink')
     expect(doc.css).toContain('--color-ink: #23211d')
@@ -126,8 +126,8 @@ describe('canvas documents', () => {
   test('edits write a minimal diff and refuse a file that changed underneath', async () => {
     const root = makeProject()
     const file = 'src/components/Card.tsx'
-    const doc = await openDocument(root, file, 'src/app.css')
-    const { document, linesChanged } = await writeEdits(root, file, doc.version, [{ op: 'setClasses', id: 'r0.1', add: ['p-6'], remove: ['p-4'] }], 'src/app.css')
+    const doc = await openDocument(root, file, { kind: 'tailwind', entry: 'src/app.css' })
+    const { document, linesChanged } = await writeEdits(root, file, doc.version, [{ op: 'setClasses', id: 'r0.1', add: ['p-6'], remove: ['p-4'] }], { kind: 'tailwind', entry: 'src/app.css' })
     expect(linesChanged).toBe(1)
     expect(readFileSync(path.join(root, file), 'utf8')).toContain('<div className="flex flex-col gap-3 p-6">')
     expect(document.css).toContain('.p-6')

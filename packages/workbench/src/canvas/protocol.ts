@@ -15,7 +15,8 @@
  *
  *   host → frame
  *     measure   {}                          report layout now
- *     preview   { id, classes }             replace one node's classes until reset (instant preview)
+ *     preview   { id, classes }             replace one node's classes until reset (Tailwind's instant preview)
+ *     style     { id, property, value }     set one inline declaration until reset (plain CSS's; '' removes it)
  *     text      { id, text }                replace one text node's text until reset
  *     reset     {}                          drop every preview
  *
@@ -35,6 +36,12 @@ export const MAX_CLASSES = 200
 export const MAX_CLASS_LENGTH = 200
 export const MAX_TEXT_LENGTH = 10_000
 export const MAX_COORD = 1_000_000
+export const MAX_STYLE_VALUE = 500
+
+/** A CSS property name, custom properties included */
+const STYLE_PROPERTY = /^(--[\w-]{1,62}|-?[a-z][a-z-]{0,62})$/
+/** One value: no statement or block breaks, no markup */
+const STYLE_VALUE = /^[^;{}<>]*$/
 
 /** IR path ids: `r0`, `r0.1.2` */
 const NODE_ID = /^r\d{1,4}(\.\d{1,4}){0,48}$/
@@ -52,6 +59,7 @@ export interface NodeBox {
 export type HostToFrame =
   | { type: 'measure' }
   | { type: 'preview'; id: string; classes: string[] }
+  | { type: 'style'; id: string; property: string; value: string }
   | { type: 'text'; id: string; text: string }
   | { type: 'reset' }
 
@@ -63,6 +71,14 @@ export type Envelope<T> = T & { protocol: typeof CANVAS_PROTOCOL; nonce: string 
 
 export function isNodeId(value: unknown): value is string {
   return typeof value === 'string' && value.length <= MAX_ID_LENGTH && NODE_ID.test(value)
+}
+
+export function isStyleProperty(value: unknown): value is string {
+  return typeof value === 'string' && STYLE_PROPERTY.test(value)
+}
+
+export function isStyleValue(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= MAX_STYLE_VALUE && STYLE_VALUE.test(value)
 }
 
 export function isClassToken(value: unknown): value is string {
@@ -109,6 +125,10 @@ export function hostMessage(message: HostToFrame, nonce: string): Envelope<HostT
     if (message.classes.length > MAX_CLASSES || !message.classes.every(isClassToken)) {
       throw new Error('Preview classes must be single class tokens')
     }
+  }
+  if (message.type === 'style') {
+    if (!isNodeId(message.id)) throw new Error(`Not a node id: ${message.id}`)
+    if (!isStyleProperty(message.property) || !isStyleValue(message.value)) throw new Error('A style preview is one property and one value')
   }
   if (message.type === 'text') {
     if (!isNodeId(message.id)) throw new Error(`Not a node id: ${message.id}`)

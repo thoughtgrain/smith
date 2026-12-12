@@ -1,5 +1,7 @@
 /**
- * The inspector for the selected layer. Every Design control says which class it writes, a change
+ * The inspector for the selected layer. Its Design controls come from the project's styling
+ * adapter: in a plain CSS project each one is a declaration in the layer's own rule, and the Rule
+ * section says which rule and file that is; in a Tailwind project each one is a class. A change
  * previews on the canvas at once, and the edit queue below says what's happening to it in words:
  * Queued, Writing, Written, or why it didn't land. Nothing here waits on the write.
  */
@@ -7,8 +9,9 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  buildControls, changeControl, createMerge, currentValue, layerName,
-  type ComponentDefinition, type Control, type IRNode, type TailwindTheme, type WorkbenchTurn,
+  buildControls, buildCssControls, changeControl, changeCssControl, createMerge, cssValue, currentValue, layerName,
+  type ComponentDefinition, type Control, type CssControl, type CssToken, type DeclarationOp, type IRNode,
+  type NodeCssState, type PatchOp, type StylingKind, type TailwindTheme, type WorkbenchTurn,
 } from '@craft-agent/workbench/canvas'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
@@ -18,10 +21,19 @@ import type { EditItem } from './useWorkbench'
 interface Props {
   node: IRNode | null
   file: string
+  styling: StylingKind
+  /** Tailwind: the project's theme names */
   theme: TailwindTheme
-  /** The layer's classes as the canvas shows them now, previews included */
+  /** Tailwind: the layer's classes as the canvas shows them now, previews included */
   classes: string[]
-  onChange: (control: Control, classes: string[], op: import('@craft-agent/workbench/canvas').PatchOp, label: string) => void
+  onChange: (control: Control, classes: string[], op: PatchOp, label: string) => void
+  /** Plain CSS: the project's custom properties */
+  tokens: CssToken[]
+  /** Plain CSS: the layer's own rule, as read from disk */
+  cssState?: NodeCssState
+  /** Plain CSS: the rule's declarations as the canvas shows them now, previews included */
+  declarations: Record<string, string>
+  onCssChange: (control: CssControl, property: string, value: string, op: DeclarationOp, label: string) => void
   items: EditItem[]
   onDismiss: (key: number) => void
   /** A local edit model is set, so classes built in code can be edited too */
@@ -35,6 +47,40 @@ interface Props {
 
 const NONE = '__none__'
 
+interface RowProps {
+  id: string
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  unsetLabel: string
+  onChange: (next: string) => void
+}
+
+/** One Design control: a label and a select of values, showing an unknown current value as written */
+function ControlRow({ id, label, value, options, unsetLabel, onChange }: RowProps) {
+  const known = options.some(o => o.value === value)
+  return (
+    <div className="grid grid-cols-[96px_1fr] items-center gap-2">
+      <label htmlFor={id} className="text-label text-secondary">{label}</label>
+      <div className="flex min-w-0 items-center gap-2">
+        <Select value={value || NONE} onValueChange={next => onChange(next === NONE ? '' : next)}>
+          <SelectTrigger id={id} className="h-control min-w-0 flex-1 font-mono text-label-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {!known && value && <SelectItem value={value} className="font-mono">{value}</SelectItem>}
+            {options.map(o => (
+              <SelectItem key={o.value || NONE} value={o.value || NONE} className="font-mono">
+                {o.value ? o.label : unsetLabel}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  )
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-subtle px-4 py-3" aria-label={title}>
@@ -44,11 +90,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function Inspector({ node, file, theme, classes, onChange, items, onDismiss, editModel, history, onShowTurn, component }: Props) {
+export function Inspector({
+  node, file, styling, theme, classes, onChange, tokens, cssState, declarations, onCssChange,
+  items, onDismiss, editModel, history, onShowTurn, component,
+}: Props) {
   const { t } = useTranslation()
   const controls = React.useMemo(() => buildControls(theme), [theme])
+  const cssControls = React.useMemo(() => buildCssControls(tokens), [tokens])
   const merge = React.useMemo(() => createMerge(theme), [theme])
   const sections = ['Layout', 'Text', 'Fill', 'Corners'] as const
+  const css = styling === 'css'
 
   const sectionTitle: Record<(typeof sections)[number], string> = {
     Layout: t('workbench.inspector.layout'),
@@ -56,11 +107,18 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
     Fill: t('workbench.inspector.fill'),
     Corners: t('workbench.inspector.corners'),
   }
-  const controlLabel = (c: Control) => t(`workbench.control.${c.id}`)
+  const controlLabel = (c: { id: string }) => t(`workbench.control.${c.id}`)
+  const unsetLabel = (c: { id: string }) => (c.id === 'direction' ? t('workbench.inspector.row') : t('workbench.inspector.unset'))
+  const changeLabel = (c: { id: string }, from: string, to: string) =>
+    `${controlLabel(c)} ${from || t('workbench.inspector.unset')} → ${to || t('workbench.inspector.unset')}`
 
   const computed = node?.classSource === 'expression'
-  // Classes built in code go to the edit model, so they're editable only when there is one
-  const editable = node && (node.kind === 'element' || node.kind === 'component') && (!computed || editModel)
+  // Tailwind: classes built in code go to the edit model, so they're editable only when there is one
+  const editable = css
+    ? !!node && node.kind === 'element' && !!cssState?.target
+    : node && (node.kind === 'element' || node.kind === 'component') && (!computed || editModel)
+  const target = cssState?.target ?? null
+  const selector = target ? `.${target.className}` : ''
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -79,7 +137,7 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
               <div className="border-b border-subtle px-4 py-3">
                 <p className="text-caption text-secondary">
                   {component.definition
-                    ? t('workbench.inspector.instanceOnly', { name: node.tag })
+                    ? t(css ? 'workbench.inspector.componentStyles' : 'workbench.inspector.instanceOnly', { name: node.tag })
                     : t('workbench.inspector.libraryComponent', { name: node.tag })}
                 </p>
                 {component.definition && (
@@ -92,58 +150,87 @@ export function Inspector({ node, file, theme, classes, onChange, items, onDismi
                 )}
               </div>
             )}
-            {editable && computed && (
+            {!css && editable && computed && (
               <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">{t('workbench.inspector.computedByModel')}</p>
             )}
-            {!editable && (
+            {!css && !editable && (
               <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">
                 {node.classSource === 'expression' ? t('workbench.inspector.computedClasses') : t('workbench.inspector.notEditable')}
               </p>
             )}
+            {css && !editable && node.kind !== 'component' && cssState?.reason && (
+              <p className="border-b border-subtle px-4 py-3 text-caption text-secondary">{t(`workbench.inspector.unstylable.${cssState.reason}`)}</p>
+            )}
             {editable && sections.map(section => {
+              if (css) {
+                const list = cssControls.filter(c => c.section === section && (!c.appliesTo || c.appliesTo(declarations)))
+                if (list.length === 0) return null
+                return (
+                  <Section key={section} title={sectionTitle[section]}>
+                    {list.map(control => {
+                      const value = cssValue(control, declarations)
+                      return (
+                        <ControlRow
+                          key={control.id}
+                          id={`wb-control-${control.id}`}
+                          label={controlLabel(control)}
+                          value={value}
+                          options={control.options}
+                          unsetLabel={unsetLabel(control)}
+                          onChange={next => {
+                            const change = changeCssControl(control, node.id, cssState && { ...cssState, declarations }, next)
+                            if (change) onCssChange(control, change.property, change.value, change.op, changeLabel(control, value, next))
+                          }}
+                        />
+                      )
+                    })}
+                  </Section>
+                )
+              }
               const list = controls.filter(c => c.section === section && (!c.appliesTo || c.appliesTo(classes)))
               if (list.length === 0) return null
               return (
                 <Section key={section} title={sectionTitle[section]}>
                   {list.map(control => {
                     const value = currentValue(control, classes)
-                    const id = `wb-control-${control.id}`
-                    const known = control.options.some(o => o.value === value)
                     return (
-                      <div key={control.id} className="grid grid-cols-[96px_1fr] items-center gap-2">
-                        <label htmlFor={id} className="text-label text-secondary">{controlLabel(control)}</label>
-                        <div className="flex min-w-0 items-center gap-2">
-                          <Select
-                            value={value || NONE}
-                            onValueChange={next => {
-                              const change = changeControl(control, node.id, classes, next === NONE ? '' : next, merge)
-                              if (!change) return
-                              const label = `${controlLabel(control)} ${value || t('workbench.inspector.unset')} → ${next === NONE ? t('workbench.inspector.unset') : next}`
-                              onChange(control, change.classes, change.op, label)
-                            }}
-                          >
-                            <SelectTrigger id={id} className="h-control min-w-0 flex-1 font-mono text-label-sm">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {!known && value && <SelectItem value={value} className="font-mono">{value}</SelectItem>}
-                              {control.options.map(o => (
-                                <SelectItem key={o.value || NONE} value={o.value || NONE} className="font-mono">
-                                  {o.value || (control.id === 'direction' ? t('workbench.inspector.row') : t('workbench.inspector.unset'))}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
+                      <ControlRow
+                        key={control.id}
+                        id={`wb-control-${control.id}`}
+                        label={controlLabel(control)}
+                        value={value}
+                        options={control.options.map(o => ({ value: o.value, label: o.value }))}
+                        unsetLabel={unsetLabel(control)}
+                        onChange={next => {
+                          const change = changeControl(control, node.id, classes, next, merge)
+                          if (change) onChange(control, change.classes, change.op, changeLabel(control, value, next))
+                        }}
+                      />
                     )
                   })}
                 </Section>
               )
             })}
-            <Section title={t('workbench.inspector.classes')}>
-              <p className="break-words font-mono text-label-sm text-secondary">{classes.join(' ') || t('workbench.inspector.noClasses')}</p>
-            </Section>
+            {css ? (
+              target && (
+                <Section title={t('workbench.inspector.rule')}>
+                  <p className="break-words font-mono text-label-sm">
+                    {selector}
+                    <span className="text-tertiary"> · {target.file}{target.line ? `:${target.line}` : ''}</span>
+                  </p>
+                  {!target.exists && (
+                    <p className="text-caption text-secondary">{t('workbench.inspector.ruleNew', { selector, file: target.file })}</p>
+                  )}
+                  {target.shared && (
+                    <p className="text-caption text-secondary">{t('workbench.inspector.ruleShared', { selector })}</p>
+                  )}
+                </Section>
+              )
+            ) : (
+              <Section title={t('workbench.inspector.classes')}>
+                <p className="break-words font-mono text-label-sm text-secondary">{classes.join(' ') || t('workbench.inspector.noClasses')}</p>
+              </Section>
+            )}
             <Section title={t('workbench.history.label')}>
               {history.length === 0 ? (
                 <p className="text-caption text-tertiary">{t('workbench.history.noneForLayer')}</p>

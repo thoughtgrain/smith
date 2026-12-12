@@ -7,6 +7,7 @@
  * Anything I can't edit safely throws a typed error the agent can pick up,
  * instead of producing a "best guess" that mangles someone's code.
  */
+import { parse as babelParse } from "@babel/parser";
 import type * as t from "@babel/types";
 import { applyEdits, SidecarError, type TextEdit } from "../../edits";
 import { planClassEdits, type ClassChange } from "../../styling/tailwind/classes";
@@ -19,7 +20,11 @@ export type PatchOp =
   | { op: "setClasses"; id: string; add: string[]; remove?: string[] }
   | { op: "setStyle"; id: string; set: Record<string, Scalar | null> }
   | { op: "setText"; id: string; text: string }
-  | { op: "setProp"; id: string; name: string; value: Scalar | null };
+  | { op: "setProp"; id: string; name: string; value: Scalar | null }
+  /** Adds a CSS module class (`styles.card`) to an element's className */
+  | { op: "addModuleClass"; id: string; binding: string; name: string }
+  /** Adds `import <binding> from "<specifier>"` after the file's imports */
+  | { op: "addCssModuleImport"; binding: string; specifier: string };
 
 export interface PatchResult {
   source: string;
@@ -48,8 +53,11 @@ export function patchJsx(source: string, file: string, ops: readonly PatchOp[], 
 }
 
 function planOp(parsed: ParsedFile, op: PatchOp, merge: ClassMerge): TextEdit[] {
+  if (op.op === "addCssModuleImport") return planImport(parsed, op);
   const { node } = locate(parsed, op.id);
   switch (op.op) {
+    case "addModuleClass":
+      return planAddModuleClass(parsed, requireElement(node, op), `${op.binding}${/^[A-Za-z_$][\w$]*$/.test(op.name) ? `.${op.name}` : `[${JSON.stringify(op.name)}]`}`);
     case "setClasses":
       return planSetClasses(parsed, requireElement(node, op), { add: op.add, remove: op.remove }, merge);
     case "setStyle":
@@ -61,7 +69,7 @@ function planOp(parsed: ParsedFile, op: PatchOp, merge: ClassMerge): TextEdit[] 
   }
 }
 
-function requireElement(node: unknown, op: PatchOp): t.JSXElement {
+function requireElement(node: unknown, op: Exclude<PatchOp, { op: "addCssModuleImport" }>): t.JSXElement {
   const n = node as { type?: string };
   if (n.type !== "JSXElement") {
     throw new SidecarError("UNSUPPORTED_TARGET", `${op.op} needs an element, but ${op.id} is ${n.type}`, { id: op.id });
@@ -116,6 +124,76 @@ function planSetClasses(parsed: ParsedFile, el: t.JSXElement, change: ClassChang
     throw new SidecarError("UNRESOLVABLE_CLASSNAME", "className contains escape sequences; refusing to edit");
   }
   return planClassEdits(content, contentStart, change, merge);
+}
+
+// ─── CSS modules ────────────────────────────────────────────────────────────
+
+/**
+ * Adds a module read to a className in the shape it already has: none → `className={styles.x}`,
+ * a plain string → a template with the read at the end, one read → a template of both, a template
+ * → one more `${…}`, a cn()/clsx() call → one more argument. Anything else is refused.
+ */
+function planAddModuleClass(parsed: ParsedFile, el: t.JSXElement, read: string): TextEdit[] {
+  const attr = findAttr(el, "className", "class");
+  if (!attr) {
+    const at = newAttrPosition(el);
+    return [{ start: at, end: at, text: ` className={${read}}` }];
+  }
+  const v = attr.value;
+  const src = parsed.source;
+  const escapeTemplate = (text: string) => text.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+  if (v?.type === "StringLiteral") {
+    const text = v.value.trim();
+    return [{ start: v.start ?? 0, end: v.end ?? 0, text: `{\`${text ? `${escapeTemplate(text)} ` : ""}\${${read}}\`}` }];
+  }
+  if (v?.type === "JSXExpressionContainer") {
+    const e = v.expression;
+    if (e.type === "StringLiteral") {
+      const text = e.value.trim();
+      return [{ start: e.start ?? 0, end: e.end ?? 0, text: `\`${text ? `${escapeTemplate(text)} ` : ""}\${${read}}\`` }];
+    }
+    if (e.type === "MemberExpression") {
+      return [{ start: e.start ?? 0, end: e.end ?? 0, text: `\`\${${src.slice(e.start ?? 0, e.end ?? 0)}} \${${read}}\`` }];
+    }
+    if (e.type === "TemplateLiteral") {
+      const end = (e.end ?? 0) - 1; // before the closing backtick
+      const tail = e.quasis.at(-1)?.value.raw ?? "";
+      return [{ start: end, end, text: `${/\s$/.test(tail) || (tail === "" && e.expressions.length === 0) ? "" : " "}\${${read}}` }];
+    }
+    if (e.type === "CallExpression") {
+      const last = e.arguments.at(-1);
+      if (last) return [{ start: last.end ?? 0, end: last.end ?? 0, text: `, ${read}` }];
+      const at = (e.end ?? 0) - 1;
+      return [{ start: at, end: at, text: read }];
+    }
+  }
+  throw new SidecarError(
+    "UNRESOLVABLE_CLASSNAME",
+    `className on line ${attr.loc?.start.line} is a runtime expression; I can't add a class to it statically`,
+    { line: attr.loc?.start.line, source: src.slice(attr.start ?? 0, attr.end ?? 0) },
+  );
+}
+
+/** `import styles from "./Card.module.css"`, after the last import, in the file's own quotes and semicolons */
+function planImport(parsed: ParsedFile, op: Extract<PatchOp, { op: "addCssModuleImport" }>): TextEdit[] {
+  const src = parsed.source;
+  const program = (babelParse(src, { sourceType: "module", plugins: ["jsx", "typescript"] }) as unknown as t.File).program;
+  const imports = program.body.filter((n): n is t.ImportDeclaration => n.type === "ImportDeclaration");
+  const already = imports.some((d) => d.source.value === op.specifier && d.specifiers.some((sp) => sp.local.name === op.binding));
+  if (already) return [];
+  const last = imports.at(-1);
+  const lastText = last ? src.slice(last.start ?? 0, last.end ?? 0) : "";
+  const quote = last ? src[(last.source.start ?? 0)] ?? '"' : preferredQuote(src);
+  const semi = last ? (lastText.trimEnd().endsWith(";") ? ";" : "") : ";";
+  const line = `import ${op.binding} from ${quote}${op.specifier}${quote}${semi}`;
+  if (last) {
+    const at = last.end ?? 0;
+    return [{ start: at, end: at, text: `\n${line}` }];
+  }
+  // No imports: after any directive prologue ("use client")
+  const directives = program.directives ?? [];
+  const at = directives.length ? (directives.at(-1)!.end ?? 0) : 0;
+  return [{ start: at, end: at, text: at === 0 ? `${line}\n\n` : `\n${line}` }];
 }
 
 // ─── style={{ … }} ──────────────────────────────────────────────────────────

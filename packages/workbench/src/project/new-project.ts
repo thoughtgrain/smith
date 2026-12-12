@@ -1,11 +1,16 @@
 /**
  * New project (docs/workbench/plan.md → Decisions: "New projects open on a blank canvas. It asks no
- * framework questions."): a small React + Tailwind v4 project on Vite, written into an empty folder
- * I picked, with one blank page to start on.
+ * framework questions."): a small React project on Vite, styled with plain CSS, written into an
+ * empty folder I picked, with one blank page to start on.
+ *
+ * The styling is the web platform's own, with no build step for it: design tokens as custom
+ * properties in `src/tokens.css`, a few base rules in `src/index.css`, and a CSS module beside
+ * each component (`App.module.css`). That's the shape Workbench's plain CSS adapter writes to
+ * (styling/css/), so the first inspector change lands in a module rule.
  *
  * It writes files only. Installing the dependencies downloads them, so that waits for me to ask
- * (Install on the canvas, `installDependencies`); until then the canvas uses Smith's own copy of
- * Tailwind to style the page (render/tailwind-css.ts).
+ * (Install on the canvas, `installDependencies`). The canvas doesn't need them: it reads the CSS
+ * straight from the files.
  */
 
 import { spawn } from 'node:child_process'
@@ -36,11 +41,9 @@ export function newProjectFiles(folder: string): Record<string, string> {
       scripts: { dev: 'vite', build: 'tsc --noEmit && vite build', preview: 'vite preview' },
       dependencies: { react: '^19.2.0', 'react-dom': '^19.2.0' },
       devDependencies: {
-        '@tailwindcss/vite': '^4.1.18',
         '@types/react': '^19.2.0',
         '@types/react-dom': '^19.2.0',
         '@vitejs/plugin-react': '^5.1.0',
-        tailwindcss: '^4.1.18',
         typescript: '^5.9.0',
         vite: '^7.1.0',
       },
@@ -59,11 +62,10 @@ export function newProjectFiles(folder: string): Record<string, string> {
 </html>
 `,
     'vite.config.ts': `import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
 })
 `,
     'tsconfig.json': `${JSON.stringify({
@@ -83,8 +85,9 @@ export default defineConfig({
     }, null, 2)}\n`,
     'src/main.tsx': `import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './App'
+import './tokens.css'
 import './index.css'
+import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -92,22 +95,82 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 `,
-    'src/index.css': `@import "tailwindcss";
+    'src/tokens.css': `/*
+ * Design tokens. Everything else reads these, and Workbench offers them first in the inspector:
+ * --space-* for spacing, --font-size-* and --font-weight-* for type, --color-* for colour,
+ * --radius-* for corners.
+ */
+:root {
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-serif: ui-serif, Georgia, serif;
 
-/* The project's design tokens: Workbench offers these first in the inspector */
-@theme {
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --font-size-2xl: 2.5rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
   --color-paper: #faf8f4;
   --color-ink: #1c1b19;
   --color-muted: #6b6760;
   --color-accent: #b4432b;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-serif: ui-serif, Georgia, serif;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
 }
 `,
-    [NEW_PROJECT_PAGE]: `export function App() {
+    'src/index.css': `*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+`,
+    'src/App.module.css': `.root {
+  min-height: 100dvh;
+  padding: var(--space-8);
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-2xl);
+}
+`,
+    [NEW_PROJECT_PAGE]: `import styles from './App.module.css'
+
+export function App() {
   return (
-    <main className="min-h-dvh bg-paper p-8 text-ink">
-      <h1 className="font-serif text-4xl">Untitled</h1>
+    <main className={styles.root}>
+      <h1 className={styles.title}>Untitled</h1>
     </main>
   )
 }

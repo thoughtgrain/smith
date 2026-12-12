@@ -23,7 +23,8 @@ export class SidecarError extends Error {
       | "PATH_OUTSIDE_ROOT"
       | "IO_FAILED"
       | "UNSUPPORTED_FILE"
-      | "FILE_CHANGED",
+      | "FILE_CHANGED"
+      | "UNSTYLABLE",
     message: string,
     public readonly data?: Record<string, unknown>,
   ) {

@@ -186,9 +186,17 @@ function scoreNode(el: CapturedElement, node: IRNode, ancestry: readonly string[
   if ((node.tag ?? '').toLowerCase() === el.tag) score += 3
   // The page's classes can hold more than the source's (cn, variants), so measure how much of the
   // source's static classes the element carries
-  if (node.classes.length) {
+  // CSS module classes reach the page renamed by the build (`_card_x7f2a`, `Card_card__x7f2a`), so
+  // a page class counts for `styles.card` when it holds `card` between underscores or at an end
+  const modular = (node.moduleClasses ?? []).filter(r => !r.sometimes)
+  const expected = node.classes.length + modular.length
+  if (expected) {
     const have = new Set(el.classes)
-    const carried = node.classes.filter(c => have.has(c)).length / node.classes.length
+    const renamed = (local: string) => {
+      const re = new RegExp(`(^|_)${local.replace(/[^\w-]/g, '')}(_|$)`)
+      return el.classes.some(c => re.test(c))
+    }
+    const carried = (node.classes.filter(c => have.has(c)).length + modular.filter(r => renamed(r.name)).length) / expected
     score += 3 * carried
     if (carried >= 0.6) evidence = true
   } else if (!el.classes.length) {

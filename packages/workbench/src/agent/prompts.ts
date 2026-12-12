@@ -15,6 +15,7 @@ import type { PatchOp } from '../adapters/react-jsx/patch'
 import type { IRNode } from '../ir/types'
 import type { ScanResult } from '../project/scan'
 import type { TailwindTheme } from '../styling/tailwind/theme'
+import type { CssToken } from '../styling/css/tokens'
 import type { AskScope } from './types'
 
 // ─── the ask ────────────────────────────────────────────────────────────────
@@ -26,7 +27,10 @@ const LAYER_SOURCE_MAX = 3000
 export interface AskContext {
   scope: AskScope
   scan: Pick<ScanResult, 'name' | 'framework' | 'tooling' | 'styling' | 'libraries' | 'components'>
+  /** Tailwind projects: `@theme` names per scale */
   theme?: TailwindTheme
+  /** Plain CSS projects: the custom properties to style with */
+  cssTokens?: CssToken[]
   /** For a layer: the node, and its file's source */
   layer?: { node: IRNode; source: string }
 }
@@ -46,9 +50,16 @@ export function buildAskMessage(text: string, ctx: AskContext): string {
       : ctx.layer
         ? `one layer in \`${scope.file}\`, ${describeLayer(ctx.layer.node, ctx.layer.source)}`
         : `one layer in \`${scope.file}\``
-  const tokens = Object.entries(ctx.theme ?? {})
-    .filter(([, names]) => names.length > 0)
-    .map(([key, names]) => `- ${key}: ${names.slice(0, THEME_NAMES_PER_KEY).join(', ')}${names.length > THEME_NAMES_PER_KEY ? ', …' : ''}`)
+  const tailwind = scan.styling === 'tailwind-v4' || scan.styling === 'tailwind-v3'
+  const listed = (key: string, names: string[]) => `- ${key}: ${names.slice(0, THEME_NAMES_PER_KEY).join(', ')}${names.length > THEME_NAMES_PER_KEY ? ', …' : ''}`
+  const byKind = new Map<string, string[]>()
+  for (const t of ctx.cssTokens ?? []) byKind.set(t.kind, [...(byKind.get(t.kind) ?? []), `var(${t.name})`])
+  const tokens = tailwind
+    ? Object.entries(ctx.theme ?? {}).filter(([, names]) => names.length > 0).map(([key, names]) => listed(key, names))
+    : [...byKind].map(([kind, names]) => listed(kind, names))
+  const styleRule = tailwind
+    ? "- Style with the project's Tailwind classes and its theme tokens."
+    : "- Style with plain CSS: a class in the component's CSS module (`Name.module.css`, imported as `styles`), or the project's own stylesheets when the rule already lives there. Use the custom properties above for values, and don't add Tailwind, CSS-in-JS or inline styles."
   const components = [...new Set(scan.components.map(c => `${c.name} (${c.file})`))].slice(0, 30)
   const facts = [
     `- Stack: ${[scan.framework, ...scan.tooling].join(', ')}; styling: ${scan.styling}`,
@@ -63,11 +74,12 @@ export function buildAskMessage(text: string, ctx: AskContext): string {
     '',
     `Project: ${scan.name}`,
     ...facts,
-    ...(tokens.length ? ['- Theme tokens (use these, not arbitrary values):', ...tokens.map(t => `  ${t}`)] : []),
+    ...(tokens.length ? [tailwind ? '- Theme tokens (use these, not arbitrary values):' : '- Design tokens, as CSS custom properties (use these, not arbitrary values):', ...tokens.map(t => `  ${t}`)] : []),
     '',
     'How to work here:',
     '- Change only what I asked for, and keep it to the scope above unless the change needs more.',
     '- Edit files with search and replace. Never rewrite a whole file.',
+    styleRule,
     "- Use the project's own components first, then a library it already depends on. Don't add dependencies, run installs or use git.",
     '- Every control needs an accessible name, works from the keyboard, and never shows meaning by colour alone.',
     "- When you're done, say in a sentence or two what you changed. Workbench checks the files and shows me the diff to keep or skip.",

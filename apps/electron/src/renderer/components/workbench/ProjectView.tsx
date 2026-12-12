@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
 import {
-  flattenLayers, type CaptureMatch, type ComponentDefinition, type Control, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
+  flattenLayers, withPreviews, type CaptureMatch, type ComponentDefinition, type Control, type CssControl, type DeclarationOp, type HostToFrame, type PatchOp, type ScanResult, type WorkbenchProject,
 } from '@craft-agent/workbench/canvas'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
@@ -78,6 +78,8 @@ function FileList({ scan, file, projectId }: { scan: ScanResult; file: string | 
   )
 }
 
+const EMPTY_TOKENS: never[] = []
+
 export function ProjectView({ project, file }: Props) {
   const { t } = useTranslation()
   const { navigate } = useNavigation()
@@ -85,6 +87,8 @@ export function ProjectView({ project, file }: Props) {
   const { document, error, loading, reload, items, enqueue, dismiss } = useCanvasDocument(record.id, file)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [previews, setPreviews] = React.useState<Map<string, string[]>>(new Map())
+  // Plain CSS: per layer, the declarations previewed inline until the write lands ('' = removed)
+  const [stylePreviews, setStylePreviews] = React.useState<Map<string, Record<string, string>>>(new Map())
   const [breakpoint, setBreakpoint] = React.useState<BreakpointId>(() => defaultBreakpoint(file))
   const send = React.useRef<((nodeId: string, message: HostToFrame) => void) | null>(null)
   const turns = useWorkbenchTurn(record.id, reload)
@@ -103,7 +107,7 @@ export function ProjectView({ project, file }: Props) {
   const width = BREAKPOINTS.find(b => b.id === breakpoint)!.width
 
   // A new document is what's on disk: previews it already holds are dropped
-  React.useEffect(() => { setPreviews(new Map()) }, [document])
+  React.useEffect(() => { setPreviews(new Map()); setStylePreviews(new Map()) }, [document])
   React.useEffect(() => { setSelectedId(null); setBreakpoint(defaultBreakpoint(file)) }, [file])
   React.useEffect(() => {
     if (selectedId && document && !layers.has(selectedId)) setSelectedId(null)
@@ -161,6 +165,19 @@ export function ProjectView({ project, file }: Props) {
   }, [selectedId, layers, fileHistory.anchors, turns.history])
   const lost = fileHistory.anchors.filter(a => a.state === 'orphaned' || a.state === 'ambiguous')
   const classes = node ? previews.get(node.id) ?? node.classes : []
+
+  const cssState = node && document?.styling === 'css' ? document.nodeStyles[node.id] : undefined
+  const declarations = React.useMemo(
+    () => withPreviews(cssState?.declarations ?? {}, node ? stylePreviews.get(node.id) : undefined),
+    [cssState, node, stylePreviews],
+  )
+
+  const onCssChange = React.useCallback((control: CssControl, property: string, value: string, op: DeclarationOp, label: string) => {
+    if (!node) return
+    setStylePreviews(prev => new Map(prev).set(node.id, { ...prev.get(node.id), [property]: value }))
+    send.current?.(node.id, { type: 'style', id: node.id, property, value })
+    enqueue(node.id, control.id, op, label)
+  }, [node, enqueue])
 
   const onChange = React.useCallback((control: Control, next: string[], op: PatchOp, label: string) => {
     if (!node) return
@@ -308,9 +325,14 @@ export function ProjectView({ project, file }: Props) {
           <Inspector
             node={node}
             file={document?.file ?? file ?? ''}
+            styling={document?.styling ?? 'css'}
             theme={document?.theme ?? {}}
             classes={classes}
             onChange={onChange}
+            tokens={document?.tokens ?? EMPTY_TOKENS}
+            cssState={cssState}
+            declarations={declarations}
+            onCssChange={onCssChange}
             items={items}
             onDismiss={dismiss}
             editModel={editModel}

@@ -21,8 +21,8 @@ import {
   type LlmConnection, type WorkbenchModelRole, type WorkbenchModels,
 } from '@craft-agent/shared/config'
 import {
-  SidecarError, locate, openDocument, parseJsx, patchJsx, loadProjectTheme, writeSource,
-  type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult, type WorkbenchWriteResult,
+  CssProject, SidecarError, isDeclarationOp, locate, openDocument, parseJsx, patchJsx, loadProjectTheme, stylingFromScan, writeEdits as writeDocumentEdits, writeSource,
+  type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult, type StylingContext, type WorkbenchOp, type WorkbenchWriteResult,
 } from '@craft-agent/workbench'
 import {
   TurnStore, applyModelEdit, buildAskMessage, buildEditPrompt, changesSince, newTurnId, parseEditReply,
@@ -68,10 +68,11 @@ export interface WorkbenchAgent {
   /** Ties one of a turn's anchors to a layer I picked (from the orphaned tray) */
   reattach(turnId: string, index: number, file: string, nodeId: string): Promise<WorkbenchTurn | null>
   /**
-   * Writes ops the way the edit queue asks: the code bridge places what it can in one write, and
-   * each op it can't (UNRESOLVABLE_CLASSNAME) goes to the edit model on its own.
+   * Writes ops the way the edit queue asks: the code bridge and the styling adapter place what they
+   * can in one write, and each class edit they can't (UNRESOLVABLE_CLASSNAME) goes to the edit
+   * model on its own.
    */
-  writeEdits(record: ProjectRecord, scan: ScanResult, file: string, version: string, ops: PatchOp[]): Promise<WorkbenchWriteResult>
+  writeEdits(record: ProjectRecord, scan: ScanResult, file: string, version: string, ops: WorkbenchOp[]): Promise<WorkbenchWriteResult>
 }
 
 /** Where the agent reads connections and workspaces; tests pass their own */
@@ -180,8 +181,10 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
         }
       }
     }
-    const { theme } = loadProjectTheme(record.root)
-    const body = buildAskMessage(text, { scope, scan, theme, layer })
+    const styling = stylingFromScan(scan)
+    const body = buildAskMessage(text, styling.kind === 'tailwind'
+      ? { scope, scan, theme: loadProjectTheme(record.root).theme, layer }
+      : { scope, scan, cssTokens: new CssProject(record.root, styling.sheets).tokens(), layer })
 
     const workspace = (workspaceId && env.workspaces().find(w => w.id === workspaceId)) || env.workspaces()[0]
     if (!workspace) throw new Error('Workbench needs a workspace to start a chat in')
@@ -315,7 +318,7 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
     }
   }
 
-  async function editWithModel(record: ProjectRecord, entry: string | undefined, doc: CanvasDocument, op: ClassChangeOp, why: string): Promise<{ outcome: ModelEditOutcome; document: CanvasDocument }> {
+  async function editWithModel(record: ProjectRecord, styling: StylingContext, doc: CanvasDocument, op: ClassChangeOp, why: string): Promise<{ outcome: ModelEditOutcome; document: CanvasDocument }> {
     const workspace = env.workspaces()[0]
     if (!env.connection('edit') || !workspace) {
       return { outcome: { ok: false, reason: 'noEditModel', message: 'This className is built at runtime; Workbench needs a local edit model to place it (Settings → Workbench)' }, document: doc }
@@ -341,27 +344,32 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
     const checked = applyModelEdit(source, doc.file, op, reply, createMerge(loadProjectTheme(record.root).theme))
     if (!checked.ok) return { outcome: { ok: false, reason: 'invalid', message: checked.message }, document: doc }
     try {
-      const written = await writeSource(record.root, doc.file, doc.version, () => checked.source, entry)
+      const written = await writeSource(record.root, doc.file, doc.version, () => checked.source, styling)
       return { outcome: { ok: true, linesChanged: written.linesChanged, model: answer.model }, document: written.document }
     } catch (err) {
       if (err instanceof SidecarError && err.code === 'FILE_CHANGED') {
-        return { outcome: { ok: false, reason: 'changed', message: 'The file changed while the edit model worked' }, document: await openDocument(record.root, doc.file, entry) }
+        return { outcome: { ok: false, reason: 'changed', message: 'The file changed while the edit model worked' }, document: await openDocument(record.root, doc.file, styling) }
       }
       throw err
     }
   }
 
-  async function writeEdits(record: ProjectRecord, scan: ScanResult, file: string, version: string, ops: PatchOp[]): Promise<WorkbenchWriteResult> {
-    const entry = scan.tailwindEntries[0]
-    let doc = await openDocument(record.root, file, entry)
+  async function writeEdits(record: ProjectRecord, scan: ScanResult, file: string, version: string, ops: WorkbenchOp[]): Promise<WorkbenchWriteResult> {
+    const styling = stylingFromScan(scan)
+    let doc = await openDocument(record.root, file, styling)
     if (doc.version !== version) return { ok: false, reason: 'changed', document: doc }
 
     // Sort the ops: what the code bridge can place, and what it refuses as a runtime className
     const source = await readFile(path.join(record.root, doc.file), 'utf8')
     const { theme } = loadProjectTheme(record.root)
-    const direct: PatchOp[] = []
+    const direct: WorkbenchOp[] = []
     const viaModel: { index: number; op: ClassChangeOp; why: string }[] = []
     ops.forEach((op, index) => {
+      // Plain CSS declarations are placed by the styling adapter in the write itself
+      if (isDeclarationOp(op)) {
+        direct.push(op)
+        return
+      }
       try {
         patchJsx(source, doc.file, [op], { theme })
         direct.push(op)
@@ -373,13 +381,13 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
 
     let linesChanged = 0
     if (direct.length) {
-      const written = await writeSource(record.root, file, version, (s, rel) => patchJsx(s, rel, direct, { theme }).source, entry)
+      const written = await writeDocumentEdits(record.root, file, version, direct, styling)
       doc = written.document
       linesChanged += written.linesChanged
     }
     const byModel: { index: number; outcome: ModelEditOutcome }[] = []
     for (const item of viaModel) {
-      const { outcome, document } = await editWithModel(record, entry, doc, item.op, item.why)
+      const { outcome, document } = await editWithModel(record, styling, doc, item.op, item.why)
       doc = document
       if (outcome.ok) linesChanged += outcome.linesChanged
       byModel.push({ index: item.index, outcome })

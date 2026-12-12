@@ -8,7 +8,7 @@
  */
 import { parse as babelParse } from "@babel/parser";
 import type * as t from "@babel/types";
-import type { ClassSource, IRNode, NodeKind, ParseResult, PropValue, SourceRef } from "../../ir/types";
+import type { ClassSource, IRNode, ModuleClassRef, NodeKind, ParseResult, PropValue, SourceRef } from "../../ir/types";
 import { SidecarError } from "../../edits";
 
 export interface Located {
@@ -47,7 +47,45 @@ export function parseJsx(source: string, file: string): ParsedFile {
     roots.push(buildNode(jsx, `r${roots.length}`, source, file, index));
   });
 
-  return { file, source, roots, index };
+  const cssModules = readCssModuleImports(ast.program);
+  keepKnownModuleRefs(roots, cssModules);
+  return { file, source, roots, index, ...(Object.keys(cssModules).length ? { cssModules } : {}) };
+}
+
+/** `import styles from "./Card.module.css"` (default or namespace) → `{ styles: "./Card.module.css" }` */
+export function readCssModuleImports(program: t.Program): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const stmt of program.body) {
+    if (stmt.type !== "ImportDeclaration" || !/\.module\.css$/.test(stmt.source.value)) continue;
+    for (const spec of stmt.specifiers) {
+      if (spec.type === "ImportDefaultSpecifier" || spec.type === "ImportNamespaceSpecifier") {
+        out[spec.local.name] = stmt.source.value;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * A member read like `theme.card` only counts as a module class when `theme` is an imported CSS
+ * module; anything else goes back to being an expression the bridge won't edit.
+ */
+function keepKnownModuleRefs(nodes: IRNode[], modules: Record<string, string>): void {
+  for (const n of nodes) {
+    if (n.moduleClasses) {
+      if (n.moduleClasses.every((r) => r.binding in modules)) {
+        // keep
+      } else if (n.classSource === "module") {
+        delete n.moduleClasses;
+        n.classes = [];
+        n.classSource = "expression";
+      } else {
+        n.moduleClasses = n.moduleClasses.filter((r) => r.binding in modules);
+        if (!n.moduleClasses.length) delete n.moduleClasses;
+      }
+    }
+    keepKnownModuleRefs(n.children, modules);
+  }
 }
 
 /** Calls `onJsx` for every JSX element/fragment that isn't inside another one. */
@@ -175,6 +213,14 @@ function readAttributes(attrs: t.JSXOpeningElement["attributes"], ir: IRNode, so
       const { classes, kind } = readClassName(attr);
       ir.classes = classes;
       ir.classSource = kind;
+      const modular = readModuleClasses(attr);
+      if (modular) {
+        ir.moduleClasses = modular.refs;
+        if (kind === "expression") {
+          ir.classSource = "module";
+          ir.classes = modular.statics;
+        }
+      }
     } else if (name === "style") {
       ir.style = readStyle(attr, source);
     } else if (!RESERVED_ATTRS.has(name)) {
@@ -209,6 +255,79 @@ function readClassName(attr: t.JSXAttribute): { classes: string[]; kind: ClassSo
   if (!literal) return { classes: [], kind };
   const text = literal.type === "StringLiteral" ? literal.value : (literal.value.cooked ?? "");
   return { classes: text.split(/\s+/).filter(Boolean), kind };
+}
+
+/** `styles.card` or `styles["card-x"]` */
+export function moduleRef(e: t.Node): ModuleClassRef | null {
+  if (e.type !== "MemberExpression" || e.object.type !== "Identifier") return null;
+  if (!e.computed && e.property.type === "Identifier") return { binding: e.object.name, name: e.property.name };
+  if (e.computed && e.property.type === "StringLiteral") return { binding: e.object.name, name: e.property.value };
+  return null;
+}
+
+/**
+ * Module reads in an expression: a read, a template of reads, a condition between reads
+ * (`on ? styles.a : styles.b`, `on && styles.a`). Reads behind a condition are `sometimes`,
+ * unless both branches have them. Null when the expression holds anything else.
+ */
+function refsOf(e: t.Node): ModuleClassRef[] | null {
+  const single = moduleRef(e);
+  if (single) return [single];
+  if (e.type === "StringLiteral") return [];
+  if (e.type === "TemplateLiteral") {
+    const parts = e.expressions.map((x) => refsOf(x as t.Node));
+    return parts.some((p) => !p) ? null : (parts as ModuleClassRef[][]).flat();
+  }
+  if (e.type === "ConditionalExpression") {
+    const a = refsOf(e.consequent);
+    const b = refsOf(e.alternate);
+    if (!a || !b) return null;
+    const key = (r: ModuleClassRef) => `${r.binding}.${r.name}`;
+    const inB = new Set(b.map(key));
+    const both = a.filter((r) => inB.has(key(r)) && !r.sometimes).map(({ binding, name }) => ({ binding, name }));
+    const bothKeys = new Set(both.map(key));
+    const rest = [...a, ...b].filter((r) => !bothKeys.has(key(r))).map((r) => ({ binding: r.binding, name: r.name, sometimes: true as const }));
+    return dedupeRefs([...both, ...rest]);
+  }
+  if (e.type === "LogicalExpression" && e.operator === "&&") {
+    const right = refsOf(e.right);
+    return right ? right.map((r) => ({ binding: r.binding, name: r.name, sometimes: true as const })) : null;
+  }
+  return null;
+}
+
+function dedupeRefs(refs: ModuleClassRef[]): ModuleClassRef[] {
+  const seen = new Set<string>();
+  return refs.filter((r) => {
+    const k = `${r.binding}.${r.name}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** Always-applied reads first, so the first read with a rule is the one every render has */
+function alwaysFirst(refs: ModuleClassRef[]): ModuleClassRef[] {
+  return [...refs.filter((r) => !r.sometimes), ...refs.filter((r) => r.sometimes)];
+}
+
+/**
+ * CSS module classes a className reads: `{styles.card}`, a template of reads and plain classes
+ * (`{\`${styles.card} wide\`}`), a condition between reads, or arguments of a call
+ * (`cn(styles.card, on && styles.on)`).
+ */
+function readModuleClasses(attr: t.JSXAttribute): { refs: ModuleClassRef[]; statics: string[] } | null {
+  const v = attr.value;
+  if (v?.type !== "JSXExpressionContainer" || v.expression.type === "JSXEmptyExpression") return null;
+  const e = v.expression;
+  if (e.type === "CallExpression") {
+    const refs = dedupeRefs(e.arguments.flatMap((a) => refsOf(a as t.Node) ?? []));
+    return refs.length ? { refs: alwaysFirst(refs), statics: [] } : null;
+  }
+  const refs = refsOf(e as t.Node);
+  if (!refs?.length) return null;
+  const statics = e.type === "TemplateLiteral" ? e.quasis.flatMap((q) => (q.value.cooked ?? "").split(/\s+/).filter(Boolean)) : [];
+  return { refs: alwaysFirst(dedupeRefs(refs)), statics };
 }
 
 function readStyle(attr: t.JSXAttribute, source: string): Record<string, PropValue> {

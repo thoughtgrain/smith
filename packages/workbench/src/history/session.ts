@@ -91,7 +91,7 @@ export class LayerHistory {
     const turn = this.store.addTurn({ threadId, prompt: input.prompt, summary: input.summary, changeId: rev.changeId, opBefore });
 
     const parsed = parseJsx(source, file);
-    for (const nodeId of new Set(ops.map((o) => o.id))) {
+    for (const nodeId of new Set(ops.flatMap((o) => ("id" in o ? [o.id] : [])))) {
       this.store.upsertAnchor({
         threadId,
         file,

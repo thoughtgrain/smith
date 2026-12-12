@@ -34,6 +34,12 @@ describe('capture', () => {
     expect(r.best).toMatchObject({ file: 'src/pages/Landing.tsx', nodeId: 'r0.1.0', line: 9 })
   })
 
+  test('CSS module classes are recognised under the build\'s renamed names', () => {
+    const plain = `import styles from './Hero.module.css'\nexport function Hero() {\n  return <section className={styles.hero}><div className={styles.box} /><div className={styles.tile} /></section>\n}\n`
+    const r = matchCapture(el({ tag: 'div', classes: ['_tile_x7f2a'], ancestry: ['div', 'section'] }), [{ file: 'src/Hero.tsx', source: plain }])
+    expect(r.best?.nodeId).toBe('r0.1')
+  })
+
   test('a button is found by its words and classes', () => {
     const r = matchCapture(el({ tag: 'button', classes: ['rounded-md', 'bg-accent', 'px-4', 'py-2', 'text-white'], text: 'Start a notebook', ancestry: ['div', 'main', 'section'] }), files)
     expect(r.best?.nodeId).toBe('r0.1.2')

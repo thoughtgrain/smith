@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 import { CONFIG_DIR } from '@craft-agent/shared/config'
 import {
-  ProjectRegistry, findComponent, type ComponentDefinition, createProject, installDependencies, packageManager, NEW_PROJECT_PAGE, type InstallResult, SidecarError, openDocument, projectId, scanProject,
+  ProjectRegistry, findComponent, type ComponentDefinition, createProject, installDependencies, packageManager, NEW_PROJECT_PAGE, type InstallResult, SidecarError, openDocument, projectId, scanProject, stylingFromScan, type WorkbenchOp,
   type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult,
   type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
 } from '@craft-agent/workbench'
@@ -135,23 +135,23 @@ export function registerWorkbenchHandlers(
 
   server.handle(RPC_CHANNELS.workbench.OPEN_FILE, async (_ctx, id: string, file: string): Promise<CanvasDocument> => {
     const { record, scan } = await project(id)
-    const doc = await openDocument(record.root, file, scan.tailwindEntries[0])
+    const doc = await openDocument(record.root, file, stylingFromScan(scan))
     await registry.setLastFile(projectId(record.root), doc.file)
     return doc
   })
 
-  server.handle(RPC_CHANNELS.workbench.WRITE_EDITS, async (_ctx, id: string, file: string, version: string, ops: PatchOp[]): Promise<WorkbenchWriteResult> => {
+  server.handle(RPC_CHANNELS.workbench.WRITE_EDITS, async (_ctx, id: string, file: string, version: string, ops: WorkbenchOp[]): Promise<WorkbenchWriteResult> => {
     const { record, scan } = await project(id)
     if (typeof version !== 'string' || !Array.isArray(ops) || ops.length === 0 || ops.length > MAX_OPS) {
       throw new Error('Nothing to write')
     }
-    const entry = scan.tailwindEntries[0]
+    const styling = stylingFromScan(scan)
     try {
       // The code bridge places what it can; a className built at runtime goes to the edit model
       return await agent.writeEdits(record, scan, file, version, ops)
     } catch (err) {
       if (err instanceof SidecarError && err.code === 'FILE_CHANGED') {
-        return { ok: false, reason: 'changed', document: await openDocument(record.root, file, entry) }
+        return { ok: false, reason: 'changed', document: await openDocument(record.root, file, styling) }
       }
       throw err
     }

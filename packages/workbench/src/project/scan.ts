@@ -9,6 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { findGlobalStylesheets } from './stylesheets'
 
 export type Framework = 'react' | 'vue' | 'svelte' | 'html' | 'unknown'
 export type Styling = 'tailwind-v4' | 'tailwind-v3' | 'css' | 'unknown'
@@ -57,6 +58,8 @@ export interface ScanResult {
   styling: Styling
   /** Stylesheets with an `@import "tailwindcss"` (v4 entry points) */
   tailwindEntries: string[]
+  /** Global (non-module) stylesheets the project loads, in load order (stylesheets.ts) */
+  stylesheets: string[]
   /** Libraries from KNOWN_LIBRARIES the project depends on */
   libraries: string[]
   /** Files the canvas can open (JSX and TSX outside tests) */
@@ -208,6 +211,7 @@ export function scanProject(root: string): ScanResult {
   const tailwindEntries = cssFiles.filter(f => /@import\s+["']tailwindcss["']/.test(read(abs, f)))
   const hasV3Config = files.some(f => /^tailwind\.config\.(js|cjs|mjs|ts)$/.test(f))
   const styling: Styling = tailwindEntries.length ? 'tailwind-v4' : hasV3Config || has('tailwindcss') ? 'tailwind-v3' : cssFiles.length ? 'css' : 'unknown'
+  const stylesheets = findGlobalStylesheets(abs, files)
   if (styling === 'tailwind-v3') notes.push('This project uses Tailwind v3. The canvas compiles v4 CSS, so some classes may look different until it moves to v4.')
 
   const libraries = [...new Set(Object.keys(deps).flatMap(d => {
@@ -232,7 +236,7 @@ export function scanProject(root: string): ScanResult {
   if (framework !== 'react' && framework !== 'unknown') notes.push(`The canvas edits React files in this first version; ${framework} comes after.`)
 
   return {
-    root: abs, name: pkg?.name ?? path.basename(abs), framework, tooling, styling, tailwindEntries, libraries,
+    root: abs, name: pkg?.name ?? path.basename(abs), framework, tooling, styling, tailwindEntries, stylesheets, libraries,
     canvasFiles, components, git, jj, notes,
   }
 }

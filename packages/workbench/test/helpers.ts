@@ -38,7 +38,7 @@ export function flatten(roots: IRNode[]): Map<string, Omit<IRNode, "children" | 
  * Applies ops and checks the invariant the whole canvas depends on: after a
  * patch, the tree has the same shape and every node outside `touched` is identical.
  */
-export function patchAndCheck(file: string, ops: PatchOp[], touched: string[] = ops.map((o) => o.id)) {
+export function patchAndCheck(file: string, ops: PatchOp[], touched: string[] = ops.flatMap((o) => ("id" in o ? [o.id] : []))) {
   const before = fixture(file);
   const result = patchJsx(before, file, ops);
   const a = flatten(parseJsx(before, file).roots);

@@ -35,7 +35,7 @@ export function WorkbenchHome() {
     }
   }, [navigate, t])
 
-  // New project: an empty folder I pick (or make in the dialog) gets a React + Tailwind project and
+  // New project: an empty folder I pick (or make in the dialog) gets a React project on plain CSS and
   // opens on its blank page. No framework questions (docs/workbench/plan.md → Decisions)
   const newProject = React.useCallback(async () => {
     const folder = await window.electronAPI.openFolderDialog()

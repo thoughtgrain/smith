@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import type {
-  AskScope, CanvasDocument, PatchOp, ResolvedAnchor, WorkbenchAskResult, WorkbenchProject, WorkbenchProjectListing, WorkbenchTurn,
+  AskScope, CanvasDocument, ResolvedAnchor, WorkbenchOp, WorkbenchAskResult, WorkbenchProject, WorkbenchProjectListing, WorkbenchTurn,
 } from '@craft-agent/workbench/canvas'
 
 export interface Loaded<T> {
@@ -65,7 +65,7 @@ export interface EditItem {
   group: string
   /** What changed, in words: "Padding p-4 → p-6" */
   label: string
-  op: PatchOp
+  op: WorkbenchOp
   status: EditStatus
   /** Lines changed, or why it failed */
   detail?: string
@@ -142,13 +142,13 @@ export function useCanvasDocument(projectId: string, file: string | null) {
     }
   }, [projectId])
 
-  const enqueue = React.useCallback((nodeId: string, group: string, op: PatchOp, label: string) => {
+  const enqueue = React.useCallback((nodeId: string, group: string, op: WorkbenchOp, label: string) => {
     setItems(list => {
       // A newer change to the same control on the same layer replaces a queued one
       const same = (i: EditItem) => i.status === 'queued' && i.nodeId === nodeId && i.group === group
       const kept = list.filter(i => !same(i))
       const previous = list.find(same)
-      const merged: PatchOp = previous && previous.op.op === 'setClasses' && op.op === 'setClasses'
+      const merged: WorkbenchOp = previous && previous.op.op === 'setClasses' && op.op === 'setClasses'
         ? { op: 'setClasses', id: op.id, add: op.add, remove: [...new Set([...(previous.op.remove ?? []), ...(op.remove ?? [])])].filter(c => !op.add.includes(c)) }
         : op
       return [...kept, { key: nextKey.current++, nodeId, group, label: previous ? `${previous.label.split(' → ')[0]} → ${label.split(' → ').pop()}` : label, op: merged, status: 'queued' }]

@@ -850,7 +850,7 @@ export interface ElectronAPI {
   getWorkbenchProject(id: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
   removeWorkbenchProject(id: string): Promise<void>
   openWorkbenchFile(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').CanvasDocument>
-  writeWorkbenchEdits(id: string, file: string, version: string, ops: import('@craft-agent/workbench/canvas').PatchOp[]): Promise<import('@craft-agent/workbench/canvas').WorkbenchWriteResult>
+  writeWorkbenchEdits(id: string, file: string, version: string, ops: import('@craft-agent/workbench/canvas').WorkbenchOp[]): Promise<import('@craft-agent/workbench/canvas').WorkbenchWriteResult>
   // Settings → Workbench: the edit model and the agent model, local connections only
   getWorkbenchModels(): Promise<import('@craft-agent/shared/config/smith-workbench').WorkbenchModels>
   setWorkbenchModel(role: 'edit' | 'agent', slug: string | null): Promise<import('@craft-agent/shared/config/smith-workbench').WorkbenchModels>

@@ -14,7 +14,7 @@
  * network anyway, but markup shouldn't even ask.
  */
 
-import type { IRNode, PropValue } from '../ir/types'
+import type { IRNode, ModuleClassRef, PropValue } from '../ir/types'
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
 /** Never rendered: they'd run code, load something, or escape the frame */
@@ -57,6 +57,8 @@ function styleText(style: Record<string, PropValue>): string {
 export interface RenderOptions {
   /** The file's source, so expressions can show what they say */
   source?: string
+  /** The class a CSS module read (`styles.card`) renders as; matches the canvas CSS's scoping */
+  moduleClass?: (ref: ModuleClassRef) => string
 }
 
 function expressionText(node: IRNode, source?: string): string {
@@ -65,9 +67,10 @@ function expressionText(node: IRNode, source?: string): string {
   return raw.length > 60 ? `${raw.slice(0, 59)}…` : raw || '{…}'
 }
 
-function attrs(node: IRNode): string {
+function attrs(node: IRNode, opts: RenderOptions = {}): string {
   const out: string[] = [`data-wb-id="${escapeHtml(node.id)}"`]
-  if (node.classes.length) out.push(`class="${escapeHtml(node.classes.join(' '))}"`)
+  const classes = [...node.classes, ...(opts.moduleClass ? (node.moduleClasses ?? []).filter(r => !r.sometimes).map(opts.moduleClass) : [])]
+  if (classes.length) out.push(`class="${escapeHtml(classes.join(' '))}"`)
   const style = styleText(node.style)
   if (style) out.push(`style="${escapeHtml(style)}"`)
   for (const [key, value] of Object.entries(node.props)) {
@@ -104,14 +107,14 @@ export function renderNode(node: IRNode, opts: RenderOptions = {}): string {
     case 'component': {
       const inner = node.children.map(c => renderNode(c, opts)).join('')
       const name = escapeHtml(node.tag ?? 'Component')
-      if (!inner) return `<div ${attrs(node)} data-wb-component="${name}" data-wb-component-empty>${name}</div>`
-      return `<div ${attrs(node)} data-wb-component="${name}">${inner}</div>`
+      if (!inner) return `<div ${attrs(node, opts)} data-wb-component="${name}" data-wb-component-empty>${name}</div>`
+      return `<div ${attrs(node, opts)} data-wb-component="${name}">${inner}</div>`
     }
     case 'element': {
       const tag = (node.tag ?? 'div').toLowerCase()
       if (BLOCKED_TAGS.has(tag) || !/^[a-z][a-z0-9-]*$/.test(tag)) return ''
-      if (VOID.has(tag)) return `<${tag} ${attrs(node)}>`
-      return `<${tag} ${attrs(node)}>${node.children.map(c => renderNode(c, opts)).join('')}</${tag}>`
+      if (VOID.has(tag)) return `<${tag} ${attrs(node, opts)}>`
+      return `<${tag} ${attrs(node, opts)}>${node.children.map(c => renderNode(c, opts)).join('')}</${tag}>`
     }
   }
 }

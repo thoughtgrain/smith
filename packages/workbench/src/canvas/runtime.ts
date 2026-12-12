@@ -10,7 +10,7 @@
  * canvas, and a `<script>` in a model's markup doesn't run.
  */
 
-import { CANVAS_PROTOCOL, MAX_CLASSES, MAX_NODES, MAX_TEXT_LENGTH } from './protocol'
+import { CANVAS_PROTOCOL, MAX_CLASSES, MAX_NODES, MAX_STYLE_VALUE, MAX_TEXT_LENGTH } from './protocol'
 
 /** The runtime's source, with the nonce filled in. Plain ES2017 with no dependencies. */
 export function runtimeSource(nonce: string): string {
@@ -23,6 +23,9 @@ export function runtimeSource(nonce: string): string {
   const MAX_TEXT = ${MAX_TEXT_LENGTH};
   const ID = /^r\\d{1,4}(\\.\\d{1,4}){0,48}$/;
   const TOKEN = /^[^\\s"'<>\`]{1,200}$/;
+  const MAX_STYLE_VALUE = ${MAX_STYLE_VALUE};
+  const STYLE_PROPERTY = /^(--[\\w-]{1,62}|-?[a-z][a-z-]{0,62})$/;
+  const STYLE_VALUE = /^[^;{}<>]*$/;
   const originals = new Map();
   let queued = false;
 
@@ -71,6 +74,15 @@ export function runtimeSource(nonce: string): string {
         el.setAttribute('class', m.classes.join(' '));
         return schedule();
       }
+      if (m.type === 'style') {
+        const el = find(m.id);
+        if (!el || typeof m.property !== 'string' || typeof m.value !== 'string') return;
+        if (!STYLE_PROPERTY.test(m.property) || m.value.length > MAX_STYLE_VALUE || !STYLE_VALUE.test(m.value)) return;
+        remember(el, 'style', el.getAttribute('style'));
+        if (m.value) el.style.setProperty(m.property, m.value);
+        else el.style.removeProperty(m.property);
+        return schedule();
+      }
       if (m.type === 'text') {
         const el = find(m.id);
         if (!el || typeof m.text !== 'string' || m.text.length > MAX_TEXT) return;
@@ -82,6 +94,10 @@ export function runtimeSource(nonce: string): string {
         originals.forEach((saved, el) => {
           if ('className' in saved) el.setAttribute('class', saved.className);
           if ('text' in saved) el.textContent = saved.text;
+          if ('style' in saved) {
+            if (saved.style === null) el.removeAttribute('style');
+            else el.setAttribute('style', saved.style);
+          }
         });
         originals.clear();
         return schedule();

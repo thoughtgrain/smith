@@ -1,0 +1,21 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgb(35 33 29 / 0.4);
+}
+
+.content {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 440px;
+  translate: -50% -50%;
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  padding: var(--space-6);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}

@@ -28,7 +28,15 @@ export type PropValue =
  * patched safely; `expression` (e.g. `styles.card`) is reported as unresolvable
  * so the caller can escalate to the agent instead of guessing.
  */
-export type ClassSource = "none" | "literal" | "template" | "call" | "expression";
+export type ClassSource = "none" | "literal" | "template" | "call" | "module" | "expression";
+
+/** A class from an imported CSS module: `styles.card` is `{ binding: "styles", name: "card" }`. */
+export interface ModuleClassRef {
+  binding: string;
+  name: string;
+  /** Applied only under a condition (`featured && styles.featured`); the canvas leaves it off */
+  sometimes?: true;
+}
 
 export type NodeKind = "element" | "component" | "text" | "expression" | "fragment";
 
@@ -40,6 +48,11 @@ export interface IRNode {
   tag?: string;
   classes: string[];
   classSource: ClassSource;
+  /**
+   * Classes from imported CSS modules (`className={styles.card}`), in the order written. Present
+   * only when the className reads one; `classes` then holds any plain classes written beside it.
+   */
+  moduleClasses?: ModuleClassRef[];
   /** Static entries of an inline `style={{…}}` object. */
   style: Record<string, PropValue>;
   /** Every other attribute, excluding className/class/style/key. */
@@ -53,4 +66,6 @@ export interface IRNode {
 export interface ParseResult {
   file: string;
   roots: IRNode[];
+  /** CSS modules the file imports, by local name: `{ styles: "./Card.module.css" }`. */
+  cssModules?: Record<string, string>;
 }
