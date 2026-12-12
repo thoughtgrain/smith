@@ -17,6 +17,7 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 | `design-color` | Check and fix color: roles over hues, one accent, state colors with meaning, both themes. |
 | `design-space` | Check and fix spacing and rhythm: one scale, proximity, consistent sections, tokens over magic numbers. |
 | `design-motion` | Check and fix animation: purpose, duration, easing, transform-only, and reduced motion. |
+| `design-motion-perf` | Find and fix janky animation: layout thrashing, scroll handlers, big blurs, stray will-change. Use when motion stutters. |
 | `design-states` | List every state a component can be in and design the missing ones (loading, empty, error, overflow, zoom). |
 
 ## Accessibility
@@ -48,8 +49,15 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 | `writing-errors` | Write or fix error messages: what happened, why if it helps, and what to do next, without blame. |
 | `writing-alt` | Write alt text that says what an image is for in its context; empty for decoration; the takeaway for charts. |
 | `writing-headings` | Fix headings so skimming them gives the gist: telling, parallel, in order. |
+| `writing-tells` | Find what makes copy read as model-written (invented specifics, stat strips, contrast frames, virtue words) and replace each with a fact. |
 | `writing-release-notes` | Write release notes from the reader's side: New, Changed, Fixed, each a bold lead and one or two sentences. |
+
+## Web
+
+| Skill | What it does |
+|---|---|
+| `web-metadata` | Check and fix page titles, descriptions, canonical URLs, Open Graph and social cards, icons and lang. Use before shipping a page. |
 
 ## Where the ideas come from
 
-Impeccable's command set (impeccable.style) for the design passes' shape, Refactoring UI and Practical Typography for the design rules, the WCAG 2.2 Quick Reference and the WAI-ARIA Authoring Practices for accessibility, and GOV.UK, 18F, Mailchimp and Microsoft's style guides plus Zinsser for the writing passes. Each skill names the one it leans on.
+ibelick's skills (github.com/ibelick/skills) for motion performance and page metadata, taste-skill (github.com/Leonxlnx/taste-skill) for the model tells in copy, Impeccable's command set (impeccable.style) for the design passes' shape, Refactoring UI and Practical Typography for the design rules, the WCAG 2.2 Quick Reference and the WAI-ARIA Authoring Practices for accessibility, and GOV.UK, 18F, Mailchimp and Microsoft's style guides plus Zinsser for the writing passes. Each skill names the one it leans on.

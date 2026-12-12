@@ -13,7 +13,7 @@ Type only. One job only: anything else noticed goes in one closing line under "A
 - A deliberate pairing with a reason; at most two families.
 - A modular scale (1.2 to 1.25 in UI, larger for editorial).
 - 45 to 75 characters per line; body line-height 1.4 to 1.6, headings tighter.
-- Tabular figures in tables; real quotes and dashes; no one-word last lines in headings.
+- Tabular figures in tables; real quotes and dashes; text-wrap: balance on headings and pretty on body, so no one-word last lines.
 
 ## Report
 

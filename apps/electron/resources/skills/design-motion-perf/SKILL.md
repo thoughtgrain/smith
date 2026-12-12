@@ -1,0 +1,26 @@
+---
+name: "Design: motion performance"
+description: "Find and fix janky animation: layout thrashing, scroll handlers, big blurs, stray will-change. Use when motion stutters."
+icon: "glyph:tempo"
+---
+
+# Design: motion performance
+
+Smooth, not just pretty. One job only: anything else noticed goes in one closing line under "Also noticed", unfixed.
+
+## Check
+
+- Animate transform and opacity; paint or layout properties only on small, isolated elements.
+- Read layout once, then write: no reads and writes interleaved in a frame (FLIP for layout-like moves).
+- No animation driven by scroll events: scroll-driven timelines, or IntersectionObserver to start and pause.
+- Loops stop off screen; every requestAnimationFrame loop has a way to end.
+- will-change only during an animation; blur small, short and never continuous.
+- Stay in the animation system already there; never mix two on one component.
+
+## Report
+
+Fit the project's own system: read its tokens, theme and two nearby screens first, and use a token before inventing a value. No generic AI looks (purple gradients, floating white cards, default Inter or Arial, emoji as decoration). Never trade contrast, focus visibility, target size or non-color meaning for looks. Report the 1 to 5 changes that matter most: what, where, why, then the change (a diff or exact values).
+
+## Reference
+
+ibelick's fixing-motion-performance skill (github.com/ibelick/skills, MIT).

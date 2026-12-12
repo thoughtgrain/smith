@@ -14,6 +14,7 @@ Space only. One job only: anything else noticed goes in one closing line under "
 - Related things sit closer than unrelated ones.
 - Section rhythm is consistent; outer margins generous, inner groups tight.
 - Tokens, never magic numbers.
+- Full-height layouts use dvh, not vh; fixed bars respect safe-area insets; z-index comes from one small scale.
 
 ## Report
 
