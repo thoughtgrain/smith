@@ -58,7 +58,11 @@ Any of these can come back if I find I miss it.
 
 ## Order
 
-1. GPU ceiling LaunchDaemon in mac-setup, and Lookout's helper removed.
+1. **GPU ceiling, written (12 Dec; not run on the Mac yet).**
+   - **How it's set:** `mac-setup.sh` has `GPU_CEILING` (`balanced` by default, so 112 GB for models on my 128 GB Mac; `max`, `default` or a number of MB). It sets the ceiling now, and installs a root LaunchDaemon (`com.local.gpu-ceiling`) that runs `sysctl iogpu.wired_limit_mb=…` once at every startup.
+   - **Lookout's helper:** after asking, it removes Lookout's helper and its passwordless sudo rule.
+   - **Checking it:** `ai-status` shows the ceiling.
+   - **Lil Pewter:** stays on macOS's default.
 2. The crew's agent files and `kb` as skills.
 3. Run a week without Lookout open. Anything I reach for and can't find goes on this list.
 4. Archive Lookout.
