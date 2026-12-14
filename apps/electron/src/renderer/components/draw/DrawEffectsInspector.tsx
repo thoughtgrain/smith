@@ -11,8 +11,8 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
 import {
-  BLEND_MODES, defaultGrid,
-  type BlendMode, type DrawNode, type Effect, type FrameNode, type LayoutGrid, type Op, type ShadowEffect,
+  BLEND_MODES, SCATTER_BRUSHES, STRETCH_BRUSHES, defaultGrid,
+  type BlendMode, type DrawNode, type Effect, type FrameNode, type LayoutGrid, type Op, type ShadowEffect, type Stroke, type StrokeBrush,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -74,9 +74,11 @@ export function BlendField({ editor, nodes }: { editor: DrawingEditor; nodes: Dr
   )
 }
 
-const EFFECT_KINDS = ['drop-shadow', 'inner-shadow', 'layer-blur', 'background-blur'] as const
+const EFFECT_KINDS = ['drop-shadow', 'inner-shadow', 'layer-blur', 'background-blur', 'noise', 'texture'] as const
 
 function newEffect(kind: Effect['type']): Effect {
+  if (kind === 'noise') return { type: 'noise', mode: 'mono', color: '#000000', secondColor: '#ffffff', size: 1.5, density: 0.5, opacity: 0.25, visible: true }
+  if (kind === 'texture') return { type: 'texture', size: 4, radius: 2, visible: true }
   if (kind === 'layer-blur' || kind === 'background-blur') return { type: kind, radius: kind === 'layer-blur' ? 4 : 16, visible: true }
   return { type: kind, color: '#000000', opacity: kind === 'drop-shadow' ? 0.25 : 0.15, x: 0, y: kind === 'drop-shadow' ? 4 : 2, blur: kind === 'drop-shadow' ? 12 : 4, spread: 0, visible: true }
 }
@@ -84,6 +86,7 @@ function newEffect(kind: Effect['type']): Effect {
 /** Swaps an effect's kind, keeping what carries over (a shadow's colour and offsets, a blur's radius) */
 function changeKind(e: Effect, kind: Effect['type']): Effect {
   const fresh = newEffect(kind)
+  if (fresh.type === 'noise' || fresh.type === 'texture' || e.type === 'noise' || e.type === 'texture') return { ...fresh, visible: e.visible }
   if ('radius' in e && 'radius' in fresh) return { ...fresh, radius: e.radius, visible: e.visible }
   if ('color' in e && 'color' in fresh) return { ...e, type: fresh.type } as ShadowEffect
   return { ...fresh, visible: e.visible }
@@ -94,7 +97,7 @@ export function EffectsSection({ editor, node }: { editor: DrawingEditor; node: 
   const effects = node.effects ?? []
   const save = (next: Effect[], merge?: string) =>
     editor.commit([{ type: 'set', id: node.id, props: { effects: next.length ? next : undefined } }], t('draw.action.effects'), merge)
-  const edit = (i: number, patch: Partial<ShadowEffect> | { radius: number } | { visible: boolean }, merge?: string) =>
+  const edit = (i: number, patch: Record<string, unknown>, merge?: string) =>
     save(effects.map((e, j) => (j === i ? ({ ...e, ...patch } as Effect) : e)), merge)
   const label = (i: number) => t('draw.inspector.effectN', { n: i + 1 })
 
@@ -112,7 +115,30 @@ export function EffectsSection({ editor, node }: { editor: DrawingEditor; node: 
                 {EFFECT_KINDS.map(k => <option key={k} value={k}>{t(`draw.effect.${k}`)}</option>)}
               </select>
             </ItemRow>
-            {'radius' in e ? (
+            {e.type === 'noise' ? (
+              <>
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
+                  <span className="text-label text-secondary">{t('draw.inspector.noiseMode')}</span>
+                  <select aria-label={t('draw.inspector.noiseModeOf', { name: label(i) })} value={e.mode} className={cn(SELECT, 'w-full')} onChange={ev => edit(i, { mode: ev.target.value })}>
+                    <option value="mono">{t('draw.inspector.noiseMono')}</option>
+                    <option value="duo">{t('draw.inspector.noiseDuo')}</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <NumberField label={t('draw.inspector.grainSizeOf', { name: label(i) })} short={t('draw.inspector.sizeShort')} min={0.1} max={100} step={0.5} value={e.size} onCommit={(v, m) => edit(i, { size: v }, m)} />
+                  <NumberField label={t('draw.inspector.densityOf', { name: label(i) })} short="%" min={0} max={100} value={Math.round(e.density * 100)} onCommit={(v, m) => edit(i, { density: v / 100 }, m)} />
+                </div>
+                <ColorField label={t('draw.inspector.shadowColorOf', { name: label(i) })} paint={{ type: 'solid', color: e.color, opacity: e.opacity }} onChange={(p, m) => edit(i, { color: p.color, opacity: p.opacity }, m)} />
+                {e.mode === 'duo' && (
+                  <ColorField label={t('draw.inspector.secondColorOf', { name: label(i) })} paint={{ type: 'solid', color: e.secondColor, opacity: e.opacity }} onChange={(p, m) => edit(i, { secondColor: p.color, opacity: p.opacity }, m)} />
+                )}
+              </>
+            ) : e.type === 'texture' ? (
+              <div className="grid grid-cols-2 gap-2">
+                <NumberField label={t('draw.inspector.grainSizeOf', { name: label(i) })} short={t('draw.inspector.sizeShort')} min={0.1} max={200} step={0.5} value={e.size} onCommit={(v, m) => edit(i, { size: v }, m)} />
+                <NumberField label={t('draw.inspector.roughnessOf', { name: label(i) })} short="↯" min={0} max={200} step={0.5} value={e.radius} onCommit={(v, m) => edit(i, { radius: v }, m)} />
+              </div>
+            ) : 'radius' in e ? (
               <NumberField label={t('draw.inspector.blurOf', { name: label(i) })} short={t('draw.inspector.blurShort')} min={0} max={250} value={e.radius}
                 onCommit={(v, m) => edit(i, { radius: v }, m)} />
             ) : (
@@ -194,5 +220,60 @@ export function LayoutGridSection({ editor, frame }: { editor: DrawingEditor; fr
       )}
       {grids.some(g => g.kind !== 'grid') && <p className="mt-2 text-caption text-tertiary">{t('draw.inspector.gridHint')}</p>}
     </section>
+  )
+}
+
+/** The brushes in the order the picker shows them: stretch, then scatter */
+export const BRUSH_CHOICES = [
+  ...STRETCH_BRUSHES.map(p => ({ id: `stretch:${p}`, brush: { type: 'stretch', preset: p } as StrokeBrush })),
+  ...SCATTER_BRUSHES.map(p => ({ id: `scatter:${p}`, brush: { type: 'scatter', preset: p, spacing: p === 'dots' ? 1.6 : 2, sizeJitter: 0.35, rotationJitter: p === 'confetti' || p === 'stars' ? 1 : 0.15 } as StrokeBrush })),
+]
+
+export const brushId = (b: StrokeBrush | undefined) => (b ? `${b.type}:${b.preset}` : 'none')
+
+/**
+ * A path stroke's brush and wobble, under its colour and width. A brush is a select of named
+ * presets (with their own settings for scatter); the wobble is a switch with its two numbers.
+ */
+export function BrushFields({ stroke, name, onChange }: { stroke: Stroke; name: string; onChange: (s: Stroke, merge?: string) => void }) {
+  const { t } = useTranslation()
+  const b = stroke.brush
+  return (
+    <>
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
+        <span className="text-label text-secondary">{t('draw.brush.label')}</span>
+        <select aria-label={t('draw.brush.of', { name })} value={brushId(b)} className={cn(SELECT, 'w-full')}
+          onChange={e => {
+            const pick = BRUSH_CHOICES.find(c => c.id === e.target.value)?.brush
+            onChange({ ...stroke, brush: pick, ...(pick && stroke.width < 3 ? { width: 6 } : {}) })
+          }}>
+          <option value="none">{t('draw.brush.none')}</option>
+          <optgroup label={t('draw.brush.stretch')}>
+            {STRETCH_BRUSHES.map(p => <option key={p} value={`stretch:${p}`}>{t(`draw.brush.preset.${p}`)}</option>)}
+          </optgroup>
+          <optgroup label={t('draw.brush.scatter')}>
+            {SCATTER_BRUSHES.map(p => <option key={p} value={`scatter:${p}`}>{t(`draw.brush.preset.${p}`)}</option>)}
+          </optgroup>
+        </select>
+      </div>
+      {b?.type === 'scatter' && (
+        <div className="grid grid-cols-3 gap-1">
+          <NumberField label={t('draw.brush.spacingOf', { name })} short="↔" min={0.2} max={20} step={0.1} value={b.spacing} onCommit={(v, m) => onChange({ ...stroke, brush: { ...b, spacing: v } }, m)} />
+          <NumberField label={t('draw.brush.sizeJitterOf', { name })} short="±" suffix="%" min={0} max={100} value={Math.round(b.sizeJitter * 100)} onCommit={(v, m) => onChange({ ...stroke, brush: { ...b, sizeJitter: v / 100 } }, m)} />
+          <NumberField label={t('draw.brush.turnJitterOf', { name })} short="↻" suffix="%" min={0} max={100} value={Math.round(b.rotationJitter * 100)} onCommit={(v, m) => onChange({ ...stroke, brush: { ...b, rotationJitter: v / 100 } }, m)} />
+        </div>
+      )}
+      <label className="flex items-center justify-between gap-2 text-label text-secondary">
+        {t('draw.brush.dynamic')}
+        <Switch checked={!!stroke.dynamic} aria-label={t('draw.brush.dynamicOf', { name })}
+          onCheckedChange={on => onChange({ ...stroke, dynamic: on ? { wiggle: Math.max(2, stroke.width * 0.8), frequency: 4 } : undefined })} />
+      </label>
+      {stroke.dynamic && (
+        <div className="grid grid-cols-2 gap-1">
+          <NumberField label={t('draw.brush.wiggleOf', { name })} short="~" min={0} max={500} value={stroke.dynamic.wiggle} onCommit={(v, m) => onChange({ ...stroke, dynamic: { ...stroke.dynamic!, wiggle: v } }, m)} />
+          <NumberField label={t('draw.brush.frequencyOf', { name })} short="ƒ" min={0.1} max={50} step={0.5} value={stroke.dynamic.frequency} onCommit={(v, m) => onChange({ ...stroke, dynamic: { ...stroke.dynamic!, frequency: v } }, m)} />
+        </div>
+      )}
+    </>
   )
 }

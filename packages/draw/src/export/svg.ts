@@ -18,6 +18,8 @@ import { loopRings, strokeChains } from '../geometry/network.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
 import { localMatrix, worldBounds, worldMatrix } from '../geometry/transform.ts';
 import { svgFilter } from './effects.ts';
+import { patternMarkup } from '../geometry/pattern.ts';
+import { brushedStroke } from '../geometry/brush.ts';
 
 export interface SvgExportOptions {
   /** The URL or data URL for an image asset; images without one are left out */
@@ -148,7 +150,9 @@ function paintedShape(node: DrawNode): string {
   if (open) node.fills.forEach((f, i) => {
     const id = `paint-${node.id}-${i}`;
     if (f.type === 'solid') out.push(`${open}${attrs(paintAttrs(f, 'fill'))}/>`);
-    else if (f.type === 'mesh') {
+    else if (f.type === 'pattern') {
+      out.push(`${patternMarkup(id, f)}${open}${attrs({ fill: `url(#${id})`, 'fill-opacity': f.opacity < 1 ? f.opacity : undefined })}/>`);
+    } else if (f.type === 'mesh') {
       out.push(`<clipPath${attrs({ id })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id})` })}>${meshMarkup(f, node.width, node.height)}</g>`);
     } else {
       out.push(`${gradientMarkup(id, f, node.width, node.height)}${open}${attrs({ fill: `url(#${id})` })}/>`);
@@ -156,6 +160,15 @@ function paintedShape(node: DrawNode): string {
   });
   node.strokes.forEach((s, i) => {
     if (s.width <= 0 || !strokeOpen) return;
+    // A brush or a wobble replaces the plain line on a path (brush.ts has the geometry)
+    const brushed = node.type === 'path' ? brushedStroke(node, s, node.id, i) : null;
+    if (brushed) {
+      if (!brushed.d) return;
+      out.push(brushed.kind === 'fill'
+        ? `<path${attrs({ d: brushed.d, ...paintAttrs(s.paint, 'fill') })}/>`
+        : `<path${attrs({ d: brushed.d, fill: 'none', ...paintAttrs(s.paint, 'stroke'), 'stroke-width': s.width, 'stroke-linecap': s.cap === 'butt' ? undefined : s.cap, 'stroke-linejoin': s.join === 'miter' ? undefined : s.join, 'stroke-dasharray': s.dash.length ? s.dash.map(n).join(' ') : undefined })}/>`);
+      return;
+    }
     // Inside and outside strokes: twice as wide, then the half on the wrong side of the outline is cut away.
     // Only a closed outline has sides, so open paths always stroke on centre.
     const align = open && s.align && s.align !== 'center' ? s.align : 'center';

@@ -26,7 +26,7 @@ import { TYPE_GLYPH } from './DrawLayers'
 import { BooleanButtons, ExportSection } from './DrawActions'
 import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
-import { BlendField, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
+import { BlendField, BrushFields, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -383,6 +383,9 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
                     <option value="outside">{t('draw.strokeAlign.outside')}</option>
                   </select>
                 </Row>
+              )}
+              {first.type === 'path' && (
+                <BrushFields stroke={s} name={strokeLabel(i)} onChange={(next, m) => editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? next : x)) }), t('draw.action.stroke'), m)} />
               )}
               <Row label={t('draw.inspector.dash')}>
                 <label className="flex items-center justify-between gap-2 text-label text-secondary">

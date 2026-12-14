@@ -10,6 +10,7 @@
 
 import type { Paint } from '../model/types.ts';
 import { linearAngle, meshPoint, sortedStops } from '../geometry/mesh.ts';
+import { patternSvg } from '../geometry/pattern.ts';
 
 /** #rrggbb at an opacity, as the shortest CSS color that says it */
 export function cssColor(hex: string, opacity: number): string {
@@ -43,6 +44,11 @@ export function paintImage(p: Paint, width = 100, height = 100): string {
     const stops = sortedStops(p.stops).map(s => `${cssColor(s.color, s.opacity * p.opacity)} ${pct(s.offset)}`);
     return `radial-gradient(${pct(p.radius.x)} ${pct(p.radius.y)} at ${pct(p.center.x)} ${pct(p.center.y)}, ${stops.join(', ')})`;
   }
+  if (p.type === 'pattern') {
+    // The pattern over the whole box, as an SVG image stretched to it (exact, rotation included)
+    const svg = patternSvg(p, width, height);
+    return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}") 0 0 / 100% 100% no-repeat`;
+  }
   // Mesh: a soft glow of each point's color over the average
   const glows: string[] = [];
   const spreadX = 1 / (p.cols - 1);
@@ -69,6 +75,7 @@ export function paintCss(paints: readonly Paint[], as: 'background' | 'color', w
     const top = visible[visible.length - 1];
     if (!top) return { color: undefined };
     if (top.type === 'solid') return { color: cssColor(top.color, top.opacity) };
+    if (top.type === 'pattern') return { color: cssColor(top.color, top.opacity) };
     const first = top.type === 'mesh' ? top.points[0]! : sortedStops(top.stops)[0]!;
     return { color: cssColor(first.color, first.opacity * top.opacity) };
   }

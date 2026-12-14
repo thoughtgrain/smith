@@ -25,3 +25,6 @@ export * from './export/effects.ts';
 export * from './geometry/grids.ts';
 export * from './geometry/shapes.ts';
 export * from './geometry/measure.ts';
+export * from './geometry/pattern.ts';
+export * from './geometry/brush.ts';
+export * from './geometry/svg-path.ts';

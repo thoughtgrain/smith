@@ -22,9 +22,11 @@ import { make, randomId, type IdGen } from '../model/create.ts';
 import { getNode, getPage } from '../model/tree.ts';
 import {
   isContainer, FRAME_TAGS, TEXT_TAGS,
-  BLEND_MODES, type AutoLayout, type BlendMode, type Effect, type LayoutGrid, type Drawing, type DrawNode, type FrameTag, type Paint, type Sizing, type SolidPaint, type Stroke, type TextTag,
+  BLEND_MODES, SCATTER_BRUSHES, STRETCH_BRUSHES, type ScatterBrush, type StretchBrush, type AutoLayout, type BlendMode, type Effect, type LayoutGrid, type Drawing, type DrawNode, type FrameTag, type Paint, type Sizing, type SolidPaint, type Stroke, type TextTag,
 } from '../model/types.ts';
 import type { Op } from '../ops/ops.ts';
+import { parseSvgPath } from '../geometry/svg-path.ts';
+import { networkFromSubpaths, normalizePath } from '../geometry/network.ts';
 
 export interface NodeSpec {
   type?: string;
@@ -42,6 +44,12 @@ export interface NodeSpec {
   strokeWidth?: number;
   /** Where the stroke sits on a closed outline (Figma's default for frames and shapes is inside) */
   strokeAlign?: 'inside' | 'center' | 'outside';
+  /** A brush for a path's stroke: taper, ink, marker, calligraphy, charcoal (stretch) or dots, stars, leaves, confetti, sparkles (scatter) */
+  brush?: string;
+  /** A hand-drawn wobble on a path's stroke, in units */
+  wobble?: number;
+  /** Path layers: an SVG path's d attribute (M, L, C, Z), drawn in the layer's box */
+  d?: string;
   /** A preset elevation ("sm", "md", "lg") or "none"; shorthand for one or two drop shadows */
   shadow?: 'none' | 'sm' | 'md' | 'lg';
   /** Shadows and blurs in full: { type: drop-shadow | inner-shadow | layer-blur | background-blur, … } */
@@ -83,7 +91,7 @@ export interface BuildResult {
   notes: string[];
 }
 
-const SPEC_TYPES = new Set(['frame', 'group', 'rect', 'ellipse', 'text', 'line']);
+const SPEC_TYPES = new Set(['frame', 'group', 'rect', 'ellipse', 'text', 'line', 'path']);
 const MAX_NODES = 2_000;
 const MAX_DEPTH = 24;
 
@@ -126,6 +134,10 @@ function effectsFrom(list: unknown, name: string, notes: string[]): Effect[] {
     const visible = e.visible !== false;
     if (e.type === 'layer-blur' || e.type === 'background-blur') {
       out.push({ type: e.type, radius: num(e.radius ?? e.blur, 0, 250, 8)!, visible });
+    } else if (e.type === 'noise') {
+      out.push({ type: 'noise', mode: e.mode === 'duo' ? 'duo' : 'mono', color: hex(e.color) ?? '#000000', secondColor: hex(e.secondColor) ?? '#ffffff', size: num(e.size, 0.1, 100, 1.5)!, density: num(e.density, 0, 1, 0.5)!, opacity: num(e.opacity, 0, 1, 0.25)!, visible });
+    } else if (e.type === 'texture') {
+      out.push({ type: 'texture', size: num(e.size, 0.1, 200, 4)!, radius: num(e.radius, 0, 200, 2)!, visible });
     } else if (e.type === 'drop-shadow' || e.type === 'inner-shadow' || e.type === undefined) {
       out.push({
         type: e.type ?? 'drop-shadow',
@@ -188,7 +200,8 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
       if (count === MAX_NODES + 1) notes.push(`Stopped at ${MAX_NODES} layers`);
       return null;
     }
-    let type = typeof spec.type === 'string' ? spec.type.toLowerCase() : spec.text !== undefined ? 'text' : spec.children ? 'frame' : 'rect';
+    let type = typeof spec.type === 'string' ? spec.type.toLowerCase() : spec.text !== undefined ? 'text' : spec.d !== undefined ? 'path' : spec.children ? 'frame' : 'rect';
+    if (type === 'vector') type = 'path';
     if (type === 'rectangle') type = 'rect';
     if (type === 'circle' || type === 'oval') type = 'ellipse';
     if (!SPEC_TYPES.has(type)) {
@@ -241,6 +254,19 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
         node.name = geometry.name ?? 'Line';
         break;
       }
+      case 'path': {
+        // Drawn from SVG path data, in the layer's own box starting at its x and y
+        let parsed: ReturnType<typeof parseSvgPath> = { subpaths: [], notes: [] };
+        try { parsed = parseSvgPath(typeof spec.d === 'string' ? spec.d.slice(0, 200_000) : ''); } catch (err) { notes.push(`${geometry.name ?? 'Path'}: ${err instanceof Error ? err.message : String(err)}`); }
+        notes.push(...parsed.notes.map(n => `${geometry.name ?? 'Path'}: ${n}`));
+        const p = make.path(parentId, { ...geometry, width: 0, height: 0, name: geometry.name ?? 'Vector' }, id);
+        Object.assign(p, normalizePath(geometry.x ?? 0, geometry.y ?? 0, networkFromSubpaths(parsed.subpaths)));
+        // A filled shape with no stroke asked for has none, like an SVG path
+        if (spec.fill !== undefined && spec.stroke === undefined) p.strokes = [];
+        if (!parsed.subpaths.length) notes.push(`${p.name}: no path data ("d"), so it's empty`);
+        node = p;
+        break;
+      }
       case 'text': {
         const text = typeof spec.text === 'string' ? spec.text.slice(0, 20_000) : '';
         const t = make.text(parentId, { ...geometry, text, width: geometry.width ?? 1, height: geometry.height ?? 1 }, id);
@@ -291,8 +317,20 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
       const c = hex(spec.stroke);
       if (c) {
         const align = spec.strokeAlign === 'inside' || spec.strokeAlign === 'outside' ? spec.strokeAlign : undefined;
-        node.strokes = [{ paint: solid(c), width: num(spec.strokeWidth, 0, 1000, 1)!, cap: 'butt', join: 'miter', dash: [], ...(align ? { align } : {}) } satisfies Stroke];
+        const round = node.type === 'path';
+        node.strokes = [{ paint: solid(c), width: num(spec.strokeWidth, 0, 1000, 1)!, cap: round ? 'round' : 'butt', join: round ? 'round' : 'miter', dash: [], ...(align ? { align } : {}) } satisfies Stroke];
+      } else if (typeof spec.stroke === 'string' && spec.stroke.trim().toLowerCase() === 'none') {
+        node.strokes = [];
       }
+    }
+    if (node.type === 'path' && node.strokes[0] && (spec.brush !== undefined || spec.wobble !== undefined)) {
+      const first = node.strokes[0];
+      const b = typeof spec.brush === 'string' ? spec.brush.toLowerCase() : '';
+      if ((STRETCH_BRUSHES as readonly string[]).includes(b)) first.brush = { type: 'stretch', preset: b as StretchBrush };
+      else if ((SCATTER_BRUSHES as readonly string[]).includes(b)) first.brush = { type: 'scatter', preset: b as ScatterBrush, spacing: 1.8, sizeJitter: 0.35, rotationJitter: b === 'confetti' || b === 'stars' ? 1 : 0.15 };
+      else if (b && b !== 'none') notes.push(`${node.name}: "${spec.brush}" isn't a brush Draw has; left a plain line`);
+      const w = num(spec.wobble, 0, 500);
+      if (w) first.dynamic = { wiggle: w, frequency: 4 };
     }
     if (spec.shadow !== undefined || spec.effects !== undefined) {
       const preset = spec.shadow === 'sm' || spec.shadow === 'md' || spec.shadow === 'lg' ? SHADOWS[spec.shadow] : [];
@@ -434,7 +472,10 @@ export function propsFromSpec(doc: Drawing, nodeId: string, spec: NodeSpec): { p
   const node = getNode(doc, nodeId);
   if (!node) throw new Error(`There's no layer with id ${nodeId}`);
   // Build a throwaway layer of the same type from the spec, then keep only the fields the spec named
-  const probe = buildFromSpec(doc, node.parent, { ...spec, type: node.type === 'path' || node.type === 'image' ? 'rect' : node.type, children: undefined }, { id: () => '__probe__' });
+  // Paths are probed as paths (with throwaway data unless new data is given), so their brushes carry over
+  const probeType = node.type === 'image' ? 'rect' : node.type;
+  const probeSpec = node.type === 'path' ? { ...spec, d: spec.d ?? 'M0 0L1 0', fill: spec.fill, stroke: spec.stroke ?? (spec.brush !== undefined || spec.wobble !== undefined ? node.strokes[0]?.paint.color ?? '#1f1e1b' : undefined), strokeWidth: spec.strokeWidth ?? node.strokes[0]?.width } : spec;
+  const probe = buildFromSpec(doc, node.parent, { ...probeSpec, type: probeType, children: undefined }, { id: () => '__probe__' });
   const made = (probe.ops[0] as { nodes: DrawNode[] } | undefined)?.nodes[0] as unknown as Record<string, unknown> | undefined;
   const notes = [...probe.notes];
   if (!made) return { props: {}, notes };
@@ -443,7 +484,8 @@ export function propsFromSpec(doc: Drawing, nodeId: string, spec: NodeSpec): { p
   take('name', spec.name !== undefined);
   for (const k of ['x', 'y', 'width', 'height', 'rotation', 'opacity'] as const) take(k, spec[k] !== undefined);
   take('fills', (spec.fill !== undefined && node.type !== 'text') || (node.type === 'text' && (spec.color !== undefined || spec.fill !== undefined)));
-  take('strokes', spec.stroke !== undefined);
+  take('strokes', spec.stroke !== undefined || spec.brush !== undefined || spec.wobble !== undefined);
+  if (node.type === 'path' && spec.d !== undefined) for (const k of ['vertices', 'edges', 'regions', 'x', 'y', 'width', 'height'] as const) take(k, true);
   // Effects, blend and grids can be cleared: an empty list or "none"/"normal" sets them back to nothing
   if (spec.shadow !== undefined || spec.effects !== undefined) props.effects = made.effects;
   if (spec.blend !== undefined) props.blendMode = made.blendMode;

@@ -27,6 +27,11 @@ import {
   type Effect,
   type LayoutGrid,
   BLEND_MODES,
+  PATTERNS,
+  STRETCH_BRUSHES,
+  SCATTER_BRUSHES,
+  type StrokeBrush,
+  type DynamicStroke,
   type Swatch,
   type Vec,
   type AutoLayout,
@@ -136,9 +141,20 @@ class Reader {
 
   paint(v: unknown, path: string): Paint {
     const o = this.obj(v, path);
-    const type = this.oneOf(o.type, `${path}.type`, ['solid', 'linear', 'radial', 'mesh'] as const);
+    const type = this.oneOf(o.type, `${path}.type`, ['solid', 'linear', 'radial', 'mesh', 'pattern'] as const);
     if (type === 'solid') return this.solid(v, path);
     const opacity = this.num(o.opacity, `${path}.opacity`, 0, 1);
+    if (type === 'pattern') {
+      return {
+        type,
+        pattern: this.oneOf(o.pattern, `${path}.pattern`, PATTERNS),
+        color: this.hex(o.color, `${path}.color`),
+        background: o.background === null ? null : this.hex(o.background, `${path}.background`),
+        scale: this.num(o.scale, `${path}.scale`, 1, 2000),
+        angle: this.num(o.angle, `${path}.angle`, -360, 360),
+        opacity,
+      };
+    }
     if (type === 'mesh') {
       const rows = this.num(o.rows, `${path}.rows`, 2, 8);
       const cols = this.num(o.cols, `${path}.cols`, 2, 8);
@@ -175,13 +191,46 @@ class Reader {
       join: this.oneOf(o.join, `${path}.join`, ['miter', 'round', 'bevel'] as const),
       dash: this.arr(o.dash, `${path}.dash`, DRAWING_LIMITS.dash).map((d, i) => this.num(d, `${path}.dash[${i}]`, 0, 10_000)),
       ...(o.align !== undefined ? { align: this.oneOf(o.align, `${path}.align`, ['center', 'inside', 'outside'] as const) } : {}),
+      ...(o.brush !== undefined ? { brush: this.brush(o.brush, `${path}.brush`) } : {}),
+      ...(o.dynamic !== undefined ? { dynamic: this.dynamic(o.dynamic, `${path}.dynamic`) } : {}),
     };
+  }
+
+  brush(v: unknown, path: string): StrokeBrush {
+    const o = this.obj(v, path);
+    const type = this.oneOf(o.type, `${path}.type`, ['stretch', 'scatter'] as const);
+    if (type === 'stretch') return { type, preset: this.oneOf(o.preset, `${path}.preset`, STRETCH_BRUSHES) };
+    return {
+      type,
+      preset: this.oneOf(o.preset, `${path}.preset`, SCATTER_BRUSHES),
+      spacing: this.num(o.spacing, `${path}.spacing`, 0.2, 20),
+      sizeJitter: this.num(o.sizeJitter, `${path}.sizeJitter`, 0, 1),
+      rotationJitter: this.num(o.rotationJitter, `${path}.rotationJitter`, 0, 1),
+    };
+  }
+
+  dynamic(v: unknown, path: string): DynamicStroke {
+    const o = this.obj(v, path);
+    return { wiggle: this.num(o.wiggle, `${path}.wiggle`, 0, 500), frequency: this.num(o.frequency, `${path}.frequency`, 0.1, 50) };
   }
 
   effect(v: unknown, path: string): Effect {
     const o = this.obj(v, path);
-    const type = this.oneOf(o.type, `${path}.type`, ['drop-shadow', 'inner-shadow', 'layer-blur', 'background-blur'] as const);
+    const type = this.oneOf(o.type, `${path}.type`, ['drop-shadow', 'inner-shadow', 'layer-blur', 'background-blur', 'noise', 'texture'] as const);
     const visible = this.bool(o.visible, `${path}.visible`);
+    if (type === 'noise') {
+      return {
+        type,
+        mode: this.oneOf(o.mode, `${path}.mode`, ['mono', 'duo'] as const),
+        color: this.hex(o.color, `${path}.color`),
+        secondColor: this.hex(o.secondColor, `${path}.secondColor`),
+        size: this.num(o.size, `${path}.size`, 0.1, 100),
+        density: this.num(o.density, `${path}.density`, 0, 1),
+        opacity: this.num(o.opacity, `${path}.opacity`, 0, 1),
+        visible,
+      };
+    }
+    if (type === 'texture') return { type, size: this.num(o.size, `${path}.size`, 0.1, 200), radius: this.num(o.radius, `${path}.radius`, 0, 200), visible };
     if (type === 'layer-blur' || type === 'background-blur') return { type, radius: this.num(o.radius, `${path}.radius`, 0, 1000), visible };
     return {
       type,

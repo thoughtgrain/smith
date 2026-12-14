@@ -31,6 +31,7 @@ import { DrawCanvas, type CanvasZoom } from './DrawCanvas'
 import { DrawInspector } from './DrawInspector'
 import { DrawAIPanel } from './DrawAIPanel'
 import { DrawInspectPanel } from './DrawInspectPanel'
+import { DrawBrushBar } from './DrawBrushBar'
 import { DrawLayers, DrawPages } from './DrawLayers'
 import { importImage } from './DrawActions'
 import { useDrawingEditor, type Tool } from './useDrawingEditor'
@@ -56,7 +57,7 @@ const TOOL_GROUPS: { id: string; tools: ToolDef[] }[] = [
       { id: 'star', glyph: 'star' },
     ],
   },
-  { id: 'vector', tools: [{ id: 'pen', glyph: 'pen-nib', key: 'P' }, { id: 'pencil', glyph: 'pen', key: '⇧P' }] },
+  { id: 'vector', tools: [{ id: 'pen', glyph: 'pen-nib', key: 'P' }, { id: 'pencil', glyph: 'pen', key: '⇧P' }, { id: 'brush', glyph: 'brush', key: 'B' }] },
   { id: 'text', tools: [{ id: 'text', glyph: 'text', key: 'T' }] },
 ]
 
@@ -369,6 +370,7 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
         <div id="draw-canvas-host" className="relative min-w-0 flex-1" onDragOver={e => { if (Array.from(e.dataTransfer.items).some(i => i.kind === 'file')) e.preventDefault() }} onDrop={onDrop}>
           <DrawCanvas editor={editor} zoomRef={zoom} pointEdit={pointEdit} setPointEdit={setPointEdit} onCreated={() => undefined} inspect={devMode} />
 
+          {tool === 'brush' && !devMode && <DrawBrushBar editor={editor} />}
           {/* The tools float at the foot of the canvas, as in Figma's UI3, so the canvas gets the full height */}
           <div
             ref={toolbar}

@@ -73,7 +73,26 @@ export interface MeshPaint {
   opacity: number;
 }
 
-export type Paint = SolidPaint | LinearPaint | RadialPaint | MeshPaint;
+/** The built-in tiles a pattern fill repeats */
+export const PATTERNS = ['dots', 'lines', 'grid', 'checks', 'crosshatch', 'waves', 'triangles', 'stars'] as const;
+export type PatternKind = (typeof PATTERNS)[number];
+
+/**
+ * A pattern fill, like Figma Draw's: a tile of `pattern` in `color` over `background` (or
+ * transparent), `scale` units across, turned by `angle` degrees. It's anchored to the layer's
+ * top-left corner, so moving the layer moves the pattern with it.
+ */
+export interface PatternPaint {
+  type: 'pattern';
+  pattern: PatternKind;
+  color: Hex;
+  background: Hex | null;
+  scale: number;
+  angle: number;
+  opacity: number;
+}
+
+export type Paint = SolidPaint | LinearPaint | RadialPaint | MeshPaint | PatternPaint;
 export type GradientPaint = LinearPaint | RadialPaint;
 
 export type StrokeCap = 'butt' | 'round' | 'square';
@@ -90,6 +109,37 @@ export interface Stroke {
   dash: number[];
   /** Where the stroke sits on the outline (centre when absent); open paths are always centred */
   align?: StrokeAlign;
+  /** A brush draws the stroke instead of a plain line: a shaped ribbon, or shapes scattered along it */
+  brush?: StrokeBrush;
+  /** A hand-drawn wobble along the line (Figma Draw's dynamic stroke) */
+  dynamic?: DynamicStroke;
+}
+
+/** Stretch brushes: the stroke becomes a filled ribbon whose width changes along its length */
+export const STRETCH_BRUSHES = ['taper', 'ink', 'marker', 'calligraphy', 'charcoal'] as const;
+export type StretchBrush = (typeof STRETCH_BRUSHES)[number];
+/** Scatter brushes: copies of a small shape stamped along the stroke */
+export const SCATTER_BRUSHES = ['dots', 'stars', 'leaves', 'confetti', 'sparkles'] as const;
+export type ScatterBrush = (typeof SCATTER_BRUSHES)[number];
+
+export type StrokeBrush =
+  | { type: 'stretch'; preset: StretchBrush }
+  | {
+      type: 'scatter';
+      preset: ScatterBrush;
+      /** Distance between stamps, as a multiple of their size (the stroke's width) */
+      spacing: number;
+      /** How much each stamp's size varies, 0 to 1 */
+      sizeJitter: number;
+      /** How much each stamp turns, 0 (all aligned to the line) to 1 (any angle) */
+      rotationJitter: number;
+    };
+
+export interface DynamicStroke {
+  /** How far the line strays, in the layer's units */
+  wiggle: number;
+  /** Waves per 100 units of length */
+  frequency: number;
 }
 
 export type StrokeAlign = 'center' | 'inside' | 'outside';
@@ -113,7 +163,32 @@ export interface BlurEffect {
   visible: boolean;
 }
 
-export type Effect = ShadowEffect | BlurEffect;
+/** Grain over the layer, like Figma Draw's noise: one colour, or two mixed */
+export interface NoiseEffect {
+  type: 'noise';
+  mode: 'mono' | 'duo';
+  color: Hex;
+  /** The second colour, for duo */
+  secondColor: Hex;
+  /** Grain size in units */
+  size: number;
+  /** How much of the layer the grain covers, 0 to 1 */
+  density: number;
+  opacity: number;
+  visible: boolean;
+}
+
+/** A rough, gritty edge and surface: the layer pushed around by noise */
+export interface TextureEffect {
+  type: 'texture';
+  /** Grain size in units */
+  size: number;
+  /** How far the grain pushes the layer, in units */
+  radius: number;
+  visible: boolean;
+}
+
+export type Effect = ShadowEffect | BlurEffect | NoiseEffect | TextureEffect;
 
 export const BLEND_MODES = [
   'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn',

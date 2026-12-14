@@ -20,7 +20,7 @@ import {
   addEdge, addVertex, edgeNear, edgesBetween, faceAt, faces, handleOf, isSmoothVertex, moveVertices, networkFromSubpaths,
   afterNewEdge, isFaceFilled, removeVertices, sameLoop, setFaceFilled, setHandle, splitEdge, toggleSmooth,
   type Drawing, type EdgeEndName, type Face, type Guide, type Handle, type NodeProps, type Op, type PathNode, type TextNode, type Vec,
-  type VectorNetwork, arrowSubpaths, freehandSubpath, measureBetween, polygonPoints, starPoints, worldBounds,
+  type VectorNetwork, arrowSubpaths, brushedStroke, freehandSubpath, measureBetween, polygonPoints, starPoints, worldBounds,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
 import { HANDLE_DRAWN, HANDLE_REACH, ROTATE_REACH, deeperPick, hitAt, pickFromHit, toPage, toScreen } from './gestures'
@@ -188,7 +188,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     const pe = editor.paintEdit
     const node = pe ? getNode(doc, pe.id) : undefined
     const f = node && pe ? node.fills[pe.index] : undefined
-    if (!node || !f || f.type === 'solid') return null
+    if (!node || !f || f.type === 'solid' || f.type === 'pattern') return null
     const m = worldMatrix(doc, node.id)
     const at = (fx: number, fy: number) => toScreen(viewport, applyMatrix(m, { x: fx * node.width, y: fy * node.height }))
     if (f.type === 'linear') {
@@ -218,7 +218,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   function paintDrag(g: Extract<Gesture, { kind: 'paint' }>, p: Vec) {
     const node = getNode(docRef.current, g.id)
     const f = node?.fills[g.index]
-    if (!node || !f || f.type === 'solid') return
+    if (!node || !f || f.type === 'solid' || f.type === 'pattern') return
     const l = applyMatrix(invert(worldMatrix(docRef.current, node.id)), p)
     const q = (n: number) => Math.round(n * 10000) / 10000
     const fx = q(l.x / Math.max(node.width, 1e-6))
@@ -283,7 +283,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
 
     if (inspect) return inspectDown(s, p, e)
     if (tool === 'pen') return penDown(p, e)
-    if (tool === 'pencil') {
+    if (tool === 'pencil' || tool === 'brush') {
       gesture.current = { kind: 'pencil', points: [p] }
       force()
       return
@@ -524,7 +524,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         finishCreate(g, s, e.shiftKey, e.altKey)
         break
       case 'pencil':
-        finishPencil(g.points)
+        finishPencil(g.points, tool === 'brush')
         break
       // A path in progress stays one undo step until it's finished (finishPen seals it)
       case 'pen-handle':
@@ -607,20 +607,23 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   }
 
   /** Lifts the pencil: the stroke, simplified and smoothed, becomes a path in the frame it started in */
-  function finishPencil(points: Vec[]) {
+  function finishPencil(points: Vec[], brushed = false) {
     if (points.length < 2) { force(); return }
     const current = docRef.current
     const parent = frameAt(current, pageId, points[0]!)
     const local = points.map(q => { const b = boxUnder(current, parent, { x: q.x, y: q.y, width: 0, height: 0 }); return { x: b.x, y: b.y } })
     const sub = freehandSubpath(local, PENCIL_TOLERANCE_PX / viewport.zoom)
     const count = Object.values(current.nodes).filter(n => n.type === 'path').length + 1
-    const node = make.path(parent, { x: 0, y: 0, width: 0, height: 0, name: t('draw.layer.pencilN', { n: count }) })
-    node.strokes = [{ ...node.strokes[0]!, width: 2 }]
+    const node = make.path(parent, { x: 0, y: 0, width: 0, height: 0, name: t(brushed ? 'draw.layer.brushN' : 'draw.layer.pencilN', { n: count }) })
+    const style = editor.brushStyle
+    node.strokes = brushed
+      ? [{ ...node.strokes[0]!, paint: { type: 'solid', color: style.color, opacity: 1 }, width: style.width, brush: style.brush, ...(style.dynamic ? { dynamic: { wiggle: Math.max(2, style.width * 0.8), frequency: 4 } } : {}) }]
+      : [{ ...node.strokes[0]!, width: 2 }]
     Object.assign(node, normalizePath(0, 0, networkFromSubpaths([sub])))
     // A closed loop drawn with the pencil is a line, not a shape: no fill until asked for
     node.regions = []
     const list = parent === pageId ? page.children : (getNode(current, parent) as { children: string[] }).children
-    if (commit([{ type: 'create', nodes: [node], parent, index: list.length }], t('draw.action.drawPencil'))) {
+    if (commit([{ type: 'create', nodes: [node], parent, index: list.length }], t(brushed ? 'draw.action.drawBrush' : 'draw.action.drawPencil'))) {
       select([node.id])
       announce(t('draw.canvas.pencilDone', { name: node.name }))
     }
@@ -1067,7 +1070,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     if (!mod && !e.altKey && !readOnly) {
       const tools: Record<string, Tool> = e.shiftKey
         ? { l: 'arrow', p: 'pencil' }
-        : { v: 'select', h: 'hand', f: 'frame', r: 'rect', o: 'ellipse', l: 'line', p: 'pen', t: 'text' }
+        : { v: 'select', h: 'hand', f: 'frame', r: 'rect', o: 'ellipse', l: 'line', p: 'pen', b: 'brush', t: 'text' }
       const next = tools[e.key.toLowerCase()]
       if (next) {
         setTool(next)
@@ -1094,7 +1097,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       return false
     }
 
-    if (e.key === 'Enter' && tool !== 'select' && tool !== 'hand' && tool !== 'pen' && tool !== 'pencil') {
+    if (e.key === 'Enter' && tool !== 'select' && tool !== 'hand' && tool !== 'pen' && tool !== 'pencil' && tool !== 'brush') {
       const c = toPage(viewport, center())
       createShape(tool, null, { x: Math.round(c.x - 50), y: Math.round(c.y - 50) }, c)
       return true
@@ -1324,9 +1327,15 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
           }
           return <rect x={a.x} y={a.y} width={createPreview.width * viewport.zoom} height={createPreview.height * viewport.zoom} rx={g?.kind === 'create' && g.tool === 'ellipse' ? 9999 : 0} fill="none" stroke="var(--draw-accent)" strokeWidth={1.5} />
         })()}
-        {pencilPoints && pencilPoints.length > 1 && (
+        {pencilPoints && pencilPoints.length > 1 && (tool === 'brush' ? (() => {
+          // The brush as it will look, at the current zoom: run the stroke so far through the same brush geometry
+          const net = networkFromSubpaths([{ closed: false, points: pencilPoints.map(q => ({ x: q.x, y: q.y })) }])
+          const style = editor.brushStyle
+          const b = brushedStroke(net, { paint: { type: 'solid', color: style.color, opacity: 1 }, width: style.width * viewport.zoom, cap: 'round', join: 'round', dash: [], brush: style.brush }, 'preview')
+          return b ? <path d={b.d} fill={style.color} fillOpacity={0.85} /> : null
+        })() : (
           <polyline points={pencilPoints.map(q => `${q.x},${q.y}`).join(' ')} fill="none" stroke="var(--draw-accent)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-        )}
+        ))}
         {sizeBadge && !redlines && (
           <g>
             <rect x={sizeBadge.x - (sizeBadge.text.length * 3.4 + 6)} y={sizeBadge.y} width={sizeBadge.text.length * 6.8 + 12} height={18} rx={3} fill="var(--draw-accent)" />

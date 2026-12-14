@@ -14,14 +14,23 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   applyOps, reflow, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
-  type Drawing, type History, type Op, type TextNode,
+  type Drawing, type History, type Op, type StrokeBrush, type TextNode,
 } from '@craft-agent/draw'
 import { fittedSize } from './text-layout'
 
-export type Tool = 'select' | 'hand' | 'frame' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'polygon' | 'star' | 'pen' | 'pencil' | 'text'
+export type Tool = 'select' | 'hand' | 'frame' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'polygon' | 'star' | 'pen' | 'pencil' | 'brush' | 'text'
 
 /** Tools that make a layer from a drag (or a click, at a default size) */
-export type ShapeTool = Exclude<Tool, 'select' | 'hand' | 'pen' | 'pencil'>
+export type ShapeTool = Exclude<Tool, 'select' | 'hand' | 'pen' | 'pencil' | 'brush'>
+
+/** What the brush tool paints with, chosen in the brush bar before drawing (as in Figma Draw) */
+export interface BrushStyle {
+  brush: StrokeBrush
+  width: number
+  color: string
+  /** A hand-drawn wobble on top of the brush */
+  dynamic: boolean
+}
 export type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error'
 
 export interface Viewport {
@@ -69,6 +78,8 @@ export interface DrawingEditor {
   /** Whether frames draw their layout grids */
   showGrids: boolean
   setShowGrids: (show: boolean) => void
+  brushStyle: BrushStyle
+  setBrushStyle: (style: BrushStyle) => void
 }
 
 /** Text layers touched by these ops, refitted against the drawing after them */
@@ -145,6 +156,7 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
   const [paintEdit, setPaintEdit] = React.useState<{ id: string; index: number } | null>(null)
   /** Layout grids show by default, like Figma; Ctrl-G hides them while you look at the design itself */
   const [showGrids, setShowGrids] = React.useState(true)
+  const [brushStyle, setBrushStyle] = React.useState<BrushStyle>({ brush: { type: 'stretch', preset: 'ink' }, width: 8, color: '#1f1e1b', dynamic: false })
 
   const historyRef = React.useRef(history)
   historyRef.current = history
@@ -330,11 +342,13 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
     saveState,
     saveError,
     assets,
-    paintEdit: paintEdit && selection.includes(paintEdit.id) && (getNode(doc, paintEdit.id)?.fills[paintEdit.index]?.type ?? 'solid') !== 'solid' ? paintEdit : null,
+    paintEdit: paintEdit && selection.includes(paintEdit.id) && (getNode(doc, paintEdit.id)?.fills[paintEdit.index]?.type ?? 'solid') !== 'solid' && getNode(doc, paintEdit.id)?.fills[paintEdit.index]?.type !== 'pattern' ? paintEdit : null,
     setPaintEdit,
     announcement,
     announce,
     showGrids,
     setShowGrids,
+    brushStyle,
+    setBrushStyle,
   }
 }

@@ -98,6 +98,27 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Mixed styles inside one text layer | Build | 5 | |
 | OpenType features | Build | 5 | |
 
+## Illustration (Figma Draw)
+
+| Feature | Draw | Order | Note |
+|---|---|---|---|
+| Brush tool (B) with a brush bar picked before drawing | Have | | Preview of each brush drawn by the real geometry |
+| Stretch brushes | Have | | Taper, ink, marker, calligraphy, charcoal: ribbons whose width follows the brush's profile |
+| Scatter brushes | Have | | Dots, stars, leaves, confetti, sparkles; spacing, size and turn jitter, seeded so exports match |
+| Dynamic strokes (hand-drawn wobble) | Have | | Seeded noise along the line; ends stay put |
+| Brushes on any stroke | Part | 3 | Path layers today; rectangles and ellipses next (their outline as a network) |
+| Custom brushes from a drawn shape | Build | 3 | |
+| Variable width tool | Build | 3 | Drag widths at points along a stroke |
+| Pattern fill | Part | 3 | Eight built-in tiles with colour, background, size and angle; a layer as the tile is next |
+| Noise effect (mono, duo) | Have | | SVG filter on the canvas and SVG; a grain layer in CSS |
+| Texture effect | Have | | Displacement in SVG; CSS has no equivalent, so the export says so |
+| Progressive blur | Build | 3 | |
+| Text on a path | Build | 4 | |
+| Repeats (linear, radial) | Build | 4 | |
+| Shape builder | Build | 4 | |
+| Lasso selection | Build | 3 | |
+| Draw from SVG path data (chat) | Have | | `draw_add` takes `d`, brushes, patterns, noise and texture, so a chat can illustrate |
+
 ## Components, styles and variables
 
 | Feature | Draw | Order | Note |

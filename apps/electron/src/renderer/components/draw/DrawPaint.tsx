@@ -1,5 +1,5 @@
 /**
- * One fill, edited: its kind (solid, linear, radial, mesh) and everything about it as labelled
+ * One fill, edited: its kind (solid, linear, radial, mesh, pattern) and everything about it as labelled
  * fields, so a gradient can be made exactly by keyboard. "Edit on canvas" shows its handles on the
  * canvas for dragging: a linear gradient's two ends, a radial one's center and radii, a mesh's points.
  */
@@ -8,8 +8,8 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
 import {
-  linearAngle, linearAtAngle, makeMesh, meshPoint, representativeColor, sortedStops,
-  type GradientStop, type Hex, type MeshPaint, type Paint,
+  PATTERNS, linearAngle, linearAtAngle, makeMesh, meshPoint, patternTileMarkup, representativeColor, sortedStops,
+  type GradientStop, type Hex, type MeshPaint, type Paint, type PatternPaint,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { ColorField, NumberField } from './DrawInspector'
@@ -38,6 +38,8 @@ export function convertPaint(p: Paint, kind: Paint['type']): Paint {
       const m = makeMesh(3, 3, [base, shade(base, 0.5), shade(base, -0.5), shade(base, -0.2)])
       return { ...m, opacity: p.opacity }
     }
+    case 'pattern':
+      return { type: 'pattern', pattern: 'dots', color: base, background: shade(base, 0.85), scale: 16, angle: 0, opacity: p.opacity }
   }
 }
 
@@ -61,7 +63,7 @@ interface Props {
   onEditOnCanvas: (on: boolean) => void
 }
 
-export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear', 'radial', 'mesh'], width, height, editing, onEditOnCanvas }: Props) {
+export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear', 'radial', 'mesh', 'pattern'], width, height, editing, onEditOnCanvas }: Props) {
   const { t } = useTranslation()
   const kindId = React.useId()
   const pct = (n: number) => Math.round(n * 1000) / 10
@@ -72,7 +74,7 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
       <select id={kindId} className={SELECT} value={paint.type} onChange={e => onChange(convertPaint(paint, e.target.value as Paint['type']))}>
         {kinds.map(k => <option key={k} value={k}>{t(`draw.paint.kind.${k}`)}</option>)}
       </select>
-      {paint.type !== 'solid' && (
+      {paint.type !== 'solid' && paint.type !== 'pattern' && (
         <Button type="button" size="sm" variant={editing ? 'secondary' : 'ghost'} aria-pressed={editing} onClick={() => onEditOnCanvas(!editing)} className="self-start">
           <Glyph name="pointer" className="size-3.5" /> {t('draw.paint.editOnCanvas')}
         </Button>
@@ -88,6 +90,8 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
       </div>
     )
   }
+
+  if (paint.type === 'pattern') return <PatternFields label={label} paint={paint} onChange={onChange} kindSelect={kindSelect} />
 
   if (paint.type === 'mesh') {
     const m = paint
@@ -183,6 +187,64 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
         </Button>
       </fieldset>
       <OpacityRow label={label} value={g.opacity} onChange={(v, merge) => onChange({ ...g, opacity: v }, merge)} />
+    </div>
+  )
+}
+
+/**
+ * A pattern fill: the tile as a picker of small previews (radio buttons, each named), its colour
+ * and background, tile size and angle.
+ */
+function PatternFields({ label, paint, onChange, kindSelect }: { label: string; paint: PatternPaint; onChange: (p: Paint, merge?: string) => void; kindSelect: React.ReactNode }) {
+  const { t } = useTranslation()
+  // Preview tiles need ids unique on the page (several fields can show at once); useId's colons don't work in url(#…)
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  return (
+    <div className="flex flex-col gap-1.5">
+      {kindSelect}
+      <div role="radiogroup" aria-label={t('draw.paint.patternOf', { name: label })} className="grid grid-cols-4 gap-1">
+        {PATTERNS.map(k => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={paint.pattern === k}
+            aria-label={t(`draw.pattern.${k}`)}
+            title={t(`draw.pattern.${k}`)}
+            onClick={() => onChange({ ...paint, pattern: k })}
+            className={`flex h-9 items-center justify-center rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-focus ${paint.pattern === k ? 'border-focus ring-1 ring-focus' : 'border-subtle hover:bg-fill-hover'}`}
+          >
+            <svg aria-hidden="true" viewBox="0 0 2 2" className="size-6 rounded-sm" style={{ background: paint.background ?? 'transparent' }}>
+              <defs dangerouslySetInnerHTML={{ __html: `<pattern id="pp${uid}-${k}" patternUnits="userSpaceOnUse" width="1" height="1">${patternTileMarkup({ pattern: k, color: paint.color })}</pattern>` }} />
+              <rect width="2" height="2" fill={`url(#pp${uid}-${k})`} />
+            </svg>
+          </button>
+        ))}
+      </div>
+      <ColorField label={t('draw.paint.patternColorOf', { name: label })} paint={{ type: 'solid', color: paint.color, opacity: paint.opacity }}
+        onChange={(c, merge) => onChange({ ...paint, color: c.color, opacity: c.opacity }, merge)} />
+      {paint.background ? (
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <ColorField label={t('draw.paint.patternBackgroundOf', { name: label })} paint={{ type: 'solid', color: paint.background, opacity: 1 }}
+              onChange={(c, merge) => onChange({ ...paint, background: c.color }, merge)} />
+          </div>
+          <Button type="button" size="sm" variant="ghost" className="size-6 shrink-0 p-0" aria-label={t('draw.paint.patternNoBackground')} title={t('draw.paint.patternNoBackground')}
+            onClick={() => onChange({ ...paint, background: null })}>
+            <Glyph name="minus" className="size-3.5" />
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" size="sm" variant="ghost" className="self-start" onClick={() => onChange({ ...paint, background: '#ffffff' })}>
+          <Glyph name="plus" className="size-3.5" /> {t('draw.paint.patternAddBackground')}
+        </Button>
+      )}
+      <div className="grid grid-cols-2 gap-1">
+        <NumberField label={t('draw.paint.patternScaleOf', { name: label })} short={t('draw.inspector.sizeShort')} min={2} max={2000} value={paint.scale}
+          onCommit={(v, merge) => onChange({ ...paint, scale: v }, merge)} />
+        <NumberField label={t('draw.paint.angleOf', { name: label })} suffix="°" min={-360} max={360} value={paint.angle}
+          onCommit={(v, merge) => onChange({ ...paint, angle: v }, merge)} />
+      </div>
     </div>
   )
 }

@@ -111,5 +111,6 @@ export function solidOf(p: Paint): { color: Hex; opacity: number } | undefined {
 export function representativeColor(p: Paint): Hex {
   if (p.type === 'solid') return p.color;
   if (p.type === 'mesh') return p.points[0]!.color;
+  if (p.type === 'pattern') return p.color;
   return sortedStops(p.stops)[0]!.color;
 }

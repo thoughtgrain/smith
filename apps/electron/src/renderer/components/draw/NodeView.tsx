@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import {
-  getNode, gridBands, gridLines, localMatrix, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
+  brushedStroke, getNode, gridBands, gridLines, localMatrix, patternMarkup, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
   type Drawing, type DrawNode, type FrameNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
 } from '@craft-agent/draw'
 import { layoutText } from './text-layout'
@@ -106,6 +106,15 @@ function Painted({ node }: { node: DrawNode }) {
           const { color, opacity } = paint(f)
           return <React.Fragment key={`f${i}`}>{outline({ fill: color, fillOpacity: opacity })}</React.Fragment>
         }
+        if (f.type === 'pattern') {
+          // The same <pattern> markup the SVG export writes (packages/draw geometry/pattern.ts)
+          return (
+            <React.Fragment key={`f${i}`}>
+              <defs dangerouslySetInnerHTML={{ __html: patternMarkup(id, f) }} />
+              {outline({ fill: `url(#${id})`, fillOpacity: f.opacity < 1 ? f.opacity : undefined })}
+            </React.Fragment>
+          )
+        }
         if (f.type === 'mesh') {
           return (
             <React.Fragment key={`f${i}`}>
@@ -124,6 +133,13 @@ function Painted({ node }: { node: DrawNode }) {
       {lines && node.strokes.map((s, i) => {
         if (s.width <= 0) return null
         const { color, opacity } = paint(s.paint)
+        // Brushes and wobbles: geometry from packages/draw (brush.ts), drawn as the exports draw it
+        const brushed = node.type === 'path' ? brushedStroke(node, s, node.id, i) : null
+        if (brushed) {
+          return brushed.kind === 'fill'
+            ? <path key={`s${i}`} d={brushed.d} fill={color} fillOpacity={opacity} />
+            : <path key={`s${i}`} d={brushed.d} fill="none" stroke={color} strokeOpacity={opacity} strokeWidth={s.width} strokeLinecap={s.cap} strokeLinejoin={s.join} strokeDasharray={s.dash.length ? s.dash.join(' ') : undefined} />
+        }
         // Inside and outside strokes are drawn twice as wide with the wrong half cut away, the same
         // as the SVG export. Only a closed outline has an inside, so open paths stay centred.
         const align = outline && s.align && s.align !== 'center' ? s.align : 'center'

@@ -163,3 +163,11 @@ Arrow tool: the line tool's diagonal with an open head, so the two read as a pai
 ```svg
 <path d="M5 19 19 5"></path><path d="M11 5h8v8"></path>
 ```
+
+## `brush`
+
+Brush tool: a round brush on a diagonal handle, the bristles swelling into a painted stroke.
+
+```svg
+<path d="m12.5 11.5 7-7a1.4 1.4 0 0 1 2 2l-7 7"></path><path d="M9.5 13.5c-2 0-3.5 1.5-3.5 3.5 0 1.2-.6 2-2 2.5 1 .8 2.3 1 3.5 1 2.5 0 4.5-2 4.5-4.5a2.5 2.5 0 0 0-2.5-2.5Z"></path>
+```

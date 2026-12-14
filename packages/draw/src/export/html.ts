@@ -20,7 +20,8 @@
 import { getNode } from '../model/tree.ts';
 import { inFlow, type Drawing, type DrawNode, type FrameNode, type Radius, type TextNode } from '../model/types.ts';
 import { pathData, strokeData, escapeXml } from './svg.ts';
-import { cssEffects } from './effects.ts';
+import { cssEffects, noiseBackground } from './effects.ts';
+import { brushedStroke } from '../geometry/brush.ts';
 import { sizingOf } from '../layout/autolayout.ts';
 import { paintCss } from './paint-css.ts';
 
@@ -156,6 +157,13 @@ class Writer {
     if (node.type === 'ellipse') d['border-radius'] = '50%';
     if (node.type === 'frame' && node.clip) d.overflow = 'hidden';
     Object.assign(d, cssEffects(node).decls);
+    // Noise rides on top of the fills as one more background layer
+    const grain = noiseBackground(node);
+    if (grain) {
+      const under = d.background ?? (d['background-color'] ? `linear-gradient(${d['background-color']}, ${d['background-color']})` : undefined);
+      d.background = under ? `${grain}, ${under}` : grain;
+      delete d['background-color'];
+    }
     return d;
   }
 
@@ -242,9 +250,15 @@ class Writer {
         const w = Math.max(node.width, 0.01);
         const h = Math.max(node.height, 0.01);
         // Fill and stroke are separate paths: a vector network's strokes follow every edge, its fill only the filled regions
-        const lines = stroke ? strokeData(node) : '';
         const fillPath = d && fill !== 'none' ? `<path d="${d}" fill="${fill}" fill-rule="${node.fillRule}"/>` : '';
-        const strokePath = lines ? `<path d="${lines}" fill="none"${stroke}/>` : '';
+        // Brushes and wobbles draw their own geometry (geometry/brush.ts), the same as the canvas
+        const brushed = s ? brushedStroke(node, s, node.id, node.strokes.indexOf(s)) : null;
+        const lines = stroke && !brushed ? strokeData(node) : '';
+        const strokePath = brushed
+          ? (brushed.kind === 'fill'
+            ? `<path d="${brushed.d}" fill="${paintCss([s!.paint], 'color').color}"/>`
+            : `<path d="${brushed.d}" fill="none"${stroke}/>`)
+          : lines ? `<path d="${lines}" fill="none"${stroke}/>` : '';
         return `${indent}<svg class="${cls}" viewBox="0 0 ${w} ${h}" overflow="visible"${name}>${fillPath}${strokePath}</svg>`;
       }
     }
