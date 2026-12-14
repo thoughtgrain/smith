@@ -1,5 +1,5 @@
 /**
- * The AI panel: Claude Design in Draw. A request ("a sign-up screen", "make these cards denser",
+ * The AI panel: design by asking, with Smith's own chat and models. A request ("a sign-up screen", "make these cards denser",
  * "dark mode for this frame") goes to a Smith chat that changes the drawing with Draw's session
  * tools. Every change lands in the open editor as it's made, as an undo step named for what the
  * chat did, so Undo takes it back like any other edit.

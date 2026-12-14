@@ -1,8 +1,8 @@
 /**
  * One drawing open, laid out like Figma's UI3: a slim header (name, view controls, save state),
  * pages and layers on the left, the canvas in the middle with the tools floating at its foot, and a
- * right panel with three tabs: Design (the inspector), AI (Claude working on the drawing) and Code
- * (HTML and CSS for the selection).
+ * right panel with two tabs: Design (the inspector, or Inspect in Dev Mode) and AI (a Smith chat
+ * working on the drawing, with whichever model it uses).
  *
  * Editor-wide keys work from the canvas and the layers tree (never while typing in a field):
  * undo and redo, duplicate, delete, group, layer order, hide, lock, select all, the clipboard, and
@@ -443,12 +443,6 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
                 </Button>
               </>
             )}
-            {divider}
-            <Button type="button" variant="ghost" size="sm" tabIndex={-1} aria-pressed={panel === 'ai'}
-              className={cn('h-9 gap-1.5 px-2.5', panel === 'ai' && 'bg-fill-selected')} onClick={() => { setPanel('ai'); requestAnimationFrame(() => document.getElementById('draw-ai-prompt')?.focus()) }}>
-              <Glyph name="spark" className="size-4" />
-              <span className="text-label-sm">{t('draw.panel.askClaude')}</span>
-            </Button>
             {divider}
             {/* Dev Mode, as in Figma: a switch at the end of the toolbar (Shift-D) */}
             <Button type="button" variant="ghost" size="sm" tabIndex={-1} aria-pressed={devMode} aria-keyshortcuts="Shift+D" title={`${t('draw.dev.toggle')} (⇧D)`}
