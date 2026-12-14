@@ -17,6 +17,7 @@
  * like something written by hand.
  */
 
+import { textDecorationValue } from '../model/text.ts';
 import { getNode } from '../model/tree.ts';
 import { inFlow, type Drawing, type DrawNode, type FrameNode, type PatternPaint, type Radius, type TextNode } from '../model/types.ts';
 import { patternMarkup } from '../geometry/pattern.ts';
@@ -44,6 +45,8 @@ export interface HtmlExport {
   /** Just the styles */
   css: string;
 }
+
+const TEXT_TRANSFORM = { upper: 'uppercase', lower: 'lowercase', title: 'capitalize' } as const;
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 const rem = (n: number) => `${Math.round((n / 16) * 10000) / 10000}rem`;
@@ -248,12 +251,18 @@ class Writer {
           'letter-spacing': t.letterSpacing ? px(t.letterSpacing) : undefined,
           'text-align': t.align === 'left' ? undefined : t.align,
           'white-space': t.sizing === 'auto-width' ? 'pre' : 'pre-wrap',
+          'text-transform': t.textCase && t.textCase !== 'small-caps' ? TEXT_TRANSFORM[t.textCase] : undefined,
+          'font-variant-caps': t.textCase === 'small-caps' ? 'small-caps' : undefined,
+          'text-decoration': textDecorationValue(t),
           color: fill ? paintCss([fill], 'color').color : undefined,
         });
+        // A fixed box with its lines in the middle or at the bottom: a column flexbox around one span
+        const valign = t.sizing === 'fixed' && t.verticalAlign && t.verticalAlign !== 'top' ? t.verticalAlign : undefined;
+        if (valign) Object.assign(decls, { display: 'flex', 'flex-direction': 'column', 'justify-content': valign === 'middle' ? 'center' : 'flex-end' });
         this.rule(cls, this.bound(node, decls));
         const extra = tag === 'button' ? ' type="button"' : tag === 'a' ? ` href="${esc(t.href ?? '#')}"` : '';
         const text = t.text.split('\n').map(esc).join('<br>');
-        return `${indent}<${tag} class="${cls}"${extra}${hidden}>${text}</${tag}>`;
+        return `${indent}<${tag} class="${cls}"${extra}${hidden}>${valign ? `<span>${text}</span>` : text}</${tag}>`;
       }
       case 'image': {
         decls['object-fit'] = FIT[node.fit];

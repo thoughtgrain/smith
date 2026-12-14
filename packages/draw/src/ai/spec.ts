@@ -23,6 +23,7 @@ import { getNode, getPage } from '../model/tree.ts';
 import {
   isContainer, FRAME_TAGS, TEXT_TAGS,
   BLEND_MODES, SCATTER_BRUSHES, STRETCH_BRUSHES, type ScatterBrush, type StretchBrush, type AutoLayout, type BlendMode, type Effect, type LayoutGrid, type Drawing, type DrawNode, type FrameTag, type Paint, type Sizing, type SolidPaint, type Stroke, type TextTag,
+  TEXT_CASES, TEXT_DECORATIONS, VERTICAL_ALIGNS, type TextCase, type TextDecoration, type VerticalAlign,
 } from '../model/types.ts';
 import type { Op } from '../ops/ops.ts';
 import { parseSvgPath } from '../geometry/svg-path.ts';
@@ -73,6 +74,11 @@ export interface NodeSpec {
   lineHeight?: number;
   letterSpacing?: number;
   align?: 'left' | 'center' | 'right';
+  /** Shown in another case (none to clear) */
+  textCase?: TextCase | 'none';
+  decoration?: TextDecoration | 'none';
+  /** Where the lines sit in a fixed-size text box */
+  verticalAlign?: VerticalAlign;
   /** The HTML element this becomes on export (button, nav, h1…) */
   tag?: string;
   href?: string;
@@ -277,6 +283,9 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
         t.lineHeight = num(spec.lineHeight, 0.5, 4, 1.4)!;
         t.letterSpacing = num(spec.letterSpacing, -100, 100, 0)!;
         t.align = spec.align === 'center' || spec.align === 'right' ? spec.align : 'left';
+        if ((TEXT_CASES as readonly string[]).includes(spec.textCase as string)) t.textCase = spec.textCase as TextCase;
+        if ((TEXT_DECORATIONS as readonly string[]).includes(spec.decoration as string)) t.decoration = spec.decoration as TextDecoration;
+        if ((VERTICAL_ALIGNS as readonly string[]).includes(spec.verticalAlign as string) && spec.verticalAlign !== 'top') t.verticalAlign = spec.verticalAlign;
         const color = hex(spec.color ?? spec.fill);
         if (color) t.fills = [solid(color)];
         // A width given means wrap at it; otherwise the text sets its own width
@@ -419,7 +428,7 @@ function line(node: DrawNode, indent: string): string {
   }
   if (node.type === 'rect' && node.radius) parts.push(`radius ${Array.isArray(node.radius) ? node.radius.join(',') : node.radius}`);
   if (node.type === 'text') {
-    parts.push(`${node.fontSize}px ${node.fontWeight}${node.tag ? ` <${node.tag}>` : ''}`);
+    parts.push(`${node.fontSize}px ${node.fontWeight}${node.textCase ? ` ${node.textCase}` : ''}${node.decoration ? ` ${node.decoration}` : ''}${node.verticalAlign ? ` v-${node.verticalAlign}` : ''}${node.tag ? ` <${node.tag}>` : ''}`);
     parts.push(JSON.stringify(node.text.length > 120 ? `${node.text.slice(0, 117)}…` : node.text));
   }
   if (node.bindings) parts.push(`vars ${Object.keys(node.bindings).join(',')}`);
@@ -503,6 +512,8 @@ export function propsFromSpec(doc: Drawing, nodeId: string, spec: NodeSpec): { p
   if (node.type === 'text') {
     for (const k of ['text', 'fontSize', 'fontWeight', 'fontFamily', 'italic', 'lineHeight', 'letterSpacing', 'align'] as const) take(k, spec[k] !== undefined);
     if (spec.text !== undefined || spec.width !== undefined) take('sizing', true);
+    // Each can be cleared, so it's set even when the made layer doesn't have it
+    for (const k of ['textCase', 'decoration', 'verticalAlign'] as const) if (spec[k] !== undefined) props[k] = made[k];
   } else if (spec.text !== undefined) {
     notes.push(`${node.name} isn't a text layer; its text wasn't changed`);
   }

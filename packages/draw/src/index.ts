@@ -1,4 +1,5 @@
 export * from './model/types.ts';
+export * from './model/text.ts';
 export * from './model/tree.ts';
 export * from './model/create.ts';
 export * from './model/validate.ts';

@@ -49,7 +49,7 @@ export function styleProps(node: DrawNode, slot: keyof StyleRefs, style: Style):
     }
     case 'text':
       if (style.type !== 'text' || node.type !== 'text') return {};
-      return { fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontSize: style.fontSize, lineHeight: style.lineHeight, letterSpacing: style.letterSpacing, italic: style.italic };
+      return { fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontSize: style.fontSize, lineHeight: style.lineHeight, letterSpacing: style.letterSpacing, italic: style.italic, textCase: style.textCase, decoration: style.decoration };
     case 'effect':
       return style.type === 'effect' ? { effects: style.effects.length ? style.effects.map(e => ({ ...e })) : undefined } : {};
     case 'grid':
@@ -127,7 +127,7 @@ export function styleFromLayer(node: DrawNode, slot: keyof StyleRefs, id: string
   switch (slot) {
     case 'fill': return { id, name, type: 'paint', paints: node.fills.map(p => ({ ...p })) };
     case 'stroke': return node.strokes[0] ? { id, name, type: 'paint', paints: [{ ...node.strokes[0].paint }] } : undefined;
-    case 'text': return node.type === 'text' ? { id, name, type: 'text', fontFamily: node.fontFamily, fontWeight: node.fontWeight, fontSize: node.fontSize, lineHeight: node.lineHeight, letterSpacing: node.letterSpacing, italic: node.italic } : undefined;
+    case 'text': return node.type === 'text' ? { id, name, type: 'text', fontFamily: node.fontFamily, fontWeight: node.fontWeight, fontSize: node.fontSize, lineHeight: node.lineHeight, letterSpacing: node.letterSpacing, italic: node.italic, ...(node.textCase ? { textCase: node.textCase } : {}), ...(node.decoration ? { decoration: node.decoration } : {}) } : undefined;
     case 'effect': return { id, name, type: 'effect', effects: (node.effects ?? []).map(e => ({ ...e })) };
     case 'grid': return node.type === 'frame' ? { id, name, type: 'grid', grids: (node.grids ?? []).map(g => ({ ...g })) } : undefined;
   }

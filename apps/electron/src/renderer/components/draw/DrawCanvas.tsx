@@ -21,10 +21,13 @@ import {
   afterNewEdge, isFaceFilled, removeVertices, sameLoop, setFaceFilled, setHandle, splitEdge, toggleSmooth,
   type Drawing, type EdgeEndName, type Face, type Guide, type Handle, type NodeProps, type Op, type PathNode, type TextNode, type Vec,
   type VectorNetwork, arrowSubpaths, brushedStroke, freehandSubpath, measureBetween, polygonPoints, starPoints, worldBounds,
+  textDecorationValue, textOffsetY,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
 import { HANDLE_DRAWN, HANDLE_REACH, ROTATE_REACH, deeperPick, hitAt, pickFromHit, toPage, toScreen } from './gestures'
-import { cssFont } from './text-layout'
+import { cssFont, layoutText } from './text-layout'
+
+const TEXT_TRANSFORM = { upper: 'uppercase', lower: 'lowercase', title: 'capitalize' } as const
 import type { DrawingEditor, ShapeTool, Tool } from './useDrawingEditor'
 import { describeLayer } from './describe'
 import { distance, faceBox, linesAt, screenPoints } from './vector-edit'
@@ -1495,6 +1498,12 @@ function TextEditor({ node, doc, viewport, rotation, label, onChange, onDone }: 
         lineHeight: node.lineHeight,
         letterSpacing: node.letterSpacing * viewport.zoom,
         textAlign: node.align,
+        textTransform: node.textCase && node.textCase !== 'small-caps' ? TEXT_TRANSFORM[node.textCase] : undefined,
+        fontVariantCaps: node.textCase === 'small-caps' ? 'small-caps' : undefined,
+        textDecoration: textDecorationValue(node),
+        // Middle and bottom lines in a fixed box: the textarea pads down to where they're drawn
+        paddingTop: textOffsetY(node, layoutText(node).lines.length * node.fontSize * node.lineHeight) * viewport.zoom || undefined,
+        boxSizing: 'border-box',
         color: fill ? representativeColor(fill) : 'inherit',
         whiteSpace: node.sizing === 'auto-width' ? 'pre' : 'pre-wrap',
         transform: rotation ? `rotate(${rotation}deg)` : undefined,

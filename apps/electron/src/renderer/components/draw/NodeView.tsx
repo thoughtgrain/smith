@@ -11,6 +11,7 @@ import * as React from 'react'
 import {
   brushedStroke, getNode, gridBands, gridLines, layerTile, localMatrix, patternMarkup, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
   type Drawing, type DrawNode, type FrameNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
+  textDecorationValue, textOffsetY,
 } from '@craft-agent/draw'
 import { layoutText } from './text-layout'
 
@@ -182,6 +183,7 @@ function Painted({ node, ctx }: { node: DrawNode; ctx: RenderContext }) {
 export function TextBody({ node }: { node: TextNode }) {
   const { lines } = layoutText(node)
   const step = node.fontSize * node.lineHeight
+  const top = textOffsetY(node, lines.length * step)
   const x = node.align === 'center' ? node.width / 2 : node.align === 'right' ? node.width : 0
   const fill = node.fills[0]
   const gradient = fill && (fill.type === 'linear' || fill.type === 'radial') ? fill : undefined
@@ -195,6 +197,8 @@ export function TextBody({ node }: { node: TextNode }) {
       fontWeight={node.fontWeight}
       fontStyle={node.italic ? 'italic' : undefined}
       letterSpacing={node.letterSpacing || undefined}
+      fontVariant={node.textCase === 'small-caps' ? 'small-caps' : undefined}
+      textDecoration={textDecorationValue(node)}
       textAnchor={node.align === 'center' ? 'middle' : node.align === 'right' ? 'end' : 'start'}
       dominantBaseline="central"
       fill={gradient ? `url(#${gradientId})` : fill ? representativeColor(fill) : 'none'}
@@ -202,7 +206,7 @@ export function TextBody({ node }: { node: TextNode }) {
       style={{ whiteSpace: 'pre' }}
     >
       {lines.map((line, i) => (
-        <tspan key={i} x={x} y={step / 2 + i * step}>{line || ' '}</tspan>
+        <tspan key={i} x={x} y={top + step / 2 + i * step}>{line || ' '}</tspan>
       ))}
     </text>
     </>

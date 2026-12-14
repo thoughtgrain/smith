@@ -44,6 +44,11 @@ import {
   type Sizing,
   FRAME_TAGS,
   TEXT_TAGS,
+  TEXT_CASES,
+  TEXT_DECORATIONS,
+  VERTICAL_ALIGNS,
+  type TextCase,
+  type TextDecoration,
 } from './types.ts';
 import { loopSteps, networkFromSubpaths } from '../geometry/network.ts';
 
@@ -336,8 +341,17 @@ class Reader {
           lineHeight: this.num(o.lineHeight, `${path}.lineHeight`, 0.1, 10),
           letterSpacing: this.num(o.letterSpacing, `${path}.letterSpacing`, -500, 500),
           italic: this.bool(o.italic, `${path}.italic`),
+          ...this.textLook(o, path),
         };
     }
+  }
+
+  /** Case and decoration, shared by text layers and text styles */
+  textLook(o: Record<string, unknown>, path: string): { textCase?: TextCase; decoration?: TextDecoration } {
+    return {
+      ...(o.textCase !== undefined ? { textCase: this.oneOf(o.textCase, `${path}.textCase`, TEXT_CASES) } : {}),
+      ...(o.decoration !== undefined ? { decoration: this.oneOf(o.decoration, `${path}.decoration`, TEXT_DECORATIONS) } : {}),
+    };
   }
 
   grid(v: unknown, path: string): LayoutGrid {
@@ -531,6 +545,8 @@ class Reader {
           align: this.oneOf(o.align, `${path}.align`, ['left', 'center', 'right'] as const),
           sizing: this.oneOf(o.sizing, `${path}.sizing`, ['auto-width', 'auto-height', 'fixed'] as const),
           ...extra(TEXT_TAGS),
+          ...this.textLook(o, path),
+          ...(o.verticalAlign !== undefined ? { verticalAlign: this.oneOf(o.verticalAlign, `${path}.verticalAlign`, VERTICAL_ALIGNS) } : {}),
         };
       case 'image': {
         const asset = this.str(o.asset, `${path}.asset`, 128);

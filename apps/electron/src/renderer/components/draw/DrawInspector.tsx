@@ -13,7 +13,8 @@ import { Glyph } from '@craft-agent/ui'
 import {
   align, checkDrawing, distribute, getNode, getPage, isLargeText, moveBy, resizeSelection, rotateBy, topmostOf, unionBounds,
   worldMatrix as worldMatrixOf,
-  type Alignment, type DrawNode, type Op, type SolidPaint, type Stroke, type TextNode,
+  VERTICAL_ALIGNS,
+  type Alignment, type DrawNode, type Op, type SolidPaint, type Stroke, type TextCase, type TextNode,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -491,6 +492,46 @@ function TextSection({ editor, node }: { editor: DrawingEditor; node: TextNode }
           {t('draw.inspector.italic')}
         </label>
       </Row>
+      <Row label={t('draw.inspector.textCase')}>
+        <select aria-label={t('draw.inspector.textCase')} value={node.textCase ?? 'none'}
+          onChange={e => set({ textCase: e.target.value === 'none' ? undefined : e.target.value as TextCase })}
+          className="h-control min-w-0 rounded-md border border-control bg-background px-2 text-label-sm outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <option value="none">{t('draw.textCase.none')}</option>
+          <option value="upper">{t('draw.textCase.upper')}</option>
+          <option value="lower">{t('draw.textCase.lower')}</option>
+          <option value="title">{t('draw.textCase.title')}</option>
+          <option value="small-caps">{t('draw.textCase.smallCaps')}</option>
+        </select>
+      </Row>
+      <Row label={t('draw.inspector.decoration')}>
+        {/* Each button shows a sample of what it does; its name says it in words */}
+        <div role="radiogroup" aria-label={t('draw.inspector.decoration')} className="flex gap-1">
+          {([['none', 'none'], ['underline', 'underline'], ['strike', 'line-through']] as const).map(([d, css]) => {
+            const on = (node.decoration ?? 'none') === d
+            const name = t(`draw.decoration.${d}`)
+            return (
+              <Button key={d} type="button" role="radio" aria-checked={on} aria-label={name} title={name}
+                variant={on ? 'secondary' : 'ghost'} size="sm" className="flex-1"
+                onClick={() => set({ decoration: d === 'none' ? undefined : d })}>
+                <span aria-hidden style={{ textDecoration: css }}>Aa</span>
+              </Button>
+            )
+          })}
+        </div>
+      </Row>
+      {node.sizing === 'fixed' && (
+        <div role="radiogroup" aria-label={t('draw.inspector.verticalAlign')} className="flex gap-1">
+          {VERTICAL_ALIGNS.map(v => {
+            const on = (node.verticalAlign ?? 'top') === v
+            return (
+              <Button key={v} type="button" role="radio" aria-checked={on} variant={on ? 'secondary' : 'ghost'} size="sm" className="flex-1"
+                onClick={() => set({ verticalAlign: v === 'top' ? undefined : v })}>
+                {t(`draw.verticalAlign.${v}`)}
+              </Button>
+            )
+          })}
+        </div>
+      )}
       {isLargeText(node) && <p className="text-caption text-tertiary">{t('draw.inspector.largeText')}</p>}
     </Section>
   )

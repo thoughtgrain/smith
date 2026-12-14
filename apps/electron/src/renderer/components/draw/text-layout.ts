@@ -7,7 +7,7 @@
  * - fixed: wraps at the width; the box keeps its size and the text may overflow it.
  */
 
-import type { TextNode } from '@craft-agent/draw'
+import { casedText, type TextNode } from '@craft-agent/draw'
 
 let ctx: CanvasRenderingContext2D | null = null
 
@@ -21,12 +21,14 @@ export function cssFont(node: Pick<TextNode, 'fontFamily' | 'fontSize' | 'fontWe
   return `${node.italic ? 'italic ' : ''}${node.fontWeight} ${node.fontSize}px ${family}, sans-serif`
 }
 
-type Measurable = Pick<TextNode, 'fontFamily' | 'fontSize' | 'fontWeight' | 'italic' | 'letterSpacing'>
+type Measurable = Pick<TextNode, 'fontFamily' | 'fontSize' | 'fontWeight' | 'italic' | 'letterSpacing' | 'textCase'>
 
 export function measure(node: Measurable, text: string): number {
   const c = context()
   if (!c) return text.length * node.fontSize * 0.55
   c.font = cssFont(node)
+  // Small caps draw lower-case letters as smaller capitals, which changes their width
+  c.fontVariantCaps = node.textCase === 'small-caps' ? 'small-caps' : 'normal'
   return c.measureText(text).width + Math.max(0, text.length - 1) * node.letterSpacing
 }
 
@@ -61,8 +63,9 @@ export interface TextLayout {
   height: number
 }
 
+/** Lines are measured and drawn in the case the layer shows, so upper case wraps where it's wider */
 export function layoutText(node: TextNode): TextLayout {
-  const paragraphs = node.text.split('\n')
+  const paragraphs = casedText(node.text, node.textCase).split('\n')
   const step = node.fontSize * node.lineHeight
   if (node.sizing === 'auto-width') {
     const width = Math.ceil(Math.max(1, ...paragraphs.map(p => measure(node, p))))

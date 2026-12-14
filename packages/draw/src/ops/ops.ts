@@ -21,7 +21,7 @@ const STRUCTURAL = new Set(['id', 'type', 'parent', 'children']);
 const COMMON_OPTIONAL = new Set(['a11y', 'layoutSizing', 'layoutAbsolute', 'effects', 'blendMode', 'bindings', 'styleRefs', 'modes']);
 const OPTIONAL_KEYS: Record<string, Set<string>> = {
   frame: new Set([...COMMON_OPTIONAL, 'layout', 'tag', 'href', 'grids']),
-  text: new Set([...COMMON_OPTIONAL, 'tag', 'href']),
+  text: new Set([...COMMON_OPTIONAL, 'tag', 'href', 'textCase', 'decoration', 'verticalAlign']),
 };
 
 /** What a doc.set op can change: the drawing's name, its variables, its styles */

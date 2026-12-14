@@ -9,7 +9,7 @@
 
 import { getNode, getPage } from '../model/tree.ts';
 import type { Drawing, DrawNode, Effect, LayoutGrid, Paint, Style, StyleRefs, Variable, VariableCollection, VariableScope, VariableType, VariableValue } from '../model/types.ts';
-import { VARIABLE_SCOPES, VARIABLE_TYPES } from '../model/types.ts';
+import { TEXT_CASES, TEXT_DECORATIONS, VARIABLE_SCOPES, VARIABLE_TYPES, type TextCase, type TextDecoration } from '../model/types.ts';
 import { applyOps, type Op } from '../ops/ops.ts';
 import { bindOps, bindablePaths, setModeOps, setVariablesOps, variableFits } from '../tokens/variables.ts';
 import { applyStyleOps, setStylesOps } from '../tokens/styles.ts';
@@ -25,7 +25,7 @@ export interface TokensSpec {
     type: string;
     paints?: unknown[];
     color?: string;
-    fontFamily?: string; fontWeight?: number; fontSize?: number; lineHeight?: number; letterSpacing?: number; italic?: boolean;
+    fontFamily?: string; fontWeight?: number; fontSize?: number; lineHeight?: number; letterSpacing?: number; italic?: boolean; textCase?: string; decoration?: string;
     effects?: unknown[];
     grids?: unknown[];
     description?: string;
@@ -122,7 +122,7 @@ export function applyTokensSpec(doc: Drawing, spec: TokensSpec, newId: () => str
         const paints = Array.isArray(ss.paints) ? ss.paints as Paint[] : typeof ss.color === 'string' && asValue('color', ss.color) ? [{ type: 'solid' as const, color: (asValue('color', ss.color) as string).slice(0, 7), opacity: 1 }] : undefined;
         if (paints) style = { id, name, type: 'paint', paints, ...desc };
       } else if (ss.type === 'text') {
-        style = { id, name, type: 'text', fontFamily: ss.fontFamily ?? 'Helvetica Neue', fontWeight: ss.fontWeight ?? 400, fontSize: ss.fontSize ?? 16, lineHeight: ss.lineHeight ?? 1.4, letterSpacing: ss.letterSpacing ?? 0, italic: ss.italic === true, ...desc };
+        style = { id, name, type: 'text', fontFamily: ss.fontFamily ?? 'Helvetica Neue', fontWeight: ss.fontWeight ?? 400, fontSize: ss.fontSize ?? 16, lineHeight: ss.lineHeight ?? 1.4, letterSpacing: ss.letterSpacing ?? 0, italic: ss.italic === true, ...((TEXT_CASES as readonly string[]).includes(ss.textCase ?? '') ? { textCase: ss.textCase as TextCase } : {}), ...((TEXT_DECORATIONS as readonly string[]).includes(ss.decoration ?? '') ? { decoration: ss.decoration as TextDecoration } : {}), ...desc };
       } else if (ss.type === 'effect' && Array.isArray(ss.effects)) {
         style = { id, name, type: 'effect', effects: ss.effects as Effect[], ...desc };
       } else if (ss.type === 'grid' && Array.isArray(ss.grids)) {

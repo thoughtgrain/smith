@@ -422,7 +422,19 @@ export interface TextNode extends NodeBase {
   tag?: TextTag;
   /** The link, when the tag is a */
   href?: string;
+  /** Shown in another case; the text itself keeps what was typed */
+  textCase?: TextCase;
+  decoration?: TextDecoration;
+  /** Where the lines sit in a fixed box (top when absent) */
+  verticalAlign?: VerticalAlign;
 }
+
+export const TEXT_CASES = ['upper', 'lower', 'title', 'small-caps'] as const;
+export type TextCase = (typeof TEXT_CASES)[number];
+export const TEXT_DECORATIONS = ['underline', 'strike'] as const;
+export type TextDecoration = (typeof TEXT_DECORATIONS)[number];
+export const VERTICAL_ALIGNS = ['top', 'middle', 'bottom'] as const;
+export type VerticalAlign = (typeof VERTICAL_ALIGNS)[number];
 
 export type ImageFit = 'fill' | 'fit' | 'stretch';
 
@@ -512,6 +524,8 @@ export interface TextStyle extends StyleBase {
   lineHeight: number;
   letterSpacing: number;
   italic: boolean;
+  textCase?: TextCase;
+  decoration?: TextDecoration;
 }
 export interface EffectStyle extends StyleBase { type: 'effect'; effects: Effect[] }
 export interface GridStyle extends StyleBase { type: 'grid'; grids: LayoutGrid[] }

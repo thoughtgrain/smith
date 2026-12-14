@@ -11,6 +11,7 @@
  * wrapping and passes `lines` per text layer when it has them.
  */
 
+import { casedText, textDecorationValue, textOffsetY } from '../model/text.ts';
 import { getNode } from '../model/tree.ts';
 import { isContainer, type Drawing, type DrawNode, type GradientStop, type LinearPaint, type MeshPaint, type RadialPaint, type SubPath, type VectorNetwork, type Radius, type SolidPaint, type TextNode } from '../model/types.ts';
 import { meshQuads, representativeColor, sortedStops } from '../geometry/mesh.ts';
@@ -205,12 +206,13 @@ function textElement(node: TextNode, lines: string[] | undefined): string {
   const step = node.fontSize * node.lineHeight;
   const anchor = node.align === 'center' ? 'middle' : node.align === 'right' ? 'end' : undefined;
   const x = node.align === 'center' ? node.width / 2 : node.align === 'right' ? node.width : 0;
-  const rows = lines ?? node.text.split('\n');
+  const rows = (lines ?? node.text.split('\n')).map(line => casedText(line, node.textCase));
+  const top = textOffsetY(node, rows.length * step);
   const fill = node.fills[0];
   const gradient = fill && (fill.type === 'linear' || fill.type === 'radial') ? fill : undefined;
   const gradientId = `paint-${node.id}-0`;
   const tspans = rows
-    .map((line, i) => `<tspan${attrs({ x, y: step / 2 + i * step })}>${escapeXml(line)}</tspan>`)
+    .map((line, i) => `<tspan${attrs({ x, y: top + step / 2 + i * step })}>${escapeXml(line)}</tspan>`)
     .join('');
   return (
     (gradient ? gradientMarkup(gradientId, gradient, node.width, node.height) : '') +
@@ -220,6 +222,8 @@ function textElement(node: TextNode, lines: string[] | undefined): string {
       'font-weight': node.fontWeight === 400 ? undefined : node.fontWeight,
       'font-style': node.italic ? 'italic' : undefined,
       'letter-spacing': node.letterSpacing || undefined,
+      'font-variant': node.textCase === 'small-caps' ? 'small-caps' : undefined,
+      'text-decoration': textDecorationValue(node),
       'text-anchor': anchor,
       'dominant-baseline': 'central',
       'xml:space': 'preserve',
