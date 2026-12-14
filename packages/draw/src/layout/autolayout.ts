@@ -22,6 +22,7 @@ import { inFlow, type DrawNode, type Drawing, type FrameNode, type Sizing, type 
 import { applyOps, type Op } from '../ops/ops.ts';
 import { apply, invert } from '../geometry/matrix.ts';
 import { worldMatrix } from '../geometry/transform.ts';
+import { clampTo } from '../geometry/constraints.ts';
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -51,8 +52,11 @@ export function solveFrame(doc: Drawing, frameId: string): Op[] {
   const kids = frame.children.map(id => getNode(doc, id)!).filter(c => c && inFlow(frame, c));
   const mainAxis = row ? 'h' : 'v';
   const crossAxis = row ? 'v' : 'h';
-  const main = (n: { width: number; height: number }) => (row ? n.width : n.height);
-  const cross = (n: { width: number; height: number }) => (row ? n.height : n.width);
+  // Every size a child gets passes through its limits, as it would in CSS
+  const main = (n: DrawNode) => clampTo(n.limits, row ? 'width' : 'height', row ? n.width : n.height);
+  const cross = (n: DrawNode) => clampTo(n.limits, row ? 'height' : 'width', row ? n.height : n.width);
+  const limitMain = (n: DrawNode, v: number) => clampTo(n.limits, row ? 'width' : 'height', v);
+  const limitCross = (n: DrawNode, v: number) => clampTo(n.limits, row ? 'height' : 'width', v);
   const padMainStart = row ? pl : pt;
   const padMain = row ? pl + pr : pt + pb;
   const padCrossStart = row ? pt : pl;
@@ -68,8 +72,27 @@ export function solveFrame(doc: Drawing, frameId: string): Op[] {
   const set = kids.reduce((sum, k) => sum + (fills.includes(k) ? 0 : main(k)), 0);
   const gaps = Math.max(0, n - 1) * L.gap;
   const wraps = row && L.wrap && !hugMain;
-  const fillSize = fills.length && !wraps ? Math.max(1, (frameMain - padMain - set - gaps) / fills.length) : 0;
-  const mainSize = (k: DrawNode) => (fills.includes(k) && !wraps ? fillSize : main(k));
+  // Fills share the free space equally; one that hits a limit keeps that size and the rest share what's left
+  const fillSizes = new Map<DrawNode, number>();
+  if (fills.length && !wraps) {
+    let free = frameMain - padMain - set - gaps;
+    let open = [...fills];
+    while (open.length) {
+      const share = Math.max(1, free / open.length);
+      const stopped = open.filter(k => limitMain(k, share) !== share);
+      if (!stopped.length) {
+        for (const k of open) fillSizes.set(k, share);
+        break;
+      }
+      for (const k of stopped) {
+        const v = limitMain(k, share);
+        fillSizes.set(k, v);
+        free -= v;
+      }
+      open = open.filter(k => !stopped.includes(k));
+    }
+  }
+  const mainSize = (k: DrawNode) => fillSizes.get(k) ?? main(k);
 
   // Lines: one, unless a wrapping row runs out of width
   const lines: DrawNode[][] = [];
@@ -94,8 +117,8 @@ export function solveFrame(doc: Drawing, frameId: string): Op[] {
 
   const lineCross = lines.map(line => Math.max(0, ...line.map(k => (sizingOf(k, crossAxis) === 'fill' && !hugCross && !wraps ? 0 : cross(k)))));
   const contentCross = lineCross.reduce((a, b) => a + b, 0) + Math.max(0, lines.length - 1) * L.gap;
-  if (hugMain) frameMain = Math.max(1, kids.reduce((s, k) => s + main(k), 0) + gaps + padMain);
-  if (hugCross) frameCross = Math.max(1, contentCross + padCross);
+  if (hugMain) frameMain = limitMain(frame, Math.max(1, kids.reduce((s, k) => s + main(k), 0) + gaps + padMain));
+  if (hugCross) frameCross = limitCross(frame, Math.max(1, contentCross + padCross));
   const innerMain = frameMain - padMain;
   const innerCross = frameCross - padCross;
 
@@ -114,7 +137,7 @@ export function solveFrame(doc: Drawing, frameId: string): Op[] {
     }
     const band = lines.length > 1 ? lineCross[li]! : innerCross;
     line.forEach((k, i) => {
-      const crossSize = sizingOf(k, crossAxis) === 'fill' && !hugCross ? band : cross(k);
+      const crossSize = sizingOf(k, crossAxis) === 'fill' && !hugCross ? limitCross(k, band) : cross(k);
       let c = crossCursor;
       if (L.align === 'center') c += (band - crossSize) / 2;
       else if (L.align === 'end') c += band - crossSize;

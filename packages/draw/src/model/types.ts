@@ -299,6 +299,25 @@ interface NodeBase {
   styleRefs?: StyleRefs;
   /** The mode this layer (and everything inside it) uses for a collection, by collection id */
   modes?: Record<string, string>;
+  /** How it follows its frame when the frame resizes (left and top when absent) */
+  constraints?: Constraints;
+  /** Smallest and largest it may be, for auto layout, resizing and CSS */
+  limits?: SizeLimits;
+}
+
+export const H_CONSTRAINTS = ['left', 'right', 'left-right', 'center', 'scale'] as const;
+export type HConstraint = (typeof H_CONSTRAINTS)[number];
+export const V_CONSTRAINTS = ['top', 'bottom', 'top-bottom', 'center', 'scale'] as const;
+export type VConstraint = (typeof V_CONSTRAINTS)[number];
+export interface Constraints {
+  h: HConstraint;
+  v: VConstraint;
+}
+export interface SizeLimits {
+  minWidth?: number;
+  maxWidth?: number;
+  minHeight?: number;
+  maxHeight?: number;
 }
 
 /** Corner radii, top-left, top-right, bottom-right, bottom-left */

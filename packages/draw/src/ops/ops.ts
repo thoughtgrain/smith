@@ -18,7 +18,7 @@ import { isContainer, type ContainerNode, type Drawing, type DrawNode, type Page
 const STRUCTURAL = new Set(['id', 'type', 'parent', 'children']);
 
 /** Optional properties a `set` may add to a layer that doesn't have them yet */
-const COMMON_OPTIONAL = new Set(['a11y', 'layoutSizing', 'layoutAbsolute', 'effects', 'blendMode', 'bindings', 'styleRefs', 'modes']);
+const COMMON_OPTIONAL = new Set(['a11y', 'layoutSizing', 'layoutAbsolute', 'effects', 'blendMode', 'bindings', 'styleRefs', 'modes', 'constraints', 'limits']);
 const OPTIONAL_KEYS: Record<string, Set<string>> = {
   frame: new Set([...COMMON_OPTIONAL, 'layout', 'tag', 'href', 'grids']),
   text: new Set([...COMMON_OPTIONAL, 'tag', 'href', 'textCase', 'decoration', 'verticalAlign']),

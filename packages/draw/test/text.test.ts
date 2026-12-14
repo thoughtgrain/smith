@@ -3,7 +3,7 @@ import { exportSvg } from '../src/export/svg.ts';
 import { exportHtml } from '../src/export/html.ts';
 import { casedText, textOffsetY } from '../src/model/text.ts';
 import { parseDrawing } from '../src/model/validate.ts';
-import { propsFromSpec } from '../src/ai/spec.ts';
+import { buildFromSpec, propsFromSpec } from '../src/ai/spec.ts';
 import { applyStyleOps, setStylesOps, styleFromLayer } from '../src/tokens/styles.ts';
 import { applyOps } from '../src/ops/ops.ts';
 import type { TextNode } from '../src/model/types.ts';
@@ -113,4 +113,13 @@ describe('chat spec', () => {
     expect('textCase' in d.nodes[s.text.id]!).toBe(false);
     expect('decoration' in d.nodes[s.text.id]!).toBe(false);
   });
+});
+
+test('a chat text box with both sizes and middle or bottom alignment stays that size', () => {
+  const s = sign();
+  const made = buildFromSpec(s.doc, s.frame.id, { type: 'text', text: 'hi', x: 0, y: 0, width: 200, height: 120, verticalAlign: 'bottom' });
+  const t = (made.ops[0] as { nodes: TextNode[] }).nodes[0]!;
+  expect([t.sizing, t.height, t.verticalAlign]).toEqual(['fixed', 120, 'bottom']);
+  const plain = (buildFromSpec(s.doc, s.frame.id, { type: 'text', text: 'hi', width: 200, height: 120 }).ops[0] as { nodes: TextNode[] }).nodes[0]!;
+  expect(plain.sizing).toBe('auto-height');
 });

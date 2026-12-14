@@ -321,6 +321,10 @@ const DrawLayerSpecSchema = z.object({
   }).optional().describe('Auto layout (frames): children are placed like CSS flexbox'),
   sizing: z.object({ h: z.enum(['hug', 'fill', 'fixed']).optional(), v: z.enum(['hug', 'fill', 'fixed']).optional() }).optional().describe('Inside an auto-layout parent'),
   clip: z.boolean().optional(),
+  constraints: z.object({ h: z.enum(['left', 'right', 'left-right', 'center', 'scale']).optional(), v: z.enum(['top', 'bottom', 'top-bottom', 'center', 'scale']).optional() }).optional()
+    .describe('How a freely placed layer follows its frame when the frame resizes (left/top by default); also how it is positioned in exported CSS'),
+  limits: z.object({ minWidth: z.number().nullable().optional(), maxWidth: z.number().nullable().optional(), minHeight: z.number().nullable().optional(), maxHeight: z.number().nullable().optional() }).optional()
+    .describe('Min and max sizes, honoured by auto layout, resizing and CSS; null clears one'),
   text: z.string().optional(), color: z.string().optional(), fontSize: z.number().optional(), fontWeight: z.number().optional(),
   fontFamily: z.string().optional(), italic: z.boolean().optional(), lineHeight: z.number().optional(), letterSpacing: z.number().optional(),
   align: z.enum(['left', 'center', 'right']).optional(),

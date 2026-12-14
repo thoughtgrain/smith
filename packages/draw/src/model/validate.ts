@@ -45,6 +45,10 @@ import {
   FRAME_TAGS,
   TEXT_TAGS,
   TEXT_CASES,
+  H_CONSTRAINTS,
+  V_CONSTRAINTS,
+  type Constraints,
+  type SizeLimits,
   TEXT_DECORATIONS,
   VERTICAL_ALIGNS,
   type TextCase,
@@ -346,6 +350,23 @@ class Reader {
     }
   }
 
+  constraints(v: unknown, path: string): Constraints {
+    const o = this.obj(v, path);
+    return { h: this.oneOf(o.h, `${path}.h`, H_CONSTRAINTS), v: this.oneOf(o.v, `${path}.v`, V_CONSTRAINTS) };
+  }
+
+  /** Each limit is optional; a minimum above its maximum is refused */
+  limits(v: unknown, path: string): SizeLimits {
+    const o = this.obj(v, path);
+    const out: SizeLimits = {};
+    for (const k of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const) {
+      if (o[k] !== undefined) out[k] = this.num(o[k], `${path}.${k}`, 0, 100_000);
+    }
+    if (out.minWidth !== undefined && out.maxWidth !== undefined && out.minWidth > out.maxWidth) this.fail(`${path}.minWidth`, 'is above maxWidth');
+    if (out.minHeight !== undefined && out.maxHeight !== undefined && out.minHeight > out.maxHeight) this.fail(`${path}.minHeight`, 'is above maxHeight');
+    return out;
+  }
+
   /** Case and decoration, shared by text layers and text styles */
   textLook(o: Record<string, unknown>, path: string): { textCase?: TextCase; decoration?: TextDecoration } {
     return {
@@ -496,6 +517,8 @@ class Reader {
       ...(o.bindings !== undefined ? { bindings: this.idMap(o.bindings, `${path}.bindings`, 200) } : {}),
       ...(o.modes !== undefined ? { modes: this.idMap(o.modes, `${path}.modes`, 50) } : {}),
       ...(o.styleRefs !== undefined ? { styleRefs: this.styleRefs(o.styleRefs, `${path}.styleRefs`) } : {}),
+      ...(o.constraints !== undefined ? { constraints: this.constraints(o.constraints, `${path}.constraints`) } : {}),
+      ...(o.limits !== undefined ? { limits: this.limits(o.limits, `${path}.limits`) } : {}),
     };
     const extra = <T extends string>(tags: readonly T[]): { tag?: T; href?: string } => ({
       ...(o.tag !== undefined ? { tag: this.oneOf(o.tag, `${path}.tag`, tags) } : {}),

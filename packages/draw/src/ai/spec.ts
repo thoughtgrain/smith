@@ -24,9 +24,12 @@ import {
   isContainer, FRAME_TAGS, TEXT_TAGS,
   BLEND_MODES, SCATTER_BRUSHES, STRETCH_BRUSHES, type ScatterBrush, type StretchBrush, type AutoLayout, type BlendMode, type Effect, type LayoutGrid, type Drawing, type DrawNode, type FrameTag, type Paint, type Sizing, type SolidPaint, type Stroke, type TextTag,
   TEXT_CASES, TEXT_DECORATIONS, VERTICAL_ALIGNS, type TextCase, type TextDecoration, type VerticalAlign,
+  H_CONSTRAINTS, V_CONSTRAINTS, type Constraints, type HConstraint, type SizeLimits, type VConstraint,
 } from '../model/types.ts';
 import type { Op } from '../ops/ops.ts';
 import { parseSvgPath } from '../geometry/svg-path.ts';
+import { clampTo, DEFAULT_CONSTRAINTS } from '../geometry/constraints.ts';
+import { casedText } from '../model/text.ts';
 import { networkFromSubpaths, normalizePath } from '../geometry/network.ts';
 
 export interface NodeSpec {
@@ -57,6 +60,10 @@ export interface NodeSpec {
   effects?: Partial<Effect>[];
   /** A CSS blend mode name (multiply, screen, overlay…) */
   blend?: string;
+  /** How it follows its frame when the frame resizes; give one axis or both */
+  constraints?: { h?: HConstraint; v?: VConstraint };
+  /** Min and max sizes; null clears one */
+  limits?: { minWidth?: number | null; maxWidth?: number | null; minHeight?: number | null; maxHeight?: number | null };
   /** Layout grids on a frame: { kind: columns | rows | grid, count, gutter, margin, size, color, opacity } */
   grids?: Partial<LayoutGrid>[];
   radius?: number | [number, number, number, number];
@@ -289,8 +296,10 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
         const color = hex(spec.color ?? spec.fill);
         if (color) t.fills = [solid(color)];
         // A width given means wrap at it; otherwise the text sets its own width
-        const est = estimateTextSize(text, t.fontSize, t.lineHeight);
-        t.sizing = geometry.width !== undefined ? 'auto-height' : 'auto-width';
+        const est = estimateTextSize(casedText(text, t.textCase), t.fontSize, t.lineHeight);
+        // A box given both sizes with its lines placed in the middle or at the bottom keeps that size
+        const boxed = geometry.width !== undefined && geometry.height !== undefined && !!t.verticalAlign;
+        t.sizing = boxed ? 'fixed' : geometry.width !== undefined ? 'auto-height' : 'auto-width';
         t.width = geometry.width ?? est.width;
         t.height = est.height;
         if (geometry.width !== undefined) {
@@ -298,6 +307,7 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
           const lines = text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
           t.height = Math.ceil(lines * t.fontSize * t.lineHeight);
         }
+        if (boxed) t.height = geometry.height!;
         if (typeof spec.tag === 'string') {
           if ((TEXT_TAGS as readonly string[]).includes(spec.tag)) t.tag = spec.tag as TextTag;
           else notes.push(`"${spec.tag}" isn't a text element Draw exports; left as a paragraph`);
@@ -350,6 +360,18 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
     if (typeof spec.blend === 'string' && spec.blend !== 'normal') {
       if ((BLEND_MODES as readonly string[]).includes(spec.blend)) node.blendMode = spec.blend as BlendMode;
       else notes.push(`${node.name}: "${spec.blend}" isn't a blend mode; left normal`);
+    }
+    if (spec.constraints && typeof spec.constraints === 'object') {
+      const c = constraintsFrom(spec.constraints, DEFAULT_CONSTRAINTS);
+      if (c) node.constraints = c;
+    }
+    if (spec.limits && typeof spec.limits === 'object') {
+      const l = limitsFrom(spec.limits, undefined, node.name, notes);
+      if (l) {
+        node.limits = l;
+        node.width = clampTo(l, 'width', node.width);
+        node.height = clampTo(l, 'height', node.height);
+      }
     }
     if (node.type === 'frame' && spec.grids !== undefined) {
       const grids = gridsFrom(spec.grids);
@@ -407,6 +429,29 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
   return { ops, ids, notes };
 }
 
+/** Constraints from a chat, over a base; undefined when that's the default (left and top) */
+function constraintsFrom(spec: { h?: unknown; v?: unknown }, base: Constraints): Constraints | undefined {
+  const h = (H_CONSTRAINTS as readonly unknown[]).includes(spec.h) ? (spec.h as HConstraint) : base.h;
+  const v = (V_CONSTRAINTS as readonly unknown[]).includes(spec.v) ? (spec.v as VConstraint) : base.v;
+  return h === 'left' && v === 'top' ? undefined : { h, v };
+}
+
+/** Limits from a chat, over what the layer has; null clears one, a min above its max is dropped */
+function limitsFrom(spec: Record<string, unknown>, base: SizeLimits | undefined, name: string, notes: string[]): SizeLimits | undefined {
+  const out: SizeLimits = { ...base };
+  for (const k of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const) {
+    if (spec[k] === null) delete out[k];
+    else if (typeof spec[k] === 'number' && Number.isFinite(spec[k])) out[k] = num(spec[k], 0, 100_000, 0)!;
+  }
+  for (const [lo, hi] of [['minWidth', 'maxWidth'], ['minHeight', 'maxHeight']] as const) {
+    if (out[lo] !== undefined && out[hi] !== undefined && out[lo]! > out[hi]!) {
+      notes.push(`${name}: ${lo} ${out[lo]} is above ${hi} ${out[hi]}; left ${lo} out`);
+      delete out[lo];
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** One layer's line in an outline */
 function line(node: DrawNode, indent: string): string {
   const r = (n: number) => Math.round(n * 10) / 10;
@@ -421,6 +466,8 @@ function line(node: DrawNode, indent: string): string {
   if (!node.visible) parts.push('hidden');
   if (node.locked) parts.push('locked');
   if (node.layoutSizing) parts.push(`sizing ${node.layoutSizing.h}/${node.layoutSizing.v}`);
+  if (node.constraints) parts.push(`pin ${node.constraints.h}/${node.constraints.v}`);
+  if (node.limits) parts.push(`limits ${Object.entries(node.limits).map(([k, v]) => `${k} ${v}`).join(',')}`);
   if (node.type === 'frame') {
     if (node.layout) parts.push(`layout ${node.layout.direction} gap ${node.layout.gap} pad ${node.layout.padding.join(',')} ${node.layout.justify}/${node.layout.align}${node.layout.wrap ? ' wrap' : ''}`);
     if (node.radius) parts.push(`radius ${Array.isArray(node.radius) ? node.radius.join(',') : node.radius}`);
@@ -504,6 +551,16 @@ export function propsFromSpec(doc: Drawing, nodeId: string, spec: NodeSpec): { p
   if (spec.grids !== undefined && node.type === 'frame') props.grids = made.grids;
   take('radius', spec.radius !== undefined && (node.type === 'frame' || node.type === 'rect'));
   take('layoutSizing', spec.sizing !== undefined);
+  // Constraints and limits merge with what the layer has, so a chat can change one axis or one limit
+  if (spec.constraints && typeof spec.constraints === 'object') props.constraints = constraintsFrom(spec.constraints, node.constraints ?? DEFAULT_CONSTRAINTS);
+  if (spec.limits && typeof spec.limits === 'object') {
+    const l = limitsFrom(spec.limits, node.limits, node.name, notes);
+    props.limits = l;
+    const w = clampTo(l, 'width', (props.width as number | undefined) ?? node.width);
+    const h = clampTo(l, 'height', (props.height as number | undefined) ?? node.height);
+    if (w !== node.width) props.width = w;
+    if (h !== node.height) props.height = h;
+  }
   take('clip', spec.clip !== undefined && node.type === 'frame');
   take('tag', spec.tag !== undefined);
   take('href', spec.href !== undefined);

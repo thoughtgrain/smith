@@ -18,6 +18,7 @@
  */
 
 import { textDecorationValue } from '../model/text.ts';
+import { constraintCss, limitsCss } from '../geometry/constraints.ts';
 import { getNode } from '../model/tree.ts';
 import { inFlow, type Drawing, type DrawNode, type FrameNode, type PatternPaint, type Radius, type TextNode } from '../model/types.ts';
 import { patternMarkup } from '../geometry/pattern.ts';
@@ -157,6 +158,11 @@ class Writer {
       if (sizingOf(node, crossAxis) === 'fill') d['align-self'] = 'stretch';
       else if (!crossHug) d[crossProp] = px(crossSize);
       if (node.type === 'frame' || node.type === 'group') d.position = 'relative';
+    } else if (node.constraints && parent?.type === 'frame') {
+      // Pinned to the right, stretched, centred or scaled: CSS that follows the frame the same way
+      d.position = 'absolute';
+      Object.assign(d, constraintCss(node, parent, { w: hugW, h: hugH }));
+      if (hugW && !autoW && node.constraints.h !== 'left-right' && node.constraints.h !== 'scale') d.width = 'max-content';
     } else {
       d.position = 'absolute';
       d.left = px(node.x);
@@ -164,6 +170,7 @@ class Writer {
       d.width = hugW ? (autoW ? undefined : 'max-content') : px(node.width);
       d.height = hugH ? undefined : px(node.height);
     }
+    for (const [k, v] of Object.entries(limitsCss(node.limits))) if (v !== undefined) d[k] = v;
     if (node.rotation) {
       d.transform = `rotate(${Math.round(node.rotation * 100) / 100}deg)`;
       d['transform-origin'] = 'center';

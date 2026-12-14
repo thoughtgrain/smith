@@ -6,7 +6,8 @@
  */
 
 import { getNode, getPage, topmostOf } from '../model/tree.ts';
-import { isContainer, type Drawing, type DrawNode, type Vec } from '../model/types.ts';
+import { inFlow, isContainer, type Drawing, type DrawNode, type SizeLimits, type Vec } from '../model/types.ts';
+import { clampTo, constrainedBox } from './constraints.ts';
 import type { NodeProps, Op } from '../ops/ops.ts';
 import { apply, invert, applyVector, type Matrix } from './matrix.ts';
 import { localMatrix, parentMatrix, unionBounds, worldBounds, worldMatrix, type Box } from './transform.ts';
@@ -18,6 +19,8 @@ export interface ResizeOptions {
   keepRatio?: boolean;
   /** Option: resize about the centre instead of the opposite side */
   fromCenter?: boolean;
+  /** The layer's min and max sizes; the box stops at them */
+  limits?: SizeLimits;
 }
 
 /** Smallest size a handle can make, in page units; no flips through zero */
@@ -76,6 +79,19 @@ export function resizeBox(box: Box, handle: Handle, p: Vec, options: ResizeOptio
       else if (!m.bottom) y0 = cy - h / 2;
     }
   }
+  if (options.limits) {
+    // Stopped by a limit: the side that isn't moving stays put (or the centre, from the centre)
+    const cw = clampTo(options.limits, 'width', w);
+    const ch = clampTo(options.limits, 'height', h);
+    if (cw !== w) {
+      w = cw;
+      x0 = options.fromCenter || !(m.left || m.right) ? cx - w / 2 : m.left ? x1 - w : x0;
+    }
+    if (ch !== h) {
+      h = ch;
+      y0 = options.fromCenter || !(m.top || m.bottom) ? cy - h / 2 : m.top ? y1 - h : y0;
+    }
+  }
   if (!options.fromCenter && !options.keepRatio) {
     if (m.left) x0 = x1 - w;
     if (m.top) y0 = y1 - h;
@@ -91,8 +107,26 @@ function scaledContent(doc: Drawing, node: DrawNode, sx: number, sy: number): { 
     const edges = node.edges.map(e => ({ ...e, ...(e.ta ? { ta: sv(e.ta) } : {}), ...(e.tb ? { tb: sv(e.tb) } : {}) }));
     return { props: { vertices, edges }, children: [] };
   }
+  if (node.type === 'frame') {
+    // A frame's children follow it by their constraints (left and top, so staying put, by default).
+    // Auto-layout children in the flow are left to the layout, which runs after the resize.
+    const before = { width: node.width, height: node.height };
+    const after = { width: node.width * sx, height: node.height * sy };
+    const children: Op[] = [];
+    for (const id of node.children) {
+      const child = getNode(doc, id);
+      if (!child || (node.layout && inFlow(node, child))) continue;
+      const box = constrainedBox(child, before, after);
+      if (box.x === child.x && box.y === child.y && box.width === child.width && box.height === child.height) continue;
+      const csx = child.width > 0 ? box.width / child.width : 1;
+      const csy = child.height > 0 ? box.height / child.height : 1;
+      const inner = csx !== 1 || csy !== 1 ? scaledContent(doc, child, csx, csy) : { props: {}, children: [] };
+      children.push({ type: 'set', id, props: { ...box, ...inner.props } }, ...inner.children);
+    }
+    return { props: {}, children };
+  }
   if (node.type === 'group') {
-    // A group's children scale with it (a frame's stay put, like Figma's default constraints).
+    // A group's children scale with it.
     const children: Op[] = [];
     for (const id of node.children) {
       const child = getNode(doc, id);
@@ -127,7 +161,7 @@ export function resizeNode(doc: Drawing, id: string, handle: Handle, pointer: Ve
   const node = getNode(doc, id);
   if (!node || node.locked) return [];
   const local = apply(invert(worldMatrix(doc, id)), pointer);
-  const box = resizeBox({ x: 0, y: 0, width: node.width, height: node.height }, handle, local, options);
+  const box = resizeBox({ x: 0, y: 0, width: node.width, height: node.height }, handle, local, { ...options, limits: node.limits });
   const { x, y } = placeBox(localMatrix(node), box);
   const sx = node.width > 0 ? box.width / node.width : 1;
   const sy = node.height > 0 ? box.height / node.height : 1;

@@ -28,6 +28,7 @@ import { BooleanButtons, ExportSection } from './DrawActions'
 import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
 import { BlendField, BrushFields, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
+import { ConstraintsSection, LimitsFields, takesConstraints } from './DrawConstraints'
 import { Bindable, ModesSection, StylePicker } from './DrawTokens'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -40,7 +41,7 @@ export function normalizeHex(value: string): string | null {
   return null
 }
 
-function Section({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
+export function Section({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
   const id = React.useId()
   return (
     <section aria-labelledby={id} className="border-b border-subtle px-4 py-3">
@@ -64,9 +65,12 @@ interface NumberFieldProps {
   /** A short visible label inside the field (X, W, °) */
   short?: string
   disabled?: boolean
+  /** The field may be emptied; this is called when it is */
+  onClear?: () => void
+  placeholder?: string
 }
 
-export function NumberField({ label, value, onCommit, min, max, step = 1, suffix, short, disabled }: NumberFieldProps) {
+export function NumberField({ label, value, onCommit, min, max, step = 1, suffix, short, disabled, onClear, placeholder }: NumberFieldProps) {
   const id = React.useId()
   const shown = value === null ? '' : String(r2(value))
   const [text, setText] = React.useState(shown)
@@ -75,6 +79,10 @@ export function NumberField({ label, value, onCommit, min, max, step = 1, suffix
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n))
   const commit = (raw: string) => {
     const n = Number(raw.replace(',', '.'))
+    if (raw.trim() === '' && onClear) {
+      if (value !== null) onClear()
+      return
+    }
     if (raw.trim() === '' || !Number.isFinite(n)) return setText(shown)
     onCommit(clamp(n))
   }
@@ -88,7 +96,7 @@ export function NumberField({ label, value, onCommit, min, max, step = 1, suffix
         inputMode="decimal"
         disabled={disabled}
         value={text}
-        placeholder={value === null ? '—' : undefined}
+        placeholder={placeholder ?? (value === null ? '—' : undefined)}
         onChange={e => setText(e.target.value)}
         onBlur={e => commit(e.target.value)}
         onKeyDown={e => {
@@ -100,7 +108,7 @@ export function NumberField({ label, value, onCommit, min, max, step = 1, suffix
             onCommit(next, merge.current)
           }
         }}
-        className={cn('h-control min-w-0 font-mono text-label-sm tabular-nums', short && 'pl-6', suffix && 'pr-6')}
+        className={cn('h-control min-w-0 font-mono text-label-sm tabular-nums', short && (short.length > 1 ? 'pl-8' : 'pl-6'), suffix && 'pr-6')}
       />
       {suffix && <span aria-hidden="true" className="pointer-events-none absolute right-2 text-label-sm text-tertiary">{suffix}</span>}
     </div>
@@ -139,7 +147,7 @@ export function ColorField({ label, paint, onChange }: { label: string; paint: S
   )
 }
 
-function Row({ children, label }: { children: React.ReactNode; label?: string }) {
+export function Row({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
     // Selects size to their longest option, so they're held to the column instead of pushing past it
     <div className={cn('grid items-center gap-2 [&>select]:w-full [&>select]:min-w-0', label ? 'grid-cols-[88px_minmax(0,1fr)]' : 'grid-cols-2')}>
@@ -230,6 +238,7 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
             </Bindable>
           ) : <span />}
         </Row>
+        {one && !locked && <LimitsFields editor={editor} node={one} />}
         {one?.type === 'frame' && (
           <label className="flex items-center justify-between gap-2 text-label text-secondary">
             {t('draw.inspector.clip')}
@@ -238,6 +247,7 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
         )}
       </Section>
 
+      {one && takesConstraints(doc, one) && <ConstraintsSection editor={editor} node={one} />}
       {one?.type === 'frame' && <ModesSection editor={editor} targetId={one.id} inherited />}
       {one?.type === 'frame' && <AutoLayoutSection editor={editor} frame={one} />}
       {one?.type === 'frame' && <LayoutGridSection editor={editor} frame={one} />}
@@ -297,7 +307,7 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
 }
 
 /** Width and height typed for one layer, scaling its content the way a handle drag would */
-function sizeOps(doc: DrawingEditor['doc'], node: DrawNode, width: number, height: number): Op[] {
+export function sizeOps(doc: DrawingEditor['doc'], node: DrawNode, width: number, height: number): Op[] {
   const handle = width !== node.width && height !== node.height ? 'se' : width !== node.width ? 'e' : 's'
   // The handle drag that lands on this size, in the layer's own frame
   return resizeSelectionLocal(doc, node, handle, { x: width, y: height })

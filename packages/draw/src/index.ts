@@ -34,3 +34,4 @@ export * from './tokens/styles.ts';
 export * from './tokens/css.ts';
 export * from './tokens/dtcg.ts';
 export * from './ai/tokens-spec.ts';
+export * from './geometry/constraints.ts';
