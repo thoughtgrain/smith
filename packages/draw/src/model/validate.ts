@@ -148,6 +148,7 @@ class Reader {
       return {
         type,
         pattern: this.oneOf(o.pattern, `${path}.pattern`, PATTERNS),
+        ...(o.source !== undefined ? { source: this.str(o.source, `${path}.source`, 64) } : {}),
         color: this.hex(o.color, `${path}.color`),
         background: o.background === null ? null : this.hex(o.background, `${path}.background`),
         scale: this.num(o.scale, `${path}.scale`, 1, 2000),

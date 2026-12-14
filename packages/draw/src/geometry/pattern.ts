@@ -46,10 +46,26 @@ export function patternTileMarkup(p: Pick<PatternPaint, 'pattern' | 'color'>): s
   }
 }
 
-/** A `<pattern>` paint server in user space: one tile `scale` across, turned by `angle` */
-export function patternMarkup(id: string, p: PatternPaint): string {
+/** A layer drawn as SVG at its own top-left, ready to be a pattern's tile */
+export interface LayerTile {
+  markup: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * A `<pattern>` paint server in user space: one tile `scale` across, turned by `angle`. With a
+ * layer tile the tile is that layer, scaled to `scale` wide and as tall as its proportions make it.
+ */
+export function patternMarkup(id: string, p: PatternPaint, tile?: LayerTile): string {
   const s = Math.max(1, p.scale);
   const turn = p.angle ? ` patternTransform="rotate(${n(p.angle)})"` : '';
+  if (tile && tile.width > 0 && tile.height > 0) {
+    const k = s / tile.width;
+    const h = Math.max(1, tile.height * k);
+    const bg = p.background ? `<rect width="${n(s)}" height="${n(h)}" fill="${p.background}"/>` : '';
+    return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${n(s)}" height="${n(h)}"${turn}>${bg}<g transform="scale(${n(k)})">${tile.markup}</g></pattern>`;
+  }
   const bg = p.background ? `<rect width="${n(s)}" height="${n(s)}" fill="${p.background}"/>` : '';
   return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${n(s)}" height="${n(s)}"${turn}>${bg}<g transform="scale(${n(s)})">${patternTileMarkup(p)}</g></pattern>`;
 }
@@ -58,8 +74,8 @@ export function patternMarkup(id: string, p: PatternPaint): string {
  * The pattern over a whole `width` × `height` box as a standalone SVG, for CSS's background-image.
  * A rotated tiling only repeats in its own turned axes, so CSS gets the box itself, not a tile.
  */
-export function patternSvg(p: PatternPaint, width: number, height: number): string {
+export function patternSvg(p: PatternPaint, width: number, height: number, tile?: LayerTile): string {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(w)} ${n(h)}"><defs>${patternMarkup('p', p)}</defs><rect width="100%" height="100%" fill="url(#p)"${p.opacity < 1 ? ` opacity="${n(p.opacity)}"` : ''}/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(w)} ${n(h)}"><defs>${patternMarkup('p', p, tile)}</defs><rect width="100%" height="100%" fill="url(#p)"${p.opacity < 1 ? ` opacity="${n(p.opacity)}"` : ''}/></svg>`;
 }

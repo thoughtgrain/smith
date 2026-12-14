@@ -18,7 +18,7 @@ import { loopRings, strokeChains } from '../geometry/network.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
 import { localMatrix, worldBounds, worldMatrix } from '../geometry/transform.ts';
 import { svgFilter } from './effects.ts';
-import { patternMarkup } from '../geometry/pattern.ts';
+import { patternMarkup, type LayerTile } from '../geometry/pattern.ts';
 import { brushedStroke } from '../geometry/brush.ts';
 
 export interface SvgExportOptions {
@@ -26,6 +26,8 @@ export interface SvgExportOptions {
   assetHref?: (asset: string) => string | undefined;
   /** Measured lines per text layer id, when the view has wrapped them */
   lines?: Record<string, string[]>;
+  /** Layers being drawn as pattern tiles right now, so a pattern can't draw itself inside itself */
+  tileStack?: readonly string[];
 }
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000 + 0);
@@ -140,7 +142,7 @@ export function meshMarkup(p: MeshPaint, width: number, height: number): string 
 }
 
 /** One element per fill, then one per stroke, so stacked paints keep their order */
-function paintedShape(node: DrawNode): string {
+function paintedShape(node: DrawNode, doc: Drawing, options: SvgExportOptions): string {
   const open = geometry(node);
   // A path's strokes follow every edge, filled or not
   const lines = node.type === 'path' ? strokeData(node) : '';
@@ -151,7 +153,8 @@ function paintedShape(node: DrawNode): string {
     const id = `paint-${node.id}-${i}`;
     if (f.type === 'solid') out.push(`${open}${attrs(paintAttrs(f, 'fill'))}/>`);
     else if (f.type === 'pattern') {
-      out.push(`${patternMarkup(id, f)}${open}${attrs({ fill: `url(#${id})`, 'fill-opacity': f.opacity < 1 ? f.opacity : undefined })}/>`);
+      const tile = f.source ? layerTile(doc, f.source, options) : undefined;
+      out.push(`${patternMarkup(id, f, tile)}${open}${attrs({ fill: `url(#${id})`, 'fill-opacity': f.opacity < 1 ? f.opacity : undefined })}/>`);
     } else if (f.type === 'mesh') {
       out.push(`<clipPath${attrs({ id })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id})` })}>${meshMarkup(f, node.width, node.height)}</g>`);
     } else {
@@ -235,7 +238,7 @@ function nodeElement(doc: Drawing, node: DrawNode, transform: Matrix, options: S
       const kids = node.children.map(c => child(doc, c, options)).join('');
       const clipId = `clip-${node.id}`;
       const clip = node.clip && kids ? `<clipPath${attrs({ id: clipId })}>${geometry(node)}/></clipPath>` : '';
-      body = paintedShape(node) + clip + (clip ? `<g${attrs({ 'clip-path': `url(#${clipId})` })}>${kids}</g>` : kids);
+      body = paintedShape(node, doc, options) + clip + (clip ? `<g${attrs({ 'clip-path': `url(#${clipId})` })}>${kids}</g>` : kids);
       break;
     }
     case 'group':
@@ -250,7 +253,7 @@ function nodeElement(doc: Drawing, node: DrawNode, transform: Matrix, options: S
       break;
     }
     default:
-      body = paintedShape(node);
+      body = paintedShape(node, doc, options);
   }
   if (!body) return '';
   const filterId = `fx-${node.id}`;
@@ -263,6 +266,25 @@ function nodeElement(doc: Drawing, node: DrawNode, transform: Matrix, options: S
   return wrap
     ? `<g${attrs({ transform: isIdentity ? undefined : toSvg(transform), opacity: node.opacity < 1 ? node.opacity : undefined, style: blend })}>${filter}${body}</g>`
     : body;
+}
+
+/**
+ * A layer drawn at its own top-left corner, to repeat as a pattern's tile. Undefined when the
+ * layer is gone, or when it's already being drawn as a tile further up (a pattern inside its own
+ * tile), so the caller falls back to the built-in tile instead of recursing forever.
+ */
+export function layerTile(doc: Drawing, id: string, options: SvgExportOptions = {}): LayerTile | undefined {
+  const stack = options.tileStack ?? [];
+  if (stack.includes(id) || stack.length >= 4) return undefined;
+  const node = getNode(doc, id);
+  if (!node) return undefined;
+  const inner = { ...options, tileStack: [...stack, id] };
+  if (node.type === 'frame') {
+    return { markup: nodeElement(doc, { ...node, visible: true }, IDENTITY, inner), width: node.width, height: node.height };
+  }
+  const b = worldBounds(doc, id);
+  const markup = `<g${attrs({ transform: `translate(${n(-b.x)} ${n(-b.y)})` })}>${nodeElement(doc, { ...node, visible: true }, worldMatrix(doc, id), inner)}</g>`;
+  return { markup, width: b.width, height: b.height };
 }
 
 function child(doc: Drawing, id: string, options: SvgExportOptions): string {

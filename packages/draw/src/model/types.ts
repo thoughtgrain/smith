@@ -84,7 +84,14 @@ export type PatternKind = (typeof PATTERNS)[number];
  */
 export interface PatternPaint {
   type: 'pattern';
+  /** The built-in tile; also what shows when `source` is missing or would loop */
   pattern: PatternKind;
+  /**
+   * A layer on the canvas to use as the tile instead (Figma Draw's "use layer as pattern"). The
+   * fill points at it, so editing the layer changes every fill that uses it. `scale` is then the
+   * tile's width; its height follows the layer's proportions.
+   */
+  source?: string;
   color: Hex;
   background: Hex | null;
   scale: number;

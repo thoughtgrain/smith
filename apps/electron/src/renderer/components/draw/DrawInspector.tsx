@@ -308,6 +308,17 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
   const fillLabel = (i: number) => t('draw.inspector.fillN', { n: i + 1 })
   const strokeLabel = (i: number) => t('draw.inspector.strokeN', { n: i + 1 })
   const isText = first.type === 'text'
+  // Layers a pattern can repeat: anything but the layer itself and what it sits inside (those would loop)
+  const tileLayers = React.useMemo(() => {
+    const doc = editor.doc
+    const above = new Set<string>()
+    for (let n = getNode(doc, first.parent); n; n = getNode(doc, n.parent)) above.add(n.id)
+    return Object.values(doc.nodes)
+      .filter(n => n.id !== first.id && !above.has(n.id) && n.type !== 'text')
+      .sort((a, b) => (a.type === 'frame' ? 0 : 1) - (b.type === 'frame' ? 0 : 1) || a.name.localeCompare(b.name))
+      .slice(0, 300)
+      .map(n => ({ id: n.id, name: n.name, width: n.width }))
+  }, [editor.doc, first.id, first.parent])
 
   return (
     <>
@@ -332,6 +343,7 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
                 height={first.height}
                 editing={editor.paintEdit?.id === first.id && editor.paintEdit.index === i}
                 onEditOnCanvas={on => editor.setPaintEdit(on ? { id: first.id, index: i } : null)}
+                tileLayers={tileLayers}
                 onChange={(p, m) => editAll(n => ({ fills: n.fills.map((x, j) => (j === i ? p : x)) }), t('draw.action.fill'), m)}
               />
             </div>

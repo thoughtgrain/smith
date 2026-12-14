@@ -109,7 +109,7 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Brushes on any stroke | Part | 3 | Path layers today; rectangles and ellipses next (their outline as a network) |
 | Custom brushes from a drawn shape | Build | 3 | |
 | Variable width tool | Build | 3 | Drag widths at points along a stroke |
-| Pattern fill | Part | 3 | Eight built-in tiles with colour, background, size and angle; a layer as the tile is next |
+| Pattern fill | Have | | Eight built-in tiles, or any layer on the canvas as the tile (live, loop-guarded); colour, background, size, angle |
 | Noise effect (mono, duo) | Have | | SVG filter on the canvas and SVG; a grain layer in CSS |
 | Texture effect | Have | | Displacement in SVG; CSS has no equivalent, so the export says so |
 | Progressive blur | Build | 3 | |

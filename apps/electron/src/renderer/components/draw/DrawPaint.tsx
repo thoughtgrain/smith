@@ -61,9 +61,11 @@ interface Props {
   height: number
   editing: boolean
   onEditOnCanvas: (on: boolean) => void
+  /** Layers a pattern fill can use as its tile */
+  tileLayers?: { id: string; name: string; width: number }[]
 }
 
-export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear', 'radial', 'mesh', 'pattern'], width, height, editing, onEditOnCanvas }: Props) {
+export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear', 'radial', 'mesh', 'pattern'], width, height, editing, onEditOnCanvas, tileLayers = [] }: Props) {
   const { t } = useTranslation()
   const kindId = React.useId()
   const pct = (n: number) => Math.round(n * 1000) / 10
@@ -91,7 +93,7 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
     )
   }
 
-  if (paint.type === 'pattern') return <PatternFields label={label} paint={paint} onChange={onChange} kindSelect={kindSelect} />
+  if (paint.type === 'pattern') return <PatternFields label={label} paint={paint} onChange={onChange} kindSelect={kindSelect} tileLayers={tileLayers} />
 
   if (paint.type === 'mesh') {
     const m = paint
@@ -195,14 +197,36 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
  * A pattern fill: the tile as a picker of small previews (radio buttons, each named), its colour
  * and background, tile size and angle.
  */
-function PatternFields({ label, paint, onChange, kindSelect }: { label: string; paint: PatternPaint; onChange: (p: Paint, merge?: string) => void; kindSelect: React.ReactNode }) {
+function PatternFields({ label, paint, onChange, kindSelect, tileLayers }: { label: string; paint: PatternPaint; onChange: (p: Paint, merge?: string) => void; kindSelect: React.ReactNode; tileLayers: { id: string; name: string; width: number }[] }) {
   const { t } = useTranslation()
+  const tileId = React.useId()
+  const missing = !!paint.source && !tileLayers.some(l => l.id === paint.source)
   // Preview tiles need ids unique on the page (several fields can show at once); useId's colons don't work in url(#…)
   const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
     <div className="flex flex-col gap-1.5">
       {kindSelect}
-      <div role="radiogroup" aria-label={t('draw.paint.patternOf', { name: label })} className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
+        <label htmlFor={tileId} className="text-label text-secondary">{t('draw.paint.tile')}</label>
+        <select id={tileId} className={`${SELECT} w-full`} value={paint.source ?? ''}
+          onChange={e => {
+            const source = e.target.value || undefined
+            // A layer tile starts at the layer's own width, so it repeats at the size it was drawn
+            const layer = tileLayers.find(l => l.id === source)
+            onChange({ ...paint, source, ...(layer ? { scale: Math.max(2, Math.round(layer.width)) } : {}) })
+          }}>
+          <option value="">{t('draw.paint.tileBuiltIn')}</option>
+          {missing && <option value={paint.source}>{t('draw.paint.tileMissing')}</option>}
+          {tileLayers.length > 0 && (
+            <optgroup label={t('draw.paint.tileLayers')}>
+              {tileLayers.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </optgroup>
+          )}
+        </select>
+      </div>
+      {missing && <p role="status" className="text-caption text-secondary">{t('draw.paint.tileMissingHint')}</p>}
+      {paint.source && !missing && <p className="text-caption text-tertiary">{t('draw.paint.tileHint')}</p>}
+      <div role="radiogroup" aria-label={t('draw.paint.patternOf', { name: label })} hidden={!!paint.source && !missing} className="grid grid-cols-4 gap-1">
         {PATTERNS.map(k => (
           <button
             key={k}
@@ -221,8 +245,11 @@ function PatternFields({ label, paint, onChange, kindSelect }: { label: string; 
           </button>
         ))}
       </div>
-      <ColorField label={t('draw.paint.patternColorOf', { name: label })} paint={{ type: 'solid', color: paint.color, opacity: paint.opacity }}
-        onChange={(c, merge) => onChange({ ...paint, color: c.color, opacity: c.opacity }, merge)} />
+      {/* A layer tile brings its own colours, so the tile colour only matters for the built-in tiles */}
+      {(!paint.source || missing) && (
+        <ColorField label={t('draw.paint.patternColorOf', { name: label })} paint={{ type: 'solid', color: paint.color, opacity: paint.opacity }}
+          onChange={(c, merge) => onChange({ ...paint, color: c.color, opacity: c.opacity }, merge)} />
+      )}
       {paint.background ? (
         <div className="flex items-center gap-1">
           <div className="min-w-0 flex-1">

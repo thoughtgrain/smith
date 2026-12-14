@@ -8,7 +8,11 @@
  * over the average color: close, not exact, and the export says so.
  */
 
-import type { Paint } from '../model/types.ts';
+import type { Paint, PatternPaint } from '../model/types.ts';
+import type { LayerTile } from '../geometry/pattern.ts';
+
+/** Looks up a pattern fill's layer tile, when the caller has the drawing */
+export type TileResolver = (p: PatternPaint) => LayerTile | undefined;
 import { linearAngle, meshPoint, sortedStops } from '../geometry/mesh.ts';
 import { patternSvg } from '../geometry/pattern.ts';
 
@@ -23,7 +27,7 @@ export function cssColor(hex: string, opacity: number): string {
 const pct = (n: number) => `${Math.round(n * 10000) / 100}%`;
 
 /** One paint as a CSS image, for `background`. `width` and `height` are the layer's. */
-export function paintImage(p: Paint, width = 100, height = 100): string {
+export function paintImage(p: Paint, width = 100, height = 100, tiles?: TileResolver): string {
   if (p.type === 'solid') {
     const c = cssColor(p.color, p.opacity);
     return `linear-gradient(${c}, ${c})`;
@@ -46,7 +50,7 @@ export function paintImage(p: Paint, width = 100, height = 100): string {
   }
   if (p.type === 'pattern') {
     // The pattern over the whole box, as an SVG image stretched to it (exact, rotation included)
-    const svg = patternSvg(p, width, height);
+    const svg = patternSvg(p, width, height, tiles?.(p));
     return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}") 0 0 / 100% 100% no-repeat`;
   }
   // Mesh: a soft glow of each point's color over the average
@@ -68,7 +72,7 @@ export function paintImage(p: Paint, width = 100, height = 100): string {
   return glows.join(', ');
 }
 
-export function paintCss(paints: readonly Paint[], as: 'background' | 'color', width = 100, height = 100): Record<string, string | undefined> {
+export function paintCss(paints: readonly Paint[], as: 'background' | 'color', width = 100, height = 100, tiles?: TileResolver): Record<string, string | undefined> {
   const visible = paints.filter(p => p.opacity > 0);
   if (as === 'color') {
     // Text and strokes take one color: the top paint's, or its first stop's
@@ -81,5 +85,5 @@ export function paintCss(paints: readonly Paint[], as: 'background' | 'color', w
   }
   if (visible.length === 0) return {};
   if (visible.length === 1 && visible[0]!.type === 'solid') return { 'background-color': cssColor(visible[0]!.color, visible[0]!.opacity) };
-  return { background: [...visible].reverse().map(p => paintImage(p, width, height)).join(', ') };
+  return { background: [...visible].reverse().map(p => paintImage(p, width, height, tiles)).join(', ') };
 }

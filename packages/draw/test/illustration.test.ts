@@ -162,3 +162,54 @@ describe('SVG path data', () => {
     expect(parseDrawing(JSON.parse(JSON.stringify(d))).ok).toBe(true);
   });
 });
+
+describe('a layer as the pattern tile', () => {
+  function scene() {
+    const { doc, page, id } = fixture();
+    const motif = make.frame(page, { x: 600, y: 0, width: 20, height: 10, name: 'Motif' }, id);
+    motif.fills = [{ type: 'solid', color: '#ffffff', opacity: 1 }];
+    let d = add(doc, motif);
+    const dot = make.ellipse(motif.id, { x: 5, y: 2, width: 6, height: 6, name: 'Dot' }, id);
+    dot.fills = [{ type: 'solid', color: '#c4185a', opacity: 1 }];
+    d = add(d, dot);
+    const card = make.frame(page, { width: 200, height: 100, name: 'Card' }, id);
+    card.fills = [{ type: 'pattern', pattern: 'dots', source: motif.id, color: '#000000', background: null, scale: 40, angle: 0, opacity: 1 }];
+    d = add(d, card);
+    return { d, motif, dot, card };
+  }
+
+  test('the tile is the layer, scaled to the pattern size and keeping its proportions', () => {
+    const { d, card } = scene();
+    const svg = exportSvg(d, card.id);
+    expect(svg).toContain('patternUnits="userSpaceOnUse" width="40" height="20"');
+    expect(svg).toContain('<g transform="scale(2)">');
+    expect(svg).toContain('#c4185a');
+  });
+
+  test('editing the layer changes the fill', () => {
+    const { d, card, dot } = scene();
+    const after = apply(d, { type: 'set', id: dot.id, props: { fills: [{ type: 'solid', color: '#2f6b4f', opacity: 1 }] } });
+    expect(exportSvg(after, card.id)).toContain('#2f6b4f');
+  });
+
+  test('a deleted layer falls back to the built-in tile', () => {
+    const { d, card } = scene();
+    const gone = { ...d, nodes: { ...d.nodes, [card.id]: { ...d.nodes[card.id]!, fills: [{ type: 'pattern' as const, pattern: 'checks' as const, source: 'nope', color: '#111111', background: null, scale: 10, angle: 0, opacity: 1 }] } } };
+    expect(exportSvg(gone, card.id)).toContain('<rect x="0" y="0" width="0.5" height="0.5" fill="#111111"/>');
+  });
+
+  test('a pattern inside its own tile stops after one level instead of looping', () => {
+    const { d, motif } = scene();
+    const looped = apply(d, { type: 'set', id: motif.id, props: { fills: [{ type: 'pattern', pattern: 'lines', source: motif.id, color: '#222222', background: null, scale: 10, angle: 0, opacity: 1 }] } });
+    const svg = exportSvg(looped, motif.id);
+    expect(svg).toContain('fill="#222222"');
+    expect(svg.length).toBeLessThan(20_000);
+  });
+
+  test('CSS gets the layer tile in its image, and the source survives a save', () => {
+    const { d, card } = scene();
+    const css = exportHtml(d, card.id).css;
+    expect(css).toContain('%23c4185a');
+    expect(parseDrawing(JSON.parse(JSON.stringify(d))).ok).toBe(true);
+  });
+});

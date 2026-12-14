@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import {
-  brushedStroke, getNode, gridBands, gridLines, localMatrix, patternMarkup, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
+  brushedStroke, getNode, gridBands, gridLines, layerTile, localMatrix, patternMarkup, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
   type Drawing, type DrawNode, type FrameNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
 } from '@craft-agent/draw'
 import { layoutText } from './text-layout'
@@ -94,7 +94,7 @@ function strokeShape(node: DrawNode): ((props: React.SVGProps<SVGElement>) => Re
   return d ? p => <path d={d} {...(p as React.SVGProps<SVGPathElement>)} /> : null
 }
 
-function Painted({ node }: { node: DrawNode }) {
+function Painted({ node, ctx }: { node: DrawNode; ctx: RenderContext }) {
   const outline = shape(node)
   const lines = strokeShape(node)
   if (!outline && !lines) return null
@@ -110,7 +110,7 @@ function Painted({ node }: { node: DrawNode }) {
           // The same <pattern> markup the SVG export writes (packages/draw geometry/pattern.ts)
           return (
             <React.Fragment key={`f${i}`}>
-              <defs dangerouslySetInnerHTML={{ __html: patternMarkup(id, f) }} />
+              <defs dangerouslySetInnerHTML={{ __html: patternMarkup(id, f, f.source ? layerTile(ctx.doc, f.source, { assetHref: a => ctx.assets[a] }) : undefined) }} />
               {outline({ fill: `url(#${id})`, fillOpacity: f.opacity < 1 ? f.opacity : undefined })}
             </React.Fragment>
           )
@@ -225,7 +225,7 @@ export const NodeView = React.memo(function NodeView({ node, ctx }: ViewProps) {
       const outline = shape(node)!
       body = (
         <>
-          <Painted node={node} />
+          <Painted node={node} ctx={ctx} />
           {node.clip && <clipPath id={clipId}>{outline({})}</clipPath>}
           <g clipPath={node.clip ? `url(#${clipId})` : undefined}>
             <Children ids={node.children} ctx={ctx} />
@@ -249,7 +249,7 @@ export const NodeView = React.memo(function NodeView({ node, ctx }: ViewProps) {
       break
     }
     default:
-      body = <Painted node={node} />
+      body = <Painted node={node} ctx={ctx} />
   }
   // Shadows and layer blur go through the same SVG filter the export writes; background blur
   // needs what's behind the layer, which an SVG filter can't see, so the canvas leaves it out
@@ -268,7 +268,12 @@ export const NodeView = React.memo(function NodeView({ node, ctx }: ViewProps) {
   )
 }, (a, b) =>
   a.node === b.node && a.ctx.assets === b.ctx.assets && a.ctx.editingText === b.ctx.editingText && a.ctx.showGrids === b.ctx.showGrids &&
-  (!('children' in a.node) || a.ctx.doc === b.ctx.doc))
+  // Containers redraw with the drawing; so does a layer whose pattern tile is another layer, since editing that layer changes it
+  ((!('children' in a.node) && !usesLayerTile(a.node)) || a.ctx.doc === b.ctx.doc))
+
+function usesLayerTile(node: DrawNode): boolean {
+  return node.fills.some(f => f.type === 'pattern' && !!f.source)
+}
 
 /** A frame's layout grids, over its content like Figma draws them. Bands are tinted; square grids are hairlines. */
 function Grids({ node }: { node: FrameNode }) {

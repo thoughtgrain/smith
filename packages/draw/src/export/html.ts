@@ -18,8 +18,9 @@
  */
 
 import { getNode } from '../model/tree.ts';
-import { inFlow, type Drawing, type DrawNode, type FrameNode, type Radius, type TextNode } from '../model/types.ts';
-import { pathData, strokeData, escapeXml } from './svg.ts';
+import { inFlow, type Drawing, type DrawNode, type FrameNode, type PatternPaint, type Radius, type TextNode } from '../model/types.ts';
+import { patternMarkup } from '../geometry/pattern.ts';
+import { pathData, strokeData, escapeXml, layerTile } from './svg.ts';
 import { cssEffects, noiseBackground } from './effects.ts';
 import { brushedStroke } from '../geometry/brush.ts';
 import { sizingOf } from '../layout/autolayout.ts';
@@ -143,7 +144,9 @@ class Writer {
 
   box(node: DrawNode): Record<string, string | undefined> {
     const d: Record<string, string | undefined> = {};
-    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background', node.width, node.height));
+    // A pattern with a layer tile needs the drawing to draw that layer (svg.ts layerTile)
+    const tiles = (p: PatternPaint) => (p.source ? layerTile(this.doc, p.source, { assetHref: this.options.assetHref }) : undefined);
+    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background', node.width, node.height, tiles));
     const stroke = node.type !== 'path' && node.type !== 'text' ? node.strokes.find(s => s.width > 0) : undefined;
     if (stroke) {
       // An outline sits outside the box, so pulling it in by the full width makes an inside stroke,
@@ -250,7 +253,15 @@ class Writer {
         const w = Math.max(node.width, 0.01);
         const h = Math.max(node.height, 0.01);
         // Fill and stroke are separate paths: a vector network's strokes follow every edge, its fill only the filled regions
-        const fillPath = d && fill !== 'none' ? `<path d="${d}" fill="${fill}" fill-rule="${node.fillRule}"/>` : '';
+        // A pattern fill on a vector stays a pattern: its <pattern> goes inside the inline SVG
+        const top = node.fills[node.fills.length - 1];
+        const patternId = `${cls}-pattern`;
+        const patternDefs = top?.type === 'pattern'
+          ? `<defs>${patternMarkup(patternId, top, top.source ? layerTile(this.doc, top.source, { assetHref: this.options.assetHref }) : undefined)}</defs>`
+          : '';
+        const fillPath = d && fill !== 'none'
+          ? `${patternDefs}<path d="${d}" fill="${patternDefs ? `url(#${patternId})` : fill}"${patternDefs && top!.opacity < 1 ? ` fill-opacity="${top!.opacity}"` : ''} fill-rule="${node.fillRule}"/>`
+          : '';
         // Brushes and wobbles draw their own geometry (geometry/brush.ts), the same as the canvas
         const brushed = s ? brushedStroke(node, s, node.id, node.strokes.indexOf(s)) : null;
         const lines = stroke && !brushed ? strokeData(node) : '';
