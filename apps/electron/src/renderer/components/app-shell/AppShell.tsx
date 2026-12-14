@@ -124,6 +124,7 @@ import {
   isFeedNavigation,
   isWorkbenchNavigation,
   isDrawNavigation,
+  isShoppingNavigation,
   type NavigationState,
 } from "@/contexts/NavigationContext"
 import type { SettingsSubpage } from "../../../shared/types"
@@ -352,7 +353,7 @@ function AppShellContent({
   // Pages behaves the same way: both the library grid and an open page render
   // full-width in the content area — there is no pages navigator list. So does Workbench,
   // which lays out its own layers, canvas and inspector (docs/workbench/plan.md).
-  const isPagesView = isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState)
+  const isPagesView = isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
 
   // Derive source filter from navigation state (only when in sources navigator)
   const sourceFilter: SourceFilter | null = isSourcesNavigation(navState) ? navState.filter ?? null : null
@@ -2054,6 +2055,11 @@ function AppShellContent({
       return t("sidebar.draw")
     }
 
+    // Shopping: full width too
+    if (isShoppingNavigation(navState)) {
+      return t("sidebar.shopping")
+    }
+
     // Writing navigator: the section, or the folder's own name
     if (isWritingNavigation(navState)) {
       return folderName(navState.section) ?? t(writingSectionInfo(navState.section).labelKey)
@@ -2415,6 +2421,13 @@ function AppShellContent({
       icon: <Glyph name="pen-nib" className="h-3.5 w-3.5" />,
       variant: isDrawNavigation(navState) ? "default" : "ghost",
       onClick: () => navigate(routes.view.draw()),
+    }] satisfies SidebarNavItem[]),
+    ...(!smithModules.shopping ? [] : [{
+      id: "nav:shopping",
+      title: t("sidebar.shopping"),
+      icon: <Glyph name="bag" className="h-3.5 w-3.5" />,
+      variant: isShoppingNavigation(navState) ? "default" : "ghost",
+      onClick: () => navigate(routes.view.shopping()),
     }] satisfies SidebarNavItem[]),
     {
       id: "nav:pages",

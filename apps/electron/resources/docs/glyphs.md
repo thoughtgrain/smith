@@ -13,7 +13,7 @@ the sidebar and choose Change Icon.
 Pick by what the thing *does* (`mail` for an inbox source, `bug` for a triage skill, `waiting` for a
 blocked status), not by brand: a service's own logo still comes from its favicon URL.
 
-## The 214 names
+## The 215 names
 
 - `activity`
 - `agent`
@@ -28,6 +28,7 @@ blocked status), not by brand: a service's own logo still comes from its favicon
 - `authorship`
 - `automation`
 - `awake`
+- `bag`
 - `bee`
 - `bell`
 - `bold`

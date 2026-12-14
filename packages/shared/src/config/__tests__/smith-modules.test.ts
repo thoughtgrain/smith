@@ -30,7 +30,7 @@ function run(script: string, env: Record<string, string> = {}): { out: unknown; 
 }
 
 /** Writing, Workbench and Feed: on unless turned off */
-const FEATURES_ON = { writing: true, workbench: true, draw: true, feed: true };
+const FEATURES_ON = { writing: true, workbench: true, draw: true, shopping: true, feed: true };
 
 function cleanup(dir: string) {
   rmSync(dir, { recursive: true, force: true });

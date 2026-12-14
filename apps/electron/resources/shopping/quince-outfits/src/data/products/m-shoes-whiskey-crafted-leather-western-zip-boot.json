@@ -1,0 +1,18 @@
+{
+  "g": "m",
+  "slot": "shoes",
+  "color": "Whiskey",
+  "name": "Crafted Leather Western Zip Boot",
+  "hex": "#8a5428",
+  "price": 175,
+  "url": "https://www.quince.com/mens/crafted-leather-zip-boot?color=whiskey&gender=men",
+  "f": 3,
+  "sea": "mc",
+  "fam": "e",
+  "bare": false,
+  "catLink": false,
+  "status": "active",
+  "source": "seed",
+  "lastSeen": "2026-12-12",
+  "updated": "2026-12-12"
+}

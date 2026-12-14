@@ -1,0 +1,16 @@
+{
+  "name": "Weekend: camel coat and denim",
+  "g": "w",
+  "o": "weekend",
+  "w": "c",
+  "p": "e",
+  "ids": {
+    "jacket": "w-jacket-caramel-wool-cashmere-cocoon-coat",
+    "layer": null,
+    "shirt": "w-shirt-stone-ivory-lightweight-baby-alpaca-turtleneck",
+    "pants": "w-pants-atlantic-blue-luna-stretch-relaxed-straight-jeans",
+    "socks": "w-socks-brown-cashmere-trouser-sock",
+    "shoes": "w-shoes-espresso-brown-italian-leather-heeled-ankle-boot"
+  },
+  "created": "2026-12-12"
+}

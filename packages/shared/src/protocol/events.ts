@@ -9,6 +9,7 @@ import type { LoadedSkill } from '../skills/types'
 import type { LoadedProject } from '../projects/types'
 import type { LoadedPage } from '../pages/types'
 import type { DrawingSummary } from '../drawings/types'
+import type { ShoppingJobEvent } from '../shopping/types'
 import type { WritingChangedEvent } from '../writing/types'
 import type { FeedChangedEvent } from '../feed/types'
 import type { PrWatchSessionState } from './pr-watch'
@@ -38,6 +39,8 @@ export interface BroadcastEventMap {
   [RPC_CHANNELS.pages.CHANGED]: [workspaceId: string, pages: LoadedPage[]]
   /** The drawing that changed, when one did (null after a trash) */
   [RPC_CHANNELS.draw.CHANGED]: [workspaceId: string, drawings: DrawingSummary[], slug: string | null]
+  /** A Shopping background job (an outfit maker task, a publish) ended */
+  [RPC_CHANNELS.shopping.JOB]: [event: ShoppingJobEvent]
   // PR watcher: to the subscribing client only
   [RPC_CHANNELS.prWatch.CHANGED]: [sessionId: string, state: PrWatchSessionState]
   [RPC_CHANNELS.tasks.GENERATED]: [workspaceId: string, result: TaskGenerateResult]

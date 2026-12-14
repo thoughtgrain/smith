@@ -1,0 +1,192 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadLooks, loadProducts, embed, href } from '../lib/data';
+import { missingPieces } from '../lib/looks';
+import { OCCASIONS, PALETTES, WARDROBES, WEATHER } from '../lib/types';
+
+const products = (await loadProducts()).filter((p) => p.status !== 'draft');
+const looks = await loadLooks();
+const index = Object.fromEntries(products.map((p) => [p.id, p]));
+const flagged = looks.filter((l) => missingPieces(l, index).length).length;
+const inStock = products.filter((p) => p.status === 'active').length;
+const groups: [string, string, [string, string, ...unknown[]][]][] = [
+  ['g', 'Wardrobe', WARDROBES], ['o', 'Occasion', OCCASIONS], ['w', 'Weather', WEATHER], ['p', 'Palette', PALETTES],
+];
+---
+<Base title="Build" current="build" flagged={flagged} count={inStock}>
+  <div class="wrap pdp" id="build-root" data-base={href('')}>
+    <div class="stagecol">
+      <section class="stage" aria-labelledby="lt" aria-describedby="stage-help">
+        <p id="stage-help" class="sr">Select a piece to change its color, swap it, lock it or remove it.</p>
+        <div class="flatlay" id="flatlay"></div>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Pieces in this look" id="tabs"></div>
+      <section class="tray" id="tray" role="tabpanel" aria-live="polite"></section>
+    </div>
+
+    <aside class="panel">
+      <p class="crumb">Build a look</p>
+      <h1 id="lt">Your look</h1>
+      <p class="sum"><span class="price big" id="total">$0</span><span class="msg" id="count"></span></p>
+      <ul class="why" id="why"></ul>
+
+      <form id="ctrl" class="ctrl" aria-label="Outfit settings">
+        {groups.map(([k, l, opts]) => (
+          <fieldset>
+            <legend>{l}</legend>
+            <div class="chips">
+              {opts.map(([v, t]) => (<label><input type="radio" name={k} value={v} /><span>{t}</span></label>))}
+            </div>
+          </fieldset>
+        ))}
+        <button type="submit" class="btn pri block go">Shuffle the look</button>
+      </form>
+
+      <div class="acts">
+        <button class="btn block" type="button" id="save">Save look</button>
+        <button class="btn pri block" type="button" id="upd" hidden>Update look</button>
+        <button class="link" type="button" id="copy">Copy shopping list</button>
+        <span class="msg" id="msg" role="status"></span>
+      </div>
+      <p class="editing" id="editing" hidden></p>
+      <details class="how">
+        <summary>How pieces are chosen</summary>
+        <p>Each piece is scored on how dressy it is for the occasion, whether it suits the weather, and how its color sits with the rest: one color story at most, with contrast between top and pants. Socks follow the trousers with dress shoes and the shoe with casual ones. Bags scale with the day: weekenders for travel, totes for work, small crossbodies for evenings. Locked pieces stay put when you shuffle.</p>
+      </details>
+    </aside>
+  </div>
+
+  <section class="wrap more" aria-labelledby="mh">
+    <div class="mh"><h2 id="mh">More ways to wear it</h2><p class="msg">Same settings, keeping anything you've locked.</p></div>
+    <div class="alts" id="alts"></div>
+  </section>
+
+  <div class="dock" aria-hidden="true">
+    <span class="price" id="dock-total">$0</span>
+    <button class="btn pri" type="button" id="dock-go" tabindex="-1">Shuffle</button>
+    <button class="btn" type="button" id="dock-save" tabindex="-1">Save</button>
+  </div>
+
+  <script type="application/json" id="catalog-data" set:html={embed(products)}></script>
+  <script type="application/json" id="looks-data" set:html={embed(looks)}></script>
+  <script>
+    import '../scripts/builder';
+  </script>
+</Base>
+
+<style>
+  .pdp { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 44px; padding-top: 28px; }
+  @media (max-width: 960px) { .pdp { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+  @media (hover: none) { :global(.flatlay) :global(.pc .pin) { display: none; } }
+
+  /* the flat-lay: one surface, pieces laid on it */
+  .stage { position: relative; }
+  :global(.flatlay) { position: relative; aspect-ratio: 1 / 1.02; overflow: hidden;
+    /* one flat surface, the same warm grey as the product shots, so their
+       backgrounds disappear into it (light in both color schemes on purpose) */
+    background: #ece7e1; color-scheme: light; }
+  :global(.flatlay) :global(.pc) { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .35s cubic-bezier(.2,.7,.2,1), filter .2s; }
+  :global(.flatlay) :global(.pc img) { width: 100%; height: auto; pointer-events: none; }
+  :global(.flatlay) :global(.pc img.photo) {
+    /* darken keeps whichever is darker, the garment or the surface, so a shot's
+       backdrop vanishes and pieces underneath show through it. Edges feather
+       out in case a shot's backdrop drifts from the surface color. */
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
+                linear-gradient(transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect; }
+  /* white and ivory pieces are as light as the surface, so darken would hide
+     them. They draw normally and go to the bottom of the pile, where darker
+     pieces can still blend over them. */
+  :global(.flatlay) :global(.pc:has(img.photo.light)) { z-index: 1 !important; }
+  /* the blend sits on the piece, not the img: each piece is its own stacking
+     context (transform + z-index), so an img-level blend never reaches the pile */
+  :global(.flatlay) :global(.pc:has(img.photo)) { mix-blend-mode: darken; }
+  :global(.flatlay) :global(.pc:has(img.photo.light)) { mix-blend-mode: normal; }
+  /* a drop shadow would trace the shot's rectangle, not the garment, so photo
+     pieces lift without one */
+  :global(.flatlay) :global(.pc:has(img.photo)) { filter: none !important; }
+  :global(.flatlay) :global(.pc:hover), :global(.flatlay) :global(.pc:focus-visible) { filter: drop-shadow(0 10px 14px rgb(40 32 20 / .18)); }
+  :global(.flatlay.has-sel) :global(.pc[aria-pressed='true']) { opacity: 1; filter: drop-shadow(0 14px 18px rgb(40 32 20 / .22)); translate: 0 -6px; }
+  :global(.flatlay) :global(.pc .pin) { position: absolute; left: 50%; bottom: 4%; transform: translate(-50%, 6px); white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; background: var(--bg); color: var(--ink); font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; box-shadow: 0 2px 10px rgb(0 0 0 / .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  :global(.flatlay) :global(.pc:hover .pin), :global(.flatlay) :global(.pc:focus-visible .pin) { opacity: 1; transform: translate(-50%, 0); }
+  :global(.flatlay) :global(.pc.gone img) { opacity: .4; filter: grayscale(.7); }
+  :global(.flatlay) :global(.empty) { position: absolute; inset: 0; display: grid; place-items: center; }
+
+  /* slot tabs */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 2px; scrollbar-width: none; }
+  .tabs :global(button) { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+  .tabs :global(button[aria-selected='true']) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+  .tabs :global(button i) { width: 28px; height: 28px; border-radius: 50%; display: block; border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+  .tabs :global(button.add) { padding-left: 14px; color: var(--mute); border-style: dashed; }
+
+  /* tray */
+  .tray { padding: 18px 0 0; }
+  .tray :global(.th) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 20px; }
+  .tray :global(.th h2) { font-size: 20px; font-weight: 600; }
+  .tray :global(.th .cl) { color: var(--mute); font-size: 14.5px; margin-top: 2px; }
+  .tray :global(.th .pr) { font-weight: 600; margin-top: 4px; }
+  .tray :global(.tools) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tray :global(.sw-row) { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; align-items: center; }
+  .tray :global(.sw-row .lbl) { font-size: 13px; font-weight: 600; margin-right: 4px; }
+  .tray :global(.swatch) { width: 32px; height: 32px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); cursor: pointer; padding: 0; position: relative; }
+  .tray :global(.swatch[aria-pressed='true']) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+  .tray :global(.swatch::after) { content: ''; position: absolute; inset: -6px; }
+  .tray :global(.rail-h) { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+  .tray :global(.rail-h h3) { font-size: 14px; font-weight: 600; }
+  .tray :global(.rail-h div) { display: flex; gap: 6px; }
+  .tray :global(.arrow) { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: 16px; }
+  .tray :global(.arrow:hover) { border-color: var(--ink); }
+  .tray :global(.rail) { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 0 6px; scrollbar-width: thin; }
+  .tray :global(.opt) { flex: 0 0 clamp(132px, 22%, 170px); scroll-snap-align: start; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--ink); }
+  .tray :global(.opt .tile) { aspect-ratio: 5 / 6; }
+  .tray :global(.opt .tile img) { object-fit: contain; padding: 8%; }
+  /* product shots already have their own margin and backdrop: fill the tile */
+  .tray :global(.opt .tile:has(img.photo)) { background: #ece7e1; }
+  .tray :global(.opt .tile img.photo) { object-fit: cover; padding: 0; }
+  .tray :global(.opt b) { display: block; font-size: 13.5px; font-weight: 600; margin-top: 8px; line-height: 1.3; }
+  .tray :global(.opt span) { display: block; font-size: 13px; color: var(--mute); }
+  .tray :global(.opt[aria-current='true'] .tile) { outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
+  .tray :global(.opt:hover .tile img) { transform: scale(1.04); }
+  .tray :global(.opt .tile img) { transition: transform .3s; }
+
+  /* panel */
+  .panel { position: sticky; top: 20px; align-self: start; }
+  @media (max-width: 960px) { .panel { position: static; } }
+  .panel h1 { font-size: clamp(28px, 3vw, 36px); }
+  .sum { margin: 10px 0 0; display: flex; align-items: baseline; gap: 10px; }
+  .big { font-size: 24px; font-weight: 600; }
+  .why { margin: 14px 0 0; padding: 0; list-style: none; font-size: 14.5px; border-top: 1px solid var(--line); }
+  .why :global(li) { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .why :global(li.bad) { color: var(--warn); font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; }
+  .go { margin-top: 4px; min-height: 50px; font-size: 15.5px; }
+  .acts { display: grid; gap: 8px; margin-top: 10px; justify-items: center; }
+  .acts .btn { width: 100%; }
+  .editing { font-size: 14px; background: var(--soft); padding: 10px 12px; margin: 10px 0 0; }
+  .how { margin-top: 16px; border-top: 1px solid var(--line); }
+  .how summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 48px; display: flex; align-items: center; }
+  .how p { margin: 0 0 12px; font-size: 14px; color: var(--mute); }
+
+  /* more looks */
+  .more { margin-top: 56px; }
+  .mh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--ink); padding-bottom: 12px; margin-bottom: 18px; }
+  .mh h2 { font-size: 24px; }
+  .mh p { margin: 0; }
+  .alts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .alts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .alts :global(button) { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+  .alts :global(.flatlay) { pointer-events: none; }
+  .alts :global(b) { display: block; margin-top: 10px; font-size: 14px; font-weight: 600; }
+  .alts :global(span.msg) { display: block; }
+  .alts :global(button:hover .flatlay) { filter: brightness(.98); }
+
+  /* phone dock */
+  .dock { display: none; }
+  @media (max-width: 960px) {
+    .dock { display: flex; position: sticky; bottom: 0; z-index: 5; gap: 8px; align-items: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); margin-top: 24px; }
+    .dock .price { font-weight: 700; font-size: 18px; margin-right: auto; }
+    .dock .btn { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { :global(.flatlay) :global(.pc) { transition: none; translate: none !important; } }
+</style>

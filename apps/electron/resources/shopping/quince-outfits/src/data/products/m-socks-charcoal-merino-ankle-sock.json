@@ -1,0 +1,18 @@
+{
+  "g": "m",
+  "slot": "socks",
+  "color": "Charcoal",
+  "name": "Merino Ankle Sock",
+  "hex": "#3d3d3f",
+  "price": 12,
+  "url": "https://www.quince.com/men/socks",
+  "f": 2,
+  "sea": "wmc",
+  "fam": "n",
+  "bare": false,
+  "catLink": true,
+  "status": "active",
+  "source": "seed",
+  "lastSeen": "2026-12-12",
+  "updated": "2026-12-12"
+}

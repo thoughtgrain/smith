@@ -38,6 +38,7 @@ import {
   isFeedNavigation,
   isWorkbenchNavigation,
   isDrawNavigation,
+  isShoppingNavigation,
 } from '@/contexts/NavigationContext'
 import { useSessionSelection, useIsMultiSelectActive, useSelectedIds, useSelectionCount } from '@/hooks/useSession'
 import { sourceSelection, skillSelection, automationSelection } from '@/hooks/useEntitySelection'
@@ -55,6 +56,7 @@ import { WritingPage } from '../writing/WritingPage'
 import { FeedPage } from '../feed/FeedPage'
 import { WorkbenchPage } from '../workbench/WorkbenchPage'
 import { DrawPage } from '../draw/DrawPage'
+import { ShoppingPage } from '../shopping/ShoppingPage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -424,6 +426,15 @@ export function MainContentPanel({
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
         {smithModules.draw ? <DrawPage navState={navState} /> : <FeatureOffPanel feature="draw" />}
+      </Panel>
+    )
+  }
+
+  // Shopping - full width: Ask, pickers, the watch board and the outfit maker
+  if (isShoppingNavigation(navState)) {
+    return wrapWithStoplight(
+      <Panel variant="grow" className={className}>
+        {smithModules.shopping ? <ShoppingPage navState={navState} /> : <FeatureOffPanel feature="shopping" />}
       </Panel>
     )
   }

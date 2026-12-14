@@ -25,6 +25,7 @@ import { registerWritingHandlers } from './writing'
 import { registerFeedHandlers } from './feed'
 import { registerWorkbenchHandlers } from './workbench'
 import { registerDrawHandlers } from './draw'
+import { registerShoppingHandlers } from './shopping'
 import { featureServer } from './feature-gate'
 import { registerSkillsHandlers } from './skills'
 import { registerSourcesHandlers } from './sources'
@@ -62,6 +63,7 @@ export function registerCoreRpcHandlers(
   registerFeedHandlers(featureServer(server, 'feed'), deps)
   registerWorkbenchHandlers(featureServer(server, 'workbench'), deps)
   registerDrawHandlers(featureServer(server, 'draw'), deps)
+  registerShoppingHandlers(featureServer(server, 'shopping'), deps)
   registerPrWatchHandlers(server, deps)
   registerCodingReposHandlers(server, deps)
   registerSkillsHandlers(server, deps)

@@ -562,6 +562,23 @@ export const RPC_CHANNELS = {
     PICK_READ: 'workbench:pickRead',
     PICK_STOP: 'workbench:pickStop',
   },
+  // Shopping (docs/shopping/plan.md): pickers and watches (pages), and the Quince outfit maker
+  shopping: {
+    LIST: 'shopping:list',
+    FREEZE: 'shopping:freeze',
+    UNFREEZE: 'shopping:unfreeze',
+    // Starts a price check in the background; the page's refresh pushes pages:changed when it's done
+    RECHECK: 'shopping:recheck',
+    QUINCE_STATUS: 'shopping:quinceStatus',
+    QUINCE_SETUP: 'shopping:quinceSetup',
+    // The next three start a job and return its id; the result comes as a JOB push
+    QUINCE_RUN: 'shopping:quinceRun',
+    QUINCE_PUBLISH: 'shopping:quincePublish',
+    QUINCE_CREATE_REPO: 'shopping:quinceCreateRepo',
+    QUINCE_PUBLISH_PREVIEW: 'shopping:quincePublishPreview',
+    // Pushed to the workspace when a background job ends
+    JOB: 'shopping:job',
+  },
   // Draw (docs/draw/plan.md): freeform drawings, one folder each in the workspace
   draw: {
     LIST: 'draw:list',

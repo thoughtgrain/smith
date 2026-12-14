@@ -1,0 +1,18 @@
+{
+  "g": "m",
+  "slot": "pants",
+  "color": "Sand Dune",
+  "name": "ProTech Golf Pants",
+  "hex": "#cdbb96",
+  "price": 52,
+  "url": "https://www.quince.com/men/protech-golf-pants?color=sand-dune&gender=men",
+  "f": 2,
+  "sea": "wm",
+  "fam": "e",
+  "bare": false,
+  "catLink": false,
+  "status": "active",
+  "source": "seed",
+  "lastSeen": "2026-12-12",
+  "updated": "2026-12-12"
+}

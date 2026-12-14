@@ -1,0 +1,163 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadLooks, loadProducts, loadSync, href, ghUrl, REPO, BRANCH } from '../lib/data';
+import { missingPieces } from '../lib/looks';
+import { SLOTS, SLOT_NAME, illustrationFor, imageFor, money, type Product } from '../lib/types';
+
+const all = await loadProducts();
+const index = Object.fromEntries(all.filter((p) => p.status !== 'draft').map((p) => [p.id, p]));
+const flagged = (await loadLooks()).filter((l) => missingPieces(l, index).length).length;
+const sync = await loadSync();
+const order = (p: Product) => `${p.g}${SLOTS.findIndex(([s]) => s === p.slot)}${p.color}${p.name}`;
+const products = all.sort((a, b) => order(a).localeCompare(order(b)));
+const drafts = products.filter((p) => p.status === 'draft');
+const live = products.filter((p) => p.status !== 'draft');
+const inStock = live.filter((p) => p.status === 'active').length;
+const fmt = (s?: string | null) => {
+  if (!s) return '';
+  const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+  return y ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : s;
+};
+const base = href('');
+const stats = [
+  [inStock, 'in stock'],
+  [live.length - inStock, 'unavailable'],
+  [drafts.length, 'drafts to review'],
+  [sync?.priceChanges ?? 0, 'price changes last sync'],
+];
+---
+<Base title="Catalog" current="catalog" flagged={flagged} count={inStock}>
+  <div class="wrap" id="cat-root" data-repo={REPO} data-branch={BRANCH}>
+    <div class="ph">
+      <div>
+        <p class="crumb">Catalog</p>
+        <h1>The catalog</h1>
+        <p>Everything the builder can pick from. One JSON file per product lives in <code>src/data/products/</code>. A change merged to <code>{BRANCH}</code> rebuilds the site, and the deploy checks every saved look against it.</p>
+      </div>
+      <button class="btn pri" type="button" id="addbtn" aria-expanded="false" aria-controls="ed">Add a product</button>
+    </div>
+
+    <div class="sync">
+      {stats.map(([n, l]) => <div><b>{n}</b><span>{l}</span></div>)}
+      <div class="wide">
+        {sync?.lastRun
+          ? <>Last synced with quince.com on {fmt(sync.lastRun)}: checked {sync.checked}, {sync.flagged} marked unavailable, {sync.restocked} back in stock, {sync.added} new drafts{sync.unreadable ? `, ${sync.unreadable} couldn't be read` : ''}.</>
+          : <>Not synced yet. Run <code>npm run sync</code> to compare against quince.com.</>}
+        {sync?.note && <> {sync.note}</>}
+      </div>
+    </div>
+
+    <form class="ed" id="ed" hidden novalidate aria-labelledby="edh">
+      <h2 id="edh">Add a product</h2>
+      <p class="full msg">This makes the product's file. Commit it {REPO ? 'on GitHub' : 'to the repo'}, and the next deploy adds it to the builder.</p>
+      <div><label class="lb" for="e-g">Wardrobe</label><select class="fld" id="e-g"><option value="m">Men's</option><option value="w">Women's</option></select></div>
+      <div><label class="lb" for="e-slot">Slot</label><select class="fld" id="e-slot">{SLOTS.map(([s, l]) => <option value={s}>{l}</option>)}</select></div>
+      <div><label class="lb" for="e-color">Color name</label><input class="fld" id="e-color" placeholder="Heather Charcoal" /></div>
+      <div class="full"><label class="lb" for="e-name">Product name</label><input class="fld" id="e-name" placeholder="Mongolian Cashmere Crewneck Sweater" /></div>
+      <div class="full"><label class="lb" for="e-url">Product link on quince.com</label><input class="fld" id="e-url" type="url" placeholder="https://www.quince.com/men/…" /></div>
+      <div><label class="lb" for="e-price">Price (USD)</label><input class="fld" id="e-price" type="number" min="0" step="0.01" inputmode="decimal" /></div>
+      <div><label class="lb" for="e-hex">Swatch color</label><input class="fld" id="e-hex" type="color" value="#888888" /></div>
+      <div><label class="lb" for="e-fam">Color family</label><select class="fld" id="e-fam"><option value="n">Neutral (black, white, grey, navy, ivory)</option><option value="e">Earth (brown, tan, olive-khaki, sand)</option><option value="b">Blue</option><option value="r">Red, pink or burgundy</option><option value="g">Green</option></select></div>
+      <div><label class="lb" for="e-f">How dressy</label><select class="fld" id="e-f"><option value="1">1 · Lounge</option><option value="2">2 · Casual</option><option value="3" selected>3 · Smart casual</option><option value="4">4 · Office</option><option value="5">5 · Dressy</option></select></div>
+      <fieldset class="full"><legend>Weather it suits</legend><div class="chk"><label><input type="checkbox" id="e-sw" checked /> Warm</label><label><input type="checkbox" id="e-sm" checked /> Mild</label><label><input type="checkbox" id="e-sc" checked /> Cold</label><label><input type="checkbox" id="e-bare" /> Worn without socks (shoes)</label></div></fieldset>
+      <p class="err full" id="e-err" role="alert"></p>
+      <div class="full b"><button class="btn pri" type="submit">Make the file</button><button class="btn" type="button" id="e-cancel">Close</button></div>
+      <div class="full" id="e-out" hidden>
+        <p>Save as <code id="e-path"></code></p>
+        <pre><code id="e-json"></code></pre>
+        <div class="b"><button class="btn" type="button" id="e-copy">Copy file contents</button><button class="btn" type="button" id="e-cli">Copy CLI command instead</button>{REPO && <a class="btn pri" id="e-gh" href="#" target="_blank" rel="noopener">Create file on GitHub<span class="sr"> (opens github.com)</span></a>}<span class="msg" id="e-msg" role="status"></span></div>
+      </div>
+    </form>
+
+    {drafts.length > 0 && (
+      <section class="drafts" aria-labelledby="dh">
+        <h2 id="dh">Needs review <span class="msg">· {drafts.length} new from the last sync</span></h2>
+        <p class="msg">The sync guessed the swatch, color family and dressiness from each name. Check them, then run <code>npm run catalog -- publish &lt;id&gt;</code> to send them to the builder.</p>
+      </section>
+    )}
+
+    <div class="filt">
+      <div><label class="lb" for="f-g">Wardrobe</label><select class="fld" id="f-g"><option value="">All</option><option value="m">Men's</option><option value="w">Women's</option><option value="u">Unisex</option></select></div>
+      <div><label class="lb" for="f-slot">Slot</label><select class="fld" id="f-slot"><option value="">All slots</option>{SLOTS.map(([s, l]) => <option value={s}>{l}</option>)}</select></div>
+      <div><label class="lb" for="f-st">Status</label><select class="fld" id="f-st"><option value="">All</option><option value="active">In stock</option><option value="unavailable">Unavailable</option><option value="draft">Drafts</option></select></div>
+      <div><label class="lb" for="f-q">Search</label><input class="fld" id="f-q" type="search" placeholder="Color, product or id" /></div>
+    </div>
+    <p class="msg" id="ccount" role="status">{products.length} products</p>
+
+    <ul class="pgrid" id="clist">
+      {[...drafts, ...live].map((p) => (
+        <li class:list={['ci', { off: p.status === 'unavailable' }]} data-g={p.g} data-slot={p.slot} data-st={p.status} data-q={`${p.color} ${p.name} ${p.id}`.toLowerCase()}>
+          <a class:list={['tile', { gone: p.status === 'unavailable' }]} href={p.url} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+            <img src={imageFor(p, base)} data-fb={illustrationFor(p.id, base)} alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" />
+            {p.status !== 'active' && <span class="tag">{p.status === 'draft' ? 'Draft' : 'Unavailable'}</span>}
+          </a>
+          <div class="info">
+            <a class="nm" href={p.url} target="_blank" rel="noopener">{p.name}<span class="sr">, {p.color} (opens quince.com)</span></a>
+            <div class="cl">{p.color}</div>
+            <div class="pr price">{money(p.price)}</div>
+            <div class="meta">{p.g === 'w' ? "Women's" : p.g === 'u' ? 'Unisex' : "Men's"} {SLOT_NAME[p.slot].toLowerCase()}{p.lastSeen && <> · seen {fmt(p.lastSeen)}</>}</div>
+            <code class="id">{p.id}</code>
+            <div class="ac">
+              <button class="btn sm quiet" type="button" data-cmd={`npm run catalog -- ${p.status === 'draft' ? 'publish' : 'stock'} ${p.id}${p.status === 'draft' ? '' : p.status === 'active' ? ' out' : ' in'}`}>{p.status === 'draft' ? 'Copy publish command' : p.status === 'active' ? 'Copy “mark unavailable”' : 'Copy “back in stock”'}</button>
+              {REPO && <a class="link" href={ghUrl('edit', `src/data/products/${p.id}.json`)} target="_blank" rel="noopener">Edit<span class="sr"> {p.name}, {p.color} on GitHub</span></a>}
+              {REPO && <a class="link dng" href={ghUrl('delete', `src/data/products/${p.id}.json`)} target="_blank" rel="noopener">Remove<span class="sr"> {p.name}, {p.color} on GitHub</span></a>}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <details class="how">
+      <summary>Changing the catalog from a terminal</summary>
+      <pre><code>npm run sync                       # dry run: what changed on quince.com
+npm run sync -- --write            # apply it: prices, unavailable, restocks, new drafts
+npm run catalog -- list --status draft
+npm run catalog -- edit &lt;id&gt; --hex "#3d3d3f" --fam n --f 3
+npm run catalog -- publish &lt;id&gt;    # draft → in stock
+npm run catalog -- stock &lt;id&gt; out  # or in
+npm run catalog -- remove &lt;id&gt;
+npm run check                      # which saved looks need a swap</code></pre>
+    </details>
+  </div>
+
+  <script>
+    import '../scripts/catalog';
+  </script>
+</Base>
+
+<style>
+  .sync { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+  .sync > div { padding: 16px 16px 16px 0; }
+  .sync b { display: block; font-size: 30px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .sync span { font-size: 13.5px; color: var(--mute); }
+  .sync .wide { grid-column: 1 / -1; font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
+  .drafts { background: var(--soft); padding: 16px 18px; margin-bottom: 22px; }
+  .drafts h2 { font-size: 20px; }
+  .drafts p { margin: 6px 0 0; }
+  .filt { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 8px; align-items: end; position: sticky; top: 0; background: var(--bg); padding: 12px 0; z-index: 2; border-bottom: 1px solid var(--line); }
+  .pgrid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 32px 16px; }
+  @media (max-width: 560px) { .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 10px; } }
+  .ci .tile { display: block; }
+  .info { padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+  .nm { font-weight: 600; font-size: 14.5px; text-decoration: none; line-height: 1.35; }
+  .nm:hover { text-decoration: underline; }
+  .cl, .meta { color: var(--mute); font-size: 13.5px; }
+  .pr { font-weight: 600; font-size: 14.5px; margin: 2px 0; }
+  .ci.off .nm { text-decoration: line-through; color: var(--mute); }
+  .id { font-size: 11.5px; color: var(--mute); margin-top: 2px; display: block; word-break: break-all; }
+  .ac { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 8px; }
+  .ac .link { min-height: 36px; padding: 6px 0; font-size: 13.5px; }
+  .ac .dng { color: var(--warn); }
+  .ed { background: var(--soft); padding: 20px; margin-bottom: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .ed h2 { grid-column: 1 / -1; font-size: 22px; }
+  .ed .full { grid-column: 1 / -1; }
+  .ed .msg { margin: -8px 0 0; }
+  .chk { display: flex; gap: 16px; flex-wrap: wrap; min-height: 44px; align-items: center; }
+  .chk label { display: flex; gap: 6px; align-items: center; }
+  .ed input[type='color'] { padding: 2px; height: 44px; }
+  .b { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .err { color: var(--warn); font-weight: 600; margin: 0; }
+  .err:empty { display: none; }
+  .how { margin-top: 40px; border-top: 1px solid var(--line); }
+  .how summary { cursor: pointer; font-weight: 600; min-height: 52px; display: flex; align-items: center; }
+</style>

@@ -1,0 +1,18 @@
+{
+  "about": "Department pages the sync reads to find new products. 'slot' is the fallback when a name doesn't say what it is. Paths marked verified: true loaded with products on 2026-12-12; the others are best guesses and are skipped with a warning if they 404.",
+  "listings": [
+    { "g": "m", "path": "men/shirts", "slot": "shirt", "verified": true },
+    { "g": "m", "path": "men/pants", "slot": "pants", "verified": true },
+    { "g": "m", "path": "men/shoes", "slot": "shoes", "verified": true },
+    { "g": "m", "path": "men/sweaters", "slot": "layer", "verified": true },
+    { "g": "m", "path": "men/jackets-coats", "slot": "jacket", "verified": false },
+    { "g": "m", "path": "men/t-shirts", "slot": "shirt", "verified": false },
+    { "g": "w", "path": "women/pants", "slot": "pants", "verified": true },
+    { "g": "w", "path": "women/shoes", "slot": "shoes", "verified": true },
+    { "g": "w", "path": "women/sweaters", "slot": "layer", "verified": true },
+    { "g": "w", "path": "women/jackets-coats", "slot": "jacket", "verified": false },
+    { "g": "w", "path": "women/tops", "slot": "shirt", "verified": true },
+    { "g": "u", "path": "shop/home/travel/duffles-totes", "slot": "bag", "verified": false }
+  ],
+  "skipNames": ["necklace", "earring", "hoop", "bracelet", "ring", "beanie", "scarf", "glove", "hat", "wallet", "belt", "perfume", "parfum", "device", "pajama", "robe", "underwear", "boxer", "brief", "bra", "swim"]
+}

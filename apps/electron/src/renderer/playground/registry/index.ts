@@ -38,6 +38,7 @@ import { writingComponents } from './writing'
 import { feedComponents } from './feed'
 import { workbenchComponents } from './workbench'
 import { drawComponents } from './draw'
+import { shoppingComponents } from './shopping'
 import { workbenchBenchComponents } from './workbench-bench'
 import { glyphPickerComponents } from './glyph-picker'
 
@@ -49,6 +50,7 @@ export const componentRegistry: ComponentEntry[] = [
   ...feedComponents,
   ...workbenchComponents,
   ...drawComponents,
+  ...shoppingComponents,
   ...workbenchBenchComponents,
   ...glyphPickerComponents,
   ...chatStartersComponents,

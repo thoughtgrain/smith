@@ -527,6 +527,19 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
   RPC_CHANNELS.draw.READ_ASSET,
   RPC_CHANNELS.draw.CHANGED,
 
+  // shopping — pickers and watches are pages in the workspace; the outfit maker's folder is on its server
+  RPC_CHANNELS.shopping.LIST,
+  RPC_CHANNELS.shopping.FREEZE,
+  RPC_CHANNELS.shopping.UNFREEZE,
+  RPC_CHANNELS.shopping.RECHECK,
+  RPC_CHANNELS.shopping.QUINCE_STATUS,
+  RPC_CHANNELS.shopping.QUINCE_SETUP,
+  RPC_CHANNELS.shopping.QUINCE_RUN,
+  RPC_CHANNELS.shopping.QUINCE_PUBLISH,
+  RPC_CHANNELS.shopping.QUINCE_CREATE_REPO,
+  RPC_CHANNELS.shopping.QUINCE_PUBLISH_PREVIEW,
+  RPC_CHANNELS.shopping.JOB,
+
   // pages — workspace pages (mini dashboards)
   RPC_CHANNELS.pages.GET,
   RPC_CHANNELS.pages.GET_ONE,

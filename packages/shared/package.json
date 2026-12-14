@@ -90,6 +90,9 @@
     "./i18n": "./src/i18n/index.ts",
     "./resources": "./src/resources/index.ts",
     "./feed": "./src/feed/index.ts",
+    "./shopping": "./src/shopping/index.ts",
+    "./shopping/types": "./src/shopping/types.ts",
+    "./shopping/data": "./src/shopping/data.ts",
     "./feed/types": "./src/feed/types.ts"
   },
   "dependencies": {

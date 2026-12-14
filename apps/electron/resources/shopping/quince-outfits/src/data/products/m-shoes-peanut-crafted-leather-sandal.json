@@ -1,0 +1,18 @@
+{
+  "g": "m",
+  "slot": "shoes",
+  "color": "Peanut",
+  "name": "Crafted Leather Sandal",
+  "hex": "#a7743f",
+  "price": 65,
+  "url": "https://www.quince.com/men/mens-crafted-leather-sandal?color=peanut&gender=men",
+  "f": 1,
+  "sea": "w",
+  "fam": "e",
+  "bare": true,
+  "catLink": false,
+  "status": "active",
+  "source": "seed",
+  "lastSeen": "2026-12-12",
+  "updated": "2026-12-12"
+}

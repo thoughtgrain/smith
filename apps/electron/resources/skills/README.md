@@ -59,6 +59,13 @@ These are Smith's own skills, one small job each, so I can call exactly the pass
 |---|---|
 | `web-metadata` | Check and fix page titles, descriptions, canonical URLs, Open Graph and social cards, icons, lang and the viewport. Use before shipping a page. |
 
+## Shopping
+
+| Skill | What it does |
+|---|---|
+| `shopping-find` | Find products across stores for something I want to buy and hand back a short list to compare as a picker. Use for 'find me…', 'I need…', 'which … should I buy'. |
+| `shopping-picker` | Build a picker: a Smith page made for one buying decision (compare table, side by side or ranked shortlist) that Shopping lists and can freeze into a price watch. |
+
 ## Where the ideas come from
 
 ibelick's skills (github.com/ibelick/skills) for motion performance and page metadata, taste-skill (github.com/Leonxlnx/taste-skill) for the model tells in copy, Impeccable's command set (impeccable.style) for the design passes' shape, Refactoring UI and Practical Typography for the design rules, the WCAG 2.2 Quick Reference and the WAI-ARIA Authoring Practices for accessibility, and GOV.UK, 18F, Mailchimp and Microsoft's style guides plus Zinsser for the writing passes. Each skill names the one it leans on.

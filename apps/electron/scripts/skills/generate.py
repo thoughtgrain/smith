@@ -165,6 +165,61 @@ add('web-metadata', 'Web: page metadata', 'Check and fix page titles, descriptio
   WEB_RULES, "ibelick's fixing-metadata skill (github.com/ibelick/skills, MIT).",
   ['Each title says what the page is, page first and site second; it\'s the first thing a screen reader announces (2.4.2).', 'html lang is set to the page\'s language (3.1.1); og:image has og:image:alt.', 'The viewport never blocks zoom: no maximum-scale=1 or user-scalable=no (1.4.4).'])
 
+# ── shopping (docs/shopping/plan.md): skills that do a job rather than review one, written whole ──
+RAW = {}
+RAW['shopping-find'] = ('Shopping: find', "Find products across stores for something I want to buy and hand back a short list to compare as a picker. Use for 'find me…', 'I need…', 'which … should I buy'.", 'glyph:bag', """Search, compare, hand back a picker. Never buy anything.
+
+## Find
+
+- Ask one question first only when a missing budget, size or use would change the results.
+- Search the web across stores, then read each product's own page; prefer the store's page over reviews and aggregators.
+- Keep 3 to 8 products that fit: title, store, the store's product URL, the price as that page shows it, its currency, one line on why.
+- A page that won't load or refuses automated reading is skipped and named, never reached another way.
+
+## Hand back
+
+- Build a picker with the shopping-picker skill, then reply with one line per product (title, store, price, why) and the picker's name.
+
+## Accessibility
+
+- Each line reads on its own when heard: price and currency in words a screen reader says right, no meaning in symbols or color.
+
+## Never
+
+- Add to a cart, check out, sign in to a store, or type payment, address or account details: buying is the person's.
+- Invent a price, rating, review or stock level the page doesn't state.""")
+RAW['shopping-picker'] = ('Shopping: picker', 'Build a picker: a Smith page made for one buying decision (compare table, side by side or ranked shortlist) that Shopping lists and can freeze into a price watch.', 'glyph:tag', """A page for one decision. Shopping lists it under Pickers and can freeze it into a price watch.
+
+## Make it
+
+- create_page, kind "live", named for the decision ("Rain boots under $150"); read pages.md for the bridge.
+- write_page_data with set.shopping = { kind: "picker", question, products: [{ id, title, store, url, price, currency, note }] }: id in lower-case letters, digits and hyphens, at most 40 products. Shopping reads only this value, so the page shows exactly these.
+- Render from the snapshot's kv.shopping, and show history from series price.<id> when it exists, so price checks show up.
+
+## Layout
+
+- Fit the decision: a compare table for specs, side by side for two or three, a ranked shortlist with reasons for more.
+- Text only: no remote images, fonts or scripts. Prices with their currency, store names in words, each store URL as text (Shopping's board links to it).
+
+## Accessibility
+
+- A real table with th scope for comparisons, otherwise a heading per product.
+- A price change shows an arrow and the amount, never color alone; 4.5:1 text, visible focus, 24 px targets.""")
+
+for slug, (name, desc, icon, body) in RAW.items():
+    d = OUT / slug
+    d.mkdir(parents=True)
+    (d / 'SKILL.md').write_text(f"""---
+name: {json.dumps(name)}
+description: {json.dumps(desc, ensure_ascii=False)}
+icon: {json.dumps(icon)}
+---
+
+# {name}
+
+{body}
+""")
+
 for slug, (name, desc, icon, intro, checks, rules, ref, access) in S.items():
     body = f"""---
 name: {json.dumps(name)}
@@ -201,7 +256,8 @@ for prefix, title in groups:
         if slug.startswith(prefix):
             lines.append(f"| `{slug}` | {v[1]} |")
     lines.append("")
+lines += ["## Shopping", "", "| Skill | What it does |", "|---|---|"] + [f"| `{slug}` | {v[1]} |" for slug, v in RAW.items()] + [""]
 lines += ["## Where the ideas come from", "",
  "ibelick's skills (github.com/ibelick/skills) for motion performance and page metadata, taste-skill (github.com/Leonxlnx/taste-skill) for the model tells in copy, Impeccable's command set (impeccable.style) for the design passes' shape, Refactoring UI and Practical Typography for the design rules, the WCAG 2.2 Quick Reference and the WAI-ARIA Authoring Practices for accessibility, and GOV.UK, 18F, Mailchimp and Microsoft's style guides plus Zinsser for the writing passes. Each skill names the one it leans on.", ""]
 (OUT / 'README.md').write_text('\n'.join(lines))
-print(len(S), 'skills')
+print(len(S) + len(RAW), 'skills')

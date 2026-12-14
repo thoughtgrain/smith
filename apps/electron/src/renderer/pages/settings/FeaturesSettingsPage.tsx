@@ -21,7 +21,7 @@ export const meta: DetailsPageMeta = {
 }
 
 /** Same order as FEATURE_MODULES (smith-modules.ts is Node-only, so the list is repeated here) */
-const FEATURES: readonly FeatureModuleId[] = ['writing', 'workbench', 'draw', 'feed']
+const FEATURES: readonly FeatureModuleId[] = ['writing', 'workbench', 'draw', 'shopping', 'feed']
 
 export default function FeaturesSettingsPage() {
   const { t } = useTranslation()

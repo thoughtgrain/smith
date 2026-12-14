@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadLooks, loadProducts, embed, href, ghUrl, REPO, BRANCH } from '../lib/data';
+import { missingPieces, lookTotal } from '../lib/looks';
+import { OCCASIONS, SLOTS, SLOT_NAME, WEATHER, illustrationFor, imageFor, label, money } from '../lib/types';
+
+const products = (await loadProducts()).filter((p) => p.status !== 'draft');
+const index = Object.fromEntries(products.map((p) => [p.id, p]));
+const looks = (await loadLooks()).map((l) => ({ ...l, miss: missingPieces(l, index), total: lookTotal(l, index) }));
+const flagged = looks.filter((l) => l.miss.length).length;
+const inStock = products.filter((p) => p.status === 'active').length;
+const base = href('');
+---
+<Base title="Saved looks" current="looks" flagged={flagged} count={inStock}>
+  <div class="wrap" id="looks-root" data-base={base} data-repo={REPO} data-branch={BRANCH}>
+    <div class="ph">
+      <div>
+        <p class="crumb">Saved looks</p>
+        <h1>Saved looks</h1>
+        <p>Every look is checked against the catalog when the site deploys. When a piece goes unavailable, the look is flagged, and “Fix with replacements” swaps in a match while keeping the rest.</p>
+      </div>
+      <label class="btn quiet"><input type="checkbox" id="onlybad" /> Only looks that need a swap</label>
+    </div>
+
+    <section aria-labelledby="sh-shared">
+      <h2 id="sh-shared" class="sub">Shared looks <span class="msg">{looks.length} in the repo{flagged ? ` · ${flagged} need a swap` : ''}</span></h2>
+      {looks.length === 0 && <p class="empty">No shared looks yet. Save a look in the builder, then use “Share to repo” below.</p>}
+      <div class="grid" id="shared">
+        {looks.map((l) => (
+          <article class:list={['lc', { bad: l.miss.length }]} data-bad={l.miss.length ? '1' : '0'} aria-labelledby={`n-${l.id}`}>
+            <a class="mos" href={`${base}?look=${encodeURIComponent(l.id)}`} aria-hidden="true" tabindex="-1">
+              {SLOTS.filter(([s]) => l.ids[s]).map(([s]) => {
+                const p = index[l.ids[s]!];
+                return p
+                  ? <div class:list={['tile', { gone: p.status !== 'active' }]}><img src={imageFor(p, base)} data-fb={illustrationFor(p.id, base)} alt="" referrerpolicy="no-referrer" loading="lazy" /></div>
+                  : <div class="tile gone"></div>;
+              })}
+            </a>
+            <div class="meta">
+              <h3 id={`n-${l.id}`}>{l.name}</h3>
+              <p>{l.g === 'w' ? "Women's" : "Men's"} · {label(OCCASIONS, l.o)} · {label(WEATHER, l.w)}</p>
+              <p class="price tot">{money(l.total)}</p>
+              {l.miss.length
+                ? <><span class="badge">{l.miss.length} piece{l.miss.length > 1 ? 's' : ''} unavailable</span>
+                    <ul>{l.miss.map((m) => <li>{SLOT_NAME[m.slot]}: {m.product ? `${m.product.name}, ${m.product.color}` : `${m.id} (removed from catalog)`}</li>)}</ul></>
+                : <span class="badge ok">All pieces in stock</span>}
+              <div class="b">
+                {l.miss.length > 0 && <a class="btn pri sm" href={`${base}?look=${encodeURIComponent(l.id)}&fix=1`}>Fix with replacements</a>}
+                <a class="btn sm" href={`${base}?look=${encodeURIComponent(l.id)}`}>Open in builder</a>
+                {REPO && <a class="link" href={ghUrl('edit', `src/data/looks/${l.id}.json`)} target="_blank" rel="noopener">Edit on GitHub<span class="sr"> (opens github.com)</span></a>}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section aria-labelledby="sh-local" class="local">
+      <h2 id="sh-local" class="sub">Saved in this browser</h2>
+      <p class="msg">Only you see these. “Share to repo” adds one to the shared list on the next deploy.</p>
+      <div class="grid" id="local"></div>
+    </section>
+  </div>
+
+  <script type="application/json" id="catalog-data" set:html={embed(products)}></script>
+  <script>
+    import '../scripts/looks';
+  </script>
+</Base>
+
+<style>
+  .sub { font-size: 22px; margin: 8px 0 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--ink); padding-bottom: 12px; }
+  .local { margin-top: 48px; }
+  .local > .msg { margin: -6px 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px 20px; }
+  :global(.lc) { display: flex; flex-direction: column; gap: 12px; }
+  :global(.lc .mos) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  :global(.lc .mos .tile) { aspect-ratio: 5 / 6; }
+  :global(.lc.bad .mos) { outline: 2px solid var(--warn); outline-offset: 3px; }
+  :global(.lc h3) { font-size: 18px; font-weight: 600; }
+  :global(.lc .meta) { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  :global(.lc p) { margin: 0; font-size: 14px; color: var(--mute); }
+  :global(.lc .tot) { color: var(--ink); font-weight: 600; font-size: 15px; }
+  :global(.lc ul) { margin: 0; padding-left: 18px; font-size: 14px; color: var(--warn); }
+  :global(.lc .b) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+  :global(.share) { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  :global(.share p) { color: var(--ink); }
+  :global(.share pre) { margin: 0; max-height: 220px; }
+</style>

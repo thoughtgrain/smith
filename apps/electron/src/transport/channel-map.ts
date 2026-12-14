@@ -488,6 +488,19 @@ export const CHANNEL_MAP = {
   readDrawingAsset: invoke(RPC_CHANNELS.draw.READ_ASSET),
   onDrawingsChanged: listener(RPC_CHANNELS.draw.CHANGED),
 
+  // Shopping (docs/shopping/plan.md)
+  listShopping: invoke(RPC_CHANNELS.shopping.LIST),
+  freezeShoppingPicker: invoke(RPC_CHANNELS.shopping.FREEZE),
+  unfreezeShoppingWatch: invoke(RPC_CHANNELS.shopping.UNFREEZE),
+  recheckShoppingWatch: invoke(RPC_CHANNELS.shopping.RECHECK),
+  getQuinceStatus: invoke(RPC_CHANNELS.shopping.QUINCE_STATUS),
+  setUpQuince: invoke(RPC_CHANNELS.shopping.QUINCE_SETUP),
+  runQuinceTask: invoke(RPC_CHANNELS.shopping.QUINCE_RUN),
+  previewQuincePublish: invoke(RPC_CHANNELS.shopping.QUINCE_PUBLISH_PREVIEW),
+  publishQuince: invoke(RPC_CHANNELS.shopping.QUINCE_PUBLISH),
+  createQuinceRepo: invoke(RPC_CHANNELS.shopping.QUINCE_CREATE_REPO),
+  onShoppingJob: listener(RPC_CHANNELS.shopping.JOB),
+
   // Workbench (docs/workbench/plan.md)
   listWorkbenchProjects: invoke(RPC_CHANNELS.workbench.LIST_PROJECTS),
   openWorkbenchFolder: invoke(RPC_CHANNELS.workbench.OPEN_FOLDER),

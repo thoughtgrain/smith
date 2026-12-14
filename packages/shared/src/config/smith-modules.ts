@@ -1,7 +1,7 @@
 /**
  * Smith's optional modules: parts of the app that can be switched off as a whole.
  *
- * **Features** (Settings → Features): Writing, Workbench and Feed, each on by default. Off hides
+ * **Features** (Settings → Features): Writing, Workbench, Draw, Shopping and Feed, each on by default. Off hides
  * the feature everywhere (sidebar, its view, its settings page) and the server refuses its
  * channels (`assertSmithModuleEnabled`), so nothing of it runs, fetches or watches. Its data stays
  * on disk and comes back when it's turned on again.
@@ -33,6 +33,8 @@ export interface SmithModules {
   feed?: boolean;
   /** Draw: freeform drawings and vector paths (on by default) */
   draw?: boolean;
+  /** Shopping: finds, pickers, price watches and the Quince outfit maker (on by default) */
+  shopping?: boolean;
 }
 
 export type SmithModuleId = keyof SmithModules;
@@ -53,13 +55,14 @@ export const SMITH_MODULE_DEFAULTS: Required<SmithModules> = {
   workbench: true,
   feed: true,
   draw: true,
+  shopping: true,
 };
 
 /** The modules Settings → Features lists, in its order */
-export const FEATURE_MODULES = ['writing', 'workbench', 'draw', 'feed'] as const satisfies readonly SmithModuleId[];
+export const FEATURE_MODULES = ['writing', 'workbench', 'draw', 'shopping', 'feed'] as const satisfies readonly SmithModuleId[];
 export type FeatureModuleId = (typeof FEATURE_MODULES)[number];
 
-const FEATURE_NAMES: Record<FeatureModuleId, string> = { writing: 'Writing', workbench: 'Workbench', draw: 'Draw', feed: 'Feed' };
+const FEATURE_NAMES: Record<FeatureModuleId, string> = { writing: 'Writing', workbench: 'Workbench', draw: 'Draw', shopping: 'Shopping', feed: 'Feed' };
 
 /** What a refused call says while a feature is off */
 export function featureOffMessage(id: FeatureModuleId): string {

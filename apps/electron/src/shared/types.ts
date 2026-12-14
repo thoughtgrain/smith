@@ -6,6 +6,7 @@ import { buildWritingRoute, parseWritingRoute } from './writing-route'
 import { buildFeedRoute, parseFeedRoute } from './feed-route'
 import { buildWorkbenchRoute, parseWorkbenchRoute } from './workbench-route'
 import { buildDrawRoute, parseDrawRoute } from './draw-route'
+import { buildShoppingRoute, parseShoppingRoute } from './shopping-route'
 
 // =============================================================================
 // Package re-exports (convenience for renderer imports)
@@ -858,6 +859,19 @@ export interface ElectronAPI {
   readDrawingAsset(workspaceId: string, slug: string, asset: string): Promise<string>
   onDrawingsChanged(callback: (workspaceId: string, drawings: import('@craft-agent/shared/drawings/types').DrawingSummary[], slug: string | null) => void): () => void
 
+  // Shopping (docs/shopping/plan.md): pickers and watches (pages), and the Quince outfit maker
+  listShopping(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').ShoppingOverview>
+  freezeShoppingPicker(workspaceId: string, slug: string, schedule: import('@craft-agent/shared/shopping/types').WatchSchedule): Promise<import('@craft-agent/shared/shopping/types').ShoppingPageSummary>
+  unfreezeShoppingWatch(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/shopping/types').ShoppingPageSummary>
+  recheckShoppingWatch(workspaceId: string, slug: string): Promise<{ started: boolean }>
+  getQuinceStatus(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').QuinceStatus & { defaultFolder: string }>
+  setUpQuince(workspaceId: string, folder: string): Promise<import('@craft-agent/shared/shopping/types').QuinceStatus>
+  runQuinceTask(workspaceId: string, task: import('@craft-agent/shared/shopping/types').QuinceTask): Promise<{ jobId: string }>
+  previewQuincePublish(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').QuincePublishPreview>
+  publishQuince(workspaceId: string, message: string): Promise<{ jobId: string }>
+  createQuinceRepo(workspaceId: string, name: string, visibility: 'private' | 'public'): Promise<{ jobId: string }>
+  onShoppingJob(callback: (event: import('@craft-agent/shared/shopping/types').ShoppingJobEvent) => void): () => void
+
   // Workbench (docs/workbench/plan.md): projects on this Mac and the canvas
   listWorkbenchProjects(): Promise<import('@craft-agent/workbench/canvas').WorkbenchProjectListing[]>
   openWorkbenchFolder(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
@@ -1218,6 +1232,21 @@ export interface DrawNavigationState {
   rightSidebar?: RightSidebarPanel
 }
 
+/** Shopping's sections after Ask (shopping-route.ts) */
+export type ShoppingSection = 'pickers' | 'watching' | 'quince'
+
+/**
+ * Shopping navigation state (docs/shopping/plan.md)
+ *
+ * Full width like Draw: Ask when there are no details, else a section, or one picker or watch
+ * (a page, by its slug) at full size.
+ */
+export interface ShoppingNavigationState {
+  navigator: 'shopping'
+  details: { type: 'section'; section: ShoppingSection } | { type: 'page'; slug: string } | null
+  rightSidebar?: RightSidebarPanel
+}
+
 /**
  * Unified navigation state
  */
@@ -1233,6 +1262,7 @@ export type NavigationState =
   | FeedNavigationState
   | WorkbenchNavigationState
   | DrawNavigationState
+  | ShoppingNavigationState
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1277,6 +1307,10 @@ export const isWorkbenchNavigation = (
 export const isDrawNavigation = (
   state: NavigationState
 ): state is DrawNavigationState => state.navigator === 'draw'
+
+export const isShoppingNavigation = (
+  state: NavigationState
+): state is ShoppingNavigationState => state.navigator === 'shopping'
 
 export const DEFAULT_NAVIGATION_STATE: NavigationState = {
   navigator: 'sessions',
@@ -1326,6 +1360,9 @@ export const getNavigationStateKey = (state: NavigationState): string => {
   }
   if (state.navigator === 'draw') {
     return buildDrawRoute(state.details)
+  }
+  if (state.navigator === 'shopping') {
+    return buildShoppingRoute(state.details)
   }
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
@@ -1407,6 +1444,12 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
   if (key === 'draw' || key.startsWith('draw/')) {
     const parsed = parseDrawRoute(key)
     return { navigator: 'draw', details: parsed?.details ?? null }
+  }
+
+  // Handle shopping: the key is the route
+  if (key === 'shopping' || key.startsWith('shopping/')) {
+    const parsed = parseShoppingRoute(key)
+    return { navigator: 'shopping', details: parsed?.details ?? null }
   }
 
   // Handle pages

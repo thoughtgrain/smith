@@ -1,0 +1,96 @@
+# One-off import, 2026-12-13. Format: g | slot hint | color | name | price | url
+# g: m, w, or u (both wardrobes). Collected from quince.com department and product pages.
+# Bag prices from individual product pages; the next `npm run sync` re-checks every price.
+u | bag | Hickory | Excursion Italian Leather Tote | 164 | https://www.quince.com/unisex/excursion-italian-leather-tote?color=hickory
+w | bag | Moonstone Blue | Italian Leather Trapeze Crossbody | 104 | https://www.quince.com/women/italian-leather-trapeze-crossbody?color=moonstone-blue
+w | bag | Black | Kaia Leather Trapeze Crossbody | 104 | https://www.quince.com/women/leather-trapeze-crossbody?color=black
+w | bag | Mink | Kaia Leather Trapeze Crossbody | 104 | https://www.quince.com/women/leather-trapeze-crossbody?color=mink
+w | bag | Taupe | Italian Leather Handwoven Crossbody Tote | 129.90 | https://www.quince.com/women/italian-handwoven-leather-crossbody-tote?color=taupe
+w | bag | Black Croco | Gemma Crossbody | 102 | https://www.quince.com/women/leather/leather-crossbody-bag?color=black-croco
+w | bag | Black | Evelyn Work Tote | 104 | https://www.quince.com/women/leather/classic-italian-leather-tote?color=black
+u | bag | Dark Brown | Nappa Leather Duffle Bag | 208 | https://www.quince.com/men/leather-duffle-bag-1?color=dark-brown&gender=men
+u | bag | Deep Navy | Italian Leather Triple Compartment Weekender | 240 | https://www.quince.com/women/triple-compartment-leather-weekender?color=deep-navy
+u | bag | Garnet Red | Italian Leather Triple Compartment Weekender | 240 | https://www.quince.com/women/triple-compartment-leather-weekender?color=garnet-red
+u | bag | Taupe Brown | Transit Quilted Duffle Bag | 124 | https://www.quince.com/women/quilted-recycled-nylon-weekender?color=taupe-brown
+u | bag | Black | Voyage Nylon Dual Compartment Weekender | 128 | https://www.quince.com/unisex/voyage-nylon-dual-compartment-weekender?color=black
+# women's sweaters
+w | layer | Coulis Red | Mongolian Cashmere Oversized Crewneck Sweater | 125 | https://www.quince.com/women/mongolian-cashmere-oversized-crewneck?color=coulis-red&gender=women
+w | layer | Black | Mongolian Cashmere Crewneck Sweater | 50 | https://www.quince.com/women/cashmere/cashmere-crewneck-sweater?color=black&gender=women
+w | layer | Deep Brick Red | 100% Organic Cotton Cropped Cardigan | 55 | https://www.quince.com/women/100-organic-cotton-button-front-cardigan?color=deep-brick-red&gender=women
+w | layer | Heathered Mink Taupe | Lightweight Cotton Cashmere Crew Sweater | 34.90 | https://www.quince.com/women/women-s-fine-gauge-crewneck-sweater?color=heathered-mink-taupe&gender=women
+w | layer | Moss Shadow Green | Lofty Baby Alpaca Oversized Chunky Crew Cardigan | 100 | https://www.quince.com/women/women-s-lofty-baby-alpaca-chunky-crew-cardigan?color=moss-shadow-green&gender=women
+w | layer | Lugano Teal | Mongolian Cashmere V-Neck Sweater | 55 | https://www.quince.com/women/cashmere/cashmere-v-neck-sweater?color=lugano-teal&gender=women
+w | layer | Riviera Navy | Australian Merino Wool Half Zip Sweater | 82 | https://www.quince.com/women/australian-merino-wool-half-zip-sweater?color=riviera-navy&gender=women
+w | layer | Twilight Blue Marl | 100% Organic Cotton Fisherman Crew Sweater | 45 | https://www.quince.com/women/100-organic-fisherman-crew-sweater?color=twilight-blue-marl&gender=women
+w | layer | Black | Mongolian Cashmere Cropped Crew Cardigan | 89.90 | https://www.quince.com/women/mongolian-cashmere-cropped-crew-cardigan?color=black&gender=women
+w | layer | Heathered Mica Teal | Lightweight Cotton Cashmere Crew Sweater | 34.90 | https://www.quince.com/women/women-s-fine-gauge-crewneck-sweater?color=heathered-mica-teal&gender=women
+w | shirt | Smoked Charcoal | Lightweight Baby Alpaca Turtleneck | 70 | https://www.quince.com/women/women-s-lightweight-baby-alpaca-turtlenck?color=smoked-charcoal&gender=women
+w | shirt | Mocha Heather / Heather Charcoal Rugby Stripe | Cotton Cashmere Rugby Polo Sweater | 60 | https://www.quince.com/women/women-s-cotton-cashmere-rugby-polo?color=mocha-heather-%2F-heather-charcoal-rugby-stripe&gender=women
+w | layer | Tobacco Brown | Australian Merino Wool Half Zip Sweater | 82 | https://www.quince.com/women/australian-merino-wool-half-zip-sweater?color=tobacco-brown&gender=women
+w | layer | Heather Brown | 100% Yak Wool Diamond Stitch Crew | 69.90 | https://www.quince.com/women/100-yak-wool-diamond-stitch-crew?color=heather-brown&gender=women
+w | layer | Ivory | Mongolian Cashmere Crewneck Sweater | 50 | https://www.quince.com/women/cashmere/cashmere-crewneck-sweater?color=ivory&gender=women
+w | layer | Deep Brick Red | 100% Organic Cotton Fisherman Crew Sweater | 45 | https://www.quince.com/women/100-organic-fisherman-crew-sweater?color=deep-brick-red&gender=women
+w | layer | Atlas Navy | Lightweight Cotton Cashmere Crew Sweater | 29.90 | https://www.quince.com/women/women-s-fine-gauge-crewneck-sweater?color=atlas-navy&gender=women
+w | layer | Moss Shadow Green | Lofty Baby Alpaca Relaxed Cropped Cable Crewneck | 100 | https://www.quince.com/women/lofty-baby-alpaca-relaxed-cropped-cable-crewneck?color=moss-shadow-green&gender=women
+w | layer | Mocha Heather | Cotton Cashmere Roll Neck Cardigan | 50 | https://www.quince.com/women/cotton-cashmere-roll-neck-cardigan?color=mocha-heather&gender=women
+w | layer | Lugano Teal | Mongolian Cashmere Crewneck Sweater | 55 | https://www.quince.com/women/cashmere/cashmere-crewneck-sweater?color=lugano-teal&gender=women
+w | layer | Chocolate Plum Brown | 100% Organic Cotton Boyfriend Crew Sweater | 45 | https://www.quince.com/women/100-organic-cotton-boyfriend-crew?color=chocolate-plum-brown&gender=women
+w | shirt | Deep Brick Red | 100% Organic Cotton Roll Neck Sweater | 55 | https://www.quince.com/women/womens-100-organic-cotton-roll-neck-sweater?color=deep-brick-red&gender=women
+w | layer | Moss Shadow Green | Lofty Baby Alpaca Oversized Crew | 90 | https://www.quince.com/women/women-s-lofty-baby-alpaca-oversized-crew?color=moss-shadow-green&gender=women
+# women's tops
+w | shirt | Linen White | Stretch Cotton Jersey Cropped Fitted Long Sleeve T-Shirt | 24.90 | https://www.quince.com/women/stretch-cotton-jersey-fitted-long-sleeve-t-shirt?color=linen-white&gender=women
+w | shirt | Heather Grey | Cotton Modal Relaxed Long Sleeve Tee | 21 | https://www.quince.com/women/cotton-modal-relaxed-long-sleeve-tee?color=heather-grey&gender=women
+w | shirt | Soft White | Stretch Cotton Jersey Cropped Fitted T-Shirt | 19.90 | https://www.quince.com/women/stretch-cotton-jersey-fitted-t-shirt?color=soft-white&gender=women
+w | shirt | Olive Twist | Mongolian Cashmere Tee | 44.90 | https://www.quince.com/women/cashmere/cashmere-tee-shirt?color=olive-twist&gender=women
+w | shirt | Wine Tasting Red | Washable Stretch Silk Split Neck Blouse | 89.90 | https://www.quince.com/women/womens-washable-stretch-silk-split-neck-blouse?color=wine-tasting-red&gender=women
+w | shirt | Horizon Blue | Washable Stretch Silk Tie Neck Blouse | 94.90 | https://www.quince.com/women/washable-stretch-silk-tie-neck-blouse?color=horizon-blue&gender=women
+w | shirt | True Black | Organic Cotton Boxy Crewneck Tee | 16 | https://www.quince.com/women/womens-100-organic-cotton-boxy-crewneck-tee?color=true-black&gender=women
+w | shirt | Black | Stretch Cotton Jersey Cropped Fitted Long Sleeve T-Shirt | 24.90 | https://www.quince.com/women/stretch-cotton-jersey-fitted-long-sleeve-t-shirt?color=black&gender=women
+w | shirt | Blue Pinstripe | 100% European Linen Long Sleeve Shirt | 42 | https://www.quince.com/women/linen-shirt?color=blue-pinstripe&gender=women
+w | shirt | Ivory | Mongolian Cashmere Tee | 44.90 | https://www.quince.com/women/cashmere/cashmere-tee-shirt?color=ivory&gender=women
+w | shirt | Chocolate Plum Brown | Organic Cotton Micro-Rib Turtleneck | 24.90 | https://www.quince.com/women/organic-cotton-rib-turtleneck?color=chocolate-plum-brown&gender=women
+w | shirt | Wine Tasting Red | 100% Washable Silk Three-Quarter Sleeve Shirt | 79.90 | https://www.quince.com/women/womens-100-washable-silk-three-quarter-sleeve-shirt?color=wine-tasting-red&gender=women
+w | shirt | Dark Olive | Cotton Modal Relaxed Long Sleeve Tee | 21 | https://www.quince.com/women/cotton-modal-relaxed-long-sleeve-tee?color=dark-olive&gender=women
+w | shirt | Heather Storm Blue | Mongolian Cashmere Tee | 44.90 | https://www.quince.com/women/cashmere/cashmere-tee-shirt?color=heather-storm-blue&gender=women
+w | shirt | Heather Grey | Organic Cotton Micro-Rib Turtleneck | 24.90 | https://www.quince.com/women/organic-cotton-rib-turtleneck?color=heather-grey&gender=women
+w | shirt | Stratus Blue | 100% Washable Silk Three-Quarter Sleeve Shirt | 84.90 | https://www.quince.com/women/womens-100-washable-silk-three-quarter-sleeve-shirt?color=stratus-blue&gender=women
+w | shirt | Horizon Blue | Washable Stretch Silk Blouse | 77 | https://www.quince.com/women/silk/silk-blouse?color=horizon-blue&gender=women
+w | shirt | Classic Black | Organic Cotton Relaxed Oxford Shirt | 39.90 | https://www.quince.com/women/organic-cotton-relaxed-oxford-shirt?color=classic-black&gender=women
+w | shirt | Chocolate Plum Brown | Drapey Chiffon Split Neck Long Sleeve Blouse | 49.90 | https://www.quince.com/women/drapey-chiffon-split-neck-long-sleeve-blouse?color=chocolate-plum-brown&gender=women
+w | shirt | Fondant Pink | Mongolian Cashmere Tee | 50 | https://www.quince.com/women/cashmere/cashmere-tee-shirt?color=fondant-pink&gender=women
+w | shirt | Soft White | Organic Cotton Micro-Rib Turtleneck | 24.90 | https://www.quince.com/women/organic-cotton-rib-turtleneck?color=soft-white&gender=women
+w | shirt | Brown Beige Stripe | Washable Stretch Silk Blouse | 77 | https://www.quince.com/women/silk/silk-blouse?color=brown-beige-stripe&gender=women
+w | shirt | Redwood Brown | Organic Cotton Boxy Crewneck Tee | 16 | https://www.quince.com/women/womens-100-organic-cotton-boxy-crewneck-tee?color=redwood-brown&gender=women
+w | shirt | Storm Blue | Cotton Modal Relaxed Long Sleeve Tee | 21 | https://www.quince.com/women/cotton-modal-relaxed-long-sleeve-tee?color=storm-blue&gender=women
+w | shirt | Chocolate Plum Brown | Brushed Cashmere Tee | 90 | https://www.quince.com/women/women-s-brushed-cashmere-tee?color=chocolate-plum-brown&gender=women
+w | shirt | Black | Organic Cotton Micro-Rib Turtleneck | 24.90 | https://www.quince.com/women/organic-cotton-rib-turtleneck?color=black&gender=women
+w | shirt | Stratus Blue | Washable Stretch Silk Split Neck Blouse | 94.90 | https://www.quince.com/women/womens-washable-stretch-silk-split-neck-blouse?color=stratus-blue&gender=women
+# men's sweaters
+m | layer | True Navy | Mongolian Cashmere Crewneck Sweater | 59.90 | https://www.quince.com/men/cashmere/cashmere-crewneck-sweater?color=true-navy&gender=men
+m | layer | Brown | Mongolian Cashmere Quarter Zip Sweater | 105 | https://www.quince.com/men/cashmere/cashmere-quarter-zip-sweater?color=brown&gender=men
+m | layer | Riviera Navy | Australian Merino Wool Cable Crewneck Sweater | 82 | https://www.quince.com/men/australian-merino-wool-cable-crewneck-sweater?color=riviera-navy&gender=men
+m | layer | Navy | 100% Organic Cotton Crewneck Sweater | 49.90 | https://www.quince.com/men/100-organic-cotton-crewneck-sweater?color=navy&gender=men
+m | shirt | Black | Cotton-Silk Ribbed Short Sleeve Sweater Polo | 62 | https://www.quince.com/men/cotton-silk-short-sleeve-sweater-polo?color=black&gender=men
+m | layer | Rich Burgundy Marl | Mongolian Cashmere Polo Sweater | 109.90 | https://www.quince.com/men/mongolian-cashmere-polo-sweater?color=rich-burgundy-marl&gender=men
+m | layer | Moss | Mongolian Cashmere Crewneck Sweater | 59.90 | https://www.quince.com/men/cashmere/cashmere-crewneck-sweater?color=moss&gender=men
+m | layer | Charcoal | 100% Organic Cotton Ribbed Crewneck Sweater | 60 | https://www.quince.com/men/mens-100-organic-cotton-ribbed-stitch-crewneck-sweater?color=charcoal&gender=men
+m | layer | Heather Storm Blue | Mongolian Cashmere Fisherman Full Zip Sweater | 149.90 | https://www.quince.com/men/mongolian-cashmere-fisherman-full-zip-sweater?color=heather-storm-blue&gender=men
+m | layer | Starry Night Navy | 100% Yak Wool Crewneck Sweater | 62 | https://www.quince.com/men/yak-crewneck-sweater?color=starry-night-navy&gender=men
+m | layer | Speckled Beige | 100% Organic Cotton Crewneck Sweater | 49.90 | https://www.quince.com/men/100-organic-cotton-crewneck-sweater?color=speckled-beige&gender=men
+m | layer | Black | Mongolian Cashmere Henley Sweater | 79.90 | https://www.quince.com/men/mongolian-cashmere-henley?color=black&gender=men
+m | layer | Rich Burgundy Marl | Mongolian Cashmere Quarter Zip Sweater | 115 | https://www.quince.com/men/cashmere/cashmere-quarter-zip-sweater?color=rich-burgundy-marl&gender=men
+m | layer | Brown | Mongolian Cashmere Crewneck Sweater | 59.90 | https://www.quince.com/men/cashmere/cashmere-crewneck-sweater?color=brown&gender=men
+m | layer | Heather Charcoal | Mongolian Cashmere Fisherman Full Zip Sweater | 149.90 | https://www.quince.com/men/mongolian-cashmere-fisherman-full-zip-sweater?color=heather-charcoal&gender=men
+m | layer | Warm Heather Grey | 100% Yak Wool Crewneck Sweater | 62 | https://www.quince.com/men/yak-crewneck-sweater?color=warm-heather-grey&gender=men
+m | layer | Riviera Navy | Australian Merino Wool Full Zip Sweater | 102 | https://www.quince.com/men/australian-merino-wool-full-zip-sweater?color=riviera-navy&gender=men
+m | layer | Lugano Teal | Mongolian Cashmere Polo Sweater | 109.90 | https://www.quince.com/men/mongolian-cashmere-polo-sweater?color=lugano-teal&gender=men
+m | layer | Black | Mongolian Cashmere Quarter Zip Sweater | 105 | https://www.quince.com/men/cashmere/cashmere-quarter-zip-sweater?color=black&gender=men
+m | layer | Coulis Red | Mongolian Cashmere Crewneck Sweater | 69.90 | https://www.quince.com/men/cashmere/cashmere-crewneck-sweater?color=coulis-red&gender=men
+m | shirt | Bayberry Olive | Cotton-Silk Ribbed Short Sleeve Sweater Polo | 62 | https://www.quince.com/men/cotton-silk-short-sleeve-sweater-polo?color=bayberry-olive&gender=men
+m | layer | Fernwood Olive | 100% Yak Wool Roll Neck Sweater | 82 | https://www.quince.com/men/100-yak-wool-roll-neck-sweater?color=fernwood-olive&gender=men
+m | layer | Olive | Worsted Merino Wool Polo Sweater | 80 | https://www.quince.com/men/men-s-worsted-merino-wool-sweater-polo?color=olive&gender=men
+m | shirt | Charcoal | 100% Organic Cotton Turtleneck Sweater | 69.90 | https://www.quince.com/men/100-organic-cotton-turtleneck-sweater?color=charcoal&gender=men
+m | layer | Heather Grey | Mongolian Cashmere Fisherman Full Zip Sweater | 149.90 | https://www.quince.com/men/mongolian-cashmere-fisherman-full-zip-sweater?color=heather-grey&gender=men
+m | layer | Brown | Mongolian Cashmere Henley Sweater | 79.90 | https://www.quince.com/men/mongolian-cashmere-henley?color=brown&gender=men
+m | layer | Black | 100% Organic Cotton Ribbed Crewneck Sweater | 60 | https://www.quince.com/men/mens-100-organic-cotton-ribbed-stitch-crewneck-sweater?color=black&gender=men
+m | shirt | Speckled Beige | Cotton-Silk Ribbed Short Sleeve Sweater Polo | 62 | https://www.quince.com/men/cotton-silk-short-sleeve-sweater-polo?color=speckled-beige&gender=men

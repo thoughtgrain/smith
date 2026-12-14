@@ -21,12 +21,14 @@ import type {
   FeedSection,
   WorkbenchNavigationState,
   DrawNavigationState,
+  ShoppingNavigationState,
 } from './types'
 import { isValidSettingsSubpage, type SettingsSubpage } from './settings-registry'
 import { buildWritingRoute, parseWritingSegments } from './writing-route'
 import { buildFeedRoute, parseFeedSegments } from './feed-route'
 import { buildWorkbenchRoute, isWorkbenchFile, isWorkbenchProjectId, parseWorkbenchSegments } from './workbench-route'
 import { buildDrawRoute, isDrawingSlug, parseDrawSegments } from './draw-route'
+import { buildShoppingRoute, isShoppingPageSlug, isShoppingSection, parseShoppingSegments } from './shopping-route'
 
 /** Compound details ({ type, id }) back to Writing details. */
 function writingDetails(details: { type: string; id: string } | null): WritingNavigationState['details'] {
@@ -72,6 +74,21 @@ function drawDetails(compound: Pick<ParsedCompoundRoute, 'details'>): DrawNaviga
   return { type: 'drawing', slug: compound.details.id }
 }
 
+/** Shopping details to the compound route's `details` */
+function shoppingCompound(details: ShoppingNavigationState['details']): Pick<ParsedCompoundRoute, 'details'> {
+  if (!details) return { details: null }
+  return { details: details.type === 'page' ? { type: 'page', id: details.slug } : { type: 'section', id: details.section } }
+}
+
+/** The compound route back to Shopping details */
+function shoppingDetails(compound: Pick<ParsedCompoundRoute, 'details'>): ShoppingNavigationState['details'] {
+  const d = compound.details
+  if (!d) return null
+  if (d.type === 'page' && isShoppingPageSlug(d.id)) return { type: 'page', slug: d.id }
+  if (d.type === 'section' && isShoppingSection(d.id)) return { type: 'section', section: d.id }
+  return null
+}
+
 // =============================================================================
 // Route Types
 // =============================================================================
@@ -89,7 +106,7 @@ export interface ParsedRoute {
 // Compound Route Types (new format)
 // =============================================================================
 
-export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'draw' | 'settings'
+export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'draw' | 'shopping' | 'settings'
 
 export interface ParsedCompoundRoute {
   /** The navigator type */
@@ -123,7 +140,7 @@ export interface ParsedCompoundRoute {
  * Known prefixes that indicate a compound route
  */
 const COMPOUND_ROUTE_PREFIXES = [
-  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'draw', 'settings'
+  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'draw', 'shopping', 'settings'
 ]
 
 /**
@@ -284,6 +301,13 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
     const draw = parseDrawSegments(segments.slice(1))
     if (!draw) return null
     return { navigator: 'draw', ...drawCompound(draw.details) }
+  }
+
+  // Shopping navigator: Ask, a section, or one page (shopping-route.ts)
+  if (first === 'shopping') {
+    const shopping = parseShoppingSegments(segments.slice(1))
+    if (!shopping) return null
+    return { navigator: 'shopping', ...shoppingCompound(shopping.details) }
   }
 
   // Pages navigator
@@ -454,6 +478,10 @@ export function buildCompoundRoute(parsed: ParsedCompoundRoute): string {
     return buildDrawRoute(drawDetails(parsed))
   }
 
+  if (parsed.navigator === 'shopping') {
+    return buildShoppingRoute(shoppingDetails(parsed))
+  }
+
   // Sessions navigator
   // Board is a standalone view of all sessions; emit its own prefix.
   if (parsed.viewMode === 'board') return 'board'
@@ -613,6 +641,12 @@ function convertCompoundToViewRoute(compound: ParsedCompoundRoute): ParsedRoute 
   // Draw
   if (compound.navigator === 'draw') {
     return { type: 'view', name: 'draw', params: compound.details ? { drawing: compound.details.id } : {} }
+  }
+
+  // Shopping
+  if (compound.navigator === 'shopping') {
+    const d = shoppingDetails(compound)
+    return { type: 'view', name: 'shopping', params: !d ? {} : d.type === 'page' ? { page: d.slug } : { section: d.section } }
   }
 
   // Pages
@@ -789,6 +823,11 @@ function convertCompoundToNavigationState(compound: ParsedCompoundRoute): Naviga
     return { navigator: 'draw', details: drawDetails(compound) }
   }
 
+  // Shopping
+  if (compound.navigator === 'shopping') {
+    return { navigator: 'shopping', details: shoppingDetails(compound) }
+  }
+
   // Pages
   if (compound.navigator === 'pages') {
     if (!compound.details) {
@@ -911,6 +950,12 @@ function convertParsedRouteToNavigationState(parsed: ParsedRoute): NavigationSta
     case 'draw': {
       const slug = parsed.params.drawing
       return { navigator: 'draw', details: slug && isDrawingSlug(slug) ? { type: 'drawing', slug } : null }
+    }
+    case 'shopping': {
+      const { page, section } = parsed.params
+      if (page && isShoppingPageSlug(page)) return { navigator: 'shopping', details: { type: 'page', slug: page } }
+      if (section && isShoppingSection(section)) return { navigator: 'shopping', details: { type: 'section', section } }
+      return { navigator: 'shopping', details: null }
     }
     case 'pages':
       return { navigator: 'pages', details: null }
@@ -1057,6 +1102,10 @@ function navigationStateToCompoundRoute(state: NavigationState): ParsedCompoundR
 
   if (state.navigator === 'draw') {
     return { navigator: 'draw', ...drawCompound(state.details) }
+  }
+
+  if (state.navigator === 'shopping') {
+    return { navigator: 'shopping', ...shoppingCompound(state.details) }
   }
 
   if (state.navigator === 'pages') {

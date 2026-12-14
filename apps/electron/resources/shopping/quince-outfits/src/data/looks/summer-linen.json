@@ -1,0 +1,16 @@
+{
+  "name": "Warm weekend in linen",
+  "g": "m",
+  "o": "weekend",
+  "w": "w",
+  "p": "e",
+  "ids": {
+    "jacket": null,
+    "layer": null,
+    "shirt": "m-shirt-white-100pct-european-linen-camp-shirt",
+    "pants": "m-pants-flax-100pct-european-linen-pants",
+    "socks": null,
+    "shoes": "m-shoes-wheat-recycled-knit-driving-loafer"
+  },
+  "created": "2026-12-12"
+}
