@@ -1,0 +1,260 @@
+/**
+ * One open drawing: its undo history, selection, page, tool and view, plus saving.
+ *
+ * Saving: every change saves itself shortly after it settles (SAVE_DELAY_MS), one save at a time,
+ * each carrying the version the last one returned. If the file changed under us (another window, a
+ * sync, a hand edit) the save is refused and the editor stops saving and says so, rather than
+ * overwriting the other change.
+ *
+ * Text layers that size themselves (auto width or auto height) are refitted in the same commit as
+ * the change that touched them, so the size never lags the text by an undo step.
+ */
+
+import * as React from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  applyOps, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
+  type Drawing, type History, type Op, type TextNode,
+} from '@craft-agent/draw'
+import { fittedSize } from './text-layout'
+
+export type Tool = 'select' | 'hand' | 'frame' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text'
+export type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error'
+
+export interface Viewport {
+  /** Screen position of page coordinate 0,0, in CSS pixels from the canvas's top-left */
+  x: number
+  y: number
+  zoom: number
+}
+
+export const MIN_ZOOM = 0.02
+export const MAX_ZOOM = 64
+const SAVE_DELAY_MS = 600
+
+export interface DrawingEditor {
+  doc: Drawing
+  history: History
+  pageId: string
+  setPageId: (id: string) => void
+  selection: string[]
+  select: (ids: string[]) => void
+  tool: Tool
+  setTool: (tool: Tool) => void
+  viewport: Viewport
+  setViewport: (v: Viewport | ((v: Viewport) => Viewport)) => void
+  /**
+   * Applies ops as one undo step. Returns false (and reports) when they can't apply. Commits with
+   * the same `merge` key in quick succession are one step; `sticky` merges across pauses too.
+   */
+  commit: (ops: Op[], label: string, merge?: string, sticky?: boolean) => boolean
+  /** Ends a merged gesture, so the next change is its own undo step */
+  endGesture: () => void
+  undo: () => void
+  redo: () => void
+  canUndo: boolean
+  canRedo: boolean
+  saveState: SaveState
+  saveError: string | null
+  assets: Record<string, string | undefined>
+  /** The last message for the live region */
+  announcement: string
+  announce: (text: string) => void
+}
+
+/** Text layers touched by these ops, refitted against the drawing after them */
+function refitOps(doc: Drawing, ops: Op[]): Op[] {
+  const ids = new Set<string>()
+  for (const op of ops) {
+    if (op.type === 'set') ids.add(op.id)
+    if (op.type === 'create') op.nodes.forEach(n => ids.add(n.id))
+  }
+  const extra: Op[] = []
+  for (const id of ids) {
+    const node = getNode(doc, id)
+    if (node?.type !== 'text') continue
+    const size = fittedSize(node as TextNode)
+    if (size) extra.push({ type: 'set', id, props: size })
+  }
+  return extra
+}
+
+interface Options {
+  workspaceId: string
+  slug: string
+  initial: Drawing
+  version: string
+  onError: (message: string) => void
+}
+
+export function useDrawingEditor({ workspaceId, slug, initial, version, onError }: Options): DrawingEditor {
+  const { t } = useTranslation()
+  const [history, setHistory] = React.useState<History>(() => createHistory(initial))
+  const [pageId, setPageIdState] = React.useState(initial.pages[0]!.id)
+  const [selection, setSelection] = React.useState<string[]>([])
+  const [tool, setTool] = React.useState<Tool>('select')
+  const [viewports, setViewports] = React.useState<Record<string, Viewport>>({})
+  const [saveState, setSaveState] = React.useState<SaveState>('saved')
+  const [saveError, setSaveError] = React.useState<string | null>(null)
+  const [assets, setAssets] = React.useState<Record<string, string | undefined>>({})
+  const [announcement, setAnnouncement] = React.useState('')
+
+  const historyRef = React.useRef(history)
+  historyRef.current = history
+  const versionRef = React.useRef(version)
+  const savedDoc = React.useRef(initial)
+  const saving = React.useRef(false)
+  const stopped = React.useRef(false)
+
+  const doc = history.doc
+
+  const announce = React.useCallback((text: string) => {
+    // Re-announcing the same words needs a change the screen reader notices.
+    setAnnouncement(prev => (prev === text ? `${text} ` : text))
+  }, [])
+
+  const commit = React.useCallback((ops: Op[], label: string, merge?: string, sticky?: boolean): boolean => {
+    if (ops.length === 0) return true
+    try {
+      setHistory(h => {
+        const after = applyOps(h.doc, ops).doc
+        return commitHistory(h, [...ops, ...refitOps(after, ops)], { label, merge, sticky })
+      })
+      return true
+    } catch (err) {
+      if (err instanceof OpError) {
+        onError(err.message)
+        return false
+      }
+      throw err
+    }
+  }, [onError])
+
+  // setHistory's updater runs synchronously for a click, but React may call it later; check the
+  // ops up front so a refused edit is reported where it happened.
+  const safeCommit = React.useCallback((ops: Op[], label: string, merge?: string, sticky?: boolean) => {
+    try {
+      applyOps(historyRef.current.doc, ops)
+    } catch (err) {
+      if (err instanceof OpError) {
+        onError(err.message)
+        return false
+      }
+      throw err
+    }
+    return commit(ops, label, merge, sticky)
+  }, [commit, onError])
+
+  const endGesture = React.useCallback(() => setHistory(h => seal(h)), [])
+  const undo = React.useCallback(() => {
+    const entry = historyRef.current.past[historyRef.current.past.length - 1]
+    setHistory(h => undoHistory(h))
+    if (entry) announce(t('draw.editor.undid', { label: entry.label }))
+  }, [announce, t])
+  const redo = React.useCallback(() => {
+    const entry = historyRef.current.future[0]
+    setHistory(h => redoHistory(h))
+    if (entry) announce(t('draw.editor.redid', { label: entry.label }))
+  }, [announce, t])
+
+  // The selection and page follow the document: undo can remove what was selected.
+  React.useEffect(() => {
+    setSelection(sel => {
+      const kept = sel.filter(id => getNode(doc, id))
+      return kept.length === sel.length ? sel : kept
+    })
+    if (!doc.pages.some(p => p.id === pageId)) setPageIdState(doc.pages[0]!.id)
+  }, [doc, pageId])
+
+  // Images: load each asset once, as a data URL
+  React.useEffect(() => {
+    const wanted = new Set<string>()
+    for (const node of Object.values(doc.nodes)) if (node.type === 'image') wanted.add(node.asset)
+    for (const asset of wanted) {
+      if (asset in assets) continue
+      setAssets(a => ({ ...a, [asset]: undefined }))
+      window.electronAPI.readDrawingAsset(workspaceId, slug, asset)
+        .then(url => setAssets(a => ({ ...a, [asset]: url })))
+        .catch(() => { /* drawn as a placeholder */ })
+    }
+  }, [doc, assets, workspaceId, slug])
+
+  // Saving
+  const save = React.useCallback(async () => {
+    if (saving.current || stopped.current) return
+    const target = historyRef.current.doc
+    if (target === savedDoc.current) return
+    saving.current = true
+    setSaveState('saving')
+    try {
+      const result = await window.electronAPI.saveDrawing(workspaceId, slug, target, versionRef.current)
+      versionRef.current = result.version
+      savedDoc.current = target
+      setSaveError(null)
+      setSaveState(historyRef.current.doc === target ? 'saved' : 'unsaved')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      setSaveError(message)
+      if (/changed on disk/.test(message)) {
+        stopped.current = true
+        setSaveState('conflict')
+      } else {
+        setSaveState('error')
+      }
+    } finally {
+      saving.current = false
+      // A change made while this save was in flight is saved next, not left for the change after it
+      if (!stopped.current && historyRef.current.doc !== savedDoc.current) setTimeout(() => { void saveRef.current() }, SAVE_DELAY_MS)
+    }
+  }, [workspaceId, slug])
+  const saveRef = React.useRef(save)
+  saveRef.current = save
+
+  React.useEffect(() => {
+    if (doc === savedDoc.current || stopped.current) return
+    setSaveState(s => (s === 'saving' ? s : 'unsaved'))
+    const timer = setTimeout(() => { void save() }, SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [doc, save, saveState])
+
+  // Leaving the drawing saves what's pending.
+  React.useEffect(() => () => { void save() }, [save])
+
+  const viewport = viewports[pageId] ?? { x: 80, y: 80, zoom: 1 }
+  const setViewport = React.useCallback((v: Viewport | ((v: Viewport) => Viewport)) => {
+    setViewports(all => {
+      const current = all[pageId] ?? { x: 80, y: 80, zoom: 1 }
+      const next = typeof v === 'function' ? v(current) : v
+      return { ...all, [pageId]: { ...next, zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next.zoom)) } }
+    })
+  }, [pageId])
+
+  const setPageId = React.useCallback((id: string) => {
+    setPageIdState(id)
+    setSelection([])
+  }, [])
+
+  return {
+    doc,
+    history,
+    pageId,
+    setPageId,
+    selection,
+    select: setSelection,
+    tool,
+    setTool,
+    viewport,
+    setViewport,
+    commit: safeCommit,
+    endGesture,
+    undo,
+    redo,
+    canUndo: canUndo(history),
+    canRedo: canRedo(history),
+    saveState,
+    saveError,
+    assets,
+    announcement,
+    announce,
+  }
+}

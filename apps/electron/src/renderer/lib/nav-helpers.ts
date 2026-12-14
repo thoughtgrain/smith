@@ -24,6 +24,7 @@ import type { NavigationState } from '../../shared/types'
  * - writing: a draft or a day's note is open (the month or list is the navigator)
  * - feed: an entry or a topic's page is open (the topic cards or the entries are the navigator)
  * - workbench: always — Home and a project both render full width, like pages
+ * - draw: always — the drawings and a drawing both render full width, like workbench
  */
 export function isDetailNavState(navState: NavigationState | null): boolean {
   if (!navState) return false
@@ -39,6 +40,7 @@ export function isDetailNavState(navState: NavigationState | null): boolean {
       return navState.details !== null
     case 'pages':
     case 'workbench':
+    case 'draw':
       return true
     case 'writing':
     case 'feed':

@@ -8,6 +8,7 @@ import type { LoadedSource } from '../sources/types'
 import type { LoadedSkill } from '../skills/types'
 import type { LoadedProject } from '../projects/types'
 import type { LoadedPage } from '../pages/types'
+import type { DrawingSummary } from '../drawings/types'
 import type { WritingChangedEvent } from '../writing/types'
 import type { FeedChangedEvent } from '../feed/types'
 import type { PrWatchSessionState } from './pr-watch'
@@ -35,6 +36,8 @@ export interface BroadcastEventMap {
   [RPC_CHANNELS.skills.CHANGED]: [workspaceId: string, skills: LoadedSkill[]]
   [RPC_CHANNELS.projects.CHANGED]: [workspaceId: string, projects: LoadedProject[]]
   [RPC_CHANNELS.pages.CHANGED]: [workspaceId: string, pages: LoadedPage[]]
+  /** The drawing that changed, when one did (null after a trash) */
+  [RPC_CHANNELS.draw.CHANGED]: [workspaceId: string, drawings: DrawingSummary[], slug: string | null]
   // PR watcher: to the subscribing client only
   [RPC_CHANNELS.prWatch.CHANGED]: [sessionId: string, state: PrWatchSessionState]
   [RPC_CHANNELS.tasks.GENERATED]: [workspaceId: string, result: TaskGenerateResult]

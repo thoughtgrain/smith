@@ -516,6 +516,17 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
   RPC_CHANNELS.projects.DELETE_ASSET,
   RPC_CHANNELS.projects.CHANGED,
 
+  // draw — drawings live in the workspace's folder, like pages
+  RPC_CHANNELS.draw.LIST,
+  RPC_CHANNELS.draw.CREATE,
+  RPC_CHANNELS.draw.GET,
+  RPC_CHANNELS.draw.SAVE,
+  RPC_CHANNELS.draw.DUPLICATE,
+  RPC_CHANNELS.draw.TRASH,
+  RPC_CHANNELS.draw.ADD_ASSET,
+  RPC_CHANNELS.draw.READ_ASSET,
+  RPC_CHANNELS.draw.CHANGED,
+
   // pages — workspace pages (mini dashboards)
   RPC_CHANNELS.pages.GET,
   RPC_CHANNELS.pages.GET_ONE,

@@ -477,6 +477,17 @@ export const CHANNEL_MAP = {
   onWritingChanged: listener(RPC_CHANNELS.writing.CHANGED),
 
   // Feed
+  // Draw (docs/draw/plan.md)
+  listDrawings: invoke(RPC_CHANNELS.draw.LIST),
+  createDrawing: invoke(RPC_CHANNELS.draw.CREATE),
+  getDrawing: invoke(RPC_CHANNELS.draw.GET),
+  saveDrawing: invoke(RPC_CHANNELS.draw.SAVE),
+  duplicateDrawing: invoke(RPC_CHANNELS.draw.DUPLICATE),
+  trashDrawing: invoke(RPC_CHANNELS.draw.TRASH),
+  addDrawingAsset: invoke(RPC_CHANNELS.draw.ADD_ASSET),
+  readDrawingAsset: invoke(RPC_CHANNELS.draw.READ_ASSET),
+  onDrawingsChanged: listener(RPC_CHANNELS.draw.CHANGED),
+
   // Workbench (docs/workbench/plan.md)
   listWorkbenchProjects: invoke(RPC_CHANNELS.workbench.LIST_PROJECTS),
   openWorkbenchFolder: invoke(RPC_CHANNELS.workbench.OPEN_FOLDER),

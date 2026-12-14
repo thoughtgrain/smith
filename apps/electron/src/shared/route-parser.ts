@@ -20,11 +20,13 @@ import type {
   FeedNavigationState,
   FeedSection,
   WorkbenchNavigationState,
+  DrawNavigationState,
 } from './types'
 import { isValidSettingsSubpage, type SettingsSubpage } from './settings-registry'
 import { buildWritingRoute, parseWritingSegments } from './writing-route'
 import { buildFeedRoute, parseFeedSegments } from './feed-route'
 import { buildWorkbenchRoute, isWorkbenchFile, isWorkbenchProjectId, parseWorkbenchSegments } from './workbench-route'
+import { buildDrawRoute, isDrawingSlug, parseDrawSegments } from './draw-route'
 
 /** Compound details ({ type, id }) back to Writing details. */
 function writingDetails(details: { type: string; id: string } | null): WritingNavigationState['details'] {
@@ -59,6 +61,17 @@ function workbenchDetails(compound: Pick<ParsedCompoundRoute, 'details' | 'workb
   return { type: 'project', projectId: compound.details.id, ...(compound.workbenchFile ? { file: compound.workbenchFile } : {}) }
 }
 
+/** Draw details to the compound route's `details` */
+function drawCompound(details: DrawNavigationState['details']): Pick<ParsedCompoundRoute, 'details'> {
+  return { details: details ? { type: 'drawing', id: details.slug } : null }
+}
+
+/** The compound route back to Draw details */
+function drawDetails(compound: Pick<ParsedCompoundRoute, 'details'>): DrawNavigationState['details'] {
+  if (!compound.details || compound.details.type !== 'drawing' || !isDrawingSlug(compound.details.id)) return null
+  return { type: 'drawing', slug: compound.details.id }
+}
+
 // =============================================================================
 // Route Types
 // =============================================================================
@@ -76,7 +89,7 @@ export interface ParsedRoute {
 // Compound Route Types (new format)
 // =============================================================================
 
-export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'settings'
+export type NavigatorType = 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'draw' | 'settings'
 
 export interface ParsedCompoundRoute {
   /** The navigator type */
@@ -110,7 +123,7 @@ export interface ParsedCompoundRoute {
  * Known prefixes that indicate a compound route
  */
 const COMPOUND_ROUTE_PREFIXES = [
-  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'settings'
+  'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'draw', 'settings'
 ]
 
 /**
@@ -264,6 +277,13 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
     const workbench = parseWorkbenchSegments(segments.slice(1))
     if (!workbench) return null
     return { navigator: 'workbench', ...workbenchCompound(workbench.details) }
+  }
+
+  // Draw navigator: the drawings, or one drawing (draw-route.ts)
+  if (first === 'draw') {
+    const draw = parseDrawSegments(segments.slice(1))
+    if (!draw) return null
+    return { navigator: 'draw', ...drawCompound(draw.details) }
   }
 
   // Pages navigator
@@ -430,6 +450,10 @@ export function buildCompoundRoute(parsed: ParsedCompoundRoute): string {
     return buildWorkbenchRoute(workbenchDetails(parsed))
   }
 
+  if (parsed.navigator === 'draw') {
+    return buildDrawRoute(drawDetails(parsed))
+  }
+
   // Sessions navigator
   // Board is a standalone view of all sessions; emit its own prefix.
   if (parsed.viewMode === 'board') return 'board'
@@ -584,6 +608,11 @@ function convertCompoundToViewRoute(compound: ParsedCompoundRoute): ParsedRoute 
     if (compound.details) params.project = compound.details.id
     if (compound.details && compound.workbenchFile) params.file = compound.workbenchFile
     return { type: 'view', name: 'workbench', params }
+  }
+
+  // Draw
+  if (compound.navigator === 'draw') {
+    return { type: 'view', name: 'draw', params: compound.details ? { drawing: compound.details.id } : {} }
   }
 
   // Pages
@@ -755,6 +784,11 @@ function convertCompoundToNavigationState(compound: ParsedCompoundRoute): Naviga
     return { navigator: 'workbench', details: workbenchDetails(compound) }
   }
 
+  // Draw
+  if (compound.navigator === 'draw') {
+    return { navigator: 'draw', details: drawDetails(compound) }
+  }
+
   // Pages
   if (compound.navigator === 'pages') {
     if (!compound.details) {
@@ -873,6 +907,10 @@ function convertParsedRouteToNavigationState(parsed: ParsedRoute): NavigationSta
       if (!projectId || !isWorkbenchProjectId(projectId)) return { navigator: 'workbench', details: null }
       const file = parsed.params.file && isWorkbenchFile(parsed.params.file) ? parsed.params.file : undefined
       return { navigator: 'workbench', details: { type: 'project', projectId, ...(file ? { file } : {}) } }
+    }
+    case 'draw': {
+      const slug = parsed.params.drawing
+      return { navigator: 'draw', details: slug && isDrawingSlug(slug) ? { type: 'drawing', slug } : null }
     }
     case 'pages':
       return { navigator: 'pages', details: null }
@@ -1015,6 +1053,10 @@ function navigationStateToCompoundRoute(state: NavigationState): ParsedCompoundR
 
   if (state.navigator === 'workbench') {
     return { navigator: 'workbench', ...workbenchCompound(state.details) }
+  }
+
+  if (state.navigator === 'draw') {
+    return { navigator: 'draw', ...drawCompound(state.details) }
   }
 
   if (state.navigator === 'pages') {

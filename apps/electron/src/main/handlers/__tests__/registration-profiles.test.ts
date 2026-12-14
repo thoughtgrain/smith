@@ -116,6 +116,7 @@ async function getExpectedCoreChannels(): Promise<Set<string>> {
     writing,
     feed,
     workbench,
+    draw,
   ] = await Promise.all([
     import('@craft-agent/server-core/handlers/rpc/auth'),
     import('@craft-agent/server-core/handlers/rpc/automations'),
@@ -145,6 +146,7 @@ async function getExpectedCoreChannels(): Promise<Set<string>> {
     import('@craft-agent/server-core/handlers/rpc/writing'),
     import('@craft-agent/server-core/handlers/rpc/feed'),
     import('@craft-agent/server-core/handlers/rpc/workbench'),
+    import('@craft-agent/server-core/handlers/rpc/draw'),
   ])
 
   return new Set([
@@ -176,6 +178,7 @@ async function getExpectedCoreChannels(): Promise<Set<string>> {
     ...writing.HANDLED_CHANNELS,
     ...feed.HANDLED_CHANNELS,
     ...workbench.HANDLED_CHANNELS,
+    ...draw.HANDLED_CHANNELS,
   ])
 }
 

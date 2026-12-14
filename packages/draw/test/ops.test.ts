@@ -137,6 +137,17 @@ describe('history', () => {
     expect(h.past).toHaveLength(3);
   });
 
+  test('a sticky merge spans pauses until sealed', () => {
+    const s = setup();
+    let h = createHistory(s.doc);
+    h = commit(h, [{ type: 'set', id: s.a.id, props: { x: 1 } }], { label: 'Draw', merge: 'pen', sticky: true, now: 0 });
+    h = commit(h, [{ type: 'set', id: s.a.id, props: { x: 2 } }], { label: 'Draw', merge: 'pen', sticky: true, now: 60_000 });
+    expect(h.past).toHaveLength(1);
+    h = seal(h);
+    h = commit(h, [{ type: 'set', id: s.a.id, props: { x: 3 } }], { label: 'Draw', merge: 'pen', sticky: true, now: 60_001 });
+    expect(h.past).toHaveLength(2);
+  });
+
   test('a new change clears redo', () => {
     const s = setup();
     let h = createHistory(s.doc);

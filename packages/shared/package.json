@@ -39,6 +39,8 @@
     "./projects": "./src/projects/index.ts",
     "./projects/types": "./src/projects/types.ts",
     "./pages": "./src/pages/index.ts",
+    "./drawings": "./src/drawings/index.ts",
+    "./drawings/types": "./src/drawings/types.ts",
     "./launcher": "./src/launcher/index.ts",
     "./writing": "./src/writing/index.ts",
     "./writing/types": "./src/writing/types.ts",
@@ -92,6 +94,7 @@
   },
   "dependencies": {
     "@craft-agent/core": "workspace:*",
+    "@craft-agent/draw": "workspace:*",
     "@craft-agent/session-tools-core": "workspace:*",
     "@isaacs/ttlcache": "^2.1.4",
     "@leeoniya/ufuzzy": "^1.0.19",

@@ -5,6 +5,7 @@ export * from '@craft-agent/shared/protocol'
 import { buildWritingRoute, parseWritingRoute } from './writing-route'
 import { buildFeedRoute, parseFeedRoute } from './feed-route'
 import { buildWorkbenchRoute, parseWorkbenchRoute } from './workbench-route'
+import { buildDrawRoute, parseDrawRoute } from './draw-route'
 
 // =============================================================================
 // Package re-exports (convenience for renderer imports)
@@ -844,6 +845,19 @@ export interface ElectronAPI {
   runQuickAction(req: import('@craft-agent/shared/writing/quick-actions').QuickActionRequest): Promise<import('@craft-agent/shared/writing/quick-actions').QuickActionResult>
   onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void
 
+  // Draw (docs/draw/plan.md): drawings in the workspace
+  listDrawings(workspaceId: string): Promise<import('@craft-agent/shared/drawings/types').DrawingSummary[]>
+  createDrawing(workspaceId: string, name: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
+  getDrawing(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
+  saveDrawing(workspaceId: string, slug: string, drawing: import('@craft-agent/draw').Drawing, version: string): Promise<import('@craft-agent/shared/drawings/types').SavedDrawing>
+  duplicateDrawing(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
+  trashDrawing(workspaceId: string, slug: string): Promise<void>
+  /** Stores an image (base64) in the drawing's assets and returns its file name */
+  addDrawingAsset(workspaceId: string, slug: string, base64: string): Promise<string>
+  /** An asset as a data URL */
+  readDrawingAsset(workspaceId: string, slug: string, asset: string): Promise<string>
+  onDrawingsChanged(callback: (workspaceId: string, drawings: import('@craft-agent/shared/drawings/types').DrawingSummary[], slug: string | null) => void): () => void
+
   // Workbench (docs/workbench/plan.md): projects on this Mac and the canvas
   listWorkbenchProjects(): Promise<import('@craft-agent/workbench/canvas').WorkbenchProjectListing[]>
   openWorkbenchFolder(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
@@ -1193,6 +1207,18 @@ export interface WorkbenchNavigationState {
 }
 
 /**
+ * Draw navigation state (docs/draw/plan.md)
+ *
+ * Full width like Workbench: the workspace's drawings when there are no details, else one drawing
+ * (by its folder slug) on the canvas with its layers and inspector.
+ */
+export interface DrawNavigationState {
+  navigator: 'draw'
+  details: { type: 'drawing'; slug: string } | null
+  rightSidebar?: RightSidebarPanel
+}
+
+/**
  * Unified navigation state
  */
 export type NavigationState =
@@ -1206,6 +1232,7 @@ export type NavigationState =
   | WritingNavigationState
   | FeedNavigationState
   | WorkbenchNavigationState
+  | DrawNavigationState
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1246,6 +1273,10 @@ export const isFeedNavigation = (
 export const isWorkbenchNavigation = (
   state: NavigationState
 ): state is WorkbenchNavigationState => state.navigator === 'workbench'
+
+export const isDrawNavigation = (
+  state: NavigationState
+): state is DrawNavigationState => state.navigator === 'draw'
 
 export const DEFAULT_NAVIGATION_STATE: NavigationState = {
   navigator: 'sessions',
@@ -1292,6 +1323,9 @@ export const getNavigationStateKey = (state: NavigationState): string => {
   }
   if (state.navigator === 'workbench') {
     return buildWorkbenchRoute(state.details)
+  }
+  if (state.navigator === 'draw') {
+    return buildDrawRoute(state.details)
   }
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
@@ -1367,6 +1401,12 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
   if (key === 'workbench' || key.startsWith('workbench/')) {
     const parsed = parseWorkbenchRoute(key)
     return { navigator: 'workbench', details: parsed?.details ?? null }
+  }
+
+  // Handle draw: the key is the route
+  if (key === 'draw' || key.startsWith('draw/')) {
+    const parsed = parseDrawRoute(key)
+    return { navigator: 'draw', details: parsed?.details ?? null }
   }
 
   // Handle pages

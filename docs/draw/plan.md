@@ -6,7 +6,10 @@ It's a sibling of Workbench, not a part of it. Workbench edits a project's real 
 
 ## Progress
 
-- **Step 1, the core (14 Dec).** `packages/draw` holds the document model and `parseDrawing`, edits with inverses and the undo history, transforms, hit testing, marquee selection, snapping with guides, move, align and distribute, SVG export with its accessibility markup, and the 1.1.1 and 1.4.3 checks. 66 tests, no dependencies, and it's in `typecheck:all`. Nothing draws on screen yet: that's step 2.
+- **Step 1, the core (14 Dec).** `packages/draw` holds the document model and `parseDrawing`, edits with inverses and the undo history, transforms, hit testing (exact on paths), marquee selection, snapping with guides, move, align, distribute, resize and rotate with handles, reparenting that keeps a layer in place, group and ungroup, layer order, duplicate, copy and paste, path geometry, boolean operations, SVG export with its accessibility markup, and the 1.1.1 and 1.4.3 checks. 98 tests.
+- **Steps 2 to 4, the view, images and export, and the pen (14 Dec).** The Draw sidebar view (a feature module, on by default), storage in `packages/shared/src/drawings` and the `draw:*` channels, the drawings list, and the editor: toolbar, pages, layers tree, canvas, inspector, autosave with conflict detection, image import, SVG and PNG export, the pen and point editing, and the boolean operations. The playground has it with an in-memory store (`playground/registry/draw.tsx`), and I drove the main gestures there with Playwright: drag, draw, keyboard creation and nudges, union, the pen, undo and redo, editing text in place, typed sizes, the checks, SVG and PNG export and image import.
+- **Glyphs (14 Dec).** Added to Smith's table first; `docs/draw/glyphs.md` has each drawing for porting to `thoughtgrain/glyphs`.
+- **Still to do:** steps 5 and 6 (a frame into Workbench, and agent tools), gradients, inside and outside strokes, and a first run in the real app on the Mac.
 
 ## Why build it instead of adopting something
 
@@ -17,7 +20,7 @@ I looked at Penpot (self-hosted, and I don't want to run it), OpenPencil (MIT an
 - **Its own sidebar view, Draw**, with the `pen` glyph. Not a tab in Workbench, because drawing shouldn't need a project folder.
 - **A drawing document, with SVG and PNG as exports.** The document is JSON and holds everything the canvas needs (pages, frames, layer names, accessibility labels, swatches). SVG is what leaves Draw, never the other way round, so I never lose data to an SVG round trip.
 - **Interface sketching first.** Frames, rectangles, ellipses, text and images placed freely, with snapping, alignment and a real layers tree. The pen tool and point editing come next, then boolean operations.
-- **My own code for everything except hard geometry.** Boolean operations and path offsetting come from a small MIT library (picked in step 4). The document model, edits, undo, hit testing, snapping, rendering and export are mine.
+- **My own code for everything except hard geometry.** Boolean operations come from `polygon-clipping` (MIT), which clips polygons: curves are flattened finely first, so a boolean's result is straight segments that look the same at any normal zoom. The document model, edits, undo, hit testing, snapping, rendering and export are mine.
 - **Local only.** No account, no network calls, no fonts fetched from the web. Fonts are the ones installed on this Mac.
 - **The name avoids "board".** Smith already has a task board, so this is Draw, and its files are drawings.
 

@@ -39,6 +39,7 @@
     "@craft-agent/core": "workspace:*",
     "@craft-agent/messaging-gateway": "workspace:*",
     "@craft-agent/server-core": "workspace:*",
+    "@craft-agent/draw": "workspace:*",
     "@craft-agent/shared": "workspace:*",
     "@craft-agent/ui": "workspace:*",
     "@craft-agent/workbench": "workspace:*",

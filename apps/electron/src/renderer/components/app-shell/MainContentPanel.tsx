@@ -37,6 +37,7 @@ import {
   isWritingNavigation,
   isFeedNavigation,
   isWorkbenchNavigation,
+  isDrawNavigation,
 } from '@/contexts/NavigationContext'
 import { useSessionSelection, useIsMultiSelectActive, useSelectedIds, useSelectionCount } from '@/hooks/useSession'
 import { sourceSelection, skillSelection, automationSelection } from '@/hooks/useEntitySelection'
@@ -53,6 +54,7 @@ import { PageView } from '../pages/PageView'
 import { WritingPage } from '../writing/WritingPage'
 import { FeedPage } from '../feed/FeedPage'
 import { WorkbenchPage } from '../workbench/WorkbenchPage'
+import { DrawPage } from '../draw/DrawPage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -413,6 +415,15 @@ export function MainContentPanel({
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
         {smithModules.workbench ? <WorkbenchPage navState={navState} /> : <FeatureOffPanel feature="workbench" />}
+      </Panel>
+    )
+  }
+
+  // Draw - full width: the drawings, or a drawing's canvas, layers and inspector
+  if (isDrawNavigation(navState)) {
+    return wrapWithStoplight(
+      <Panel variant="grow" className={className}>
+        {smithModules.draw ? <DrawPage navState={navState} /> : <FeatureOffPanel feature="draw" />}
       </Panel>
     )
   }

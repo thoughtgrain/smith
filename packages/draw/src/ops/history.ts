@@ -37,6 +37,11 @@ export interface CommitOptions {
   label: string;
   /** Commits with the same key in quick succession become one undo step */
   merge?: string;
+  /**
+   * Merge however long it's been since the last commit with this key. For gestures with pauses in
+   * them, like drawing a path point by point; they end with seal().
+   */
+  sticky?: boolean;
   /** For tests; defaults to Date.now() */
   now?: number;
 }
@@ -47,7 +52,7 @@ export function commit(h: History, ops: Op[], options: CommitOptions): History {
   const { doc, inverse } = applyOps(h.doc, ops);
   const now = options.now ?? Date.now();
   const last = h.past[h.past.length - 1];
-  if (last && options.merge && last.merge === options.merge && now - last.at <= MERGE_WINDOW_MS) {
+  if (last && options.merge && last.merge === options.merge && (options.sticky || now - last.at <= MERGE_WINDOW_MS)) {
     // The merged entry's inverse undoes the new ops first, then the older ones.
     const merged: HistoryEntry = { ...last, ops: [...last.ops, ...ops], inverse: [...inverse, ...last.inverse], at: now };
     return { doc, past: [...h.past.slice(0, -1), merged], future: [] };

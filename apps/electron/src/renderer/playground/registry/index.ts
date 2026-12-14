@@ -37,6 +37,7 @@ import { craftyComponents } from './crafty'
 import { writingComponents } from './writing'
 import { feedComponents } from './feed'
 import { workbenchComponents } from './workbench'
+import { drawComponents } from './draw'
 import { workbenchBenchComponents } from './workbench-bench'
 import { glyphPickerComponents } from './glyph-picker'
 
@@ -47,6 +48,7 @@ export const componentRegistry: ComponentEntry[] = [
   ...writingComponents,
   ...feedComponents,
   ...workbenchComponents,
+  ...drawComponents,
   ...workbenchBenchComponents,
   ...glyphPickerComponents,
   ...chatStartersComponents,

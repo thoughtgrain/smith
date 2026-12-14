@@ -562,6 +562,19 @@ export const RPC_CHANNELS = {
     PICK_READ: 'workbench:pickRead',
     PICK_STOP: 'workbench:pickStop',
   },
+  // Draw (docs/draw/plan.md): freeform drawings, one folder each in the workspace
+  draw: {
+    LIST: 'draw:list',
+    CREATE: 'draw:create',
+    GET: 'draw:get',
+    SAVE: 'draw:save',
+    DUPLICATE: 'draw:duplicate',
+    TRASH: 'draw:trash',
+    ADD_ASSET: 'draw:addAsset',
+    READ_ASSET: 'draw:readAsset',
+    // Pushed to the workspace when a drawing is created, saved, copied or trashed
+    CHANGED: 'draw:changed',
+  },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)
     WA_REGISTER: 'messaging:wa:register',

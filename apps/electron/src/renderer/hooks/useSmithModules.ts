@@ -12,7 +12,7 @@ type Modules = Required<SmithModules>
  * Until the server answers: Claude sign-in counts as off (nothing appears and then vanishes), and
  * the features as on, their default, so most people never see them flicker in.
  */
-const ALL_OFF: Modules = { claude: false, writing: true, workbench: true, feed: true }
+const ALL_OFF: Modules = { claude: false, writing: true, workbench: true, draw: true, feed: true }
 const CHANGED_EVENT = 'smith:modules-changed'
 
 let cached: Modules | null = null

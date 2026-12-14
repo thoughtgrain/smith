@@ -31,6 +31,8 @@ export interface SmithModules {
   workbench?: boolean;
   /** Feed: followed sites and topics (on by default) */
   feed?: boolean;
+  /** Draw: freeform drawings and vector paths (on by default) */
+  draw?: boolean;
 }
 
 export type SmithModuleId = keyof SmithModules;
@@ -50,13 +52,14 @@ export const SMITH_MODULE_DEFAULTS: Required<SmithModules> = {
   writing: true,
   workbench: true,
   feed: true,
+  draw: true,
 };
 
 /** The modules Settings → Features lists, in its order */
-export const FEATURE_MODULES = ['writing', 'workbench', 'feed'] as const satisfies readonly SmithModuleId[];
+export const FEATURE_MODULES = ['writing', 'workbench', 'draw', 'feed'] as const satisfies readonly SmithModuleId[];
 export type FeatureModuleId = (typeof FEATURE_MODULES)[number];
 
-const FEATURE_NAMES: Record<FeatureModuleId, string> = { writing: 'Writing', workbench: 'Workbench', feed: 'Feed' };
+const FEATURE_NAMES: Record<FeatureModuleId, string> = { writing: 'Writing', workbench: 'Workbench', draw: 'Draw', feed: 'Feed' };
 
 /** What a refused call says while a feature is off */
 export function featureOffMessage(id: FeatureModuleId): string {
