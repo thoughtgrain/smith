@@ -119,20 +119,75 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Lasso selection | Build | 3 | |
 | Draw from SVG path data (chat) | Have | | `draw_add` takes `d`, brushes, patterns, noise and texture, so a chat can illustrate |
 
-## Components, styles and variables
+## Styles
+
+Figma's styles bundle a look you reuse: a paint, a whole text style, a stack of effects, a set of layout grids. Editing a style changes every layer that uses it, and a layer can detach to keep the values and drop the link.
 
 | Feature | Draw | Order | Note |
 |---|---|---|---|
-| Create component, instances | Build | 3 | |
-| Overrides kept across updates, reset overrides | Build | 3 | |
-| Detach instance, go to main component | Build | 3 | |
+| Color styles (any paint: solid, gradient, pattern, image) | Build | 3 | Applied to fills and strokes; the fill shows the style's name |
+| Text styles (family, weight, size, line height, letter spacing, case, decoration) | Build | 3 | |
+| Effect styles (stacks of shadows and blurs) | Build | 3 | |
+| Grid styles (layout grids) | Build | 3 | |
+| Edit a style, every user updates | Build | 3 | One undo step for the style and all its layers |
+| Detach a style | Build | 3 | |
+| Styles that use variables inside them | Build | 4 | Figma allows variables in styles, not the other way round |
+| Styles in the chat tools | Build | 3 | `draw_add` and `draw_update` can apply a style by name |
+
+## Variables
+
+Figma's variables are single values that can change by mode: a colour that's dark in dark mode, a spacing that's tighter in compact mode. Since Schema 2025 and Config 2026 they also cover motion timing and easing, can be extended per brand, and import and export as W3C design tokens.
+
+| Feature | Draw | Order | Note |
+|---|---|---|---|
+| Types: color, number, string, boolean | Build | 3 | |
+| Types: timing and easing (motion) | Build | 5 | With the motion timeline |
+| Collections, groups by slash names, descriptions | Build | 3 | |
+| Modes per collection (light/dark, compact/comfy, brands) | Build | 3 | No plan limits; a frame or page picks the mode for everything inside it |
+| Aliases (a variable pointing at another, across collections) | Build | 3 | Loops refused |
+| Scopes (which properties a variable is offered for) | Build | 3 | |
+| Bind to fills, strokes, gradient stops, shadow colors | Build | 3 | |
+| Bind to width, height, radius, padding, gap, stroke weight, opacity, blur | Build | 3 | |
+| Bind to font family, weight, size, line height, letter spacing, text content | Build | 3 | |
+| Bind to layer visibility | Build | 3 | |
+| Find variables and styles in any colour field as you type | Build | 3 | Figma, February 2026 |
+| Code syntax per platform (web, iOS, Android) | Build | 4 | Shown in Dev Mode |
+| Expressions (math, string joins, booleans) | Build | 4 | |
+| Extended collections (a brand overrides a base system) | Build | 4 | Figma, November 2025 (Enterprise there; free here) |
+| Import and export as W3C design tokens (DTCG JSON) | Build | 3 | Figma, November 2025 |
+| Export as CSS custom properties, with bound values as `var()` | Build | 3 | Dev Mode and the HTML export |
+| Check designs: find raw values that match a variable | Build | 4 | Figma's design-system linter (Schema 2025) |
+| Set variable and conditionals in prototypes | Build | 5 | |
+| Variables in the chat tools | Build | 3 | A chat can make a token set and bind layers to it |
+
+## Components
+
+| Feature | Draw | Order | Note |
+|---|---|---|---|
+| Create component, instances | Build | 4 | |
+| Overrides kept across updates, reset overrides | Build | 4 | |
+| Detach instance, go to main component | Build | 4 | |
 | Variants, component sets | Build | 4 | |
 | Component properties (boolean, text, instance swap, variant) | Build | 4 | |
 | Nested instances, instance swap | Build | 4 | |
-| Assets panel, local library | Build | 3 | |
+| Slots (your own layers inside an instance, with rules for what fits) | Build | 4 | Figma, open beta March 2026 |
+| Component motion (animate once, every instance moves) | Build | 5 | Figma, Config 2026 |
+| Assets panel, local library | Build | 4 | Components, styles and variables in one place |
 | Team libraries, publishing | Skip | | Drawings in a workspace share components instead |
-| Color, text, effect and grid styles | Build | 3 | |
-| Variables (color, number, string, boolean), collections, modes | Build | 4 | Light and dark modes; exports as CSS custom properties |
+
+## Motion, shaders and code (Config 2026)
+
+| Feature | Draw | Order | Note |
+|---|---|---|---|
+| Motion timeline: keyframes, presets, easing | Build | 5 | |
+| Springs, timing and easing variables | Build | 5 | Figma, November 2026 |
+| Export MP4, WebM, animated SVG, GIF, Lottie | Build | 5 | Animated SVG and CSS first; video through ffmpeg if it's installed |
+| Dev Mode for motion: copy as CSS, JSON or React | Build | 5 | |
+| Shader fills and effects (parameterised, with on-canvas controls) | Build | 5 | A chat writes the shader; WebGL on the canvas, a still frame in exports |
+| 3D transform effect with rotation handles | Build | 4 | Figma, November 2026; CSS `transform: perspective() rotate3d()` |
+| Code layers (a live code component on the canvas) | Skip | | Workbench already turns frames into code, and a Page can hold live code |
+| Generative plugins, Weave node workflows | Skip | | Smith's skills and chat tools cover this; no plugin runtime in Draw |
+| Image tools: remove background, expand, erase, vectorize | Build | 5 | Vectorize first (bitmap to paths), the rest through a local image model |
 
 ## Prototyping and presenting
 
@@ -190,10 +245,20 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | From a screenshot to editable layers | Build | 4 | Needs a model that reads images |
 | Model choice | Part | 2 | The panel's chat uses the session's model like any other chat; a Draw default in Settings is still to do |
 
+## What Figma shipped, 2025 to 2026
+
+I went through Figma's release notes, the Config 2026 recap, the Schema 2025 design-systems recap, the forum's monthly roundups and Figma Draw's coverage to make sure the tables above aren't a 2024 snapshot. The parts that changed the plan:
+
+- **Config 2026 (June).** Figma Motion (a timeline with keyframes and presets, component motion, Dev Mode for motion, MP4, WebM, animated SVG and GIF export), shader fills and effects built by the agent, code layers, generative plugins, Weave node workflows on the canvas, and the Figma agent with skills, connectors and attachments.
+- **Schema 2025 (design systems).** Extended collections, slots, Check designs (a linter that maps raw values to variables), Code Connect UI, native import and export of variables as W3C design tokens, and more modes (10 on Professional, 20 on Organization).
+- **2026 monthly releases.** Easier variable and style binding from any colour field (February); slots in open beta, image editing, background removal, expand, erase and vectorize (March); Draw got auto layout, inline layer labels, text on a path and richer brush controls (May); timing and easing variable types with Motion (June); 3D transform, springs, Lottie export previews and agent-drawn editable illustrations (November); easing and timing variables in prototypes, and AI-assisted prototyping (December).
+
+Sources: [Config 2026 recap](https://www.figma.com/blog/config-2026-recap/), [Introducing Figma Motion](https://www.figma.com/blog/introducing-figma-motion/), [Schema 2025 recap](https://www.figma.com/blog/schema-2025-design-systems-recap/), [February 2026 release notes](https://forum.figma.com/product-updates-3/what-we-covered-in-february-26-release-notes-51291), [Figma release notes via Releasebot](https://releasebot.io/updates/figma), [Introducing Figma Draw](https://www.figma.com/blog/introducing-figma-draw/), [Figma Draw in 2026](https://hundredtabs.com/blog/figma-draw-ai-illustration-2026), [Figma variables in 2026](https://www.pegasusdesignsystem.com/blog/figma-variables-guide), [March 2026 summary](https://note.com/thesaurus1/n/na4080f51e254?hl=en).
+
 ## Rounds
 
 1. **The editor looks and works like Figma's UI3** (done 14 Dec): floating toolbar, Design, AI and Code tabs in the right panel (Prototype joins them in round 5), layout grids, Figma's zoom keys, and the AI panel with chat tools. I pulled shadows, blurs, layer blend modes and stroke align forward from round 2 while I was in the renderer.
 2. **Properties to Figma's level**: constraints, clip switch, blend modes, angular and diamond gradients, image fills, stroke align, effects, min and max sizes, grid auto layout, the font picker, text case and decoration.
-3. **Components and styles**: components, instances, overrides, styles, the assets panel, version history, polygons, stars, arrows, masks, rulers, measuring, outline mode, more exports.
-4. **The rest of components and variables**: variants, properties, nested instances, variables and modes, comments, smart selection, find and replace.
-5. **Prototyping and presenting**, the pencil, mixed text styles, and .fig import.
+3. **Styles and variables** (next): colour, text, effect and grid styles; variables with collections, modes, aliases and scopes, bound to every property Figma binds; design-token import and export; CSS custom properties in Dev Mode and HTML; the chat tools. Then version history, masks, rulers, outline mode, more exports.
+4. **Components**: components, instances, overrides, variants, properties, slots, the assets panel; extended collections, expressions, Check designs; comments, smart selection, find and replace, text on a path, 3D transform.
+5. **Motion and prototyping**: the motion timeline, timing and easing variables, springs, exports; prototyping with variables; shaders; vectorize and image tools; .fig import.
