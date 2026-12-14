@@ -146,3 +146,38 @@ describe('model and chats', () => {
     expect('limits' in d.nodes[s.button.id]!).toBe(false);
   });
 });
+
+import { moveLayers } from '../src/ops/structure.ts';
+describe('moveLayers', () => {
+  function stack() {
+    const { doc, page, id } = fixture();
+    const f = make.frame(page, { x: 100, y: 100, width: 300, height: 300, name: 'F' }, id);
+    let d = add(doc, f);
+    const names = ['a', 'b', 'c', 'd'].map(n => make.rect(f.id, { x: 10, y: 10, width: 10, height: 10, name: n }, id));
+    for (const n of names) d = add(d, n);
+    const loose = make.rect(page, { x: 150, y: 150, width: 10, height: 10, name: 'loose' }, id);
+    d = add(d, loose);
+    return { d, f, ids: names.map(n => n.id), loose };
+  }
+  const order = (d: ReturnType<typeof stack>['d'], f: string) => (d.nodes[f] as { children: string[] }).children.map(id => d.nodes[id]!.name).join('');
+
+  test('reorders within a parent, up and down, several at once', () => {
+    const s = stack();
+    expect(order(apply(s.d, ...moveLayers(s.d, [s.ids[0]!], s.f.id, 4)), s.f.id)).toBe('bcda');
+    expect(order(apply(s.d, ...moveLayers(s.d, [s.ids[3]!], s.f.id, 0)), s.f.id)).toBe('dabc');
+    expect(order(apply(s.d, ...moveLayers(s.d, [s.ids[0]!, s.ids[2]!], s.f.id, 2)), s.f.id)).toBe('bacd');
+    expect(moveLayers(s.d, [s.ids[1]!], s.f.id, 1)).toEqual([]);
+  });
+
+  test('brings a layer in from the page, keeping it where it was', () => {
+    const s = stack();
+    const d = apply(s.d, ...moveLayers(s.d, [s.loose.id], s.f.id, 2));
+    expect(order(d, s.f.id)).toBe('abloosecd');
+    expect([d.nodes[s.loose.id]!.x, d.nodes[s.loose.id]!.y]).toEqual([50, 50]);
+  });
+
+  test('never moves a frame into itself', () => {
+    const s = stack();
+    expect(moveLayers(s.d, [s.f.id], s.f.id, 0)).toEqual([]);
+  });
+});

@@ -11,7 +11,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
-import { createPage, getNode, getPage, isContainer, type Drawing, type DrawNode } from '@craft-agent/draw'
+import { childrenOf, createPage, getNode, getPage, isContainer, moveLayers, type Drawing, type DrawNode } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { DrawingEditor } from './useDrawingEditor'
@@ -20,6 +20,14 @@ import { describeLayer } from './describe'
 export const TYPE_GLYPH = {
   frame: 'frame', group: 'group', rect: 'square', ellipse: 'circle', path: 'pen-nib', text: 'text', image: 'image',
 } as const
+
+/** Where a drag in the tree would put the layers */
+interface Drop {
+  rowId: string
+  where: 'above' | 'below' | 'inside'
+  parent: string
+  index: number
+}
 
 interface Row {
   node: DrawNode
@@ -147,6 +155,8 @@ export function DrawLayers({ editor }: { editor: DrawingEditor }) {
   const [renaming, setRenaming] = React.useState<string | null>(null)
   const items = React.useRef(new Map<string, HTMLLIElement>())
   const focusOnSelect = React.useRef(false)
+  const [drop, setDrop] = React.useState<Drop | null>(null)
+  const dragged = React.useRef(false)
 
   // What's selected on the canvas is always visible here
   React.useEffect(() => {
@@ -196,6 +206,68 @@ export function DrawLayers({ editor }: { editor: DrawingEditor }) {
     const value = !node[flag]
     commit([{ type: 'set', id: node.id, props: { [flag]: value } }], flag === 'visible' ? t('draw.action.visibility') : t('draw.action.lock'))
     editor.announce(t(flag === 'visible' ? (value ? 'draw.layers.shown' : 'draw.layers.hidden') : (value ? 'draw.layers.locked' : 'draw.layers.unlocked'), { name: node.name }))
+  }
+
+  /**
+   * Where a drag over the tree would put the layers: in front of or behind the row under the
+   * pointer (its top or bottom quarter), or inside it when it's a container (the middle).
+   */
+  function dropAt(y: number, moving: Set<string>): Drop | null {
+    for (const row of visible) {
+      const el = items.current.get(row.node.id)
+      const box = el?.getBoundingClientRect()
+      if (!box || y < box.top || y > box.bottom) continue
+      if (moving.has(row.node.id)) return null
+      const share = (y - box.top) / Math.max(box.height, 1)
+      const node = row.node
+      const container = isContainer(node)
+      const siblings = childrenOf(doc, row.parent) ?? []
+      const at = siblings.indexOf(row.node.id)
+      if (container && share > 0.25 && share < 0.75) {
+        return { rowId: node.id, where: 'inside', parent: node.id, index: node.children.length }
+      }
+      // The list runs front to back, so above a row is in front of it (one higher in children)
+      return share < 0.5
+        ? { rowId: row.node.id, where: 'above', parent: row.parent, index: at + 1 }
+        : { rowId: row.node.id, where: 'below', parent: row.parent, index: at }
+    }
+    return null
+  }
+
+  /** Drag rows to reorder them, or into a frame or group; Escape cancels */
+  function startDrag(e: React.PointerEvent, row: Row) {
+    if (e.button !== 0 || renaming || (e.target as HTMLElement).closest('button')) return
+    const startY = e.clientY
+    const ids = selection.includes(row.node.id) ? selection : [row.node.id]
+    const moving = new Set(ids)
+    let live = false
+    let target: Drop | null = null
+    const move = (ev: PointerEvent) => {
+      if (!live && Math.abs(ev.clientY - startY) < 4) return
+      live = true
+      dragged.current = true
+      target = dropAt(ev.clientY, moving)
+      setDrop(target)
+    }
+    const end = (commitIt: boolean) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('keydown', key, true)
+      setDrop(null)
+      // Any click this release makes comes first; after it, clicks select again
+      if (live) setTimeout(() => { dragged.current = false }, 0)
+      if (!live || !commitIt || !target) return
+      const ops = moveLayers(doc, ids, target.parent, target.index)
+      if (ops.length && commit(ops, t('draw.action.reorder'))) {
+        const into = getNode(doc, target.parent)?.name ?? getPage(doc, target.parent)?.name ?? ''
+        editor.announce(t('draw.layers.movedInto', { count: ids.length, name: into }))
+      }
+    }
+    const up = () => end(true)
+    const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); end(false) } }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('keydown', key, true)
   }
 
   function onKeyDown(e: React.KeyboardEvent, row: Row) {
@@ -256,19 +328,28 @@ export function DrawLayers({ editor }: { editor: DrawingEditor }) {
                 aria-label={describeLayer(t, doc, node)}
                 tabIndex={node.id === active ? 0 : -1}
                 onKeyDown={e => onKeyDown(e, row)}
+                onPointerDown={e => startDrag(e, row)}
                 onClick={e => {
+                  // The click that ends a drag isn't a selection
+                  if (dragged.current) return
                   if (e.shiftKey || e.metaKey || e.ctrlKey) select(selected ? selection.filter(id => id !== node.id) : [...selection, node.id])
                   else select([node.id])
                 }}
                 onDoubleClick={() => setRenaming(node.id)}
                 className={cn(
-                  'group mx-1.5 flex h-7 cursor-default items-center gap-1 rounded-md pr-1 text-label outline-none',
+                  'group relative mx-1.5 flex h-7 cursor-default items-center gap-1 rounded-md pr-1 text-label outline-none',
+                  drop?.rowId === node.id && drop.where === 'inside' && 'ring-2 ring-inset ring-focus',
                   'focus-visible:ring-2 focus-visible:ring-focus',
                   selected ? 'bg-fill-selected text-foreground' : 'text-secondary hover:bg-fill-hover',
                   !node.visible && 'text-tertiary',
                 )}
                 style={{ paddingLeft: 4 + (row.depth - 1) * 14 }}
               >
+                {drop?.rowId === node.id && drop.where !== 'inside' && (
+                  // Where the layers will land: a line above or below this row, at its depth
+                  <span aria-hidden="true" className={cn('pointer-events-none absolute right-1 h-0.5 rounded-full bg-[var(--focus-ring)]', drop.where === 'above' ? '-top-px' : '-bottom-px')}
+                    style={{ left: 4 + (row.depth - 1) * 14 }} />
+                )}
                 <span
                   aria-hidden="true"
                   onClick={e => { if (kids) { e.stopPropagation(); toggle(node.id) } }}

@@ -30,6 +30,7 @@ import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
 import { BlendField, BrushFields, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
 import { ConstraintsSection, LimitsFields, takesConstraints } from './DrawConstraints'
+import { FontPicker } from './DrawFontPicker'
 import { Bindable, ModesSection, StylePicker } from './DrawTokens'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -163,7 +164,6 @@ const ALIGNMENTS = [
   ['top', 'align-top'], ['center-v', 'align-center-v'], ['bottom', 'align-bottom'],
 ] as const satisfies readonly (readonly [Alignment, string])[]
 
-const FONTS = ['Helvetica Neue', 'Avenir Next', 'Georgia', 'Iowan Old Style', 'Charter', 'Menlo', 'SF Pro Text', 'Gill Sans', 'Futura', 'Baskerville', 'Palatino', 'Optima']
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900]
 
 export function DrawInspector({ editor }: { editor: DrawingEditor }) {
@@ -467,19 +467,12 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
 function TextSection({ editor, node }: { editor: DrawingEditor; node: TextNode }) {
   const { t } = useTranslation()
   const set = (props: Partial<TextNode>, merge?: string) => editor.commit([{ type: 'set', id: node.id, props }], t('draw.action.text'), merge)
-  const listId = React.useId()
-  const [family, setFamily] = React.useState(node.fontFamily)
-  React.useEffect(() => setFamily(node.fontFamily), [node.fontFamily])
   return (
     <Section title={t('draw.inspector.text')} actions={<StylePicker editor={editor} nodes={[node]} slot="text" />}>
       <Row label={t('draw.inspector.font')}>
         <Bindable editor={editor} nodes={[node]} path="fontFamily" label={t('draw.inspector.font')}>
-        <Input aria-label={t('draw.inspector.font')} list={listId} value={family} onChange={e => setFamily(e.target.value)}
-          onBlur={() => family.trim() && family !== node.fontFamily && set({ fontFamily: family.trim().slice(0, 200) })}
-          onKeyDown={e => { if (e.key === 'Enter' && family.trim()) set({ fontFamily: family.trim().slice(0, 200) }) }}
-          className="h-control text-label-sm" />
+        <FontPicker label={t('draw.inspector.font')} value={node.fontFamily} onChange={f => set({ fontFamily: f })} />
         </Bindable>
-        <datalist id={listId}>{FONTS.map(f => <option key={f} value={f} />)}</datalist>
       </Row>
       <Row>
         <Bindable editor={editor} nodes={[node]} path="fontSize" label={t('draw.inspector.fontSize')}>

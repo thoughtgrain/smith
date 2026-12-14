@@ -34,6 +34,45 @@ export function reparent(doc: Drawing, ids: readonly string[], parentId: string,
   return ops;
 }
 
+/**
+ * The ops to put layers at an exact spot under a parent: before the child now at `index` in its
+ * children (back to front), or on top when `index` is the length. Layers from other parents keep
+ * their place on the page, as `reparent` does; their order among themselves is kept.
+ *
+ * It walks the final child list front to back and moves each item into its slot, which is right
+ * however the moving layers were spread before: each move only touches positions not yet settled.
+ */
+export function moveLayers(doc: Drawing, ids: readonly string[], parentId: string, index: number): Op[] {
+  const list = childrenOf(doc, parentId);
+  if (!list) return [];
+  const inside = (id: string) => {
+    let p: string | undefined = parentId;
+    while (p && !getPage(doc, p)) {
+      if (p === id) return true;
+      p = getNode(doc, p)?.parent;
+    }
+    return false;
+  };
+  const moving = topmostOf(doc, ids).filter(id => getNode(doc, id) && id !== parentId && !inside(id) && !getNode(doc, id)!.locked);
+  if (!moving.length) return [];
+  const set = new Set(moving);
+  const at = list.slice(0, Math.max(0, Math.min(index, list.length))).filter(id => !set.has(id)).length;
+  const rest = list.filter(id => !set.has(id));
+  const final = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+  const ops: Op[] = [];
+  const current = [...list];
+  final.forEach((id, i) => {
+    const node = getNode(doc, id)!;
+    if (node.parent === parentId && current[i] === id) return;
+    ops.push({ type: 'move', id, parent: parentId, index: i });
+    const from = current.indexOf(id);
+    if (from >= 0) current.splice(from, 1);
+    current.splice(i, 0, id);
+    if (node.parent !== parentId) ops.push({ type: 'set', id, props: placementUnder(doc, id, parentId) });
+  });
+  return ops;
+}
+
 /** Layer order within a parent */
 export type Order = 'forward' | 'backward' | 'front' | 'back';
 
