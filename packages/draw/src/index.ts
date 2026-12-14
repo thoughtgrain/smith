@@ -12,6 +12,7 @@ export * from './geometry/snap.ts';
 export * from './geometry/arrange.ts';
 export * from './geometry/resize.ts';
 export * from './geometry/path.ts';
+export * from './geometry/network.ts';
 export * from './geometry/boolean.ts';
 export * from './export/svg.ts';
 export * from './a11y/checks.ts';

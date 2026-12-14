@@ -19,7 +19,7 @@
 
 import { getNode } from '../model/tree.ts';
 import { inFlow, type Drawing, type DrawNode, type FrameNode, type Radius, type TextNode } from '../model/types.ts';
-import { pathData, escapeXml } from './svg.ts';
+import { pathData, strokeData, escapeXml } from './svg.ts';
 import { sizingOf } from '../layout/autolayout.ts';
 import { paintCss } from './paint-css.ts';
 
@@ -236,7 +236,11 @@ class Writer {
         const name = !a11y.decorative && a11y.label ? ` role="img" aria-label="${esc(a11y.label)}"` : ' aria-hidden="true" focusable="false"';
         const w = Math.max(node.width, 0.01);
         const h = Math.max(node.height, 0.01);
-        return `${indent}<svg class="${cls}" viewBox="0 0 ${w} ${h}" overflow="visible"${name}><path d="${d}" fill="${fill}" fill-rule="${node.fillRule}"${stroke}/></svg>`;
+        // Fill and stroke are separate paths: a vector network's strokes follow every edge, its fill only the filled regions
+        const lines = stroke ? strokeData(node) : '';
+        const fillPath = d && fill !== 'none' ? `<path d="${d}" fill="${fill}" fill-rule="${node.fillRule}"/>` : '';
+        const strokePath = lines ? `<path d="${lines}" fill="none"${stroke}/>` : '';
+        return `${indent}<svg class="${cls}" viewBox="0 0 ${w} ${h}" overflow="visible"${name}>${fillPath}${strokePath}</svg>`;
       }
     }
   }

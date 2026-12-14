@@ -21,6 +21,9 @@ import {
   type Radius,
   type Stroke,
   type SubPath,
+  type Edge,
+  type Region,
+  type VectorNetwork,
   type Swatch,
   type Vec,
   type AutoLayout,
@@ -28,6 +31,7 @@ import {
   FRAME_TAGS,
   TEXT_TAGS,
 } from './types.ts';
+import { loopSteps, networkFromSubpaths } from '../geometry/network.ts';
 
 export const DRAWING_LIMITS = {
   pages: 200,
@@ -209,6 +213,43 @@ class Reader {
     return { closed: this.bool(o.closed, `${path}.closed`), points };
   }
 
+  /** A vector network, with every index checked against what it points at */
+  network(o: Record<string, unknown>, path: string): VectorNetwork {
+    const rawV = this.arr(o.vertices, `${path}.vertices`, DRAWING_LIMITS.points);
+    this.points += rawV.length;
+    if (this.points > DRAWING_LIMITS.points) this.fail(path, `more than ${DRAWING_LIMITS.points} points in the drawing`);
+    const vertices = rawV.map((v, i) => this.vec(v, `${path}.vertices[${i}]`));
+    const index = (v: unknown, at: string, count: number) => {
+      const n = this.num(v, at, 0, Math.max(0, count - 1));
+      if (!Number.isInteger(n) || count === 0) this.fail(at, 'not an index into the list it points at');
+      return n;
+    };
+    const edges = this.arr(o.edges, `${path}.edges`, DRAWING_LIMITS.points * 2).map((e, i): Edge => {
+      const at = `${path}.edges[${i}]`;
+      const eo = this.obj(e, at);
+      const edge: Edge = { a: index(eo.a, `${at}.a`, vertices.length), b: index(eo.b, `${at}.b`, vertices.length) };
+      if (eo.ta !== undefined) edge.ta = this.vec(eo.ta, `${at}.ta`);
+      if (eo.tb !== undefined) edge.tb = this.vec(eo.tb, `${at}.tb`);
+      return edge;
+    });
+    const regions = this.arr(o.regions, `${path}.regions`, 10_000).map((r, i): Region => {
+      const at = `${path}.regions[${i}]`;
+      const ro = this.obj(r, at);
+      const loops = this.arr(ro.loops, `${at}.loops`, 10_000).map((l, j) =>
+        this.arr(l, `${at}.loops[${j}]`, edges.length || 1).map((x, k) => index(x, `${at}.loops[${j}][${k}]`, edges.length)),
+      );
+      if (loops.length === 0 || loops.some(l => l.length === 0)) this.fail(at, 'a region needs at least one loop of edges');
+      return { loops };
+    });
+    const net = { vertices, edges, regions };
+    regions.forEach((r, i) => {
+      r.loops.forEach((l, j) => {
+        if (!loopSteps(net, l)) this.fail(`${path}.regions[${i}].loops[${j}]`, 'these edges don’t join into a closed loop');
+      });
+    });
+    return net;
+  }
+
   sizing(v: unknown, path: string): Sizing {
     return this.oneOf(v, path, ['fixed', 'hug', 'fill'] as const);
   }
@@ -284,7 +325,10 @@ class Reader {
         return {
           ...base,
           type,
-          subpaths: this.arr(o.subpaths, `${path}.subpaths`, 10_000).map((s, i) => this.subpath(s, `${path}.subpaths[${i}]`)),
+          // Files from before vector networks stored chains of points; they convert on load
+          ...(o.subpaths !== undefined && o.vertices === undefined
+            ? networkFromSubpaths(this.arr(o.subpaths, `${path}.subpaths`, 10_000).map((s, i) => this.subpath(s, `${path}.subpaths[${i}]`)))
+            : this.network(o, path)),
           fillRule: this.oneOf(o.fillRule, `${path}.fillRule`, ['nonzero', 'evenodd'] as const),
         };
       case 'text':

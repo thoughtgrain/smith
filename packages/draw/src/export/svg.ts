@@ -12,8 +12,9 @@
  */
 
 import { getNode } from '../model/tree.ts';
-import { isContainer, type Drawing, type DrawNode, type GradientStop, type LinearPaint, type MeshPaint, type PathNode, type RadialPaint, type Radius, type SolidPaint, type TextNode } from '../model/types.ts';
+import { isContainer, type Drawing, type DrawNode, type GradientStop, type LinearPaint, type MeshPaint, type RadialPaint, type SubPath, type VectorNetwork, type Radius, type SolidPaint, type TextNode } from '../model/types.ts';
 import { meshQuads, representativeColor, sortedStops } from '../geometry/mesh.ts';
+import { loopRings, strokeChains } from '../geometry/network.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
 import { localMatrix, worldBounds, worldMatrix } from '../geometry/transform.ts';
 
@@ -69,10 +70,10 @@ function geometry(node: DrawNode): string | undefined {
   }
 }
 
-/** SVG path data. Handles are offsets from their anchor point. */
-export function pathData(node: Pick<PathNode, 'subpaths'>): string {
+/** SVG path data for chains of points. Handles are offsets from their anchor point. */
+export function chainData(chains: readonly SubPath[]): string {
   const parts: string[] = [];
-  for (const sub of node.subpaths) {
+  for (const sub of chains) {
     const pts = sub.points;
     if (pts.length === 0) continue;
     parts.push(`M${n(pts[0]!.x)} ${n(pts[0]!.y)}`);
@@ -86,13 +87,23 @@ export function pathData(node: Pick<PathNode, 'subpaths'>): string {
       }
     };
     for (let i = 1; i < pts.length; i++) segment(pts[i - 1]!, pts[i]!);
-    if (sub.closed && pts.length > 1) {
+    if (sub.closed && pts.length > 0) {
       const last = pts[pts.length - 1]!;
       if (last.out || pts[0]!.in) segment(last, pts[0]!);
       parts.push('Z');
     }
   }
   return parts.join('');
+}
+
+/** A path layer's fill: its regions' loops */
+export function pathData(node: VectorNetwork): string {
+  return chainData(loopRings(node));
+}
+
+/** A path layer's strokes: every edge, chained so joins stay joined */
+export function strokeData(node: VectorNetwork): string {
+  return chainData(strokeChains(node).filter(c => c.points.length > 1 || c.closed));
 }
 
 function paintAttrs(p: SolidPaint, kind: 'fill' | 'stroke'): Record<string, string | number | undefined> {
@@ -128,9 +139,12 @@ export function meshMarkup(p: MeshPaint, width: number, height: number): string 
 /** One element per fill, then one per stroke, so stacked paints keep their order */
 function paintedShape(node: DrawNode): string {
   const open = geometry(node);
-  if (!open) return '';
+  // A path's strokes follow every edge, filled or not
+  const lines = node.type === 'path' ? strokeData(node) : '';
+  const strokeOpen = node.type === 'path' ? (lines ? `<path${attrs({ d: lines })}` : undefined) : open;
+  if (!open && !strokeOpen) return '';
   const out: string[] = [];
-  node.fills.forEach((f, i) => {
+  if (open) node.fills.forEach((f, i) => {
     const id = `paint-${node.id}-${i}`;
     if (f.type === 'solid') out.push(`${open}${attrs(paintAttrs(f, 'fill'))}/>`);
     else if (f.type === 'mesh') {
@@ -140,9 +154,9 @@ function paintedShape(node: DrawNode): string {
     }
   });
   for (const s of node.strokes) {
-    if (s.width <= 0) continue;
+    if (s.width <= 0 || !strokeOpen) continue;
     out.push(
-      `${open}${attrs({
+      `${strokeOpen}${attrs({
         fill: 'none',
         ...paintAttrs(s.paint, 'stroke'),
         'stroke-width': s.width,

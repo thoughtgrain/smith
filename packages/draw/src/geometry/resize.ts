@@ -86,16 +86,10 @@ export function resizeBox(box: Box, handle: Handle, p: Vec, options: ResizeOptio
 /** Props that scale a layer's own content by sx, sy (path points, children of a group) */
 function scaledContent(doc: Drawing, node: DrawNode, sx: number, sy: number): { props: NodeProps; children: Op[] } {
   if (node.type === 'path') {
-    const subpaths = node.subpaths.map(sp => ({
-      ...sp,
-      points: sp.points.map(pt => ({
-        x: round(pt.x * sx),
-        y: round(pt.y * sy),
-        ...(pt.in ? { in: { x: round(pt.in.x * sx), y: round(pt.in.y * sy) } } : {}),
-        ...(pt.out ? { out: { x: round(pt.out.x * sx), y: round(pt.out.y * sy) } } : {}),
-      })),
-    }));
-    return { props: { subpaths }, children: [] };
+    const sv = (v: Vec) => ({ x: round(v.x * sx), y: round(v.y * sy) });
+    const vertices = node.vertices.map(sv);
+    const edges = node.edges.map(e => ({ ...e, ...(e.ta ? { ta: sv(e.ta) } : {}), ...(e.tb ? { tb: sv(e.tb) } : {}) }));
+    return { props: { vertices, edges }, children: [] };
   }
   if (node.type === 'group') {
     // A group's children scale with it (a frame's stay put, like Figma's default constraints).

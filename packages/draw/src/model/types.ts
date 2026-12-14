@@ -195,9 +195,9 @@ export interface Vec {
 }
 
 /**
- * An anchor in the node's own coordinates, with optional Bézier handles as
- * offsets from it (so moving a point moves its handles too). `in` shapes the
- * curve arriving at the point, `out` the one leaving it.
+ * An anchor with optional Bézier handles as offsets from it. Paths aren't
+ * stored this way any more (see PathNode); it's the shape of a chain of
+ * points, which outlines, booleans, export and older files still speak.
  */
 export interface PathPoint {
   x: number;
@@ -206,16 +206,55 @@ export interface PathPoint {
   out?: Vec;
 }
 
+/** A chain of points, open or closed: how outlines and older files describe a path */
 export interface SubPath {
   closed: boolean;
   points: PathPoint[];
 }
 
+/** A point of a vector network, in the node's own coordinates */
+export interface Vertex {
+  x: number;
+  y: number;
+}
+
+/**
+ * A segment between two vertices (by index; `a` may equal `b` for a loop).
+ * `ta` and `tb` are its handles at each end, as offsets from that end's
+ * vertex; a segment without either is a straight line. Handles live on the
+ * segment, not the vertex, so three or more segments can meet at one point
+ * and each keep its own curve.
+ */
+export interface Edge {
+  a: number;
+  b: number;
+  ta?: Vec;
+  tb?: Vec;
+}
+
+/**
+ * A filled area: one or more closed loops, each a cycle of edges (by index,
+ * in order around the loop). A loop inside another, by the fill rule, is a
+ * hole. Edges that no region uses are strokes only.
+ */
+export interface Region {
+  loops: number[][];
+}
+
+/**
+ * A vector network (like Figma's): vertices joined by edges in any shape,
+ * branches included, and regions saying which closed areas are filled.
+ */
 export interface PathNode extends NodeBase {
   type: 'path';
-  subpaths: SubPath[];
+  vertices: Vertex[];
+  edges: Edge[];
+  regions: Region[];
   fillRule: 'nonzero' | 'evenodd';
 }
+
+/** The geometry of a path layer, without the rest of the layer */
+export type VectorNetwork = Pick<PathNode, 'vertices' | 'edges' | 'regions'>;
 
 export type TextAlign = 'left' | 'center' | 'right';
 /** `auto-width` grows sideways, `auto-height` wraps at the width, `fixed` keeps both */

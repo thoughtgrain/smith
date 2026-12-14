@@ -1,10 +1,11 @@
 /**
- * Path geometry: exact bounds of curves, flattening to polylines, hit testing
- * on the outline and the fill, and keeping a path layer's box snug around its
- * points as the pen adds them.
+ * Chain geometry: exact bounds of curves, flattening to polylines, and hit
+ * testing on an outline and inside rings. These work on chains of points
+ * (SubPath); a path layer's vector network turns into chains through
+ * network.ts, which also keeps a path layer's box snug around its points.
  */
 
-import type { PathNode, PathPoint, SubPath, Vec } from '../model/types.ts';
+import type { PathPoint, SubPath, Vec } from '../model/types.ts';
 
 export interface Segment {
   p0: Vec;
@@ -85,23 +86,6 @@ export function pathBounds(subpaths: readonly SubPath[]): Bounds | undefined {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
-const r3 = (n: number) => Math.round(n * 1000) / 1000;
-
-/**
- * Moves a path's points so its box starts at 0,0, and returns the layer
- * position and size that keep it in the same place. `x`/`y` are where the
- * points' origin sits in the parent now. (Unrotated paths; the pen only
- * draws unrotated ones.)
- */
-export function normalizePath(x: number, y: number, subpaths: SubPath[]): { x: number; y: number; width: number; height: number; subpaths: SubPath[] } {
-  const b = pathBounds(subpaths) ?? { x: 0, y: 0, width: 0, height: 0 };
-  const shifted = subpaths.map(sp => ({
-    ...sp,
-    points: sp.points.map(p => ({ ...p, x: r3(p.x - b.x), y: r3(p.y - b.y) })),
-  }));
-  return { x: r3(x + b.x), y: r3(y + b.y), width: r3(b.width), height: r3(b.height), subpaths: shifted };
-}
-
 /** A subpath as a polyline; curves split into `steps` pieces */
 export function flatten(sp: SubPath, steps = 16): Vec[] {
   const pts: Vec[] = [];
@@ -115,7 +99,7 @@ export function flatten(sp: SubPath, steps = 16): Vec[] {
   return pts;
 }
 
-function distanceToSegment(p: Vec, a: Vec, b: Vec): number {
+export function distanceToSegment(p: Vec, a: Vec, b: Vec): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = dx * dx + dy * dy;
@@ -134,11 +118,11 @@ export function distanceToPath(subpaths: readonly SubPath[], p: Vec): number {
   return best;
 }
 
-/** Whether a point is inside the filled area, by the path's fill rule. Open subpaths fill as if closed, like SVG. */
-export function insidePath(node: Pick<PathNode, 'subpaths' | 'fillRule'>, p: Vec): boolean {
+/** Whether a point is inside closed rings, by a fill rule. Open chains fill as if closed, like SVG. */
+export function insideRings(rings: readonly SubPath[], fillRule: 'nonzero' | 'evenodd', p: Vec): boolean {
   let winding = 0;
   let crossings = 0;
-  for (const sp of node.subpaths) {
+  for (const sp of rings) {
     const pts = flatten(sp);
     if (pts.length < 3) continue;
     for (let i = 0; i < pts.length; i++) {
@@ -153,5 +137,5 @@ export function insidePath(node: Pick<PathNode, 'subpaths' | 'fillRule'>, p: Vec
       }
     }
   }
-  return node.fillRule === 'evenodd' ? crossings % 2 === 1 : winding !== 0;
+  return fillRule === 'evenodd' ? crossings % 2 === 1 : winding !== 0;
 }

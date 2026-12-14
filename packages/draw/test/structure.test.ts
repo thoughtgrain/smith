@@ -1,3 +1,4 @@
+import { networkFromSubpaths } from '../src/geometry/network.ts';
 import { describe, expect, test } from 'bun:test';
 import { resizeBox, resizeNode, resizeSelection, rotateBy, normalizeAngle, frameAt, placementUnder } from '../src/geometry/resize.ts';
 import { worldBounds, worldCorners } from '../src/geometry/transform.ts';
@@ -66,10 +67,12 @@ describe('resizing layers', () => {
   test('a path scales its points; a group scales its children', () => {
     const { doc, page, id } = fixture();
     const p = make.path(page, { width: 10, height: 10 }, id);
-    p.subpaths = [{ closed: false, points: [{ x: 0, y: 0, out: { x: 5, y: 0 } }, { x: 10, y: 10 }] }];
+    Object.assign(p, networkFromSubpaths([{ closed: false, points: [{ x: 0, y: 0, out: { x: 5, y: 0 } }, { x: 10, y: 10 }] }]));
     const d = add(doc, p);
     const next = apply(d, ...resizeNode(d, p.id, 'se', { x: 20, y: 30 }));
-    expect((next.nodes[p.id] as typeof p).subpaths[0]!.points).toEqual([{ x: 0, y: 0, out: { x: 10, y: 0 } }, { x: 20, y: 30 }]);
+    const scaled = next.nodes[p.id] as typeof p;
+    expect(scaled.vertices).toEqual([{ x: 0, y: 0 }, { x: 20, y: 30 }]);
+    expect(scaled.edges).toEqual([{ a: 0, b: 1, ta: { x: 10, y: 0 } }]);
   });
 
   test('several layers scale as one box', () => {

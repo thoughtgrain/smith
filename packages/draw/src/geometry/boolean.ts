@@ -18,7 +18,8 @@ import { randomId, type IdGen } from '../model/create.ts';
 import type { Drawing, DrawNode, PathNode, PathPoint, SubPath, Vec } from '../model/types.ts';
 import type { Op } from '../ops/ops.ts';
 import { apply, invert } from './matrix.ts';
-import { normalizePath, pointOnSegment, segments } from './path.ts';
+import { pointOnSegment, segments } from './path.ts';
+import { loopRings, networkFromSubpaths, normalizePath } from './network.ts';
 import { parentMatrix, worldMatrix } from './transform.ts';
 
 export type BooleanOp = 'union' | 'subtract' | 'intersect' | 'exclude';
@@ -33,7 +34,7 @@ const K = 0.5522847498; // a cubic's handle length for a quarter circle, as a sh
 /** A rectangle's or ellipse's outline as path points, in its own coordinates */
 export function outlineOf(node: DrawNode): SubPath[] {
   const { width: w, height: h } = node;
-  if (node.type === 'path') return node.subpaths;
+  if (node.type === 'path') return loopRings(node);
   if (node.type === 'ellipse') {
     const rx = w / 2;
     const ry = h / 2;
@@ -162,7 +163,7 @@ export function booleanShapes(doc: Drawing, ids: readonly string[], op: BooleanO
       return { closed: true, points: simplify(pts).map(p => ({ x: p.x, y: p.y })) };
     }),
   ).filter(sp => sp.points.length >= 3);
-  const placed = normalizePath(0, 0, subpaths);
+  const placed = normalizePath(0, 0, networkFromSubpaths(subpaths));
 
   const id = newId();
   const node: PathNode = {
@@ -181,7 +182,9 @@ export function booleanShapes(doc: Drawing, ids: readonly string[], op: BooleanO
     fills: structuredClone(back.fills.length ? back.fills : [{ type: 'solid', color: '#d9d6cc', opacity: 1 }]),
     strokes: structuredClone(back.strokes),
     a11y: {},
-    subpaths: placed.subpaths,
+    vertices: placed.vertices,
+    edges: placed.edges,
+    regions: placed.regions,
     fillRule: 'evenodd',
   };
   const index = childrenOf(doc, back.parent)!.indexOf(back.id);

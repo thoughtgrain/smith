@@ -5,7 +5,7 @@
 import { getNode, getPage } from '../model/tree.ts';
 import { isContainer, type Drawing, type DrawNode, type Vec } from '../model/types.ts';
 import { apply, invert } from './matrix.ts';
-import { distanceToPath, insidePath } from './path.ts';
+import { distanceToNetwork, insidePath } from './network.ts';
 import { intersects, worldBounds, worldMatrix, type Box } from './transform.ts';
 
 export interface HitOptions {
@@ -31,7 +31,7 @@ function hitsShape(node: DrawNode, local: Vec, tolerance: number): boolean {
       // The fill (when there is one) or within reach of the outline, as drawn.
       const reach = Math.max(tolerance, ...node.strokes.map(s => s.width / 2));
       if (node.fills.length > 0 && insidePath(node, local)) return true;
-      return distanceToPath(node.subpaths, local) <= reach;
+      return distanceToNetwork(node, local) <= reach;
     }
     default:
       return inBox(pad);

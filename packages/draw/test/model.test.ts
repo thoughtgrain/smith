@@ -1,3 +1,4 @@
+import { networkFromSubpaths } from '../src/geometry/network.ts';
 import { describe, expect, test } from 'bun:test';
 import { parseDrawing } from '../src/model/validate.ts';
 import { ancestorsOf, pageOf, paintOrder, topmostOf } from '../src/model/tree.ts';
@@ -10,7 +11,7 @@ function sample() {
   const rect = make.rect(frame.id, { x: 10, y: 10 }, id);
   d = add(d, rect);
   const path = make.path(frame.id, {}, id);
-  path.subpaths = [{ closed: true, points: [{ x: 0, y: 0, out: { x: 5, y: 0 } }, { x: 10, y: 10 }] }];
+  Object.assign(path, networkFromSubpaths([{ closed: true, points: [{ x: 0, y: 0, out: { x: 5, y: 0 } }, { x: 10, y: 10 }] }]));
   d = add(d, path);
   const text = make.text(page, { text: 'Hello' }, id);
   d = add(d, text);

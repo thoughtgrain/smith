@@ -17,16 +17,22 @@ import {
   applyOps, apply as applyMatrix, frameAt, getNode, getPage, invert, isContainer, make, marqueeSelect, moveBy, normalizePath, reparent,
   resizeSelection, rotateBy, snapBox, snapPoint, snapTargets, topmostOf, unionBounds, worldCorners, worldMatrix,
   boxUnder, duplicate, hexToRgb, luminance, flowIndexAt, inFlow, representativeColor,
-  type Drawing, type Guide, type Handle, type Op, type PathNode, type SubPath, type TextNode, type Vec,
+  addEdge, addVertex, edgeNear, edgesBetween, faceAt, faces, handleOf, isSmoothVertex, moveVertices, networkFromSubpaths,
+  afterNewEdge, isFaceFilled, removeVertices, sameLoop, setFaceFilled, setHandle, splitEdge, toggleSmooth,
+  type Drawing, type EdgeEndName, type Face, type Guide, type Handle, type NodeProps, type Op, type PathNode, type TextNode, type Vec,
+  type VectorNetwork,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
 import { HANDLE_DRAWN, HANDLE_REACH, ROTATE_REACH, deeperPick, hitAt, pickFromHit, toPage, toScreen } from './gestures'
 import { cssFont } from './text-layout'
 import type { DrawingEditor, Tool } from './useDrawingEditor'
 import { describeLayer } from './describe'
+import { distance, faceBox, linesAt, screenPoints } from './vector-edit'
 
 const SNAP_PX = 6
 const DRAG_START_PX = 3
+/** How close the pen has to come to a point or line of its path to join it, in screen pixels */
+const PEN_JOIN_PX = 8
 
 type Gesture =
   | { kind: 'pan'; start: Vec; origin: { x: number; y: number } }
@@ -35,8 +41,9 @@ type Gesture =
   | { kind: 'resize'; handle: Handle; doc: Drawing; ids: string[]; key: string }
   | { kind: 'rotate'; doc: Drawing; ids: string[]; key: string; center: Vec; startAngle: number }
   | { kind: 'create'; tool: Exclude<Tool, 'select' | 'hand' | 'pen'>; start: Vec; current: Vec; startScreen: Vec }
-  | { kind: 'pen-handle'; id: string; sub: number; index: number; key: string }
-  | { kind: 'point'; id: string; sub: number; index: number; part: 'anchor' | 'in' | 'out'; doc: Drawing; start: Vec; key: string }
+  // Dragging just after the pen placed a vertex pulls out its handles (`edge` is the one arriving at it)
+  | { kind: 'pen-handle'; id: string; vertex: number; edge: number | null; key: string }
+  | { kind: 'point'; id: string; target: PointTarget; moving: number[]; doc: Drawing; start: Vec; key: string }
   | { kind: 'paint'; id: string; index: number; handle: PaintHandle['handle']; key: string }
 
 /** A draggable handle of the fill being edited on the canvas, in screen space */
@@ -46,10 +53,23 @@ interface PaintHandle {
   color: string
 }
 
+/** What a point-editing drag holds: vertices (moving all of `moving`), or one handle of an edge */
+type PointTarget = { vertex: number } | { edge: number; end: EdgeEndName }
+
+/** The picked vertices of the path whose points are being edited */
 export interface PointSelection {
   id: string
-  sub: number
-  index: number
+  vertices: number[]
+}
+
+/** The pen's path in progress: the vertex it draws from, and the handle a drag pulled out for the next line */
+interface PenState {
+  id: string
+  key: string
+  from: number | null
+  out?: Vec
+  /** True when the pen made this path (so finishing with no lines drops it) */
+  created: boolean
 }
 
 interface Props {
@@ -90,8 +110,10 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   const [pointer, setPointer] = React.useState<Vec | null>(null)
   const [spaceHeld, setSpaceHeld] = React.useState(false)
   const [editing, setEditing] = React.useState<{ id: string; isNew: boolean } | null>(null)
-  const [pen, setPen] = React.useState<{ id: string; key: string } | null>(null)
+  const [pen, setPen] = React.useState<PenState | null>(null)
   const [pointSel, setPointSel] = React.useState<PointSelection | null>(null)
+  // Filling areas of the path being edited (B); `face` is the one picked with ] and [
+  const [bucket, setBucket] = React.useState<{ face: number | null } | null>(null)
   const docRef = React.useRef(doc)
   docRef.current = doc
 
@@ -114,6 +136,16 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   React.useEffect(() => {
     if (pointEdit && !getNode(doc, pointEdit)) setPointEdit(null)
   }, [doc, pointEdit, setPointEdit])
+
+  React.useEffect(() => {
+    if (!pointEdit) setBucket(null)
+  }, [pointEdit])
+
+  /** The closed areas of the path being edited, while filling them */
+  const bucketFaces = React.useMemo(() => {
+    const node = pointEdit && bucket ? getNode(doc, pointEdit) : undefined
+    return node?.type === 'path' ? faces(node) : []
+  }, [doc, pointEdit, bucket])
 
   const ctx: RenderContext = React.useMemo(() => ({ doc, assets: editor.assets, editingText: editing?.id ?? null }), [doc, editor.assets, editing])
 
@@ -292,6 +324,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   function onDblClick(e: React.MouseEvent) {
     if (tool !== 'select' || editing) return
     const p = toPage(viewport, local(e))
+    if (pointEdit && !bucket && insertPointAt(p)) return
     const path = hitAt(docRef.current, pageId, p, viewport.zoom)
     if (!path) return
     const current = selection.find(id => path.includes(id))
@@ -489,7 +522,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         node = make.path(parent, { x: 0, y: 0, width: 0, height: 0, name: t('draw.layer.lineN', { n: count }) })
         const startLocal = boxUnder(current, parent, { x: a.x, y: a.y, width: 0, height: 0 })
         const endLocal = boxUnder(current, parent, { x: b.x, y: b.y, width: 0, height: 0 })
-        const n = normalizePath(0, 0, [{ closed: false, points: [{ x: startLocal.x, y: startLocal.y }, { x: endLocal.x, y: endLocal.y }] }])
+        const n = normalizePath(0, 0, networkFromSubpaths([{ closed: false, points: [{ x: startLocal.x, y: startLocal.y }, { x: endLocal.x, y: endLocal.y }] }]))
         Object.assign(node, n)
         break
       }
@@ -505,104 +538,167 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   }
 
   // ---- Pen ----
+  /** A page point in a layer's own coordinates */
+  function toLocal(id: string, p: Vec, d: Drawing = docRef.current): Vec {
+    return applyMatrix(invert(worldMatrix(d, id)), p)
+  }
+
+  /** Commits a path's new network, keeping its box snug around it */
+  function commitNet(node: PathNode, net: VectorNetwork, label: string, key?: string, options?: { sticky?: boolean }) {
+    return commit([{ type: 'set', id: node.id, props: normalizePath(node.x, node.y, net) }], label, key, options)
+  }
+
   function penDown(p: Vec, e: React.PointerEvent) {
     const current = docRef.current
-    const existing = pen && getNode(current, pen.id) as PathNode | undefined
-    if (!existing) {
+    let state = pen
+    let node = state ? getNode(current, state.id) as PathNode | undefined : undefined
+    // The pen, while a path's points are being edited, draws into that path from its picked point
+    if (!node && pointEdit) {
+      const target = getNode(current, pointEdit)
+      if (target?.type === 'path' && !target.locked) {
+        node = target
+        const from = pointSel?.id === target.id && pointSel.vertices.length === 1 ? pointSel.vertices[0]! : null
+        state = { id: target.id, key: gestureKey('pen'), from, created: false }
+        setPen(state)
+      }
+    }
+    if (!node || !state) {
       const parent = frameAt(current, pageId, p)
       const at = boxUnder(current, parent, { x: p.x, y: p.y, width: 0, height: 0 })
       const count = Object.values(current.nodes).filter(n => n.type === 'path').length + 1
-      const node = make.path(parent, { x: at.x, y: at.y, width: 0, height: 0, name: t('draw.layer.pathN', { n: count }) })
-      node.subpaths = [{ closed: false, points: [{ x: 0, y: 0 }] }]
+      const made = make.path(parent, { x: at.x, y: at.y, width: 0, height: 0, name: t('draw.layer.pathN', { n: count }) })
+      made.vertices = [{ x: 0, y: 0 }]
       const list = parent === pageId ? page.children : (getNode(current, parent) as { children: string[] }).children
       const key = gestureKey('pen')
-      if (!commit([{ type: 'create', nodes: [node], parent, index: list.length }], t('draw.action.drawPath'), key, { sticky: true })) return
-      setPen({ id: node.id, key })
-      select([node.id])
-      gesture.current = { kind: 'pen-handle', id: node.id, sub: 0, index: 0, key }
+      if (!commit([{ type: 'create', nodes: [made], parent, index: list.length }], t('draw.action.drawPath'), key, { sticky: true })) return
+      setPen({ id: made.id, key, from: 0, created: true })
+      select([made.id])
+      gesture.current = { kind: 'pen-handle', id: made.id, vertex: 0, edge: null, key }
       announce(t('draw.canvas.penStarted'))
       return
     }
-    const sp = existing.subpaths[existing.subpaths.length - 1]!
-    const first = sp.points[0]!
-    const firstOnPage = applyMatrix(worldMatrix(current, existing.id), first)
-    const firstScreen = toScreen(viewport, firstOnPage)
+
+    const m = worldMatrix(current, node.id)
     const s = toScreen(viewport, p)
-    if (sp.points.length >= 2 && Math.hypot(s.x - firstScreen.x, s.y - firstScreen.y) <= 8) {
-      updatePath(existing, existing.subpaths.map((x, i) => (i === existing.subpaths.length - 1 ? { ...x, closed: true } : x)), pen!.key)
-      finishPen(true)
+    const l = applyMatrix(invert(m), p)
+    let net: VectorNetwork = node
+    // Onto one of the path's points, or onto one of its lines (which puts a point there)
+    let hit = net.vertices.findIndex((v, i) => i !== state.from && distance(toScreen(viewport, applyMatrix(m, v)), s) <= PEN_JOIN_PX)
+    if (hit < 0) {
+      const near = edgeNear(net, l, PEN_JOIN_PX / viewport.zoom)
+      if (near) {
+        const split = splitEdge(net, near.edge, near.t)
+        net = split.net
+        hit = split.vertex
+      }
+    }
+    if (hit >= 0) {
+      if (state.from === null) {
+        // Starting a new line from a point that's already there: a branch
+        if (net !== node) commitNet(node, net, t('draw.action.drawPath'), state.key, { sticky: true })
+        setPen({ ...state, from: hit, out: undefined })
+        gesture.current = { kind: 'pen-handle', id: node.id, vertex: hit, edge: null, key: state.key }
+        announce(t('draw.canvas.penFrom', { n: hit + 1 }))
+        return
+      }
+      if (state.out || edgesBetween(net, state.from, hit).length === 0) {
+        const joined = addEdge(net, state.from, hit, state.out)
+        net = afterNewEdge({ ...net, fillRule: node.fillRule }, joined.net, joined.edge)
+      }
+      commitNet(node, net, t('draw.action.drawPath'), state.key, { sticky: true })
+      announce(t('draw.canvas.penJoined', { n: hit + 1 }))
+      finishPen(state, true)
       return
     }
-    const l = applyMatrix(invert(worldMatrix(current, existing.id)), p)
-    const snapped = e.shiftKey ? snapAngle(sp.points[sp.points.length - 1]!, l) : l
-    const key = pen!.key
-    const next = { ...sp, points: [...sp.points, { x: snapped.x, y: snapped.y }] }
-    updatePath(existing, existing.subpaths.map((x, i) => (i === existing.subpaths.length - 1 ? next : x)), key)
-    gesture.current = { kind: 'pen-handle', id: existing.id, sub: existing.subpaths.length - 1, index: next.points.length - 1, key }
+
+    // A new point, joined to the one before
+    const fromV = state.from !== null ? net.vertices[state.from] : undefined
+    const at = e.shiftKey && fromV ? snapAngle(fromV, l) : l
+    const added = addVertex(net, { x: at.x, y: at.y })
+    net = added.net
+    let edge: number | null = null
+    if (state.from !== null) {
+      const joined = addEdge(net, state.from, added.vertex, state.out)
+      net = joined.net
+      edge = joined.edge
+    }
+    commitNet(node, net, t('draw.action.drawPath'), state.key, { sticky: true })
+    setPen({ ...state, from: added.vertex, out: undefined })
+    gesture.current = { kind: 'pen-handle', id: node.id, vertex: added.vertex, edge, key: state.key }
   }
 
   /** Dragging after placing a point pulls out its handles: smooth, or a corner with Option */
   function penDrag(g: Extract<Gesture, { kind: 'pen-handle' }>, p: Vec, corner: boolean) {
-    const current = docRef.current
-    const node = getNode(current, g.id) as PathNode | undefined
-    if (!node) return
-    const l = applyMatrix(invert(worldMatrix(current, node.id)), p)
-    const sp = node.subpaths[g.sub]!
-    const pt = sp.points[g.index]!
-    const out = { x: l.x - pt.x, y: l.y - pt.y }
+    const node = getNode(docRef.current, g.id) as PathNode | undefined
+    const v = node?.vertices[g.vertex]
+    if (!node || !v) return
+    const l = toLocal(node.id, p)
+    const out = { x: l.x - v.x, y: l.y - v.y }
     if (Math.hypot(out.x, out.y) * viewport.zoom < DRAG_START_PX) return
-    const updated = { ...pt, out, ...(corner ? {} : { in: { x: -out.x, y: -out.y } }) }
-    const points = sp.points.map((x, i) => (i === g.index ? updated : x))
-    updatePath(node, node.subpaths.map((x, i) => (i === g.sub ? { ...x, points } : x)), g.key)
+    setPen(s => (s && s.id === node.id ? { ...s, out } : s))
+    const e = g.edge !== null ? node.edges[g.edge] : undefined
+    if (e && !corner) commitNet(node, setHandle(node, g.edge!, e.b === g.vertex ? 'b' : 'a', { x: -out.x, y: -out.y }), t('draw.action.drawPath'), g.key, { sticky: true })
   }
 
-  function updatePath(node: PathNode, subpaths: SubPath[], key: string) {
-    const n = normalizePath(node.x, node.y, subpaths)
-    commit([{ type: 'set', id: node.id, props: n }], t('draw.action.drawPath'), key, { sticky: true })
-  }
-
-  function finishPen(closed = false) {
-    const id = pen?.id
+  function finishPen(state: PenState | null = pen, joined = false) {
     setPen(null)
-    if (!id) return
-    const node = getNode(docRef.current, id) as PathNode | undefined
-    if (!node) return
-    const points = node.subpaths.reduce((n, sp) => n + sp.points.length, 0)
-    if (points < 2) {
-      commit([{ type: 'delete', id }], t('draw.action.drawPath'), pen?.key, { sticky: true })
+    if (!state) return
+    const node = getNode(docRef.current, state.id) as PathNode | undefined
+    if (node && state.created && node.edges.length === 0) {
+      commit([{ type: 'delete', id: node.id }], t('draw.action.drawPath'), state.key, { sticky: true })
       announce(t('draw.canvas.penCancelled'))
-    } else {
-      select([id])
-      announce(closed ? t('draw.canvas.penClosed', { count: points }) : t('draw.canvas.penFinished', { count: points }))
+    } else if (node) {
+      select([node.id])
+      if (!joined) announce(t('draw.canvas.penFinished', { count: node.vertices.length }))
     }
     endGesture()
     setTool('select')
   }
 
   // ---- Point editing ----
-  function pointsOf(node: PathNode) {
-    const m = worldMatrix(docRef.current, node.id)
-    return node.subpaths.flatMap((sp, sub) => sp.points.map((pt, index) => ({
-      sub, index, pt,
-      anchor: toScreen(viewport, applyMatrix(m, pt)),
-      in: pt.in ? toScreen(viewport, applyMatrix(m, { x: pt.x + pt.in.x, y: pt.y + pt.in.y })) : null,
-      out: pt.out ? toScreen(viewport, applyMatrix(m, { x: pt.x + pt.out.x, y: pt.y + pt.out.y })) : null,
-    })))
-  }
-
-  function pointDown(p: Vec, _e: React.PointerEvent): boolean {
+  function pointDown(p: Vec, e: React.PointerEvent): boolean {
     const node = pointEdit ? getNode(docRef.current, pointEdit) as PathNode | undefined : undefined
-    if (!node) return false
+    if (!node || node.locked) return false
+    const l = toLocal(node.id, p)
+    if (bucket) {
+      const face = faceAt(node, l)
+      if (face) fillArea(node, face)
+      else announce(t('draw.canvas.noArea'))
+      return true
+    }
     const s = toScreen(viewport, p)
-    for (const entry of pointsOf(node)) {
-      for (const part of ['in', 'out', 'anchor'] as const) {
-        const at = entry[part]
-        if (at && Math.hypot(s.x - at.x, s.y - at.y) <= HANDLE_REACH) {
-          setPointSel({ id: node.id, sub: entry.sub, index: entry.index })
-          gesture.current = { kind: 'point', id: node.id, sub: entry.sub, index: entry.index, part, doc: docRef.current, start: p, key: gestureKey('point') }
-          return true
-        }
+    const sp = screenPoints(node, worldMatrix(docRef.current, node.id), viewport)
+    const picked = pointSel?.id === node.id ? pointSel.vertices : []
+    const start = (target: PointTarget, moving: number[]) => {
+      gesture.current = { kind: 'point', id: node.id, target, moving, doc: docRef.current, start: p, key: gestureKey('point') }
+    }
+    const h = sp.handles.find(x => distance(x.at, s) <= HANDLE_REACH)
+    if (h) {
+      setPointSel({ id: node.id, vertices: [h.vertex] })
+      start({ edge: h.edge, end: h.end }, [])
+      return true
+    }
+    const v = sp.vertices.findIndex(x => distance(x, s) <= HANDLE_REACH)
+    if (v >= 0) {
+      if (e.shiftKey) {
+        const vertices = picked.includes(v) ? picked.filter(x => x !== v) : [...picked, v]
+        setPointSel({ id: node.id, vertices })
+        announce(t('draw.canvas.pointsSelected', { count: vertices.length }))
+        return true
       }
+      const moving = picked.includes(v) ? picked : [v]
+      setPointSel({ id: node.id, vertices: moving })
+      start({ vertex: v }, moving)
+      return true
+    }
+    // A line: picks both its ends, so dragging moves it
+    const near = edgeNear(node, l, HANDLE_REACH / viewport.zoom)
+    if (near) {
+      const edge = node.edges[near.edge]!
+      const moving = [...new Set([edge.a, edge.b])]
+      setPointSel({ id: node.id, vertices: moving })
+      start({ vertex: edge.a }, moving)
+      return true
     }
     return false
   }
@@ -610,23 +706,53 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   function pointDrag(g: Extract<Gesture, { kind: 'point' }>, p: Vec, breakHandles: boolean) {
     const node = getNode(g.doc, g.id) as PathNode | undefined
     if (!node) return
-    const inv = invert(worldMatrix(g.doc, g.id))
-    const a = applyMatrix(inv, g.start)
-    const b = applyMatrix(inv, p)
+    const a = toLocal(g.id, g.start, g.doc)
+    const b = toLocal(g.id, p, g.doc)
     const d = { x: b.x - a.x, y: b.y - a.y }
-    const pt = node.subpaths[g.sub]!.points[g.index]!
-    let updated = pt
-    if (g.part === 'anchor') updated = { ...pt, x: pt.x + d.x, y: pt.y + d.y }
-    else {
-      const h = pt[g.part]!
-      const moved = { x: h.x + d.x, y: h.y + d.y }
-      const other = g.part === 'in' ? 'out' : 'in'
-      const mirrored = !breakHandles && pt[other] && isSmooth(pt)
-      updated = { ...pt, [g.part]: moved, ...(mirrored ? { [other]: mirror(moved, pt[other]!) } : {}) }
+    let net: VectorNetwork
+    if ('vertex' in g.target) {
+      net = moveVertices(node, g.moving, d)
+    } else {
+      const { edge, end } = g.target
+      const e = node.edges[edge]!
+      const h = handleOf(e, end) ?? { x: 0, y: 0 }
+      const smooth = !breakHandles && isSmoothVertex(node, end === 'a' ? e.a : e.b)
+      net = setHandle(node, edge, end, { x: h.x + d.x, y: h.y + d.y }, smooth)
     }
-    const subpaths = node.subpaths.map((sp, i) => (i === g.sub ? { ...sp, points: sp.points.map((x, j) => (j === g.index ? updated : x)) } : sp))
-    const n = normalizePath(node.x, node.y, subpaths)
-    commit([{ type: 'set', id: node.id, props: n }], t('draw.action.editPoints'), g.key)
+    commitNet(node, net, t('draw.action.editPoints'), g.key)
+  }
+
+  /** Double-click on a line while editing points: a new point there, on the curve */
+  function insertPointAt(p: Vec): boolean {
+    const node = pointEdit ? getNode(docRef.current, pointEdit) as PathNode | undefined : undefined
+    if (!node || node.locked) return false
+    const near = edgeNear(node, toLocal(node.id, p), HANDLE_REACH / viewport.zoom)
+    if (!near) return false
+    const split = splitEdge(node, near.edge, near.t)
+    commitNet(node, split.net, t('draw.action.editPoints'))
+    setPointSel({ id: node.id, vertices: [split.vertex] })
+    announce(t('draw.canvas.pointAdded'))
+    return true
+  }
+
+  /** Whether a closed area shows filled: it's in a region, and the path has a fill to show */
+  function areaShows(node: PathNode, face: Face): boolean {
+    return node.fills.length > 0 && isFaceFilled(node, face)
+  }
+
+  /**
+   * Fills a closed area of the path, or empties it. A path with no fill gets one, and then only
+   * this area takes it (closed areas the pen made earlier stay empty, as they looked).
+   */
+  function fillArea(node: PathNode, face: Face) {
+    const filling = !areaShows(node, face)
+    const net = filling && node.fills.length === 0
+      ? setFaceFilled({ ...node, regions: [] }, face, true)
+      : setFaceFilled(node, face, filling)
+    const props: NodeProps = { ...normalizePath(node.x, node.y, net) }
+    if (filling && node.fills.length === 0) props.fills = [{ type: 'solid', color: '#d9d6cc', opacity: 1 }]
+    commit([{ type: 'set', id: node.id, props }], t('draw.action.fillArea'))
+    announce(filling ? t('draw.canvas.areaFilled') : t('draw.canvas.areaEmptied'))
   }
 
   // ---- Text editing in place ----
@@ -687,58 +813,140 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     if (e.key === ' ') setSpaceHeld(false)
   }
 
-  /** Point editing keys: [ and ] pick a point, arrows move it, Delete removes it, Escape leaves */
+  /** Which way a [ or ] key steps (Shift with them types { and } on some layouts), or 0 */
+  function stepKey(e: React.KeyboardEvent): number {
+    if (e.metaKey || e.ctrlKey) return 0
+    if (e.key === ']' || (e.shiftKey && e.code === 'BracketRight')) return 1
+    if (e.key === '[' || (e.shiftKey && e.code === 'BracketLeft')) return -1
+    return 0
+  }
+
+  function exitPointEdit() {
+    setPointEdit(null)
+    setPointSel(null)
+    setBucket(null)
+    announce(t('draw.canvas.pointEditOff'))
+  }
+
+  function announcePoint(node: PathNode, v: number, picked: number) {
+    const pt = node.vertices[v]!
+    const lines = linesAt(node, v)
+    const kind = isSmoothVertex(node, v) ? t('draw.canvas.pointSmooth') : t('draw.canvas.pointCorner')
+    let text = t('draw.canvas.pointAt', { n: v + 1, total: node.vertices.length, x: Math.round(node.x + pt.x), y: Math.round(node.y + pt.y), kind })
+    if (lines > 2) text += `, ${t('draw.canvas.pointJoins', { count: lines })}`
+    if (picked > 1) text += `. ${t('draw.canvas.pointsSelected', { count: picked })}`
+    announce(text)
+  }
+
+  /**
+   * Point editing keys: [ and ] pick a point (Shift adds it), arrows move the picked points, C
+   * switches smooth and corner, J joins two, Delete removes, B fills areas, Escape leaves
+   */
   function pointKey(e: React.KeyboardEvent): boolean {
     const node = getNode(docRef.current, pointEdit!) as PathNode | undefined
     if (!node) return false
-    const all = node.subpaths.flatMap((sp, sub) => sp.points.map((_, index) => ({ sub, index })))
-    const at = pointSel ? all.findIndex(x => x.sub === pointSel.sub && x.index === pointSel.index) : -1
+    if (bucket) return bucketKey(e, node)
+    const mod = e.metaKey || e.ctrlKey
+    const key = e.key.toLowerCase()
     if (e.key === 'Escape') {
-      setPointEdit(null)
-      setPointSel(null)
-      announce(t('draw.canvas.pointEditOff'))
+      exitPointEdit()
       return true
     }
-    if (e.key === ']' || e.key === '[') {
-      if (all.length === 0) return true
-      const next = all[(at + (e.key === ']' ? 1 : all.length - 1) + (at < 0 && e.key === '[' ? 1 : 0)) % all.length]!
-      setPointSel({ id: node.id, ...next })
-      const pt = node.subpaths[next.sub]!.points[next.index]!
-      announce(t('draw.canvas.pointAt', { n: all.indexOf(next) + 1, total: all.length, x: Math.round(node.x + pt.x), y: Math.round(node.y + pt.y), kind: isSmooth(pt) ? t('draw.canvas.pointSmooth') : t('draw.canvas.pointCorner') }))
+    const picked = pointSel?.id === node.id ? pointSel.vertices.filter(v => v < node.vertices.length) : []
+    const dir = stepKey(e)
+    if (dir) {
+      const total = node.vertices.length
+      if (total === 0) return true
+      const last = picked[picked.length - 1]
+      const next = last === undefined ? (dir > 0 ? 0 : total - 1) : (last + dir + total) % total
+      const vertices = e.shiftKey ? [...picked.filter(x => x !== next), next] : [next]
+      setPointSel({ id: node.id, vertices })
+      announcePoint(node, next, vertices.length)
       return true
     }
-    if (!pointSel) return false
+    if (key === 'b' && !mod && !e.altKey) {
+      if (faces(node).length === 0) {
+        announce(t('draw.canvas.noAreas'))
+        return true
+      }
+      setBucket({ face: null })
+      announce(t('draw.canvas.bucketOn'))
+      return true
+    }
+    if (key === 'j' && !mod && !e.altKey) {
+      if (picked.length !== 2) {
+        announce(t('draw.canvas.joinNeedsTwo'))
+        return true
+      }
+      const joined = addEdge(node, picked[0]!, picked[1]!)
+      commitNet(node, afterNewEdge(node, joined.net, joined.edge), t('draw.action.editPoints'))
+      announce(t('draw.canvas.pointsJoined'))
+      return true
+    }
+    if (picked.length === 0) return false
     const step = e.shiftKey ? 10 : 1
     const arrows: Record<string, Vec> = { ArrowLeft: { x: -step, y: 0 }, ArrowRight: { x: step, y: 0 }, ArrowUp: { x: 0, y: -step }, ArrowDown: { x: 0, y: step } }
     const d = arrows[e.key]
-    if (d) {
-      const subpaths = node.subpaths.map((sp, i) => (i === pointSel.sub ? { ...sp, points: sp.points.map((pt, j) => (j === pointSel.index ? { ...pt, x: pt.x + d.x, y: pt.y + d.y } : pt)) } : sp))
-      commit([{ type: 'set', id: node.id, props: normalizePath(node.x, node.y, subpaths) }], t('draw.action.editPoints'), `nudge-point:${node.id}`)
+    if (d && !mod) {
+      commitNet(node, moveVertices(node, picked, d), t('draw.action.editPoints'), `nudge-point:${node.id}`)
       return true
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
-      const sp = node.subpaths[pointSel.sub]!
-      if (sp.points.length <= 2 && node.subpaths.length === 1) {
+      const net = removeVertices(node, picked)
+      if (net.edges.length === 0) {
         commit([{ type: 'delete', id: node.id }], t('draw.action.delete'))
         setPointEdit(null)
       } else {
-        const subpaths = node.subpaths
-          .map((x, i) => (i === pointSel.sub ? { ...x, points: x.points.filter((_, j) => j !== pointSel.index) } : x))
-          .filter(x => x.points.length > 0)
-        commit([{ type: 'set', id: node.id, props: normalizePath(node.x, node.y, subpaths) }], t('draw.action.editPoints'))
+        commitNet(node, net, t('draw.action.editPoints'))
       }
       setPointSel(null)
       announce(t('draw.canvas.pointDeleted'))
       return true
     }
-    if (e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey) {
-      // Toggle smooth and corner
-      const pt = node.subpaths[pointSel.sub]!.points[pointSel.index]!
-      const smooth = isSmooth(pt)
-      const updated = smooth ? { x: pt.x, y: pt.y } : { ...pt, in: { x: -20, y: 0 }, out: { x: 20, y: 0 } }
-      const subpaths = node.subpaths.map((sp, i) => (i === pointSel.sub ? { ...sp, points: sp.points.map((x, j) => (j === pointSel.index ? updated : x)) } : sp))
-      commit([{ type: 'set', id: node.id, props: normalizePath(node.x, node.y, subpaths) }], t('draw.action.editPoints'))
-      announce(smooth ? t('draw.canvas.pointCorner') : t('draw.canvas.pointSmooth'))
+    if (key === 'c' && !mod && !e.altKey) {
+      const between = picked.filter(v => linesAt(node, v) === 2)
+      if (between.length === 0) {
+        announce(t('draw.canvas.smoothNeedsTwo'))
+        return true
+      }
+      const net = between.reduce<VectorNetwork>((n, v) => toggleSmooth(n, v), node)
+      commitNet(node, net, t('draw.action.editPoints'))
+      announce(isSmoothVertex(net, between[0]!) ? t('draw.canvas.pointSmooth') : t('draw.canvas.pointCorner'))
+      return true
+    }
+    return false
+  }
+
+  /** Filling areas from the keyboard: ] and [ go through them, Return fills or empties, Escape or B stops */
+  function bucketKey(e: React.KeyboardEvent, node: PathNode): boolean {
+    if (e.key === 'Escape' || (e.key.toLowerCase() === 'b' && !e.metaKey && !e.ctrlKey)) {
+      setBucket(null)
+      announce(t('draw.canvas.bucketOff'))
+      return true
+    }
+    const list = bucketFaces
+    const dir = stepKey(e)
+    if (dir) {
+      if (list.length === 0) {
+        announce(t('draw.canvas.noAreas'))
+        return true
+      }
+      const cur = bucket?.face ?? null
+      const next = cur === null ? (dir > 0 ? 0 : list.length - 1) : (cur + dir + list.length) % list.length
+      setBucket({ face: next })
+      const f = list[next]!
+      const b = faceBox(f)
+      const state = areaShows(node, f) ? t('draw.canvas.areaStateFilled') : t('draw.canvas.areaStateEmpty')
+      announce(t('draw.canvas.areaAt', {
+        n: next + 1, total: list.length, state,
+        w: Math.round(b.width), h: Math.round(b.height), x: Math.round(node.x + b.x), y: Math.round(node.y + b.y),
+      }))
+      return true
+    }
+    if (e.key === 'Enter') {
+      const f = bucket?.face != null ? list[bucket.face] : undefined
+      if (f) fillArea(node, f)
+      else announce(t('draw.canvas.bucketOn'))
       return true
     }
     return false
@@ -902,7 +1110,10 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       aria-label={doc.name}
       aria-describedby="draw-canvas-help"
       className="relative h-full w-full overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
-      style={{ background: page.background, cursor, touchAction: 'none', ...overlayVars(page.background) } as React.CSSProperties}
+      // No text selection on the canvas: a double-click would select the labels, and dragging a selection starts the
+      // browser's own drag, which cancels the pointer mid-gesture
+      style={{ background: page.background, cursor, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', ...overlayVars(page.background) } as React.CSSProperties}
+      onDragStart={e => e.preventDefault()}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -952,25 +1163,59 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
             ? (() => { const s0 = toScreen(viewport, g.start); const s1 = toScreen(viewport, g.current); return <line x1={s0.x} y1={s0.y} x2={s1.x} y2={s1.y} stroke="var(--draw-accent)" strokeWidth={1.5} /> })()
             : <rect x={a.x} y={a.y} width={createPreview.width * viewport.zoom} height={createPreview.height * viewport.zoom} rx={g?.kind === 'create' && g.tool === 'ellipse' ? 9999 : 0} fill="none" stroke="var(--draw-accent)" strokeWidth={1.5} />
         })()}
-        {penNode && pointer && (() => {
-          const sp = penNode.subpaths[penNode.subpaths.length - 1]!
-          const last = sp.points[sp.points.length - 1]!
-          const a = toScreen(viewport, applyMatrix(worldMatrix(doc, penNode.id), last))
+        {penNode && pen && pen.from !== null && pointer && (() => {
+          // The next line, from the last point to the pointer, curving out along a pulled handle
+          const m = worldMatrix(doc, penNode.id)
+          const v = penNode.vertices[pen.from]
+          if (!v) return null
+          const a = toScreen(viewport, applyMatrix(m, v))
           const b = toScreen(viewport, pointer)
-          return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--draw-accent)" strokeWidth={1} strokeDasharray="4 3" />
-        })()}
-        {(pathNode ?? penNode) && pointsOf((pathNode ?? penNode)!).map(entry => {
-          const active = pointSel && pointSel.sub === entry.sub && pointSel.index === entry.index
+          const c = pen.out ? toScreen(viewport, applyMatrix(m, { x: v.x + pen.out.x, y: v.y + pen.out.y })) : a
           return (
-            <g key={`${entry.sub}:${entry.index}`}>
-              {entry.in && <line x1={entry.anchor.x} y1={entry.anchor.y} x2={entry.in.x} y2={entry.in.y} stroke="var(--draw-accent)" strokeWidth={1} />}
-              {entry.out && <line x1={entry.anchor.x} y1={entry.anchor.y} x2={entry.out.x} y2={entry.out.y} stroke="var(--draw-accent)" strokeWidth={1} />}
-              {entry.in && <circle cx={entry.in.x} cy={entry.in.y} r={3.5} fill="var(--draw-handle-fill)" stroke="var(--draw-accent)" strokeWidth={1.5} />}
-              {entry.out && <circle cx={entry.out.x} cy={entry.out.y} r={3.5} fill="var(--draw-handle-fill)" stroke="var(--draw-accent)" strokeWidth={1.5} />}
-              <rect x={entry.anchor.x - 4} y={entry.anchor.y - 4} width={8} height={8} transform={`rotate(45 ${entry.anchor.x} ${entry.anchor.y})`} fill={active ? 'var(--draw-accent)' : 'var(--draw-handle-fill)'} stroke="var(--draw-accent)" strokeWidth={1.5} />
+            <g>
+              <path d={`M${a.x} ${a.y}C${c.x} ${c.y} ${b.x} ${b.y} ${b.x} ${b.y}`} fill="none" stroke="var(--draw-accent)" strokeWidth={1} strokeDasharray="4 3" />
+              {pen.out && <line x1={a.x} y1={a.y} x2={c.x} y2={c.y} stroke="var(--draw-accent)" strokeWidth={1} />}
+              {pen.out && <circle cx={c.x} cy={c.y} r={3.5} fill="var(--draw-handle-fill)" stroke="var(--draw-accent)" strokeWidth={1.5} />}
             </g>
           )
-        })}
+        })()}
+        {pathNode && bucket && (() => {
+          // Filling areas: every closed area outlined, filled ones tinted, the picked or pointed-at one marked
+          const m = worldMatrix(doc, pathNode.id)
+          const hovered = bucket.face !== null ? bucketFaces[bucket.face] : pointer ? faceAt(pathNode, toLocal(pathNode.id, pointer, doc)) : undefined
+          return bucketFaces.map((f, i) => {
+            const pts = f.ring.map(q => toScreen(viewport, applyMatrix(m, q))).map(q => `${q.x},${q.y}`).join(' ')
+            const filled = areaShows(pathNode, f)
+            const active = !!hovered && sameLoop(hovered.loop, f.loop)
+            return (
+              <polygon key={i} points={pts} fill={active || filled ? 'var(--draw-accent-tint)' : 'none'}
+                stroke="var(--draw-accent)" strokeWidth={active ? 2.5 : 1} strokeDasharray={active ? undefined : '4 3'} />
+            )
+          })
+        })()}
+        {(pathNode ?? penNode) && (() => {
+          const node = (pathNode ?? penNode)!
+          const sp = screenPoints(node, worldMatrix(doc, node.id), viewport)
+          const picked = pointSel?.id === node.id ? pointSel.vertices : []
+          return (
+            <g>
+              {sp.handles.map(h => (
+                <g key={`h${h.edge}${h.end}`}>
+                  <line x1={h.anchor.x} y1={h.anchor.y} x2={h.at.x} y2={h.at.y} stroke="var(--draw-accent)" strokeWidth={1} />
+                  <circle cx={h.at.x} cy={h.at.y} r={3.5} fill="var(--draw-handle-fill)" stroke="var(--draw-accent)" strokeWidth={1.5} />
+                </g>
+              ))}
+              {sp.vertices.map((v, i) => {
+                const active = picked.includes(i) || pen?.from === i
+                // A junction of three or more lines draws as a square, so it reads apart from a plain point without colour
+                const junction = linesAt(node, i) > 2
+                return junction
+                  ? <rect key={i} x={v.x - 4.5} y={v.y - 4.5} width={9} height={9} fill={active ? 'var(--draw-accent)' : 'var(--draw-handle-fill)'} stroke="var(--draw-accent)" strokeWidth={1.5} />
+                  : <rect key={i} x={v.x - 4} y={v.y - 4} width={8} height={8} transform={`rotate(45 ${v.x} ${v.y})`} fill={active ? 'var(--draw-accent)' : 'var(--draw-handle-fill)'} stroke="var(--draw-accent)" strokeWidth={1.5} />
+              })}
+            </g>
+          )
+        })()}
         {paintHandles && (
           <g>
             {paintHandles.ellipse && (() => {
@@ -1107,18 +1352,6 @@ function snapAngle(from: Vec, to: Vec): Vec {
   const len = Math.hypot(dx, dy)
   const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4)
   return { x: from.x + Math.cos(a) * len, y: from.y + Math.sin(a) * len }
-}
-
-function isSmooth(pt: { in?: Vec; out?: Vec }): boolean {
-  if (!pt.in || !pt.out) return false
-  return Math.abs(pt.in.x + pt.out.x) < 0.01 && Math.abs(pt.in.y + pt.out.y) < 0.01
-}
-
-/** The opposite handle, pointing away from `moved`, keeping its own length */
-function mirror(moved: Vec, other: Vec): Vec {
-  const len = Math.hypot(other.x, other.y)
-  const m = Math.hypot(moved.x, moved.y) || 1
-  return { x: (-moved.x / m) * len, y: (-moved.y / m) * len }
 }
 
 export interface CanvasZoom {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { exportSvg, pathData } from '../src/export/svg.ts';
+import { chainData, exportSvg, pathData, strokeData } from '../src/export/svg.ts';
+import { networkFromSubpaths } from '../src/geometry/network.ts';
 import { checkDrawing, contrastRatio, hexToRgb } from '../src/a11y/checks.ts';
 import { add, apply, fixture, make } from './helpers.ts';
 
@@ -73,15 +74,19 @@ describe('SVG export', () => {
     expect(exportSvg(doc, s.frame.id, { assetHref: a => `assets/${a}` })).toContain('<image href="assets/photo.jpg" width="40" height="40" preserveAspectRatio="xMidYMid slice"/>');
   });
 
-  test('path data: lines, curves from handles, closing curve', () => {
+  test('path data: chains of lines and curves; fills follow regions, strokes every edge', () => {
     expect(
-      pathData({
-        subpaths: [
-          { closed: false, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] },
-          { closed: true, points: [{ x: 0, y: 0, out: { x: 5, y: 0 } }, { x: 10, y: 10, in: { x: 0, y: -5 } }] },
-        ],
-      }),
+      chainData([
+        { closed: false, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] },
+        { closed: true, points: [{ x: 0, y: 0, out: { x: 5, y: 0 } }, { x: 10, y: 10, in: { x: 0, y: -5 } }] },
+      ]),
     ).toBe('M0 0L10 0M0 0C5 0 10 5 10 10Z');
+    // A triangle with a tail: the fill is the triangle, the stroke runs the tail too
+    const net = networkFromSubpaths([{ closed: true, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 10 }] }]);
+    net.vertices.push({ x: 20, y: 0 });
+    net.edges.push({ a: 1, b: 3 });
+    expect(pathData(net)).toBe('M0 0L10 0L5 10Z');
+    expect(strokeData(net)).toContain('L20 0');
   });
 });
 

@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import {
-  getNode, localMatrix, meshQuads, pathData, representativeColor, sortedStops, toSvg,
+  getNode, localMatrix, meshQuads, pathData, strokeData, representativeColor, sortedStops, toSvg,
   type Drawing, type DrawNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
 } from '@craft-agent/draw'
 import { layoutText } from './text-layout'
@@ -85,12 +85,20 @@ const Mesh = React.memo(function Mesh({ p, width, height }: { p: MeshPaint; widt
   )
 })
 
+/** A path's strokes follow every edge of its network; other shapes stroke their outline */
+function strokeShape(node: DrawNode): ((props: React.SVGProps<SVGElement>) => React.ReactElement) | null {
+  if (node.type !== 'path') return shape(node)
+  const d = strokeData(node)
+  return d ? p => <path d={d} {...(p as React.SVGProps<SVGPathElement>)} /> : null
+}
+
 function Painted({ node }: { node: DrawNode }) {
   const outline = shape(node)
-  if (!outline) return null
+  const lines = strokeShape(node)
+  if (!outline && !lines) return null
   return (
     <>
-      {node.fills.map((f, i) => {
+      {outline && node.fills.map((f, i) => {
         const id = `draw-paint-${node.id}-${i}`
         if (f.type === 'solid') {
           const { color, opacity } = paint(f)
@@ -111,12 +119,12 @@ function Painted({ node }: { node: DrawNode }) {
           </React.Fragment>
         )
       })}
-      {node.strokes.map((s, i) => {
+      {lines && node.strokes.map((s, i) => {
         if (s.width <= 0) return null
         const { color, opacity } = paint(s.paint)
         return (
           <React.Fragment key={`s${i}`}>
-            {outline({
+            {lines({
               fill: 'none',
               stroke: color,
               strokeOpacity: opacity,

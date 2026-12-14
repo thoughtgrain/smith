@@ -1,3 +1,4 @@
+import { networkFromSubpaths } from '../src/geometry/network.ts';
 import { describe, expect, test } from 'bun:test';
 import { autoLayoutFor, flowIndexAt, reflow, solveFrame } from '../src/layout/autolayout.ts';
 import { exportHtml } from '../src/export/html.ts';
@@ -157,7 +158,7 @@ describe('HTML export', () => {
     const photo = make.image(card.id, 'abc.png', { width: 120, height: 80, name: 'Photo' }, id);
     photo.a11y = { label: 'A linen shirt' };
     const icon = make.path(card.id, { width: 10, height: 10, name: 'Icon' }, id);
-    icon.subpaths = [{ closed: true, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 10 }] }];
+    Object.assign(icon, networkFromSubpaths([{ closed: true, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 10 }] }]));
     icon.a11y = { decorative: true };
     for (const n of [title, button, label, photo, icon]) d = add(d, n);
     d = applyOps(d, reflow(d, [label.id, title.id])).doc;

@@ -107,7 +107,9 @@ export const make = {
       ...base(id(), parent, g.name ?? 'Path', g),
       type: 'path',
       strokes: [{ paint: solid('#1f1e1b'), width: 1, cap: 'round', join: 'round', dash: [] }],
-      subpaths: [],
+      vertices: [],
+      edges: [],
+      regions: [],
       fillRule: 'nonzero',
     };
   },

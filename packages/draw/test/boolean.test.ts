@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { booleanShapes, combine, outlineOf } from '../src/geometry/boolean.ts';
 import { pathBounds } from '../src/geometry/path.ts';
-import { insidePath } from '../src/geometry/path.ts';
+import { insidePath } from '../src/geometry/network.ts';
 import { worldBounds } from '../src/geometry/transform.ts';
 import { counterIds } from '../src/model/create.ts';
 import { add, apply, fixture, make } from './helpers.ts';

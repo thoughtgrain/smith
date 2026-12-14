@@ -9,7 +9,7 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { DrawPage } from '@/components/draw/DrawPage'
 import type { DrawNavigationState } from '../../../shared/types'
-import { applyOps, createDrawing, make, parseDrawing, type Drawing, type DrawNode, type Op } from '@craft-agent/draw'
+import { applyOps, createDrawing, make, networkFromSubpaths, parseDrawing, type Drawing, type DrawNode, type Op } from '@craft-agent/draw'
 import type { DrawingSummary } from '@craft-agent/shared/drawings/types'
 
 interface Stored {
@@ -88,12 +88,12 @@ function sample(): Drawing {
   faint.fills = [{ type: 'solid', color: '#b3b0a8', opacity: 1 }]
   add(faint)
   const blob = make.path(page, { x: 470, y: 80, width: 0, height: 0, name: 'Mark' })
-  blob.subpaths = [{ closed: true, points: [
+  Object.assign(blob, networkFromSubpaths([{ closed: true, points: [
     { x: 60, y: 0, in: { x: -33, y: 0 }, out: { x: 33, y: 0 } },
     { x: 120, y: 60, in: { x: 0, y: -33 }, out: { x: 0, y: 33 } },
     { x: 60, y: 120, in: { x: 33, y: 0 }, out: { x: -33, y: 0 } },
     { x: 0, y: 60, in: { x: 0, y: 33 }, out: { x: 0, y: -33 } },
-  ] }]
+  ] }]))
   blob.width = 120
   blob.height = 120
   blob.fills = [{ type: 'solid', color: '#e8a33d', opacity: 1 }]
