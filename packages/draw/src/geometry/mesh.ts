@@ -112,5 +112,7 @@ export function representativeColor(p: Paint): Hex {
   if (p.type === 'solid') return p.color;
   if (p.type === 'mesh') return p.points[0]!.color;
   if (p.type === 'pattern') return p.color;
+  // An image has no one colour; a mid grey reads as "something's here" in a swatch
+  if (p.type === 'image') return '#808080';
   return sortedStops(p.stops)[0]!.color;
 }

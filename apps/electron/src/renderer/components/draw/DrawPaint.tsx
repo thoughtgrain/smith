@@ -1,5 +1,5 @@
 /**
- * One fill, edited: its kind (solid, linear, radial, mesh, pattern) and everything about it as labelled
+ * One fill, edited: its kind (solid, linear, radial, angular, diamond, mesh, pattern, image) and everything about it as labelled
  * fields, so a gradient can be made exactly by keyboard. "Edit on canvas" shows its handles on the
  * canvas for dragging: a linear gradient's two ends, a radial one's center and radii, a mesh's points.
  */
@@ -8,8 +8,8 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Glyph } from '@craft-agent/ui'
 import {
-  PATTERNS, linearAngle, linearAtAngle, makeMesh, meshPoint, patternTileMarkup, representativeColor, sortedStops,
-  type GradientStop, type Hex, type MeshPaint, type Paint, type PatternPaint,
+  BLEND_MODES, IMAGE_FILL_MODES, PATTERNS, imagePlacement, linearAngle, linearAtAngle, makeMesh, meshPoint, patternTileMarkup, representativeColor, sortedStops,
+  type BlendMode, type GradientStop, type Hex, type ImagePaint, type MeshPaint, type Paint, type PatternPaint,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { ColorField, NumberField } from './DrawInspector'
@@ -27,9 +27,14 @@ function shade(hex: Hex, by: number): Hex {
 export function convertPaint(p: Paint, kind: Paint['type']): Paint {
   if (p.type === kind) return p
   const base = representativeColor(p)
-  const stops: GradientStop[] = p.type === 'linear' || p.type === 'radial'
+  const stops: GradientStop[] = p.type === 'linear' || p.type === 'radial' || p.type === 'angular' || p.type === 'diamond'
     ? p.stops
     : [{ offset: 0, color: base, opacity: 1 }, { offset: 1, color: shade(base, -0.45), opacity: 1 }]
+  const blend = p.blendMode ? { blendMode: p.blendMode } : {}
+  return { ...convertBody(p, kind, base, stops), ...blend }
+}
+
+function convertBody(p: Paint, kind: Paint['type'], base: Hex, stops: GradientStop[]): Paint {
   switch (kind) {
     case 'solid': return { type: 'solid', color: base, opacity: p.opacity }
     case 'linear': return { type: 'linear', ...linearAtAngle(180), stops, opacity: p.opacity }
@@ -40,6 +45,10 @@ export function convertPaint(p: Paint, kind: Paint['type']): Paint {
     }
     case 'pattern':
       return { type: 'pattern', pattern: 'dots', color: base, background: shade(base, 0.85), scale: 16, angle: 0, opacity: p.opacity }
+    case 'angular': return { type: 'angular', center: { x: 0.5, y: 0.5 }, angle: 0, stops, opacity: p.opacity }
+    case 'diamond': return { type: 'diamond', center: { x: 0.5, y: 0.5 }, radius: { x: 0.5, y: 0.5 }, stops, opacity: p.opacity }
+    // An image needs a file; PaintField asks for one before it converts (this keeps the paint as it was)
+    case 'image': return p
   }
 }
 
@@ -63,20 +72,36 @@ interface Props {
   onEditOnCanvas: (on: boolean) => void
   /** Layers a pattern fill can use as its tile */
   tileLayers?: { id: string; name: string; width: number }[]
+  /** Asks for an image file and stores it with the drawing; null when the person cancels */
+  pickImage?: () => Promise<{ asset: string; aspect: number } | null>
+  /** Whether this fill can have its own blend mode (text draws one fill, so it doesn't) */
+  blend?: boolean
 }
 
-export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear', 'radial', 'mesh', 'pattern'], width, height, editing, onEditOnCanvas, tileLayers = [] }: Props) {
+export const ALL_FILL_KINDS: readonly Paint['type'][] = ['solid', 'linear', 'radial', 'angular', 'diamond', 'mesh', 'pattern', 'image']
+
+export function PaintField({ label, paint, onChange, kinds = ALL_FILL_KINDS, width, height, editing, onEditOnCanvas, tileLayers = [], pickImage, blend = true }: Props) {
   const { t } = useTranslation()
   const kindId = React.useId()
   const pct = (n: number) => Math.round(n * 1000) / 10
+  const shownKinds = kinds.filter(k => k !== 'image' || pickImage || paint.type === 'image')
+
+  const changeKind = async (kind: Paint['type']) => {
+    if (kind !== 'image') return onChange(convertPaint(paint, kind))
+    const picked = await pickImage?.()
+    if (!picked) return
+    onChange({ type: 'image', asset: picked.asset, mode: 'fill', aspect: picked.aspect, opacity: paint.opacity, ...(paint.blendMode ? { blendMode: paint.blendMode } : {}) })
+  }
+  const canvasHandles = paint.type !== 'solid' && paint.type !== 'pattern' && (paint.type !== 'image' || paint.mode === 'crop')
 
   const kindSelect = (
     <div className="flex flex-col items-stretch gap-1.5">
       <label htmlFor={kindId} className="sr-only">{t('draw.paint.kindOf', { name: label })}</label>
-      <select id={kindId} className={SELECT} value={paint.type} onChange={e => onChange(convertPaint(paint, e.target.value as Paint['type']))}>
-        {kinds.map(k => <option key={k} value={k}>{t(`draw.paint.kind.${k}`)}</option>)}
+      <select id={kindId} className={SELECT} value={paint.type} onChange={e => void changeKind(e.target.value as Paint['type'])}>
+        {shownKinds.map(k => <option key={k} value={k}>{t(`draw.paint.kind.${k}`)}</option>)}
       </select>
-      {paint.type !== 'solid' && paint.type !== 'pattern' && (
+      {blend && <FillBlend label={label} paint={paint} onChange={onChange} />}
+      {canvasHandles && (
         <Button type="button" size="sm" variant={editing ? 'secondary' : 'ghost'} aria-pressed={editing} onClick={() => onEditOnCanvas(!editing)} className="self-start">
           <Glyph name="pointer" className="size-3.5" /> {t('draw.paint.editOnCanvas')}
         </Button>
@@ -94,6 +119,7 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
   }
 
   if (paint.type === 'pattern') return <PatternFields label={label} paint={paint} onChange={onChange} kindSelect={kindSelect} tileLayers={tileLayers} />
+  if (paint.type === 'image') return <ImageFields label={label} paint={paint} onChange={onChange} kindSelect={kindSelect} width={width} height={height} pickImage={pickImage} />
 
   if (paint.type === 'mesh') {
     const m = paint
@@ -128,7 +154,7 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
     )
   }
 
-  // Linear and radial
+  // Linear, radial, angular and diamond
   const g = paint
   const stops = sortedStops(g.stops)
   const setStops = (next: GradientStop[], merge?: string) => onChange({ ...g, stops: next }, merge)
@@ -141,6 +167,18 @@ export function PaintField({ label, paint, onChange, kinds = ['solid', 'linear',
           <NumberField label={t('draw.paint.angleOf', { name: label })} suffix="°" min={-360} max={360} value={linearAngle(g, width, height)}
             onCommit={(v, merge) => onChange({ ...g, ...linearAtAngle(v) }, merge)} />
         </div>
+      ) : g.type === 'angular' ? (
+        <>
+          <div className="grid grid-cols-2 gap-1">
+            <NumberField label={t('draw.paint.centerX', { name: label })} short="X" suffix="%" value={pct(g.center.x)} onCommit={(v, merge) => onChange({ ...g, center: { ...g.center, x: v / 100 } }, merge)} />
+            <NumberField label={t('draw.paint.centerY', { name: label })} short="Y" suffix="%" value={pct(g.center.y)} onCommit={(v, merge) => onChange({ ...g, center: { ...g.center, y: v / 100 } }, merge)} />
+          </div>
+          <div className="grid grid-cols-[88px_1fr] items-center gap-2">
+            <span className="text-label text-secondary">{t('draw.paint.startAngle')}</span>
+            <NumberField label={t('draw.paint.startAngleOf', { name: label })} suffix="°" min={-360} max={360} value={g.angle}
+              onCommit={(v, merge) => onChange({ ...g, angle: v }, merge)} />
+          </div>
+        </>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-1">
@@ -282,6 +320,89 @@ function OpacityRow({ label, value, onChange }: { label: string; value: number; 
     <div className="grid grid-cols-[88px_1fr] items-center gap-2">
       <span className="text-label text-secondary">{t('draw.inspector.opacity')}</span>
       <NumberField label={t('draw.inspector.opacityOf', { name: label })} min={0} max={100} suffix="%" value={Math.round(value * 100)} onCommit={(v, merge) => onChange(v / 100, merge)} />
+    </div>
+  )
+}
+
+/** A fill's own blend mode, mixing it with the fills under it (Figma's per-fill blend) */
+function FillBlend({ label, paint, onChange }: { label: string; paint: Paint; onChange: (p: Paint, merge?: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
+      <span className="text-label text-secondary">{t('draw.paint.blend')}</span>
+      <select aria-label={t('draw.paint.blendOf', { name: label })} className={SELECT} value={paint.blendMode ?? 'normal'}
+        onChange={e => {
+          const mode = e.target.value as BlendMode
+          const { blendMode: _drop, ...rest } = paint
+          onChange(mode === 'normal' ? (rest as Paint) : { ...paint, blendMode: mode })
+        }}>
+        {BLEND_MODES.map(m => <option key={m} value={m}>{t(`draw.blend.${m}`)}</option>)}
+      </select>
+    </div>
+  )
+}
+
+/**
+ * An image fill: how it sits in the box (fill, fit, crop, tile), the crop's position and size or the
+ * tile's width, and a button to choose another file. The crop can also be dragged on the canvas.
+ */
+function ImageFields({ label, paint, onChange, kindSelect, width, height, pickImage }: {
+  label: string; paint: ImagePaint; onChange: (p: Paint, merge?: string) => void; kindSelect: React.ReactNode
+  width: number; height: number; pickImage?: () => Promise<{ asset: string; aspect: number } | null>
+}) {
+  const { t } = useTranslation()
+  const modeId = React.useId()
+  const pct = (n: number) => Math.round(n * 1000) / 10
+  const setMode = (mode: ImagePaint['mode']) => {
+    const next: ImagePaint = { ...paint, mode }
+    // Crop starts from where the image is now; tile starts at a size that shows a few repeats
+    if (mode === 'crop' && !paint.crop) {
+      const at = imagePlacement({ ...paint, mode: 'fill' }, width, height)
+      next.crop = { x: at.x / Math.max(width, 1e-6), y: at.y / Math.max(height, 1e-6), width: at.width / Math.max(width, 1e-6), height: at.height / Math.max(height, 1e-6) }
+    }
+    if (mode === 'tile' && !paint.tile) next.tile = Math.max(8, Math.round(Math.min(width, height) / 3))
+    onChange(next)
+  }
+  const crop = paint.crop
+  return (
+    <div className="flex flex-col gap-1.5">
+      {kindSelect}
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
+        <label htmlFor={modeId} className="text-label text-secondary">{t('draw.paint.imageMode')}</label>
+        <select id={modeId} className={SELECT} value={paint.mode} onChange={e => setMode(e.target.value as ImagePaint['mode'])}>
+          {IMAGE_FILL_MODES.map(m => <option key={m} value={m}>{t(`draw.paint.imageModes.${m}`)}</option>)}
+        </select>
+      </div>
+      {paint.mode === 'crop' && crop && (
+        <>
+          <div className="grid grid-cols-2 gap-1">
+            <NumberField label={t('draw.paint.cropX', { name: label })} short="X" suffix="%" value={pct(crop.x)} onCommit={(v, m) => onChange({ ...paint, crop: { ...crop, x: v / 100 } }, m)} />
+            <NumberField label={t('draw.paint.cropY', { name: label })} short="Y" suffix="%" value={pct(crop.y)} onCommit={(v, m) => onChange({ ...paint, crop: { ...crop, y: v / 100 } }, m)} />
+          </div>
+          <NumberField label={t('draw.paint.cropScale', { name: label })} short="W" suffix="%" min={5} max={5000} value={pct(crop.width)}
+            onCommit={(v, m) => {
+              // The image keeps its proportions, so its height follows its width
+              const w = v / 100
+              onChange({ ...paint, crop: { ...crop, width: w, height: (w * width) / Math.max(paint.aspect, 1e-6) / Math.max(height, 1e-6) } }, m)
+            }} />
+        </>
+      )}
+      {paint.mode === 'tile' && (
+        <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
+          <span className="text-label text-secondary">{t('draw.paint.tileWidth')}</span>
+          <NumberField label={t('draw.paint.tileWidthOf', { name: label })} suffix="px" min={1} max={10_000} value={paint.tile ?? 128}
+            onCommit={(v, m) => onChange({ ...paint, tile: v }, m)} />
+        </div>
+      )}
+      {pickImage && (
+        <Button type="button" size="sm" variant="ghost" className="self-start" onClick={async () => {
+          const picked = await pickImage()
+          if (picked) onChange({ ...paint, asset: picked.asset, aspect: picked.aspect })
+        }}>
+          <Glyph name="image" className="size-3.5" /> {t('draw.paint.replaceImage')}
+        </Button>
+      )}
+      <OpacityRow label={label} value={paint.opacity} onChange={(v, m) => onChange({ ...paint, opacity: v }, m)} />
     </div>
   )
 }

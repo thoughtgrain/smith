@@ -80,3 +80,14 @@ export function topmostOf(doc: Drawing, ids: readonly string[]): string[] {
   const set = new Set(ids);
   return ids.filter(id => !ancestorsOf(doc, id).some(a => set.has(a)));
 }
+
+/** Every asset file the drawing draws: image layers and image fills */
+export function usedAssets(doc: Drawing): Set<string> {
+  const out = new Set<string>();
+  for (const node of Object.values(doc.nodes)) {
+    if (node.type === 'image') out.add(node.asset);
+    for (const f of node.fills) if (f.type === 'image') out.add(f.asset);
+  }
+  for (const style of doc.styles ?? []) if (style.type === 'paint') for (const f of style.paints) if (f.type === 'image') out.add(f.asset);
+  return out;
+}

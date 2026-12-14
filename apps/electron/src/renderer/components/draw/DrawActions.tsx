@@ -200,3 +200,15 @@ export async function importImage(workspaceId: string, slug: string, file: File)
   })
   return { asset, ...size, dataUrl }
 }
+
+/** Opens the file chooser for one image; null when the person closes it without choosing */
+export function chooseImageFile(accept = 'image/png,image/jpeg,image/gif,image/webp'): Promise<File | null> {
+  return new Promise(resolve => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true })
+    input.addEventListener('cancel', () => resolve(null), { once: true })
+    input.click()
+  })
+}

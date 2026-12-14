@@ -14,7 +14,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   applyOps, reflow, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
-  syncVariables, type Drawing, type History, type Op, type StrokeBrush, type TextNode,
+  syncVariables, type Drawing, type History, type Op, type StrokeBrush, type TextNode, usedAssets,
 } from '@craft-agent/draw'
 import { fittedSize } from './text-layout'
 
@@ -45,6 +45,9 @@ export const MAX_ZOOM = 64
 const SAVE_DELAY_MS = 600
 
 export interface DrawingEditor {
+  /** Where the drawing lives, for storing assets such as an image fill's file */
+  workspaceId: string
+  slug: string
   doc: Drawing
   history: History
   pageId: string
@@ -234,8 +237,7 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
 
   // Images: load each asset once, as a data URL
   React.useEffect(() => {
-    const wanted = new Set<string>()
-    for (const node of Object.values(doc.nodes)) if (node.type === 'image') wanted.add(node.asset)
+    const wanted = usedAssets(doc)
     for (const asset of wanted) {
       if (asset in assets) continue
       setAssets(a => ({ ...a, [asset]: undefined }))
@@ -331,6 +333,8 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
   }, [])
 
   return {
+    workspaceId,
+    slug,
     doc,
     history,
     pageId,

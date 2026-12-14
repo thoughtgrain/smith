@@ -99,8 +99,57 @@ export interface PatternPaint {
   opacity: number;
 }
 
-export type Paint = SolidPaint | LinearPaint | RadialPaint | MeshPaint | PatternPaint;
-export type GradientPaint = LinearPaint | RadialPaint;
+/**
+ * A conic gradient: the stops run clockwise around `center`, starting at
+ * `angle` degrees from straight up (CSS conic-gradient's "from").
+ */
+export interface AngularPaint {
+  type: 'angular';
+  center: Vec;
+  angle: number;
+  stops: GradientStop[];
+  opacity: number;
+}
+
+/**
+ * Concentric diamonds: 0 at `center`, 1 at the diamond whose tips are
+ * `radius` away along each axis (fractions of the box, like radial's).
+ */
+export interface DiamondPaint {
+  type: 'diamond';
+  center: Vec;
+  radius: Vec;
+  stops: GradientStop[];
+  opacity: number;
+}
+
+export const IMAGE_FILL_MODES = ['fill', 'fit', 'crop', 'tile'] as const;
+export type ImageFillMode = (typeof IMAGE_FILL_MODES)[number];
+
+/**
+ * An image as a fill, Figma's four ways: cover the box, fit inside it, a
+ * chosen crop, or tiled. `aspect` is the image's own width over height, kept
+ * when it's added so the core can lay it out without reading the file.
+ */
+export interface ImagePaint {
+  type: 'image';
+  /** A file name in the drawing's `assets/` folder */
+  asset: string;
+  mode: ImageFillMode;
+  aspect: number;
+  /** Crop: where the whole image sits, as fractions of the box (it can overhang; the box clips it) */
+  crop?: { x: number; y: number; width: number; height: number };
+  /** Tile: one tile's width in pixels */
+  tile?: number;
+  opacity: number;
+}
+
+export type Paint = (SolidPaint | LinearPaint | RadialPaint | AngularPaint | DiamondPaint | MeshPaint | PatternPaint | ImagePaint) & {
+  /** How this fill mixes with the fills under it and what's behind the layer (normal when absent) */
+  blendMode?: BlendMode;
+};
+export type GradientPaint = LinearPaint | RadialPaint | AngularPaint | DiamondPaint;
+export const PAINT_TYPES = ['solid', 'linear', 'radial', 'angular', 'diamond', 'mesh', 'pattern', 'image'] as const;
 
 export type StrokeCap = 'butt' | 'round' | 'square';
 export type StrokeJoin = 'miter' | 'round' | 'bevel';

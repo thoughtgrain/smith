@@ -183,7 +183,7 @@ class Writer {
     const d: Record<string, string | undefined> = {};
     // A pattern with a layer tile needs the drawing to draw that layer (svg.ts layerTile)
     const tiles = (p: PatternPaint) => (p.source ? layerTile(this.doc, p.source, { assetHref: this.options.assetHref }) : undefined);
-    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background', node.width, node.height, tiles));
+    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background', node.width, node.height, tiles, a => this.options.assetHref?.(a)));
     const stroke = node.type !== 'path' && node.type !== 'text' ? node.strokes.find(s => s.width > 0) : undefined;
     if (stroke) {
       // An outline sits outside the box, so pulling it in by the full width makes an inside stroke,
@@ -216,6 +216,7 @@ class Writer {
       this.rules.push(`/* ${cls}: CSS has no mesh gradient, so this one is approximated with soft radial gradients. */`);
     }
     for (const note of cssEffects(node).notes) this.rules.push(`/* ${cls}: ${note}. */`);
+    if (node.type !== 'text' && node.fills.some(f => f.type === 'image' && f.opacity < 1)) this.rules.push(`/* ${cls}: CSS can't fade one background image, so the image fill is at full opacity. */`);
     const a11y = node.a11y;
     const hidden = a11y.decorative ? ' aria-hidden="true"' : '';
 

@@ -21,7 +21,7 @@ import {
   afterNewEdge, isFaceFilled, removeVertices, sameLoop, setFaceFilled, setHandle, splitEdge, toggleSmooth,
   type Drawing, type EdgeEndName, type Face, type Guide, type Handle, type NodeProps, type Op, type PathNode, type TextNode, type Vec,
   type VectorNetwork, arrowSubpaths, brushedStroke, freehandSubpath, measureBetween, polygonPoints, starPoints, worldBounds,
-  textDecorationValue, textOffsetY,
+  textDecorationValue, textOffsetY, sortedStops,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
 import { HANDLE_DRAWN, HANDLE_REACH, ROTATE_REACH, deeperPick, hitAt, pickFromHit, toPage, toScreen } from './gestures'
@@ -58,9 +58,14 @@ type Gesture =
 
 /** A draggable handle of the fill being edited on the canvas, in screen space */
 interface PaintHandle {
-  handle: 'from' | 'to' | 'center' | 'rx' | 'ry' | number
+  handle: 'from' | 'to' | 'center' | 'rx' | 'ry' | 'angle' | 'crop-move' | 'crop-size' | number
   at: Vec
   color: string
+}
+
+/** How far from the centre an angular gradient's angle handle sits, in the layer's units */
+function angleReach(node: { width: number; height: number }): number {
+  return Math.max(12, Math.min(node.width, node.height) * 0.35)
 }
 
 /** What a point-editing drag holds: vertices (moving all of `moving`), or one handle of an edge */
@@ -200,11 +205,31 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       const st = [...f.stops].sort((x, y) => x.offset - y.offset)
       return { handles: [{ handle: 'from', at: a, color: st[0]!.color }, { handle: 'to', at: b, color: st[st.length - 1]!.color }], lines: [[a, b]] }
     }
-    if (f.type === 'radial') {
+    if (f.type === 'radial' || f.type === 'diamond') {
       const c = at(f.center.x, f.center.y)
       const rx = at(f.center.x + f.radius.x, f.center.y)
       const ry = at(f.center.x, f.center.y + f.radius.y)
-      return { handles: [{ handle: 'center', at: c, color: f.stops[0]!.color }, { handle: 'rx', at: rx, color: f.stops[f.stops.length - 1]!.color }, { handle: 'ry', at: ry, color: f.stops[f.stops.length - 1]!.color }], lines: [[c, rx], [c, ry]], ellipse: { c, a: rx, b: ry } }
+      const st = sortedStops(f.stops)
+      // A diamond's tips are the handles too; only a radial gets the ellipse drawn through them
+      return {
+        handles: [{ handle: 'center', at: c, color: st[0]!.color }, { handle: 'rx', at: rx, color: st[st.length - 1]!.color }, { handle: 'ry', at: ry, color: st[st.length - 1]!.color }],
+        lines: [[c, rx], [c, ry]],
+        ellipse: f.type === 'radial' ? { c, a: rx, b: ry } : undefined,
+      }
+    }
+    if (f.type === 'angular') {
+      const c = at(f.center.x, f.center.y)
+      const reach = angleReach(node)
+      const r = (f.angle * Math.PI) / 180
+      const tip = at(f.center.x + (Math.sin(r) * reach) / Math.max(node.width, 1e-6), f.center.y - (Math.cos(r) * reach) / Math.max(node.height, 1e-6))
+      const st = sortedStops(f.stops)
+      return { handles: [{ handle: 'center', at: c, color: st[0]!.color }, { handle: 'angle', at: tip, color: st[0]!.color }], lines: [[c, tip]] }
+    }
+    if (f.type === 'image') {
+      if (f.mode !== 'crop' || !f.crop) return null
+      const a = at(f.crop.x, f.crop.y)
+      const b = at(f.crop.x + f.crop.width, f.crop.y + f.crop.height)
+      return { handles: [{ handle: 'crop-move', at: a, color: '#ffffff' }, { handle: 'crop-size', at: b, color: '#ffffff' }], lines: [[a, b]] }
     }
     const pts = f.points.map(pt => at(pt.x, pt.y))
     const lines: [Vec, Vec][] = []
@@ -218,7 +243,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   }, [doc, editor.paintEdit, viewport])
 
   /** Drags a fill's handle: the pointer, in the layer's own box as fractions */
-  function paintDrag(g: Extract<Gesture, { kind: 'paint' }>, p: Vec) {
+  function paintDrag(g: Extract<Gesture, { kind: 'paint' }>, p: Vec, shift = false) {
     const node = getNode(docRef.current, g.id)
     const f = node?.fills[g.index]
     if (!node || !f || f.type === 'solid' || f.type === 'pattern') return
@@ -228,7 +253,26 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     const fy = q(l.y / Math.max(node.height, 1e-6))
     let next = f
     if (f.type === 'linear' && (g.handle === 'from' || g.handle === 'to')) next = { ...f, [g.handle]: { x: fx, y: fy } }
-    else if (f.type === 'radial') {
+    else if (f.type === 'angular') {
+      if (g.handle === 'center') next = { ...f, center: { x: fx, y: fy } }
+      if (g.handle === 'angle') {
+        const dx = l.x - f.center.x * node.width
+        const dy = l.y - f.center.y * node.height
+        // Shift snaps to 15° like rotation does
+        let deg = (Math.atan2(dx, -dy) * 180) / Math.PI
+        if (shift) deg = Math.round(deg / 15) * 15
+        next = { ...f, angle: Math.round(deg * 100) / 100 }
+      }
+    } else if (f.type === 'image' && f.mode === 'crop' && f.crop) {
+      const c = f.crop
+      if (g.handle === 'crop-move') next = { ...f, crop: { ...c, x: fx, y: fy } }
+      if (g.handle === 'crop-size') {
+        // The image keeps its proportions: width from the pointer, height from the image's aspect
+        const w = Math.max(0.05, fx - c.x)
+        const h = (w * node.width) / Math.max(f.aspect, 1e-6) / Math.max(node.height, 1e-6)
+        next = { ...f, crop: { ...c, width: q(w), height: q(h) } }
+      }
+    } else if (f.type === 'radial' || f.type === 'diamond') {
       if (g.handle === 'center') next = { ...f, center: { x: fx, y: fy } }
       if (g.handle === 'rx') next = { ...f, radius: { ...f.radius, x: Math.max(0.01, Math.abs(fx - f.center.x)) } }
       if (g.handle === 'ry') next = { ...f, radius: { ...f.radius, y: Math.max(0.01, Math.abs(fy - f.center.y)) } }
@@ -471,7 +515,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       case 'point':
         return pointDrag(g, p, e.altKey)
       case 'paint':
-        return paintDrag(g, p)
+        return paintDrag(g, p, e.shiftKey)
     }
   }
 

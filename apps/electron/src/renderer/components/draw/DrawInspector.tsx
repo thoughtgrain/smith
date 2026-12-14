@@ -9,6 +9,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Glyph } from '@craft-agent/ui'
 import {
   align, checkDrawing, distribute, getNode, getPage, isLargeText, moveBy, resizeSelection, rotateBy, topmostOf, unionBounds,
@@ -24,7 +25,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import type { DrawingEditor } from './useDrawingEditor'
 import { TYPE_GLYPH } from './DrawLayers'
-import { BooleanButtons, ExportSection } from './DrawActions'
+import { BooleanButtons, ExportSection, chooseImageFile, importImage } from './DrawActions'
 import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
 import { BlendField, BrushFields, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
@@ -329,6 +330,17 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
   const fillLabel = (i: number) => t('draw.inspector.fillN', { n: i + 1 })
   const strokeLabel = (i: number) => t('draw.inspector.strokeN', { n: i + 1 })
   const isText = first.type === 'text'
+  const pickImage = React.useCallback(async () => {
+    const file = await chooseImageFile()
+    if (!file) return null
+    try {
+      const { asset, width, height } = await importImage(editor.workspaceId, editor.slug, file)
+      return { asset, aspect: width / Math.max(height, 1) }
+    } catch (err) {
+      toast.error(t('draw.editor.imageFailed'), { description: err instanceof Error ? err.message : String(err) })
+      return null
+    }
+  }, [editor.workspaceId, editor.slug, t])
   // Layers a pattern can repeat: anything but the layer itself and what it sits inside (those would loop)
   const tileLayers = React.useMemo(() => {
     const doc = editor.doc
@@ -366,6 +378,8 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
                 label={fillLabel(i)}
                 paint={f}
                 kinds={isText ? ['solid', 'linear', 'radial'] : undefined}
+                blend={!isText}
+                pickImage={isText ? undefined : pickImage}
                 width={first.width}
                 height={first.height}
                 editing={editor.paintEdit?.id === first.id && editor.paintEdit.index === i}

@@ -19,7 +19,7 @@ import {
   SLOT_KIND, VARIABLE_TYPES, aliasWouldLoop, applyStyleOps, bindOps, bindablePaths, exportTokens, findStyle, findVariable,
   importTokens, layersUsing, layersUsingStyle, modeFor, randomId, setModeOps, setStylesOps, setVariablesOps, splitColor, styleFromLayer,
   styleSlots, variableFits,
-  type DrawNode, type Style, type StyleRefs, type Variable, type VariableCollection, type VariableType, type VariableValue,
+  type DrawNode, type Style, type StyleRefs, type Variable, type VariableCollection, type VariableType, type VariableValue, representativeColor,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -162,7 +162,7 @@ function VariableList({ collections, doc, nodeId, onPick, label }: {
 function StylePreview({ style }: { style: Style }) {
   if (style.type === 'paint') {
     const p = style.paints[style.paints.length - 1]
-    const bg = !p ? 'transparent' : p.type === 'solid' ? p.color : p.type === 'pattern' ? p.color : p.type === 'mesh' ? p.points[0]!.color : p.stops[0]!.color
+    const bg = !p ? 'transparent' : representativeColor(p)
     return <span aria-hidden="true" className="size-4 shrink-0 rounded-sm border border-subtle" style={{ background: bg }} />
   }
   const g = { text: 'text', effect: 'layers', grid: 'grid' }[style.type] as 'text' | 'layers' | 'grid'

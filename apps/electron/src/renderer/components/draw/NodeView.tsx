@@ -12,6 +12,7 @@ import {
   brushedStroke, getNode, gridBands, gridLines, layerTile, localMatrix, patternMarkup, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
   type Drawing, type DrawNode, type FrameNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
   textDecorationValue, textOffsetY,
+  fillMarkup, outlineOpen, type Paint,
 } from '@craft-agent/draw'
 import { layoutText } from './text-layout'
 
@@ -95,6 +96,46 @@ function strokeShape(node: DrawNode): ((props: React.SVGProps<SVGElement>) => Re
   return d ? p => <path d={d} {...(p as React.SVGProps<SVGPathElement>)} /> : null
 }
 
+/** One fill of a layer, drawn the same way the SVG export draws it */
+function FillView({ node, f, i, ctx, outline }: { node: DrawNode; f: Paint; i: number; ctx: RenderContext; outline: (props: React.SVGProps<SVGElement>) => React.ReactElement }) {
+  const id = `draw-paint-${node.id}-${i}`
+  if (f.type === 'angular' || f.type === 'diamond' || f.type === 'image') {
+    // No React component of its own: the exporter's markup, so canvas and export can't drift
+    if (f.type === 'image' && !ctx.assets[f.asset]) return null
+    const open = outlineOpen(node)
+    if (!open) return null
+    const markup = fillMarkup(node, { ...f, blendMode: undefined }, id, open, ctx.doc, { assetHref: a => ctx.assets[a] })
+    return <g dangerouslySetInnerHTML={{ __html: markup }} />
+  }
+  if (f.type === 'solid') {
+    const { color, opacity } = paint(f)
+    return <React.Fragment>{outline({ fill: color, fillOpacity: opacity })}</React.Fragment>
+  }
+  if (f.type === 'pattern') {
+    // The same <pattern> markup the SVG export writes (packages/draw geometry/pattern.ts)
+    return (
+      <React.Fragment>
+        <defs dangerouslySetInnerHTML={{ __html: patternMarkup(id, f, f.source ? layerTile(ctx.doc, f.source, { assetHref: a => ctx.assets[a] }) : undefined) }} />
+        {outline({ fill: `url(#${id})`, fillOpacity: f.opacity < 1 ? f.opacity : undefined })}
+      </React.Fragment>
+    )
+  }
+  if (f.type === 'mesh') {
+    return (
+      <React.Fragment>
+        <clipPath id={id}>{outline({})}</clipPath>
+        <g clipPath={`url(#${id})`}><Mesh p={f} width={node.width} height={node.height} /></g>
+      </React.Fragment>
+    )
+  }
+  return (
+    <React.Fragment>
+      <Gradient id={id} p={f} width={node.width} height={node.height} />
+      {outline({ fill: `url(#${id})` })}
+    </React.Fragment>
+  )
+}
+
 function Painted({ node, ctx }: { node: DrawNode; ctx: RenderContext }) {
   const outline = shape(node)
   const lines = strokeShape(node)
@@ -102,34 +143,9 @@ function Painted({ node, ctx }: { node: DrawNode; ctx: RenderContext }) {
   return (
     <>
       {outline && node.fills.map((f, i) => {
-        const id = `draw-paint-${node.id}-${i}`
-        if (f.type === 'solid') {
-          const { color, opacity } = paint(f)
-          return <React.Fragment key={`f${i}`}>{outline({ fill: color, fillOpacity: opacity })}</React.Fragment>
-        }
-        if (f.type === 'pattern') {
-          // The same <pattern> markup the SVG export writes (packages/draw geometry/pattern.ts)
-          return (
-            <React.Fragment key={`f${i}`}>
-              <defs dangerouslySetInnerHTML={{ __html: patternMarkup(id, f, f.source ? layerTile(ctx.doc, f.source, { assetHref: a => ctx.assets[a] }) : undefined) }} />
-              {outline({ fill: `url(#${id})`, fillOpacity: f.opacity < 1 ? f.opacity : undefined })}
-            </React.Fragment>
-          )
-        }
-        if (f.type === 'mesh') {
-          return (
-            <React.Fragment key={`f${i}`}>
-              <clipPath id={id}>{outline({})}</clipPath>
-              <g clipPath={`url(#${id})`}><Mesh p={f} width={node.width} height={node.height} /></g>
-            </React.Fragment>
-          )
-        }
-        return (
-          <React.Fragment key={`f${i}`}>
-            <Gradient id={id} p={f} width={node.width} height={node.height} />
-            {outline({ fill: `url(#${id})` })}
-          </React.Fragment>
-        )
+        const el = <FillView node={node} f={f} i={i} ctx={ctx} outline={outline} />
+        if (!f.blendMode || f.blendMode === 'normal') return <React.Fragment>{el}</React.Fragment>
+        return <g style={{ mixBlendMode: f.blendMode }}>{el}</g>
       })}
       {lines && node.strokes.map((s, i) => {
         if (s.width <= 0) return null

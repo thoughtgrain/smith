@@ -11,9 +11,10 @@
  * wrapping and passes `lines` per text layer when it has them.
  */
 
+import { angularWedges, diamondQuadrants, imagePlacement } from '../geometry/gradients.ts';
 import { casedText, textDecorationValue, textOffsetY } from '../model/text.ts';
 import { getNode } from '../model/tree.ts';
-import { isContainer, type Drawing, type DrawNode, type GradientStop, type LinearPaint, type MeshPaint, type RadialPaint, type SubPath, type VectorNetwork, type Radius, type SolidPaint, type TextNode } from '../model/types.ts';
+import { isContainer, type AngularPaint, type DiamondPaint, type Drawing, type DrawNode, type GradientStop, type ImagePaint, type LinearPaint, type MeshPaint, type Paint, type RadialPaint, type SubPath, type VectorNetwork, type Radius, type SolidPaint, type TextNode } from '../model/types.ts';
 import { meshQuads, representativeColor, sortedStops } from '../geometry/mesh.ts';
 import { loopRings, strokeChains } from '../geometry/network.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
@@ -142,6 +143,77 @@ export function meshMarkup(p: MeshPaint, width: number, height: number): string 
     .join('');
 }
 
+/** Everything clipped to the layer's outline */
+function clipped(id: string, open: string, inner: string): string {
+  return `<clipPath${attrs({ id: `${id}-clip` })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id}-clip)` })}>${inner}</g>`;
+}
+
+/** An angular gradient's wedges (gradients.ts), as polygons */
+export function angularMarkup(p: AngularPaint, width: number, height: number): string {
+  // Unsmoothed wedge edges: they overlap, so nothing shows between them, and smoothing hundreds of
+  // thin edges draws a moiré. The outline's clip path still smooths the layer's own edge.
+  return `<g shape-rendering="crispEdges">${angularWedgesMarkup(p, width, height)}</g>`;
+}
+
+function angularWedgesMarkup(p: AngularPaint, width: number, height: number): string {
+  return angularWedges(p, width, height)
+    .map(w => `<polygon${attrs({ points: w.points.map(v => `${n(v.x)},${n(v.y)}`).join(' '), fill: w.color, 'fill-opacity': w.opacity < 1 ? w.opacity : undefined })}/>`)
+    .join('');
+}
+
+/** A diamond gradient's four quadrants, each a linear gradient on its own box */
+export function diamondMarkup(id: string, p: DiamondPaint, width: number, height: number): string {
+  return diamondQuadrants(p, width, height)
+    .map((q, i) => {
+      const gid = `${id}-q${i}`;
+      return `<linearGradient${attrs({ id: gid, gradientUnits: 'userSpaceOnUse', x1: q.from.x, y1: q.from.y, x2: q.to.x, y2: q.to.y })}>${stopsMarkup(p.stops, p.opacity)}</linearGradient>` +
+        `<rect${attrs({ x: q.box.x, y: q.box.y, width: q.box.width, height: q.box.height, fill: `url(#${gid})` })}/>`;
+    })
+    .join('');
+}
+
+/** An image fill: placed by its mode, clipped to the box (or tiled through a pattern) */
+export function imageFillMarkup(id: string, p: ImagePaint, width: number, height: number, href: string, open: string): string {
+  const at = imagePlacement(p, width, height);
+  const o = p.opacity < 1 ? p.opacity : undefined;
+  if (p.mode === 'tile') {
+    return `<pattern${attrs({ id, patternUnits: 'userSpaceOnUse', width: at.width, height: at.height })}>` +
+      `<image${attrs({ href, width: at.width, height: at.height, preserveAspectRatio: 'none' })}/></pattern>` +
+      `${open}${attrs({ fill: `url(#${id})`, 'fill-opacity': o })}/>`;
+  }
+  return clipped(id, open, `<image${attrs({ href, x: at.x, y: at.y, width: at.width, height: at.height, preserveAspectRatio: 'none', opacity: o })}/>`);
+}
+
+/**
+ * One fill as SVG: its paint server or geometry and the outline it fills.
+ * The canvas draws the kinds it has no React component for from this too, so
+ * the two can't drift. A fill with a blend mode is wrapped in a group that mixes.
+ */
+export function fillMarkup(node: DrawNode, f: Paint, id: string, open: string, doc: Drawing, options: SvgExportOptions): string {
+  let body: string;
+  if (f.type === 'solid') body = `${open}${attrs(paintAttrs(f, 'fill'))}/>`;
+  else if (f.type === 'pattern') {
+    const tile = f.source ? layerTile(doc, f.source, options) : undefined;
+    body = `${patternMarkup(id, f, tile)}${open}${attrs({ fill: `url(#${id})`, 'fill-opacity': f.opacity < 1 ? f.opacity : undefined })}/>`;
+  } else if (f.type === 'mesh') {
+    body = `<clipPath${attrs({ id })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id})` })}>${meshMarkup(f, node.width, node.height)}</g>`;
+  } else if (f.type === 'angular') {
+    body = clipped(id, open, angularMarkup(f, node.width, node.height));
+  } else if (f.type === 'diamond') {
+    body = clipped(id, open, diamondMarkup(id, f, node.width, node.height));
+  } else if (f.type === 'image') {
+    body = imageFillMarkup(id, f, node.width, node.height, options.assetHref?.(f.asset) ?? `assets/${f.asset}`, open);
+  } else {
+    body = `${gradientMarkup(id, f, node.width, node.height)}${open}${attrs({ fill: `url(#${id})` })}/>`;
+  }
+  return f.blendMode && f.blendMode !== 'normal' ? `<g${attrs({ style: `mix-blend-mode:${f.blendMode}` })}>${body}</g>` : body;
+}
+
+/** The outline's opening tag (no closing "/>"), for drawing a fill with `fillMarkup` */
+export function outlineOpen(node: DrawNode): string | undefined {
+  return geometry(node);
+}
+
 /** One element per fill, then one per stroke, so stacked paints keep their order */
 function paintedShape(node: DrawNode, doc: Drawing, options: SvgExportOptions): string {
   const open = geometry(node);
@@ -150,18 +222,7 @@ function paintedShape(node: DrawNode, doc: Drawing, options: SvgExportOptions): 
   const strokeOpen = node.type === 'path' ? (lines ? `<path${attrs({ d: lines })}` : undefined) : open;
   if (!open && !strokeOpen) return '';
   const out: string[] = [];
-  if (open) node.fills.forEach((f, i) => {
-    const id = `paint-${node.id}-${i}`;
-    if (f.type === 'solid') out.push(`${open}${attrs(paintAttrs(f, 'fill'))}/>`);
-    else if (f.type === 'pattern') {
-      const tile = f.source ? layerTile(doc, f.source, options) : undefined;
-      out.push(`${patternMarkup(id, f, tile)}${open}${attrs({ fill: `url(#${id})`, 'fill-opacity': f.opacity < 1 ? f.opacity : undefined })}/>`);
-    } else if (f.type === 'mesh') {
-      out.push(`<clipPath${attrs({ id })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id})` })}>${meshMarkup(f, node.width, node.height)}</g>`);
-    } else {
-      out.push(`${gradientMarkup(id, f, node.width, node.height)}${open}${attrs({ fill: `url(#${id})` })}/>`);
-    }
-  });
+  if (open) node.fills.forEach((f, i) => out.push(fillMarkup(node, f, `paint-${node.id}-${i}`, open, doc, options)));
   node.strokes.forEach((s, i) => {
     if (s.width <= 0 || !strokeOpen) return;
     // A brush or a wobble replaces the plain line on a path (brush.ts has the geometry)

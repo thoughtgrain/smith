@@ -45,6 +45,9 @@ import {
   FRAME_TAGS,
   TEXT_TAGS,
   TEXT_CASES,
+  PAINT_TYPES,
+  IMAGE_FILL_MODES,
+  type ImagePaint,
   H_CONSTRAINTS,
   V_CONSTRAINTS,
   type Constraints,
@@ -156,9 +159,31 @@ class Reader {
 
   paint(v: unknown, path: string): Paint {
     const o = this.obj(v, path);
-    const type = this.oneOf(o.type, `${path}.type`, ['solid', 'linear', 'radial', 'mesh', 'pattern'] as const);
+    const body = this.paintBody(o, v, path);
+    return o.blendMode !== undefined ? { ...body, blendMode: this.oneOf(o.blendMode, `${path}.blendMode`, BLEND_MODES) } : body;
+  }
+
+  paintBody(o: Record<string, unknown>, v: unknown, path: string): Paint {
+    const type = this.oneOf(o.type, `${path}.type`, PAINT_TYPES);
     if (type === 'solid') return this.solid(v, path);
     const opacity = this.num(o.opacity, `${path}.opacity`, 0, 1);
+    if (type === 'image') {
+      const asset = this.str(o.asset, `${path}.asset`, 128);
+      if (!ASSET.test(asset)) this.fail(`${path}.asset`, 'expected a file name in assets/');
+      const mode = this.oneOf(o.mode, `${path}.mode`, IMAGE_FILL_MODES);
+      const out: ImagePaint = { type, asset, mode, aspect: this.num(o.aspect, `${path}.aspect`, 0.001, 1000), opacity };
+      if (o.crop !== undefined) {
+        const c = this.obj(o.crop, `${path}.crop`);
+        out.crop = {
+          x: this.num(c.x, `${path}.crop.x`, -100, 100),
+          y: this.num(c.y, `${path}.crop.y`, -100, 100),
+          width: this.num(c.width, `${path}.crop.width`, 0.001, 100),
+          height: this.num(c.height, `${path}.crop.height`, 0.001, 100),
+        };
+      }
+      if (o.tile !== undefined) out.tile = this.num(o.tile, `${path}.tile`, 1, 10_000);
+      return out;
+    }
     if (type === 'pattern') {
       return {
         type,
@@ -193,6 +218,7 @@ class Reader {
     });
     if (stops.length < 2) this.fail(`${path}.stops`, 'a gradient needs at least two stops');
     if (type === 'linear') return { type, from: this.frac(o.from, `${path}.from`), to: this.frac(o.to, `${path}.to`), stops, opacity };
+    if (type === 'angular') return { type, center: this.frac(o.center, `${path}.center`), angle: this.num(o.angle, `${path}.angle`, -360, 360), stops, opacity };
     const radius = this.frac(o.radius, `${path}.radius`);
     if (radius.x <= 0 || radius.y <= 0) this.fail(`${path}.radius`, 'a radius is more than zero');
     return { type, center: this.frac(o.center, `${path}.center`), radius, stops, opacity };

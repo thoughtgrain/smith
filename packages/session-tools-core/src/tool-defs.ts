@@ -310,7 +310,7 @@ const DrawLayerSpecSchema = z.object({
   type: z.enum(['frame', 'group', 'rect', 'ellipse', 'text', 'line']).optional().describe('Layer type (default: text when "text" is given, frame when "children" are, else rect)'),
   name: z.string().optional(),
   x: z.number().optional(), y: z.number().optional(), width: z.number().optional(), height: z.number().optional(),
-  fill: z.union([z.string(), z.array(z.record(z.string(), z.unknown()))]).optional().describe('#rrggbb, or "none"'),
+  fill: z.union([z.string(), z.array(z.record(z.string(), z.unknown()))]).optional().describe('#rrggbb, "none", or a list of paints (last on top). Gradient kinds: linear {from,to}, radial and diamond {center,radius}, angular {center,angle}, each with stops [{offset,color,opacity}] and opacity. Any paint can take blendMode (multiply, screen, overlay…).'),
   stroke: z.string().optional(), strokeWidth: z.number().optional(),
   radius: z.union([z.number(), z.array(z.number())]).optional(),
   opacity: z.number().optional(),
