@@ -1,10 +1,14 @@
 /**
- * One drawing open: the toolbar on top, pages and layers on the left, the canvas in the middle,
- * the inspector on the right.
+ * One drawing open, laid out like Figma's UI3: a slim header (name, view controls, save state),
+ * pages and layers on the left, the canvas in the middle with the tools floating at its foot, and a
+ * right panel with three tabs: Design (the inspector), AI (Claude working on the drawing) and Code
+ * (HTML and CSS for the selection).
  *
  * Editor-wide keys work from the canvas and the layers tree (never while typing in a field):
- * undo and redo, duplicate, delete, group, layer order, hide, lock, select all, and the clipboard.
- * The toolbar follows the ARIA toolbar pattern: one tab stop, arrow keys between its buttons.
+ * undo and redo, duplicate, delete, group, layer order, hide, lock, select all, the clipboard, and
+ * the layout-grid toggle (Ctrl-G on a Mac, Ctrl-Shift-4 elsewhere, as in Figma).
+ * Both toolbars follow the ARIA toolbar pattern: one tab stop, arrow keys between their buttons.
+ * The panel tabs follow the ARIA tabs pattern: arrow keys move and select, Home and End jump.
  */
 
 import * as React from 'react'
@@ -19,8 +23,11 @@ import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { isMac } from '@/lib/platform'
 import { DrawCanvas, type CanvasZoom } from './DrawCanvas'
 import { DrawInspector } from './DrawInspector'
+import { DrawAIPanel } from './DrawAIPanel'
+import { DrawCodePanel } from './DrawCodePanel'
 import { DrawLayers, DrawPages } from './DrawLayers'
 import { importImage } from './DrawActions'
 import { useDrawingEditor, type Tool } from './useDrawingEditor'
@@ -38,6 +45,22 @@ const TOOLS = [
 ] as const satisfies readonly { id: Tool; glyph: string; key: string }[]
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp'
+
+const PANELS = ['design', 'ai', 'code'] as const
+type Panel = (typeof PANELS)[number]
+
+const IS_MAC = isMac
+
+/** Arrow keys, Home and End between a toolbar's buttons, keeping one of them in the tab order */
+function rovingKeys(e: React.KeyboardEvent, root: HTMLElement | null) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+  const buttons = Array.from(root?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])
+  const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
+  buttons.forEach((b, j) => (b.tabIndex = j === next ? 0 : -1))
+  buttons[next]?.focus()
+  e.preventDefault()
+}
 
 interface Props {
   workspaceId: string
@@ -64,6 +87,8 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
   const [pointEdit, setPointEdit] = React.useState<string | null>(null)
   const fileInput = React.useRef<HTMLInputElement>(null)
   const toolbar = React.useRef<HTMLDivElement>(null)
+  const viewbar = React.useRef<HTMLDivElement>(null)
+  const [panel, setPanel] = React.useState<Panel>('design')
   const [name, setName] = React.useState(doc.name)
   React.useEffect(() => setName(doc.name), [doc.name])
 
@@ -77,6 +102,8 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     if (mod && key === 'z') return run(() => (e.shiftKey ? editor.redo() : editor.undo()))
     if (mod && key === 'y') return run(editor.redo)
     if (mod && key === 'a') return run(selectAll)
+    const gridKey = IS_MAC ? e.ctrlKey && !e.metaKey && !e.shiftKey && key === 'g' : e.ctrlKey && e.shiftKey && e.code === 'Digit4'
+    if (gridKey) return run(toggleGrids)
     if (!ids.length) return
     if (mod && key === 'd') return run(() => {
       const d = duplicate(doc, ids)
@@ -129,6 +156,23 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
       select([wrapped.id])
       announce(t('draw.editor.autoLayoutWrapped', { count: ids.length }))
     }
+  }
+
+  function toggleGrids() {
+    const next = !editor.showGrids
+    editor.setShowGrids(next)
+    announce(t(next ? 'draw.editor.gridsShown' : 'draw.editor.gridsHidden'))
+  }
+
+  function onPanelKey(e: React.KeyboardEvent) {
+    const i = PANELS.indexOf(panel)
+    const next = e.key === 'ArrowRight' ? PANELS[(i + 1) % PANELS.length]
+      : e.key === 'ArrowLeft' ? PANELS[(i - 1 + PANELS.length) % PANELS.length]
+      : e.key === 'Home' ? PANELS[0] : e.key === 'End' ? PANELS[PANELS.length - 1] : undefined
+    if (!next) return
+    e.preventDefault()
+    setPanel(next)
+    document.getElementById(`draw-tab-${next}`)?.focus()
   }
 
   function selectAll() {
@@ -203,17 +247,6 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     void addImage(file, toPage(editor.viewport, { x: e.clientX - host.left, y: e.clientY - host.top }))
   }
 
-  // ---- Toolbar keyboard (roving focus) ----
-  function onToolbarKey(e: React.KeyboardEvent) {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
-    const buttons = Array.from(toolbar.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
-    buttons.forEach((b, j) => (b.tabIndex = j === next ? 0 : -1))
-    buttons[next]?.focus()
-    e.preventDefault()
-  }
-
   const renameDrawing = () => {
     const next = name.trim()
     if (next && next !== doc.name) commit([{ type: 'doc.set', props: { name: next.slice(0, 200) } }], t('draw.action.renameDrawing'))
@@ -228,10 +261,13 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     error: t('draw.save.error'),
   }[editor.saveState]
 
+  const iconButton = 'size-8 p-0'
+  const divider = <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+
   return (
     <div className="flex h-full min-h-0 flex-col" onKeyDown={onKeyDown} onCopy={e => onCopy(e)} onCut={e => onCopy(e, true)} onPaste={e => void onPaste(e)}>
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-subtle px-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate(routes.view.draw())} aria-label={t('draw.editor.back')} title={t('draw.editor.back')} className="size-8 p-0">
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-subtle px-2">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate(routes.view.draw())} aria-label={t('draw.editor.back')} title={t('draw.editor.back')} className={iconButton}>
           <Glyph name="chevron-left" className="size-4" />
         </Button>
         <label className="sr-only" htmlFor="draw-name">{t('draw.editor.name')}</label>
@@ -241,57 +277,32 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
           onChange={e => setName(e.target.value)}
           onBlur={renameDrawing}
           onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-          className="h-8 w-48 min-w-0 rounded-md bg-transparent px-2 text-label-lg font-semibold outline-none hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-focus"
+          className="h-8 w-56 min-w-0 rounded-md bg-transparent px-2 text-label-lg font-semibold outline-none hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-focus"
         />
+        <p role="status" className={cn('flex shrink-0 items-center gap-1 text-label-sm', editor.saveState === 'conflict' || editor.saveState === 'error' ? 'text-destructive' : 'text-tertiary')}>
+          {(editor.saveState === 'conflict' || editor.saveState === 'error') && <Glyph name="warning" className="size-3.5" />}
+          {saveLabel}
+        </p>
 
-        <div ref={toolbar} role="toolbar" aria-label={t('draw.editor.tools')} onKeyDown={onToolbarKey} className="mx-auto flex items-center gap-0.5">
-          {TOOLS.map((tl, i) => (
-            <Button
-              key={tl.id}
-              type="button"
-              variant={tool === tl.id ? 'secondary' : 'ghost'}
-              size="sm"
-              tabIndex={i === 0 ? 0 : -1}
-              aria-pressed={tool === tl.id}
-              aria-keyshortcuts={tl.key}
-              aria-label={t(`draw.tool.${tl.id}`)}
-              title={`${t(`draw.tool.${tl.id}`)} (${tl.key})`}
-              onClick={() => { setTool(tl.id); document.getElementById('draw-canvas-host')?.querySelector<HTMLElement>('[role="group"]')?.focus() }}
-              className={cn('size-8 p-0', tool === tl.id && 'bg-fill-selected')}
-            >
-              <Glyph name={tl.glyph} className="size-4" />
-            </Button>
-          ))}
-          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-8 p-0" aria-label={t('draw.tool.image')} title={t('draw.tool.image')} onClick={() => fileInput.current?.click()}>
-            <Glyph name="image" className="size-4" />
+        <div ref={viewbar} role="toolbar" aria-label={t('draw.editor.view')} onKeyDown={e => rovingKeys(e, viewbar.current)} className="ml-auto flex items-center gap-0.5">
+          <Button type="button" variant="ghost" size="sm" tabIndex={0} aria-pressed={editor.showGrids} aria-keyshortcuts={IS_MAC ? 'Control+G' : 'Control+Shift+4'}
+            className={cn(iconButton, editor.showGrids && 'bg-fill-selected')} aria-label={t('draw.editor.grids')} title={`${t('draw.editor.grids')} (${IS_MAC ? '⌃G' : 'Ctrl+Shift+4'})`} onClick={toggleGrids}>
+            <Glyph name="grid" className="size-4" />
           </Button>
-          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-8 p-0" disabled={!editor.canUndo} aria-label={t('draw.editor.undo')} title={t('draw.editor.undo')} onClick={editor.undo}>
-            <Glyph name="undo" className="size-4" />
-          </Button>
-          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-8 p-0" disabled={!editor.canRedo} aria-label={t('draw.editor.redo')} title={t('draw.editor.redo')} onClick={editor.redo}>
-            <Glyph name="redo" className="size-4" />
-          </Button>
-          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-8 p-0" aria-label={t('draw.editor.zoomOut')} title={t('draw.editor.zoomOut')} onClick={() => zoom.current?.zoomBy(0.8)}>
+          {divider}
+          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className={iconButton} aria-label={t('draw.editor.zoomOut')} title={`${t('draw.editor.zoomOut')} (-)`} onClick={() => zoom.current?.zoomBy(0.8)}>
             <Glyph name="zoom-out" className="size-4" />
           </Button>
           <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="h-8 min-w-14 px-1.5 font-mono text-label-sm tabular-nums" aria-label={t('draw.editor.zoomReset', { zoom: Math.round(editor.viewport.zoom * 100) })} title={t('draw.editor.zoomResetHint')} onClick={() => zoom.current?.actualSize()}>
             {Math.round(editor.viewport.zoom * 100)}%
           </Button>
-          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-8 p-0" aria-label={t('draw.editor.zoomIn')} title={t('draw.editor.zoomIn')} onClick={() => zoom.current?.zoomBy(1.25)}>
+          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className={iconButton} aria-label={t('draw.editor.zoomIn')} title={`${t('draw.editor.zoomIn')} (+)`} onClick={() => zoom.current?.zoomBy(1.25)}>
             <Glyph name="zoom-in" className="size-4" />
           </Button>
-          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-8 p-0" aria-label={t('draw.editor.fit')} title={t('draw.editor.fit')} onClick={() => zoom.current?.fitAll()}>
+          <Button type="button" variant="ghost" size="sm" tabIndex={-1} className={iconButton} aria-label={t('draw.editor.fit')} title={`${t('draw.editor.fit')} (⇧1)`} onClick={() => zoom.current?.fitAll()}>
             <Glyph name="expand" className="size-4" />
           </Button>
         </div>
-
-        <p role="status" className={cn('flex shrink-0 items-center gap-1 text-label-sm', editor.saveState === 'conflict' || editor.saveState === 'error' ? 'text-destructive' : 'text-tertiary')}>
-          {(editor.saveState === 'conflict' || editor.saveState === 'error') && <Glyph name="warning" className="size-3.5" />}
-          {saveLabel}
-        </p>
         <input ref={fileInput} type="file" accept={IMAGE_TYPES} className="hidden" aria-hidden="true" tabIndex={-1}
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addImage(f) }} />
       </header>
@@ -310,9 +321,80 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
         </aside>
         <div id="draw-canvas-host" className="relative min-w-0 flex-1" onDragOver={e => { if (Array.from(e.dataTransfer.items).some(i => i.kind === 'file')) e.preventDefault() }} onDrop={onDrop}>
           <DrawCanvas editor={editor} zoomRef={zoom} pointEdit={pointEdit} setPointEdit={setPointEdit} onCreated={() => undefined} />
+
+          {/* The tools float at the foot of the canvas, as in Figma's UI3, so the canvas gets the full height */}
+          <div
+            ref={toolbar}
+            role="toolbar"
+            aria-label={t('draw.editor.tools')}
+            onKeyDown={e => rovingKeys(e, toolbar.current)}
+            className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-subtle bg-background p-1 shadow-elev-3"
+          >
+            {TOOLS.map((tl, i) => (
+              <Button
+                key={tl.id}
+                type="button"
+                variant={tool === tl.id ? 'secondary' : 'ghost'}
+                size="sm"
+                tabIndex={i === 0 ? 0 : -1}
+                aria-pressed={tool === tl.id}
+                aria-keyshortcuts={tl.key}
+                aria-label={t(`draw.tool.${tl.id}`)}
+                title={`${t(`draw.tool.${tl.id}`)} (${tl.key})`}
+                onClick={() => { setTool(tl.id); document.getElementById('draw-canvas-host')?.querySelector<HTMLElement>('[role="group"]')?.focus() }}
+                className={cn('size-9 p-0', tool === tl.id && 'bg-fill-selected')}
+              >
+                <Glyph name={tl.glyph} className="size-4" />
+              </Button>
+            ))}
+            {divider}
+            <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" aria-label={t('draw.tool.image')} title={t('draw.tool.image')} onClick={() => fileInput.current?.click()}>
+              <Glyph name="image" className="size-4" />
+            </Button>
+            {divider}
+            <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" disabled={!editor.canUndo} aria-label={t('draw.editor.undo')} title={`${t('draw.editor.undo')} (${IS_MAC ? '⌘Z' : 'Ctrl+Z'})`} onClick={editor.undo}>
+              <Glyph name="undo" className="size-4" />
+            </Button>
+            <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" disabled={!editor.canRedo} aria-label={t('draw.editor.redo')} title={`${t('draw.editor.redo')} (${IS_MAC ? '⇧⌘Z' : 'Ctrl+Y'})`} onClick={editor.redo}>
+              <Glyph name="redo" className="size-4" />
+            </Button>
+            {divider}
+            <Button type="button" variant="ghost" size="sm" tabIndex={-1} aria-pressed={panel === 'ai'}
+              className={cn('h-9 gap-1.5 px-2.5', panel === 'ai' && 'bg-fill-selected')} onClick={() => { setPanel('ai'); requestAnimationFrame(() => document.getElementById('draw-ai-prompt')?.focus()) }}>
+              <Glyph name="spark" className="size-4" />
+              <span className="text-label-sm">{t('draw.panel.askClaude')}</span>
+            </Button>
+          </div>
         </div>
-        <aside aria-label={t('draw.editor.inspector')} className="w-72 shrink-0 border-l border-subtle">
-          <DrawInspector editor={editor} />
+        <aside aria-label={t('draw.panel.label')} className="flex w-72 shrink-0 flex-col border-l border-subtle">
+          <div role="tablist" aria-label={t('draw.panel.label')} onKeyDown={onPanelKey} className="flex h-10 shrink-0 items-center gap-1 border-b border-subtle px-2">
+            {PANELS.map(p => (
+              <button
+                key={p}
+                id={`draw-tab-${p}`}
+                type="button"
+                role="tab"
+                aria-selected={panel === p}
+                aria-controls={`draw-tabpanel-${p}`}
+                tabIndex={panel === p ? 0 : -1}
+                onClick={() => setPanel(p)}
+                className={cn(
+                  'h-7 rounded-md px-2.5 text-label-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  panel === p ? 'bg-fill-selected text-primary' : 'text-secondary hover:bg-fill-hover hover:text-primary',
+                )}
+              >
+                {t(`draw.panel.${p}`)}
+              </button>
+            ))}
+          </div>
+          {PANELS.map(p => (
+            <div key={p} id={`draw-tabpanel-${p}`} role="tabpanel" aria-labelledby={`draw-tab-${p}`} hidden={panel !== p} className="min-h-0 flex-1 overflow-y-auto">
+              {/* The AI panel stays mounted so a running ask keeps its history while you switch tabs */}
+              {p === 'design' && panel === 'design' && <DrawInspector editor={editor} />}
+              {p === 'ai' && <DrawAIPanel editor={editor} workspaceId={workspaceId} slug={slug} />}
+              {p === 'code' && panel === 'code' && <DrawCodePanel editor={editor} />}
+            </div>
+          ))}
         </aside>
       </div>
     </div>

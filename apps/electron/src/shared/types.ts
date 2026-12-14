@@ -857,7 +857,10 @@ export interface ElectronAPI {
   addDrawingAsset(workspaceId: string, slug: string, base64: string): Promise<string>
   /** An asset as a data URL */
   readDrawingAsset(workspaceId: string, slug: string, asset: string): Promise<string>
-  onDrawingsChanged(callback: (workspaceId: string, drawings: import('@craft-agent/shared/drawings/types').DrawingSummary[], slug: string | null) => void): () => void
+  /** The AI panel: a request about the open drawing, carried out by a chat with Draw's tools */
+  askDraw(workspaceId: string, slug: string, req: import('@craft-agent/shared/drawings/types').DrawAskRequest): Promise<import('@craft-agent/shared/drawings/types').DrawAskResult>
+  onDrawAskDone(callback: (event: { workspaceId: string; slug: string; sessionId: string }) => void): () => void
+  onDrawingsChanged(callback: (workspaceId: string, drawings: import('@craft-agent/shared/drawings/types').DrawingSummary[], slug: string | null, change?: import('@craft-agent/shared/drawings/types').DrawingChange | null) => void): () => void
 
   // Shopping (docs/shopping/plan.md): pickers and watches (pages), and the Quince outfit maker
   listShopping(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').ShoppingOverview>

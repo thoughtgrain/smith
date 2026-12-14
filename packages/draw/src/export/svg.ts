@@ -17,6 +17,7 @@ import { meshQuads, representativeColor, sortedStops } from '../geometry/mesh.ts
 import { loopRings, strokeChains } from '../geometry/network.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
 import { localMatrix, worldBounds, worldMatrix } from '../geometry/transform.ts';
+import { svgFilter } from './effects.ts';
 
 export interface SvgExportOptions {
   /** The URL or data URL for an image asset; images without one are left out */
@@ -153,19 +154,34 @@ function paintedShape(node: DrawNode): string {
       out.push(`${gradientMarkup(id, f, node.width, node.height)}${open}${attrs({ fill: `url(#${id})` })}/>`);
     }
   });
-  for (const s of node.strokes) {
-    if (s.width <= 0 || !strokeOpen) continue;
-    out.push(
-      `${strokeOpen}${attrs({
-        fill: 'none',
-        ...paintAttrs(s.paint, 'stroke'),
-        'stroke-width': s.width,
-        'stroke-linecap': s.cap === 'butt' ? undefined : s.cap,
-        'stroke-linejoin': s.join === 'miter' ? undefined : s.join,
-        'stroke-dasharray': s.dash.length ? s.dash.map(n).join(' ') : undefined,
-      })}/>`,
-    );
-  }
+  node.strokes.forEach((s, i) => {
+    if (s.width <= 0 || !strokeOpen) return;
+    // Inside and outside strokes: twice as wide, then the half on the wrong side of the outline is cut away.
+    // Only a closed outline has sides, so open paths always stroke on centre.
+    const align = open && s.align && s.align !== 'center' ? s.align : 'center';
+    const element = `${strokeOpen}${attrs({
+      fill: 'none',
+      ...paintAttrs(s.paint, 'stroke'),
+      'stroke-width': align === 'center' ? s.width : s.width * 2,
+      'stroke-linecap': s.cap === 'butt' ? undefined : s.cap,
+      'stroke-linejoin': s.join === 'miter' ? undefined : s.join,
+      'stroke-dasharray': s.dash.length ? s.dash.map(n).join(' ') : undefined,
+    })}/>`;
+    if (align === 'inside') {
+      const id = `stroke-${node.id}-${i}`;
+      out.push(`<clipPath${attrs({ id })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id})` })}>${element}</g>`);
+    } else if (align === 'outside') {
+      const id = `stroke-${node.id}-${i}`;
+      const pad = s.width * 2;
+      out.push(
+        `<mask${attrs({ id, maskUnits: 'userSpaceOnUse', x: -pad, y: -pad, width: node.width + pad * 2, height: node.height + pad * 2 })}>` +
+          `<rect${attrs({ x: -pad, y: -pad, width: node.width + pad * 2, height: node.height + pad * 2, fill: '#fff' })}/>${open}${attrs({ fill: '#000' })}/></mask>` +
+          `<g${attrs({ mask: `url(#${id})` })}>${element}</g>`,
+      );
+    } else {
+      out.push(element);
+    }
+  });
   return out.join('');
 }
 
@@ -224,10 +240,15 @@ function nodeElement(doc: Drawing, node: DrawNode, transform: Matrix, options: S
       body = paintedShape(node);
   }
   if (!body) return '';
+  const filterId = `fx-${node.id}`;
+  // Groups have no box of their own, so their filter region is relative to what they hold
+  const filter = svgFilter(filterId, node, node.type === 'group' ? undefined : node);
+  const blend = node.blendMode && node.blendMode !== 'normal' ? `mix-blend-mode:${node.blendMode}` : undefined;
   const isIdentity = transform.every((v, i) => v === IDENTITY[i]);
-  const wrap = !isIdentity || node.opacity < 1;
+  const wrap = !isIdentity || node.opacity < 1 || !!filter || !!blend;
+  if (filter) body = `<g${attrs({ filter: `url(#${filterId})` })}>${body}</g>`;
   return wrap
-    ? `<g${attrs({ transform: isIdentity ? undefined : toSvg(transform), opacity: node.opacity < 1 ? node.opacity : undefined })}>${body}</g>`
+    ? `<g${attrs({ transform: isIdentity ? undefined : toSvg(transform), opacity: node.opacity < 1 ? node.opacity : undefined, style: blend })}>${filter}${body}</g>`
     : body;
 }
 

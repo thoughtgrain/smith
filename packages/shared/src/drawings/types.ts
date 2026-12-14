@@ -26,3 +26,27 @@ export interface SavedDrawing {
   slug: string;
   version: string;
 }
+
+/** What an edit from outside the editor (a chat's Draw tools) did, so an open editor can follow it */
+export interface DrawingChange {
+  /** The version the edit started from; an editor at this version applies `ops` itself */
+  fromVersion: string
+  toVersion: string
+  /** Every op applied, auto layout's reflow included, in order */
+  ops: import('@craft-agent/draw').Op[]
+  label: string
+}
+
+/** A request from the AI panel */
+export interface DrawAskRequest {
+  text: string
+  /** The page in view and the selected layers, so "this" and "here" mean something */
+  pageId: string
+  selection: string[]
+  /** Continue this chat instead of starting one */
+  sessionId?: string
+}
+
+export interface DrawAskResult {
+  sessionId: string
+}

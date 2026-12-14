@@ -16,10 +16,10 @@
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { createDrawing as newDrawing, parseDrawing, type Drawing } from '@craft-agent/draw';
+import { applyOps, createDrawing as newDrawing, parseDrawing, reflow, type Drawing } from '@craft-agent/draw';
 import { atomicWriteFileSync } from '../utils/files.ts';
 import { generateUniqueSlug } from '../utils/slug.ts';
-import type { DrawingSummary, LoadedDrawing } from './types.ts';
+import type { DrawingChange, DrawingSummary, LoadedDrawing } from './types.ts';
 
 export type { DrawingSummary, LoadedDrawing };
 
@@ -226,4 +226,26 @@ export function readDrawingAsset(workspaceRoot: string, slug: string, asset: str
   if (!existsSync(path)) throw new DrawingError(`${asset} is missing from ${slug}/assets.`);
   const ext = asset.split('.').pop()!;
   return `data:${MIME[ext]};base64,${readFileSync(path).toString('base64')}`;
+}
+
+export type { DrawingChange } from './types.ts';
+
+/**
+ * Applies ops to the drawing on disk (then reflows auto layout around what they touched), checks the
+ * result and saves it in one go. Throws when an op doesn't apply, so a chat hears why.
+ */
+export function applyDrawingOps(workspaceRoot: string, slug: string, ops: import('@craft-agent/draw').Op[], label: string): { drawing: Drawing; change: DrawingChange } {
+  const loaded = loadDrawing(workspaceRoot, slug);
+  const first = applyOps(loaded.drawing, ops);
+  const touched = new Set<string>();
+  for (const op of ops) {
+    if (op.type === 'set' || op.type === 'move') touched.add(op.id);
+    if (op.type === 'create') { op.nodes.forEach(n => touched.add(n.id)); touched.add(op.parent); }
+    if (op.type === 'delete') { const parent = loaded.drawing.nodes[op.id]?.parent; if (parent) touched.add(parent); }
+    if (op.type === 'move') touched.add(op.parent);
+  }
+  const flow = reflow(first.doc, touched);
+  const after = flow.length ? applyOps(first.doc, flow).doc : first.doc;
+  const saved = saveDrawing(workspaceRoot, slug, after, loaded.version);
+  return { drawing: saved.drawing, change: { fromVersion: loaded.version, toVersion: saved.version, ops: [...ops, ...flow], label } };
 }

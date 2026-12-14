@@ -38,7 +38,9 @@ export interface BroadcastEventMap {
   [RPC_CHANNELS.projects.CHANGED]: [workspaceId: string, projects: LoadedProject[]]
   [RPC_CHANNELS.pages.CHANGED]: [workspaceId: string, pages: LoadedPage[]]
   /** The drawing that changed, when one did (null after a trash) */
-  [RPC_CHANNELS.draw.CHANGED]: [workspaceId: string, drawings: DrawingSummary[], slug: string | null]
+  [RPC_CHANNELS.draw.CHANGED]: [workspaceId: string, drawings: DrawingSummary[], slug: string | null, change?: import('../drawings/types').DrawingChange | null]
+  /** The AI panel's chat for a drawing finished its turn */
+  [RPC_CHANNELS.draw.ASK_DONE]: [event: { workspaceId: string; slug: string; sessionId: string }]
   /** A Shopping background job (an outfit maker task, a publish) ended */
   [RPC_CHANNELS.shopping.JOB]: [event: ShoppingJobEvent]
   // PR watcher: to the subscribing client only

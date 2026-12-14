@@ -147,7 +147,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     return node?.type === 'path' ? faces(node) : []
   }, [doc, pointEdit, bucket])
 
-  const ctx: RenderContext = React.useMemo(() => ({ doc, assets: editor.assets, editingText: editing?.id ?? null }), [doc, editor.assets, editing])
+  const ctx: RenderContext = React.useMemo(() => ({ doc, assets: editor.assets, editingText: editing?.id ?? null, showGrids: editor.showGrids }), [doc, editor.assets, editing, editor.showGrids])
 
   function local(e: { clientX: number; clientY: number }): Vec {
     const r = root.current!.getBoundingClientRect()
@@ -971,6 +971,11 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     if (!mod && e.key === '0') { fitTo(page.children); return true }
     if (!mod && e.key === '1') { setViewport(v => zoomAbout(v, center(), 1 / v.zoom)); return true }
     if (!mod && e.key === '2' && selection.length) { fitTo(selection); return true }
+    // Figma's zoom keys: Shift-0 actual size, Shift-1 fit everything, Shift-2 fit the selection.
+    // Shifted digits are different characters on every layout, so these go by the physical key.
+    if (!mod && e.shiftKey && e.code === 'Digit0') { setViewport(v => zoomAbout(v, center(), 1 / v.zoom)); return true }
+    if (!mod && e.shiftKey && e.code === 'Digit1') { fitTo(page.children); return true }
+    if (!mod && e.shiftKey && e.code === 'Digit2' && selection.length) { fitTo(selection); return true }
 
     // A shape tool with Return makes the shape in the middle of the view
     if (e.key === 'Enter' && tool !== 'select' && tool !== 'hand' && tool !== 'pen') {

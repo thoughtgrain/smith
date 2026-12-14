@@ -487,6 +487,8 @@ export const CHANNEL_MAP = {
   addDrawingAsset: invoke(RPC_CHANNELS.draw.ADD_ASSET),
   readDrawingAsset: invoke(RPC_CHANNELS.draw.READ_ASSET),
   onDrawingsChanged: listener(RPC_CHANNELS.draw.CHANGED),
+  askDraw: invoke(RPC_CHANNELS.draw.ASK),
+  onDrawAskDone: listener(RPC_CHANNELS.draw.ASK_DONE),
 
   // Shopping (docs/shopping/plan.md)
   listShopping: invoke(RPC_CHANNELS.shopping.LIST),

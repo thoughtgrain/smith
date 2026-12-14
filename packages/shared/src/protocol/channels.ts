@@ -591,6 +591,10 @@ export const RPC_CHANNELS = {
     READ_ASSET: 'draw:readAsset',
     // Pushed to the workspace when a drawing is created, saved, copied or trashed
     CHANGED: 'draw:changed',
+    // The AI panel: a request about the open drawing, carried out by a chat with Draw's tools
+    ASK: 'draw:ask',
+    // Pushed when that chat's turn ends
+    ASK_DONE: 'draw:askDone',
   },
   messaging: {
     // WhatsApp subprocess → Gateway (subprocess invokes on server)

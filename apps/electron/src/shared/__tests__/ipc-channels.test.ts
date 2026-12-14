@@ -91,6 +91,8 @@ const EXPECTED_CHANNELS: string[] = [
   'drafts:getAll',
   'drafts:set',
   'draw:addAsset',
+  'draw:ask',
+  'draw:askDone',
   'draw:changed',
   'draw:create',
   'draw:duplicate',

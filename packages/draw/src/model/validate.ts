@@ -24,6 +24,9 @@ import {
   type Edge,
   type Region,
   type VectorNetwork,
+  type Effect,
+  type LayoutGrid,
+  BLEND_MODES,
   type Swatch,
   type Vec,
   type AutoLayout,
@@ -171,6 +174,38 @@ class Reader {
       cap: this.oneOf(o.cap, `${path}.cap`, ['butt', 'round', 'square'] as const),
       join: this.oneOf(o.join, `${path}.join`, ['miter', 'round', 'bevel'] as const),
       dash: this.arr(o.dash, `${path}.dash`, DRAWING_LIMITS.dash).map((d, i) => this.num(d, `${path}.dash[${i}]`, 0, 10_000)),
+      ...(o.align !== undefined ? { align: this.oneOf(o.align, `${path}.align`, ['center', 'inside', 'outside'] as const) } : {}),
+    };
+  }
+
+  effect(v: unknown, path: string): Effect {
+    const o = this.obj(v, path);
+    const type = this.oneOf(o.type, `${path}.type`, ['drop-shadow', 'inner-shadow', 'layer-blur', 'background-blur'] as const);
+    const visible = this.bool(o.visible, `${path}.visible`);
+    if (type === 'layer-blur' || type === 'background-blur') return { type, radius: this.num(o.radius, `${path}.radius`, 0, 1000), visible };
+    return {
+      type,
+      color: this.hex(o.color, `${path}.color`),
+      opacity: this.num(o.opacity, `${path}.opacity`, 0, 1),
+      x: this.num(o.x, `${path}.x`, -10_000, 10_000),
+      y: this.num(o.y, `${path}.y`, -10_000, 10_000),
+      blur: this.num(o.blur, `${path}.blur`, 0, 1000),
+      spread: this.num(o.spread, `${path}.spread`, -1000, 1000),
+      visible,
+    };
+  }
+
+  grid(v: unknown, path: string): LayoutGrid {
+    const o = this.obj(v, path);
+    return {
+      kind: this.oneOf(o.kind, `${path}.kind`, ['columns', 'rows', 'grid'] as const),
+      count: Math.round(this.num(o.count, `${path}.count`, 1, 100)),
+      gutter: this.num(o.gutter, `${path}.gutter`, 0, 10_000),
+      margin: this.num(o.margin, `${path}.margin`, 0, 10_000),
+      size: this.num(o.size, `${path}.size`, 0, 10_000),
+      color: this.hex(o.color, `${path}.color`),
+      opacity: this.num(o.opacity, `${path}.opacity`, 0, 1),
+      visible: this.bool(o.visible, `${path}.visible`),
     };
   }
 
@@ -297,6 +332,8 @@ class Reader {
         ? { layoutSizing: { h: this.sizing(this.obj(o.layoutSizing, `${path}.layoutSizing`).h, `${path}.layoutSizing.h`), v: this.sizing((o.layoutSizing as Record<string, unknown>).v, `${path}.layoutSizing.v`) } }
         : {}),
       ...(o.layoutAbsolute !== undefined ? { layoutAbsolute: this.bool(o.layoutAbsolute, `${path}.layoutAbsolute`) } : {}),
+      ...(o.effects !== undefined ? { effects: this.arr(o.effects, `${path}.effects`, 16).map((e, i) => this.effect(e, `${path}.effects[${i}]`)) } : {}),
+      ...(o.blendMode !== undefined ? { blendMode: this.oneOf(o.blendMode, `${path}.blendMode`, BLEND_MODES) } : {}),
     };
     const extra = <T extends string>(tags: readonly T[]): { tag?: T; href?: string } => ({
       ...(o.tag !== undefined ? { tag: this.oneOf(o.tag, `${path}.tag`, tags) } : {}),
@@ -313,6 +350,7 @@ class Reader {
           clip: this.bool(o.clip, `${path}.clip`),
           radius: this.radius(o.radius, `${path}.radius`),
           ...(o.layout !== undefined ? { layout: this.autoLayout(o.layout, `${path}.layout`) } : {}),
+          ...(o.grids !== undefined ? { grids: this.arr(o.grids, `${path}.grids`, 8).map((g, i) => this.grid(g, `${path}.grids[${i}]`)) } : {}),
           ...extra(FRAME_TAGS),
         };
       case 'group':

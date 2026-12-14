@@ -79,6 +79,7 @@ import { buildTaskSessionContext, listTaskSlugs, loadTaskSpec, parseTaskSpec, ta
 import type { SessionTaskInfo } from '@craft-agent/session-tools-core'
 import { createTaskFromSpec, resolveCreateTaskProjectId } from '../tasks'
 import { buildPagesToolCallbacks } from '../pages/tool-callbacks'
+import { buildDrawToolCallbacks } from '../draw/tool-callbacks'
 import { buildPrWatchToolCallbacks } from '../pr-watch/tool-callbacks'
 import { prEntryId } from '@craft-agent/shared/pr-watch'
 import { getPrAutoFixMonitor, getPrWatchRegistry } from '../handlers/rpc/pr-watch'
@@ -2490,6 +2491,12 @@ export class SessionManager implements ISessionManager {
     if (!this.eventSink) return
     sessionLog.info(`Broadcasting pages changed (${pages.length} pages)`)
     this.eventSink(RPC_CHANNELS.pages.CHANGED, { to: 'workspace', workspaceId }, workspaceId, pages)
+  }
+
+  private async broadcastDrawingsChanged(workspaceId: string, rootPath: string, slug: string, change: import('@craft-agent/shared/drawings').DrawingChange | null): Promise<void> {
+    if (!this.eventSink) return
+    const { listDrawings } = await import('@craft-agent/shared/drawings')
+    this.eventSink(RPC_CHANNELS.draw.CHANGED, { to: 'workspace', workspaceId }, workspaceId, listDrawings(rootPath), slug, change)
   }
 
   private broadcastDefaultPermissionsChanged(): void {
@@ -5207,6 +5214,12 @@ export class SessionManager implements ISessionManager {
           onContentChanged: (pageSlug: string) => {
             this.enqueuePageThumbnail(managed.workspace.id, managed.workspace.rootPath, pageSlug)
           },
+        }),
+        // Draw tools: a chat's edits to drawings. Each change goes to the workspace's windows
+        // with its ops, so an open editor applies it as an undo step instead of reloading.
+        draw: buildDrawToolCallbacks({
+          workspaceRootPath: managed.workspace.rootPath,
+          onChanged: (slug, change) => { void this.broadcastDrawingsChanged(managed.workspace.id, managed.workspace.rootPath, slug, change) },
         }),
         // MCP source resources & prompts (source_list_resources/source_read_resource/
         // source_list_prompts/source_get_prompt). Pool and enabled sources are read

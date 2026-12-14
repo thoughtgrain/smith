@@ -19,6 +19,7 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.draw.TRASH,
   RPC_CHANNELS.draw.ADD_ASSET,
   RPC_CHANNELS.draw.READ_ASSET,
+  RPC_CHANNELS.draw.ASK,
 ] as const
 
 export function registerDrawHandlers(server: RpcServer, deps: HandlerDeps): void {
@@ -91,5 +92,45 @@ export function registerDrawHandlers(server: RpcServer, deps: HandlerDeps): void
   server.handle(RPC_CHANNELS.draw.READ_ASSET, async (_ctx, workspaceId: string, slug: string, asset: string) => {
     const { readDrawingAsset } = await lib()
     return readDrawingAsset(rootOf(workspaceId), slug, asset)
+  })
+}
+
+/**
+ * The AI panel (`draw:ask`): a request about the open drawing goes to a chat on the workspace's
+ * default connection, which changes the drawing through Draw's session tools. Each change reaches
+ * the editor as `draw:changed` with its ops; the end of the turn comes back as `draw:askDone`.
+ * Asking again with the same session continues that chat.
+ */
+export function registerDrawAskHandler(server: RpcServer, deps: HandlerDeps): void {
+  const log = deps.platform.logger
+  const sessions = deps.sessionManager
+  /** Chat → the drawing it's about, for the end-of-turn push */
+  const asks = new Map<string, { workspaceId: string; slug: string }>()
+
+  sessions?.onTurnComplete?.(sessionId => {
+    const ask = asks.get(sessionId)
+    if (ask) pushTyped(server, RPC_CHANNELS.draw.ASK_DONE, { to: 'workspace', workspaceId: ask.workspaceId }, { ...ask, sessionId })
+  })
+
+  server.handle(RPC_CHANNELS.draw.ASK, async (_ctx, workspaceId: string, slug: string, req: import('@craft-agent/shared/drawings/types').DrawAskRequest) => {
+    if (!sessions) throw new Error('Chats aren\'t available here')
+    if (!req || typeof req.text !== 'string' || !req.text.trim()) throw new Error('Say what to make or change')
+    const workspace = getWorkspaceByNameOrId(workspaceId)
+    if (!workspace) throw new Error(`Workspace not found: ${workspaceId}`)
+    const [{ loadDrawing, buildDrawAskMessage }, { outline }] = await Promise.all([import('@craft-agent/shared/drawings'), import('@craft-agent/draw')])
+    const { drawing } = loadDrawing(workspace.rootPath, slug)
+    const selection = Array.isArray(req.selection) ? req.selection.filter((id: string) => typeof id === 'string' && drawing.nodes[id]).slice(0, 50) : []
+    const shown = selection.length
+      ? selection.map((id: string) => outline(drawing, { root: id, maxLines: 120 })).join('\n')
+      : outline(drawing, { root: drawing.pages.some(p => p.id === req.pageId) ? req.pageId : drawing.pages[0]!.id, depth: 3, maxLines: 150 })
+    const body = buildDrawAskMessage(slug, drawing.name, { ...req, selection, text: req.text.slice(0, 8000) }, shown)
+    let sessionId = typeof req.sessionId === 'string' && sessions.getSessionSnapshot?.(req.sessionId) ? req.sessionId : null
+    if (!sessionId) {
+      const session = await sessions.createSession(workspace.id, { name: `Draw: ${req.text.trim().split('\n')[0]!.slice(0, 60)}` })
+      sessionId = session.id
+    }
+    asks.set(sessionId, { workspaceId: workspace.id, slug })
+    void sessions.sendMessage(sessionId, body).catch(err => log.warn?.(`[draw] ask in ${sessionId} didn't start:`, err))
+    return { sessionId }
   })
 }

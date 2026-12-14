@@ -20,6 +20,7 @@
 import { getNode } from '../model/tree.ts';
 import { inFlow, type Drawing, type DrawNode, type FrameNode, type Radius, type TextNode } from '../model/types.ts';
 import { pathData, strokeData, escapeXml } from './svg.ts';
+import { cssEffects } from './effects.ts';
 import { sizingOf } from '../layout/autolayout.ts';
 import { paintCss } from './paint-css.ts';
 
@@ -144,14 +145,17 @@ class Writer {
     if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background', node.width, node.height));
     const stroke = node.type !== 'path' && node.type !== 'text' ? node.strokes.find(s => s.width > 0) : undefined;
     if (stroke) {
-      // A centred stroke, like the canvas draws it: an outline pulled half its width inside
+      // An outline sits outside the box, so pulling it in by the full width makes an inside stroke,
+      // by half makes a centred one, and leaving it be makes an outside one
       const color = paintCss([stroke.paint], 'color').color;
+      const align = stroke.align ?? 'center';
       d.outline = `${px(stroke.width)} ${stroke.dash.length ? 'dashed' : 'solid'} ${color}`;
-      d['outline-offset'] = px(-stroke.width / 2);
+      d['outline-offset'] = align === 'outside' ? '0' : px(align === 'inside' ? -stroke.width : -stroke.width / 2);
     }
     if (node.type === 'frame' || node.type === 'rect') d['border-radius'] = radius(node.radius);
     if (node.type === 'ellipse') d['border-radius'] = '50%';
     if (node.type === 'frame' && node.clip) d.overflow = 'hidden';
+    Object.assign(d, cssEffects(node).decls);
     return d;
   }
 
@@ -163,6 +167,7 @@ class Writer {
     if (node.type !== 'text' && node.fills.some(f => f.type === 'mesh')) {
       this.rules.push(`/* ${cls}: CSS has no mesh gradient, so this one is approximated with soft radial gradients. */`);
     }
+    for (const note of cssEffects(node).notes) this.rules.push(`/* ${cls}: ${note}. */`);
     const a11y = node.a11y;
     const hidden = a11y.decorative ? ' aria-hidden="true"' : '';
 

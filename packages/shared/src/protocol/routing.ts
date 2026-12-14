@@ -526,6 +526,8 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
   RPC_CHANNELS.draw.ADD_ASSET,
   RPC_CHANNELS.draw.READ_ASSET,
   RPC_CHANNELS.draw.CHANGED,
+  RPC_CHANNELS.draw.ASK,
+  RPC_CHANNELS.draw.ASK_DONE,
 
   // shopping — pickers and watches are pages in the workspace; the outfit maker's folder is on its server
   RPC_CHANNELS.shopping.LIST,

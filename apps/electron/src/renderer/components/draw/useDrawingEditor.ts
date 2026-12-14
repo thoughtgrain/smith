@@ -63,6 +63,9 @@ export interface DrawingEditor {
   /** The last message for the live region */
   announcement: string
   announce: (text: string) => void
+  /** Whether frames draw their layout grids */
+  showGrids: boolean
+  setShowGrids: (show: boolean) => void
 }
 
 /** Text layers touched by these ops, refitted against the drawing after them */
@@ -137,6 +140,8 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
   const [assets, setAssets] = React.useState<Record<string, string | undefined>>({})
   const [announcement, setAnnouncement] = React.useState('')
   const [paintEdit, setPaintEdit] = React.useState<{ id: string; index: number } | null>(null)
+  /** Layout grids show by default, like Figma; Ctrl-G hides them while you look at the design itself */
+  const [showGrids, setShowGrids] = React.useState(true)
 
   const historyRef = React.useRef(history)
   historyRef.current = history
@@ -258,6 +263,36 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
   // Leaving the drawing saves what's pending.
   React.useEffect(() => () => { void save() }, [save])
 
+  // A chat changed this drawing with Draw's tools. When the editor is at the version the change
+  // started from and has nothing unsaved, the same ops become one undo step here (so Undo takes back
+  // what the chat did) and the editor adopts the saved version. Otherwise it stops saving and offers
+  // to reload, like any change made elsewhere.
+  React.useEffect(() => window.electronAPI.onDrawingsChanged((ws, _list, changedSlug, change) => {
+    if (ws !== workspaceId || changedSlug !== slug || !change) return
+    if (change.toVersion === versionRef.current) return
+    const clean = historyRef.current.doc === savedDoc.current && !saving.current
+    if (change.fromVersion !== versionRef.current || !clean) {
+      stopped.current = true
+      setSaveState('conflict')
+      return
+    }
+    try {
+      // Text the chat made has a guessed size; refitting it here (and auto layout after it) is
+      // part of the same undo step, and gets saved as an ordinary change
+      const onDisk = applyOps(historyRef.current.doc, change.ops).doc
+      const extra = consequences(historyRef.current.doc, change.ops, true)
+      const next = commitHistory(historyRef.current, [...change.ops, ...extra], { label: change.label })
+      historyRef.current = next
+      savedDoc.current = extra.length ? onDisk : next.doc
+      versionRef.current = change.toVersion
+      setHistory(next)
+      announce(t('draw.editor.changedByChat', { label: change.label }))
+    } catch {
+      stopped.current = true
+      setSaveState('conflict')
+    }
+  }), [workspaceId, slug, announce, t])
+
   const viewport = viewports[pageId] ?? { x: 80, y: 80, zoom: 1 }
   const setViewport = React.useCallback((v: Viewport | ((v: Viewport) => Viewport)) => {
     setViewports(all => {
@@ -296,5 +331,7 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
     setPaintEdit,
     announcement,
     announce,
+    showGrids,
+    setShowGrids,
   }
 }

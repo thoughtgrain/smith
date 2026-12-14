@@ -56,6 +56,14 @@ import {
   handleDeletePage,
 } from './handlers/pages.ts';
 import {
+  handleDrawList,
+  handleDrawGet,
+  handleDrawCreate,
+  handleDrawAdd,
+  handleDrawUpdate,
+  handleDrawRemove,
+} from './handlers/draw.ts';
+import {
   handlePrStatus,
   handlePrBind,
   handlePrUnbind,
@@ -295,6 +303,55 @@ const PageRefreshSpecInputSchema = z.object({
   timeoutMs: z.number().optional().describe('Per-run timeout in ms (default 60000, clamped to 1s–15min)'),
   enabled: z.boolean().optional().describe('Set false to pause scheduling without deleting the spec'),
 });
+
+// Draw: layers are written as specs (see draw_add's description); passthrough keeps unknown
+// fields for the spec reader, which corrects or reports them instead of refusing the call.
+const DrawLayerSpecSchema = z.object({
+  type: z.enum(['frame', 'group', 'rect', 'ellipse', 'text', 'line']).optional().describe('Layer type (default: text when "text" is given, frame when "children" are, else rect)'),
+  name: z.string().optional(),
+  x: z.number().optional(), y: z.number().optional(), width: z.number().optional(), height: z.number().optional(),
+  fill: z.union([z.string(), z.array(z.record(z.string(), z.unknown()))]).optional().describe('#rrggbb, or "none"'),
+  stroke: z.string().optional(), strokeWidth: z.number().optional(),
+  radius: z.union([z.number(), z.array(z.number())]).optional(),
+  opacity: z.number().optional(),
+  layout: z.object({
+    direction: z.enum(['row', 'column']).optional(), gap: z.number().optional(),
+    padding: z.union([z.number(), z.array(z.number())]).optional().describe('One number, [vertical, horizontal], or [top, right, bottom, left]'),
+    justify: z.enum(['start', 'center', 'end', 'space-between']).optional(), align: z.enum(['start', 'center', 'end']).optional(), wrap: z.boolean().optional(),
+  }).optional().describe('Auto layout (frames): children are placed like CSS flexbox'),
+  sizing: z.object({ h: z.enum(['hug', 'fill', 'fixed']).optional(), v: z.enum(['hug', 'fill', 'fixed']).optional() }).optional().describe('Inside an auto-layout parent'),
+  clip: z.boolean().optional(),
+  text: z.string().optional(), color: z.string().optional(), fontSize: z.number().optional(), fontWeight: z.number().optional(),
+  fontFamily: z.string().optional(), italic: z.boolean().optional(), lineHeight: z.number().optional(), letterSpacing: z.number().optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  tag: z.string().optional().describe('HTML element on export: button, a, nav, header, main, section, article, footer, ul, li, h1-h6, p, span, label'),
+  href: z.string().optional(),
+  label: z.string().optional().describe('What a screen reader says (frames and images need one unless decorative)'),
+  description: z.string().optional(), decorative: z.boolean().optional(),
+  // Not recursive in the schema (JSON Schema converters stop at the cycle): nested specs take the same fields
+  children: z.array(z.record(z.string(), z.unknown())).optional().describe('Nested layer specs with the same fields, for frames and groups'),
+}).passthrough();
+
+export const DrawListSchema = z.object({});
+export const DrawGetSchema = z.object({
+  slug: z.string().describe('Drawing slug (from draw_list)'),
+  root: z.string().optional().describe('A page or layer id to outline instead of the whole drawing'),
+  depth: z.number().int().min(0).max(40).optional().describe('How many levels deep (default 12)'),
+});
+export const DrawCreateSchema = z.object({ name: z.string().min(1).describe('The drawing\'s name') });
+export const DrawAddSchema = z.object({
+  slug: z.string(),
+  parent: z.string().optional().describe('Page or frame/group id to add into (default: the first page)'),
+  layers: z.array(DrawLayerSpecSchema).min(1).describe('Layer specs, each with optional nested children'),
+  index: z.number().int().min(0).optional().describe('Position among the parent\'s children (default: on top)'),
+  label: z.string().optional().describe('Short name of the change, shown in undo'),
+});
+export const DrawUpdateSchema = z.object({
+  slug: z.string(),
+  changes: z.array(z.object({ id: z.string(), set: DrawLayerSpecSchema.describe('Only the spec fields to change') })).min(1),
+  label: z.string().optional(),
+});
+export const DrawRemoveSchema = z.object({ slug: z.string(), ids: z.array(z.string()).min(1), label: z.string().optional() });
 
 export const ListPagesSchema = z.object({
   projectId: z.string().optional().describe('Only return pages bound to this project ID'),
@@ -676,6 +733,12 @@ Provide title + description (the description becomes the task goal and the initi
 
 Returns { slug, orchestratorSessionId, taskLabelId, warnings } — unknown source/skill slugs are reported as warnings, not errors. Use it when the user asks to capture or queue work as a task; to execute work right now, use the current session or spawn_session instead.`,
 
+  draw_list: `List the workspace's drawings (Draw, Smith's design canvas): slug, name, page and layer counts, last edit.`,
+  draw_get: `Read a drawing as an outline: one line per layer with its id, type, name, position and size, fill, auto layout, text and accessibility label. Use the ids with draw_update and draw_remove, and as draw_add's parent. Pass root (a page or layer id) to read just that part.`,
+  draw_create: `Create a new, empty drawing in Draw and return its slug.`,
+  draw_add: `Add layers to a drawing, written as nested specs (like HTML with flexbox). Frames with "layout" place their children automatically; give children "sizing" { h, v } of hug, fill or fixed. Text sizes itself unless given a width (then it wraps). Colors are #rrggbb. Give screens and images a "label" for screen readers, and buttons, links and headings a "tag". Example layer: { "type": "frame", "name": "Card", "width": 320, "fill": "#ffffff", "radius": 12, "layout": { "direction": "column", "gap": 12, "padding": 16 }, "children": [ { "text": "Title", "fontSize": 20, "fontWeight": 700, "tag": "h2" }, { "type": "rect", "height": 4, "fill": "#2f6b4f", "sizing": { "h": "fill" } } ] }. Depth and polish: "shadow" is "sm", "md", "lg" or "none"; "effects" takes full shadows and blurs ({ "type": "drop-shadow" | "inner-shadow" | "layer-blur" | "background-blur", "color", "opacity", "x", "y", "blur", "spread", "radius" }); "strokeAlign" is inside, center or outside; "blend" is a CSS blend mode; a frame's "grids" adds layout grids ({ "kind": "columns" | "rows" | "grid", "count", "gutter", "margin", "size" }). Phone screens are 390×844, desktop 1440×900. The change is one undo step and shows at once if the drawing is open. Returns the new ids, any corrections, and the outline.`,
+  draw_update: `Change existing layers: each change names a layer id and the spec fields to set (same fields as draw_add). Only the named fields change. One undo step.`,
+  draw_remove: `Delete layers (and everything inside them) by id. One undo step.`,
   list_pages: `List the workspace's Pages — persistent, agent-authored HTML mini dashboards/documents rendered in the app's Pages section (sidebar) and optionally shared via password-protected public links.
 
 Returns compact summaries: slug, name, kind (static/interactive/live), project, refresh schedule, last refresh outcome, share state, and folder path. Optionally filter by projectId. Use get_page for full details on one page.`,
@@ -833,6 +896,13 @@ export const SESSION_TOOL_DEFS: SessionToolDef[] = [
   { name: 'archive_session', description: TOOL_DESCRIPTIONS.archive_session, inputSchema: ArchiveSessionSchema, executionMode: 'registry', safeMode: 'block', handler: handleArchiveSession },
   { name: 'create_task', description: TOOL_DESCRIPTIONS.create_task, inputSchema: CreateTaskSchema, executionMode: 'registry', safeMode: 'block', handler: handleCreateTask },
   { name: 'project_memory_append', description: TOOL_DESCRIPTIONS.project_memory_append, inputSchema: ProjectMemoryAppendSchema, executionMode: 'registry', safeMode: 'block', handler: handleProjectMemoryAppend },
+  // Draw tools (registry — the grouped ctx.draw callbacks from SessionManager)
+  { name: 'draw_list', description: TOOL_DESCRIPTIONS.draw_list, inputSchema: DrawListSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleDrawList },
+  { name: 'draw_get', description: TOOL_DESCRIPTIONS.draw_get, inputSchema: DrawGetSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleDrawGet },
+  { name: 'draw_create', description: TOOL_DESCRIPTIONS.draw_create, inputSchema: DrawCreateSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawCreate },
+  { name: 'draw_add', description: TOOL_DESCRIPTIONS.draw_add, inputSchema: DrawAddSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawAdd },
+  { name: 'draw_update', description: TOOL_DESCRIPTIONS.draw_update, inputSchema: DrawUpdateSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawUpdate },
+  { name: 'draw_remove', description: TOOL_DESCRIPTIONS.draw_remove, inputSchema: DrawRemoveSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawRemove },
   // Pages tools (registry — use the grouped ctx.pages callbacks from SessionManager)
   { name: 'list_pages', description: TOOL_DESCRIPTIONS.list_pages, inputSchema: ListPagesSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleListPages },
   { name: 'get_page', description: TOOL_DESCRIPTIONS.get_page, inputSchema: GetPageSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleGetPage },

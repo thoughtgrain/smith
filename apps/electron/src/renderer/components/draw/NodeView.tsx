@@ -9,8 +9,8 @@
 
 import * as React from 'react'
 import {
-  getNode, localMatrix, meshQuads, pathData, strokeData, representativeColor, sortedStops, toSvg,
-  type Drawing, type DrawNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
+  getNode, gridBands, gridLines, localMatrix, meshQuads, pathData, strokeData, representativeColor, sortedStops, svgFilter, toSvg,
+  type Drawing, type DrawNode, type FrameNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
 } from '@craft-agent/draw'
 import { layoutText } from './text-layout'
 
@@ -19,6 +19,8 @@ export interface RenderContext {
   assets: Record<string, string | undefined>
   /** The text layer being edited in place, drawn by the editor instead */
   editingText?: string | null
+  /** Whether frames draw their layout grids (Ctrl-G toggles it, like Figma) */
+  showGrids?: boolean
 }
 
 function radii(radius: Radius, w: number, h: number): [number, number, number, number] {
@@ -122,19 +124,40 @@ function Painted({ node }: { node: DrawNode }) {
       {lines && node.strokes.map((s, i) => {
         if (s.width <= 0) return null
         const { color, opacity } = paint(s.paint)
-        return (
-          <React.Fragment key={`s${i}`}>
-            {lines({
-              fill: 'none',
-              stroke: color,
-              strokeOpacity: opacity,
-              strokeWidth: s.width,
-              strokeLinecap: s.cap,
-              strokeLinejoin: s.join,
-              strokeDasharray: s.dash.length ? s.dash.join(' ') : undefined,
-            })}
-          </React.Fragment>
-        )
+        // Inside and outside strokes are drawn twice as wide with the wrong half cut away, the same
+        // as the SVG export. Only a closed outline has an inside, so open paths stay centred.
+        const align = outline && s.align && s.align !== 'center' ? s.align : 'center'
+        const stroke = lines({
+          fill: 'none',
+          stroke: color,
+          strokeOpacity: opacity,
+          strokeWidth: align === 'center' ? s.width : s.width * 2,
+          strokeLinecap: s.cap,
+          strokeLinejoin: s.join,
+          strokeDasharray: s.dash.length ? s.dash.join(' ') : undefined,
+        })
+        const id = `draw-stroke-${node.id}-${i}`
+        if (align === 'inside') {
+          return (
+            <React.Fragment key={`s${i}`}>
+              <clipPath id={id}>{outline!({})}</clipPath>
+              <g clipPath={`url(#${id})`}>{stroke}</g>
+            </React.Fragment>
+          )
+        }
+        if (align === 'outside') {
+          const pad = s.width * 2
+          return (
+            <React.Fragment key={`s${i}`}>
+              <mask id={id} maskUnits="userSpaceOnUse" x={-pad} y={-pad} width={node.width + pad * 2} height={node.height + pad * 2}>
+                <rect x={-pad} y={-pad} width={node.width + pad * 2} height={node.height + pad * 2} fill="#fff" />
+                {outline!({ fill: '#000' })}
+              </mask>
+              <g mask={`url(#${id})`}>{stroke}</g>
+            </React.Fragment>
+          )
+        }
+        return <React.Fragment key={`s${i}`}>{stroke}</React.Fragment>
       })}
     </>
   )
@@ -191,6 +214,7 @@ export const NodeView = React.memo(function NodeView({ node, ctx }: ViewProps) {
           <g clipPath={node.clip ? `url(#${clipId})` : undefined}>
             <Children ids={node.children} ctx={ctx} />
           </g>
+          {ctx.showGrids && <Grids node={node} />}
         </>
       )
       break
@@ -211,12 +235,48 @@ export const NodeView = React.memo(function NodeView({ node, ctx }: ViewProps) {
     default:
       body = <Painted node={node} />
   }
+  // Shadows and layer blur go through the same SVG filter the export writes; background blur
+  // needs what's behind the layer, which an SVG filter can't see, so the canvas leaves it out
+  const filterId = `draw-fx-${node.id}`
+  const filter = node.effects?.length ? svgFilter(filterId, node, node.type === 'group' ? undefined : node) : ''
+  const blend = node.blendMode && node.blendMode !== 'normal' ? node.blendMode : undefined
   return (
-    <g transform={toSvg(localMatrix(node))} opacity={node.opacity < 1 ? node.opacity : undefined} data-layer={node.id}>
-      {body}
+    <g transform={toSvg(localMatrix(node))} opacity={node.opacity < 1 ? node.opacity : undefined} style={blend ? { mixBlendMode: blend } : undefined} data-layer={node.id}>
+      {filter ? (
+        <>
+          <defs dangerouslySetInnerHTML={{ __html: filter }} />
+          <g filter={`url(#${filterId})`}>{body}</g>
+        </>
+      ) : body}
     </g>
   )
-}, (a, b) => a.node === b.node && a.ctx.assets === b.ctx.assets && a.ctx.editingText === b.ctx.editingText && (!('children' in a.node) || a.ctx.doc === b.ctx.doc))
+}, (a, b) =>
+  a.node === b.node && a.ctx.assets === b.ctx.assets && a.ctx.editingText === b.ctx.editingText && a.ctx.showGrids === b.ctx.showGrids &&
+  (!('children' in a.node) || a.ctx.doc === b.ctx.doc))
+
+/** A frame's layout grids, over its content like Figma draws them. Bands are tinted; square grids are hairlines. */
+function Grids({ node }: { node: FrameNode }) {
+  if (!node.grids?.length) return null
+  return (
+    <g pointerEvents="none" data-grid>
+      {node.grids.map((g, i) => {
+        if (!g.visible) return null
+        const bands = gridBands(g, node.width, node.height)
+        return (
+          <g key={i} fill={g.color} fillOpacity={g.opacity} stroke={g.color} strokeOpacity={Math.min(1, g.opacity * 4)}>
+            {bands.map((b, j) =>
+              b.axis === 'x'
+                ? <rect key={j} x={b.start} width={b.size} height={node.height} strokeWidth={0} />
+                : <rect key={j} y={b.start} width={node.width} height={b.size} strokeWidth={0} />,
+            )}
+            {gridLines(g, node.width).map(x => <line key={`x${x}`} x1={x} x2={x} y2={node.height} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+            {gridLines(g, node.height).map(y => <line key={`y${y}`} y1={y} y2={y} x2={node.width} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+          </g>
+        )
+      })}
+    </g>
+  )
+}
 
 function Children({ ids, ctx }: { ids: string[]; ctx: RenderContext }) {
   return (

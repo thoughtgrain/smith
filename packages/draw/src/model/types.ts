@@ -88,6 +88,53 @@ export interface Stroke {
   join: StrokeJoin;
   /** Dash and gap lengths; empty for a solid line */
   dash: number[];
+  /** Where the stroke sits on the outline (centre when absent); open paths are always centred */
+  align?: StrokeAlign;
+}
+
+export type StrokeAlign = 'center' | 'inside' | 'outside';
+
+/** A shadow, like Figma's drop and inner shadows and CSS's box-shadow */
+export interface ShadowEffect {
+  type: 'drop-shadow' | 'inner-shadow';
+  color: Hex;
+  opacity: number;
+  x: number;
+  y: number;
+  blur: number;
+  spread: number;
+  visible: boolean;
+}
+
+/** A blur of the layer itself, or of what's behind it (frosted glass) */
+export interface BlurEffect {
+  type: 'layer-blur' | 'background-blur';
+  radius: number;
+  visible: boolean;
+}
+
+export type Effect = ShadowEffect | BlurEffect;
+
+export const BLEND_MODES = [
+  'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn',
+  'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity',
+] as const;
+export type BlendMode = (typeof BLEND_MODES)[number];
+
+/**
+ * A layout grid on a frame, drawn over it and snapped to, like Figma's: columns or rows (a count,
+ * the gutter between them and the margin at the edges; `size` 0 stretches them to fill, otherwise
+ * each is that wide and the set is centred), or a square grid of `size`.
+ */
+export interface LayoutGrid {
+  kind: 'columns' | 'rows' | 'grid';
+  count: number;
+  gutter: number;
+  margin: number;
+  size: number;
+  color: Hex;
+  opacity: number;
+  visible: boolean;
 }
 
 /**
@@ -156,6 +203,10 @@ interface NodeBase {
   layoutSizing?: { h: Sizing; v: Sizing };
   /** Placed by its own x and y inside an auto-layout parent, out of the flow */
   layoutAbsolute?: boolean;
+  /** Shadows and blurs, drawn in order */
+  effects?: Effect[];
+  /** How the layer mixes with what's behind it (normal when absent) */
+  blendMode?: BlendMode;
 }
 
 /** Corner radii, top-left, top-right, bottom-right, bottom-left */
@@ -169,6 +220,8 @@ export interface FrameNode extends NodeBase {
   radius: Radius;
   /** Lays its children out; absent means they're placed freely */
   layout?: AutoLayout;
+  /** Layout grids drawn over the frame */
+  grids?: LayoutGrid[];
   /** The element in an HTML export (div when absent) */
   tag?: FrameTag;
   /** The link, when the tag is a */

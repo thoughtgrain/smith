@@ -20,3 +20,6 @@ export * from './layout/autolayout.ts';
 export * from './export/html.ts';
 export * from './export/paint-css.ts';
 export * from './geometry/mesh.ts';
+export * from './ai/spec.ts';
+export * from './export/effects.ts';
+export * from './geometry/grids.ts';

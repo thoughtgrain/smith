@@ -161,6 +161,10 @@ export type {
   CreateTaskResult,
   ProjectMemoryAppendInput,
   ProjectMemoryAppendResult,
+  // Draw types
+  DrawToolCallbacks,
+  DrawToolSummary,
+  DrawToolChange,
   // Pages types
   PagesToolCallbacks,
   PageToolRefreshSpec,

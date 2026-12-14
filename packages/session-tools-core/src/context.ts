@@ -373,6 +373,16 @@ export interface SessionToolContext {
   pages?: PagesToolCallbacks;
 
   // ============================================================
+  // Draw (draw_list / draw_get / draw_create / draw_add / draw_update / draw_remove)
+  // ============================================================
+
+  /**
+   * Draw tool callbacks: the workspace's drawings, read as outlines and changed through the same
+   * edits the editor makes. Injected by SessionManager; undefined elsewhere.
+   */
+  draw?: DrawToolCallbacks;
+
+  // ============================================================
   // MCP source resources & prompts (source_list_resources /
   //   source_read_resource / source_list_prompts / source_get_prompt)
   // ============================================================
@@ -1132,4 +1142,45 @@ export function createNodeFileSystem(): FileSystemInterface {
       };
     },
   };
+}
+
+// ============================================================
+// Draw Types
+// ============================================================
+
+/** A drawing in a listing */
+export interface DrawToolSummary {
+  slug: string;
+  name: string;
+  pages: number;
+  layers: number;
+  updatedAt: string;
+}
+
+/** What a change to a drawing did */
+export interface DrawToolChange {
+  slug: string;
+  /** Layers made, top-level ones first */
+  ids: string[];
+  /** Corrections and things left out, one line each */
+  notes: string[];
+  /** The drawing's outline after the change (or of what was made) */
+  outline: string;
+}
+
+/**
+ * Draw tool callbacks, injected by the backend (SessionManager). Layers are written as specs
+ * (@craft-agent/draw's NodeSpec, passed through as plain JSON): this package never touches
+ * drawings directly.
+ */
+export interface DrawToolCallbacks {
+  list(): DrawToolSummary[] | Promise<DrawToolSummary[]>;
+  /** The outline of a drawing, or of one page or layer in it */
+  get(slug: string, root?: string, depth?: number): string | Promise<string>;
+  create(name: string): DrawToolSummary | Promise<DrawToolSummary>;
+  /** Adds layers under a page or container (the drawing's first page when absent) */
+  add(slug: string, parent: string | undefined, layers: unknown[], index?: number, label?: string): DrawToolChange | Promise<DrawToolChange>;
+  /** Changes layers: each entry is an id and the spec fields to change */
+  update(slug: string, changes: { id: string; set: Record<string, unknown> }[], label?: string): DrawToolChange | Promise<DrawToolChange>;
+  remove(slug: string, ids: string[], label?: string): DrawToolChange | Promise<DrawToolChange>;
 }

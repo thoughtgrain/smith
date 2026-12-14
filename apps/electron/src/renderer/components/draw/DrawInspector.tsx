@@ -26,6 +26,7 @@ import { TYPE_GLYPH } from './DrawLayers'
 import { BooleanButtons, ExportSection } from './DrawActions'
 import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
+import { BlendField, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -110,7 +111,7 @@ export function ColorField({ label, paint, onChange }: { label: string; paint: S
   React.useEffect(() => setHex(paint.color), [paint.color])
   const merge = React.useRef(`color:${label}:${Date.now()}`)
   return (
-    <div className="grid grid-cols-[28px_1fr_72px] items-center gap-2">
+    <div className="grid grid-cols-[28px_minmax(5.5rem,1fr)_64px] items-center gap-1.5">
       <ColorPicker
         value={paint.color}
         ariaLabel={t('draw.inspector.pickColor', { name: label })}
@@ -229,6 +230,7 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
       </Section>
 
       {one?.type === 'frame' && <AutoLayoutSection editor={editor} frame={one} />}
+      {one?.type === 'frame' && <LayoutGridSection editor={editor} frame={one} />}
       {one && <SizingSection editor={editor} node={one} />}
 
       <Section title={t('draw.inspector.appearance')}>
@@ -236,11 +238,16 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
           <NumberField label={t('draw.inspector.opacity')} min={0} max={100} suffix="%" value={one ? Math.round(one.opacity * 100) : null}
             onCommit={(v, m) => set({ opacity: v / 100 }, t('draw.action.opacity'), m)} />
         </Row>
+        <Row label={t('draw.inspector.blend')}>
+          <BlendField editor={editor} nodes={nodes} />
+        </Row>
       </Section>
 
       {nodes.every(n => n.type !== 'group' && n.type !== 'image') && (
         <PaintSection editor={editor} nodes={nodes} />
       )}
+
+      {one && <EffectsSection editor={editor} node={one} />}
 
       {one?.type === 'text' && <TextSection editor={editor} node={one} />}
 
@@ -362,6 +369,20 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
                 <NumberField label={t('draw.inspector.strokeWidthOf', { name: strokeLabel(i) })} min={0} max={1000} value={s.width}
                   onCommit={(v, m) => editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? { ...x, width: v } : x)) }), t('draw.action.stroke'), m)} />
               </Row>
+              {first.type !== 'path' && (
+                <Row label={t('draw.inspector.strokeAlign')}>
+                  <select aria-label={t('draw.inspector.strokeAlignOf', { name: strokeLabel(i) })} value={s.align ?? 'center'}
+                    onChange={e => {
+                      const align = e.target.value as NonNullable<Stroke['align']>
+                      editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? { ...x, align: align === 'center' ? undefined : align } : x)) }), t('draw.action.stroke'))
+                    }}
+                    className="h-control rounded-md border border-control bg-background px-2 text-label-sm outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                    <option value="inside">{t('draw.strokeAlign.inside')}</option>
+                    <option value="center">{t('draw.strokeAlign.center')}</option>
+                    <option value="outside">{t('draw.strokeAlign.outside')}</option>
+                  </select>
+                </Row>
+              )}
               <Row label={t('draw.inspector.dash')}>
                 <label className="flex items-center justify-between gap-2 text-label text-secondary">
                   <span className="sr-only">{t('draw.inspector.dashOf', { name: strokeLabel(i) })}</span>
@@ -486,13 +507,15 @@ function NothingSelected({ editor }: { editor: DrawingEditor }) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <Section title={t('draw.inspector.page')}>
-        <Row label={t('draw.inspector.background')}>
+        {/* Full width: beside an 88px label the hex field was too narrow to show a whole colour */}
+        <div className="flex flex-col gap-1">
+          <span className="text-label text-secondary">{t('draw.inspector.background')}</span>
           <ColorField
             label={t('draw.inspector.background')}
             paint={{ type: 'solid', color: page.background, opacity: 1 }}
             onChange={p => commit([{ type: 'page.set', id: page.id, props: { background: p.color } }], t('draw.action.background'))}
           />
-        </Row>
+        </div>
       </Section>
       <Section title={t('draw.checks.title')}>
         {onPage.length === 0 ? (

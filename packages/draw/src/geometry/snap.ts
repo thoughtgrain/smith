@@ -6,6 +6,7 @@
 import { getNode, getPage } from '../model/tree.ts';
 import type { Drawing, Vec } from '../model/types.ts';
 import { worldBounds, type Box } from './transform.ts';
+import { gridSnapBoxes } from './grids.ts';
 
 export interface Guide {
   axis: 'x' | 'y';
@@ -87,7 +88,7 @@ export function snapToGrid(value: number, step = 1): number {
 
 /**
  * What a selection snaps to: the visible layers that share a parent with it,
- * and that parent frame's own box. Layers inside the moving ones are left out.
+ * that parent frame's own box, and its visible layout grids. Layers inside the moving ones are left out.
  */
 export function snapTargets(doc: Drawing, movingIds: readonly string[]): Box[] {
   const moving = new Set(movingIds);
@@ -96,7 +97,12 @@ export function snapTargets(doc: Drawing, movingIds: readonly string[]): Box[] {
   for (const parentId of parents) {
     const page = getPage(doc, parentId);
     const parent = page ? undefined : getNode(doc, parentId);
-    if (parent?.type === 'frame') boxes.push(worldBounds(doc, parentId));
+    if (parent?.type === 'frame') {
+      const frame = worldBounds(doc, parentId);
+      boxes.push(frame);
+      // Rotated frames' grids don't line up with page axes, so only square-on frames snap to them
+      if (!parent.rotation) boxes.push(...gridSnapBoxes(parent.grids, frame));
+    }
     const siblings = page?.children ?? (parent && 'children' in parent ? parent.children : []);
     for (const id of siblings) {
       const node = getNode(doc, id);
