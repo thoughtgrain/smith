@@ -17,6 +17,13 @@ import { isContainer, type ContainerNode, type Drawing, type DrawNode, type Page
 /** Properties no `set` may change: identity and structure go through their own ops */
 const STRUCTURAL = new Set(['id', 'type', 'parent', 'children']);
 
+/** Optional properties a `set` may add to a layer that doesn't have them yet */
+const COMMON_OPTIONAL = new Set(['a11y', 'layoutSizing', 'layoutAbsolute']);
+const OPTIONAL_KEYS: Record<string, Set<string>> = {
+  frame: new Set([...COMMON_OPTIONAL, 'layout', 'tag', 'href']),
+  text: new Set([...COMMON_OPTIONAL, 'tag', 'href']),
+};
+
 export type NodeProps = Partial<Omit<DrawNode, 'id' | 'type' | 'parent' | 'children'>> & Record<string, unknown>;
 export type PageProps = Partial<Pick<Page, 'name' | 'background'>>;
 
@@ -191,7 +198,7 @@ function applyOne(d: Draft, op: Op): Op {
       const before: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(op.props)) {
         if (STRUCTURAL.has(key)) throw new OpError(`${key} can't be set directly`);
-        if (!(key in node) && value !== undefined && key !== 'a11y') {
+        if (!(key in node) && value !== undefined && !(OPTIONAL_KEYS[node.type as string] ?? COMMON_OPTIONAL).has(key)) {
           throw new OpError(`A ${node.type} layer has no ${key}`);
         }
         before[key] = node[key];

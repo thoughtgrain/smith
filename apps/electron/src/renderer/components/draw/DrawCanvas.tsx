@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import {
   applyOps, apply as applyMatrix, frameAt, getNode, getPage, invert, isContainer, make, marqueeSelect, moveBy, normalizePath, reparent,
   resizeSelection, rotateBy, snapBox, snapPoint, snapTargets, topmostOf, unionBounds, worldCorners, worldMatrix,
-  boxUnder, duplicate, hexToRgb, luminance,
+  boxUnder, duplicate, hexToRgb, luminance, flowIndexAt, inFlow,
   type Drawing, type Guide, type Handle, type Op, type PathNode, type SubPath, type TextNode, type Vec,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
@@ -56,6 +56,12 @@ interface Props {
 
 let gestureSerial = 0
 const gestureKey = (kind: string) => `${kind}:${++gestureSerial}`
+
+/** True when the layer is placed by its parent's auto layout */
+function isInFlow(doc: Drawing, id: string): boolean {
+  const node = getNode(doc, id)
+  return !!node && inFlow(getNode(doc, node.parent), node)
+}
 
 /** The angle of a layer on the page, in degrees */
 function worldRotation(doc: Drawing, id: string): number {
@@ -288,7 +294,9 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         const box = unionBounds(g.doc, g.ids)!
         const snap = e.altKey && !g.altCopy ? { dx: 0, dy: 0, guides: [] } : snapBox({ ...box, x: box.x + dx, y: box.y + dy }, snapTargets(g.doc, g.ids), threshold)
         setGuides(snap.guides)
-        commit(moveBy(g.doc, g.ids, dx + snap.dx, dy + snap.dy), t('draw.action.move'), g.key)
+        // Inside an auto-layout frame the layer follows the pointer freely; the drop puts it in its place in the flow
+        const flowing = g.ids.some(id => isInFlow(g.doc, id))
+        commit(moveBy(g.doc, g.ids, dx + snap.dx, dy + snap.dy), t('draw.action.move'), g.key, { noReflow: flowing })
         return
       }
       case 'resize': {
@@ -329,8 +337,27 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         // Dropped onto a frame (or off one): it moves in, keeping its place on the page
         const current = docRef.current
         const target = frameAt(current, pageId, p, new Set(g.ids))
-        const leaving = g.ids.filter(id => getNode(current, id)?.parent !== target)
-        if (leaving.length > 0) commit(reparent(current, leaving, target), t('draw.action.move'), g.key)
+        const targetNode = getNode(current, target)
+        if (targetNode?.type === 'frame' && targetNode.layout) {
+          // Into the flow, at the place the pointer is
+          let index = flowIndexAt(current, target, p, new Set(g.ids))
+          const ops: Op[] = []
+          for (const id of g.ids) {
+            const node = getNode(current, id)
+            if (!node) continue
+            if (node.parent === target) {
+              const from = targetNode.children.indexOf(id)
+              if (from >= 0 && from < index) index--
+              ops.push({ type: 'move', id, parent: target, index: index++ })
+            } else {
+              ops.push(...reparent(current, [id], target, index++))
+            }
+          }
+          commit(ops.length ? ops : [{ type: 'set', id: g.ids[0]!, props: {} }], t('draw.action.move'), g.key)
+        } else {
+          const leaving = g.ids.filter(id => getNode(current, id)?.parent !== target)
+          if (leaving.length > 0) commit(reparent(current, leaving, target), t('draw.action.move'), g.key)
+        }
         endGesture()
         announceSelection(g.ids, docRef.current)
         break
@@ -418,7 +445,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       node.subpaths = [{ closed: false, points: [{ x: 0, y: 0 }] }]
       const list = parent === pageId ? page.children : (getNode(current, parent) as { children: string[] }).children
       const key = gestureKey('pen')
-      if (!commit([{ type: 'create', nodes: [node], parent, index: list.length }], t('draw.action.drawPath'), key, true)) return
+      if (!commit([{ type: 'create', nodes: [node], parent, index: list.length }], t('draw.action.drawPath'), key, { sticky: true })) return
       setPen({ id: node.id, key })
       select([node.id])
       gesture.current = { kind: 'pen-handle', id: node.id, sub: 0, index: 0, key }
@@ -460,7 +487,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
 
   function updatePath(node: PathNode, subpaths: SubPath[], key: string) {
     const n = normalizePath(node.x, node.y, subpaths)
-    commit([{ type: 'set', id: node.id, props: n }], t('draw.action.drawPath'), key, true)
+    commit([{ type: 'set', id: node.id, props: n }], t('draw.action.drawPath'), key, { sticky: true })
   }
 
   function finishPen(closed = false) {
@@ -471,7 +498,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     if (!node) return
     const points = node.subpaths.reduce((n, sp) => n + sp.points.length, 0)
     if (points < 2) {
-      commit([{ type: 'delete', id }], t('draw.action.drawPath'), pen?.key, true)
+      commit([{ type: 'delete', id }], t('draw.action.drawPath'), pen?.key, { sticky: true })
       announce(t('draw.canvas.penCancelled'))
     } else {
       select([id])
@@ -709,6 +736,19 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       const step = e.shiftKey ? 10 : 1
       if (selection.length === 0) {
         setViewport(v => ({ ...v, x: v.x - arrow[0] * 40, y: v.y - arrow[1] * 40 }))
+        return true
+      }
+      const flow = selection.length === 1 && isInFlow(current, selection[0]!) ? getNode(current, getNode(current, selection[0]!)!.parent) : undefined
+      if (flow?.type === 'frame' && flow.layout && !e.altKey) {
+        // In an auto-layout frame, arrows along its direction move the layer earlier or later in the flow
+        const step1 = flow.layout.direction === 'row' ? arrow[0] : arrow[1]
+        if (step1 === 0) return true
+        const from = flow.children.indexOf(selection[0]!)
+        const to = Math.max(0, Math.min(flow.children.length - 1, from + step1))
+        if (to !== from) {
+          commit([{ type: 'move', id: selection[0]!, parent: flow.id, index: to }], t('draw.action.order'))
+          announce(t('draw.canvas.flowPosition', { n: to + 1, total: flow.children.length, name: flow.name }))
+        }
         return true
       }
       if (e.altKey) {

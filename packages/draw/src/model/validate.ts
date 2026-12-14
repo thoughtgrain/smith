@@ -22,6 +22,10 @@ import {
   type SubPath,
   type Swatch,
   type Vec,
+  type AutoLayout,
+  type Sizing,
+  FRAME_TAGS,
+  TEXT_TAGS,
 } from './types.ts';
 
 export const DRAWING_LIMITS = {
@@ -166,6 +170,31 @@ class Reader {
     return { closed: this.bool(o.closed, `${path}.closed`), points };
   }
 
+  sizing(v: unknown, path: string): Sizing {
+    return this.oneOf(v, path, ['fixed', 'hug', 'fill'] as const);
+  }
+
+  autoLayout(v: unknown, path: string): AutoLayout {
+    const o = this.obj(v, path);
+    const pad = this.arr(o.padding, `${path}.padding`, 4);
+    if (pad.length !== 4) this.fail(`${path}.padding`, 'expected four numbers');
+    return {
+      direction: this.oneOf(o.direction, `${path}.direction`, ['row', 'column'] as const),
+      gap: this.num(o.gap, `${path}.gap`, -10_000, 10_000),
+      padding: pad.map((n, i) => this.num(n, `${path}.padding[${i}]`, 0, 10_000)) as [number, number, number, number],
+      justify: this.oneOf(o.justify, `${path}.justify`, ['start', 'center', 'end', 'space-between'] as const),
+      align: this.oneOf(o.align, `${path}.align`, ['start', 'center', 'end'] as const),
+      wrap: this.bool(o.wrap, `${path}.wrap`),
+    };
+  }
+
+  /** A link: http(s), mailto, a fragment or a relative path; never javascript: or data: */
+  href(v: unknown, path: string): string {
+    const s = this.str(v, path, 2000).trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^(https?|mailto|tel):/i.test(s)) this.fail(path, 'links may be http, https, mailto, tel or relative');
+    return s;
+  }
+
   node(v: unknown, path: string): DrawNode {
     const o = this.obj(v, path);
     const type = this.oneOf(o.type, `${path}.type`, ['frame', 'group', 'rect', 'ellipse', 'path', 'text', 'image'] as const);
@@ -184,12 +213,28 @@ class Reader {
       fills: this.arr(o.fills, `${path}.fills`, DRAWING_LIMITS.paints).map((p, i) => this.paint(p, `${path}.fills[${i}]`)),
       strokes: this.arr(o.strokes, `${path}.strokes`, DRAWING_LIMITS.paints).map((s, i) => this.stroke(s, `${path}.strokes[${i}]`)),
       a11y: this.a11y(o.a11y, `${path}.a11y`),
+      ...(o.layoutSizing !== undefined
+        ? { layoutSizing: { h: this.sizing(this.obj(o.layoutSizing, `${path}.layoutSizing`).h, `${path}.layoutSizing.h`), v: this.sizing((o.layoutSizing as Record<string, unknown>).v, `${path}.layoutSizing.v`) } }
+        : {}),
+      ...(o.layoutAbsolute !== undefined ? { layoutAbsolute: this.bool(o.layoutAbsolute, `${path}.layoutAbsolute`) } : {}),
     };
+    const extra = <T extends string>(tags: readonly T[]): { tag?: T; href?: string } => ({
+      ...(o.tag !== undefined ? { tag: this.oneOf(o.tag, `${path}.tag`, tags) } : {}),
+      ...(o.href !== undefined ? { href: this.href(o.href, `${path}.href`) } : {}),
+    });
     const ids = (key: string) =>
       this.arr(o[key], `${path}.${key}`, DRAWING_LIMITS.nodes).map((c, i) => this.id(c, `${path}.${key}[${i}]`));
     switch (type) {
       case 'frame':
-        return { ...base, type, children: ids('children'), clip: this.bool(o.clip, `${path}.clip`), radius: this.radius(o.radius, `${path}.radius`) };
+        return {
+          ...base,
+          type,
+          children: ids('children'),
+          clip: this.bool(o.clip, `${path}.clip`),
+          radius: this.radius(o.radius, `${path}.radius`),
+          ...(o.layout !== undefined ? { layout: this.autoLayout(o.layout, `${path}.layout`) } : {}),
+          ...extra(FRAME_TAGS),
+        };
       case 'group':
         return { ...base, type, children: ids('children') };
       case 'rect':
@@ -216,6 +261,7 @@ class Reader {
           letterSpacing: this.num(o.letterSpacing, `${path}.letterSpacing`, -1000, 1000),
           align: this.oneOf(o.align, `${path}.align`, ['left', 'center', 'right'] as const),
           sizing: this.oneOf(o.sizing, `${path}.sizing`, ['auto-width', 'auto-height', 'fixed'] as const),
+          ...extra(TEXT_TAGS),
         };
       case 'image': {
         const asset = this.str(o.asset, `${path}.asset`, 128);

@@ -13,7 +13,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  applyOps, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
+  applyOps, reflow, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
   type Drawing, type History, type Op, type TextNode,
 } from '@craft-agent/draw'
 import { fittedSize } from './text-layout'
@@ -47,7 +47,7 @@ export interface DrawingEditor {
    * Applies ops as one undo step. Returns false (and reports) when they can't apply. Commits with
    * the same `merge` key in quick succession are one step; `sticky` merges across pauses too.
    */
-  commit: (ops: Op[], label: string, merge?: string, sticky?: boolean) => boolean
+  commit: (ops: Op[], label: string, merge?: string, options?: CommitOptions) => boolean
   /** Ends a merged gesture, so the next change is its own undo step */
   endGesture: () => void
   undo: () => void
@@ -63,12 +63,47 @@ export interface DrawingEditor {
 }
 
 /** Text layers touched by these ops, refitted against the drawing after them */
-function refitOps(doc: Drawing, ops: Op[]): Op[] {
+export interface CommitOptions {
+  /** Merge with the last commit of the same key however long ago it was (a pen path) */
+  sticky?: boolean
+  /** Leave auto layout alone this time (a drag in progress inside an auto-layout frame) */
+  noReflow?: boolean
+}
+
+/** The layers ops touch, and the parents they leave or join, for refitting and reflow */
+function touchedBy(before: Drawing, ops: Op[]): Set<string> {
   const ids = new Set<string>()
   for (const op of ops) {
     if (op.type === 'set') ids.add(op.id)
-    if (op.type === 'create') op.nodes.forEach(n => ids.add(n.id))
+    if (op.type === 'create') { op.nodes.forEach(n => ids.add(n.id)); ids.add(op.parent) }
+    if (op.type === 'delete') { const parent = getNode(before, op.id)?.parent; if (parent) ids.add(parent) }
+    if (op.type === 'move') { ids.add(op.id); ids.add(op.parent); const from = getNode(before, op.id)?.parent; if (from) ids.add(from) }
   }
+  return ids
+}
+
+/**
+ * The ops that follow from a change: text layers that size themselves are refitted, then auto
+ * layout reflows; a filled text can rewrap when its width changes, so it goes round again.
+ */
+function consequences(before: Drawing, ops: Op[], reflowToo: boolean): Op[] {
+  const extra: Op[] = []
+  let doc = applyOps(before, ops).doc
+  let touched = touchedBy(before, ops)
+  for (let round = 0; round < 3 && touched.size; round++) {
+    const fit = refitOps(doc, touched)
+    const afterFit = fit.length ? applyOps(doc, fit).doc : doc
+    const flow = reflowToo ? reflow(afterFit, new Set([...touched, ...fit.map(o => (o as { id: string }).id)])) : []
+    if (!fit.length && !flow.length) break
+    extra.push(...fit, ...flow)
+    const next = flow.length ? applyOps(afterFit, flow).doc : afterFit
+    touched = touchedBy(doc, flow)
+    doc = next
+  }
+  return extra
+}
+
+function refitOps(doc: Drawing, ids: Set<string>): Op[] {
   const extra: Op[] = []
   for (const id of ids) {
     const node = getNode(doc, id)
@@ -113,12 +148,11 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
     setAnnouncement(prev => (prev === text ? `${text} ` : text))
   }, [])
 
-  const commit = React.useCallback((ops: Op[], label: string, merge?: string, sticky?: boolean): boolean => {
+  const commit = React.useCallback((ops: Op[], label: string, merge?: string, options: CommitOptions = {}): boolean => {
     if (ops.length === 0) return true
     try {
       setHistory(h => {
-        const after = applyOps(h.doc, ops).doc
-        return commitHistory(h, [...ops, ...refitOps(after, ops)], { label, merge, sticky })
+        return commitHistory(h, [...ops, ...consequences(h.doc, ops, !options.noReflow)], { label, merge, sticky: options.sticky })
       })
       return true
     } catch (err) {
@@ -132,7 +166,7 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
 
   // setHistory's updater runs synchronously for a click, but React may call it later; check the
   // ops up front so a refused edit is reported where it happened.
-  const safeCommit = React.useCallback((ops: Op[], label: string, merge?: string, sticky?: boolean) => {
+  const safeCommit = React.useCallback((ops: Op[], label: string, merge?: string, options?: CommitOptions) => {
     try {
       applyOps(historyRef.current.doc, ops)
     } catch (err) {
@@ -142,7 +176,7 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
       }
       throw err
     }
-    return commit(ops, label, merge, sticky)
+    return commit(ops, label, merge, options)
   }, [commit, onError])
 
   const endGesture = React.useCallback(() => setHistory(h => seal(h)), [])

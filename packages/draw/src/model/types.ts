@@ -49,6 +49,36 @@ export interface NodeA11y {
 }
 
 export type NodeType = 'frame' | 'group' | 'rect' | 'ellipse' | 'path' | 'text' | 'image';
+
+/**
+ * How a layer is sized along one axis inside an auto-layout frame (and, for an
+ * auto-layout frame itself, how it sizes to its content). `hug` fits the
+ * content, `fill` takes the parent's free space, `fixed` keeps its size.
+ */
+export type Sizing = 'fixed' | 'hug' | 'fill';
+
+/**
+ * A frame that lays its children out in a row or column, like CSS flexbox:
+ * the solver (layout/autolayout.ts) places them, and the HTML export writes
+ * the same rules as flex properties.
+ */
+export interface AutoLayout {
+  direction: 'row' | 'column';
+  gap: number;
+  /** Top, right, bottom, left */
+  padding: [number, number, number, number];
+  /** Along the main axis */
+  justify: 'start' | 'center' | 'end' | 'space-between';
+  /** Across it */
+  align: 'start' | 'center' | 'end';
+  /** Rows only: children past the width start a new line */
+  wrap: boolean;
+}
+
+/** The HTML element a frame becomes in an export, so the markup has structure, not just divs */
+export type FrameTag = 'div' | 'section' | 'header' | 'nav' | 'main' | 'footer' | 'aside' | 'article' | 'form' | 'ul' | 'li' | 'button' | 'a';
+/** The HTML element a text layer becomes */
+export type TextTag = 'p' | 'span' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'label' | 'button' | 'a' | 'li';
 export type ContainerType = 'frame' | 'group';
 
 interface NodeBase {
@@ -70,6 +100,10 @@ interface NodeBase {
   fills: Paint[];
   strokes: Stroke[];
   a11y: NodeA11y;
+  /** Sizing inside an auto-layout parent; absent means fixed on both axes */
+  layoutSizing?: { h: Sizing; v: Sizing };
+  /** Placed by its own x and y inside an auto-layout parent, out of the flow */
+  layoutAbsolute?: boolean;
 }
 
 /** Corner radii, top-left, top-right, bottom-right, bottom-left */
@@ -81,6 +115,12 @@ export interface FrameNode extends NodeBase {
   /** Hide what reaches outside the frame */
   clip: boolean;
   radius: Radius;
+  /** Lays its children out; absent means they're placed freely */
+  layout?: AutoLayout;
+  /** The element in an HTML export (div when absent) */
+  tag?: FrameTag;
+  /** The link, when the tag is a */
+  href?: string;
 }
 
 export interface GroupNode extends NodeBase {
@@ -142,6 +182,10 @@ export interface TextNode extends NodeBase {
   letterSpacing: number;
   align: TextAlign;
   sizing: TextSizing;
+  /** The element in an HTML export (p when absent) */
+  tag?: TextTag;
+  /** The link, when the tag is a */
+  href?: string;
 }
 
 export type ImageFit = 'fill' | 'fit' | 'stretch';
@@ -181,4 +225,12 @@ export interface Drawing {
 
 export function isContainer(node: DrawNode): node is ContainerNode {
   return node.type === 'frame' || node.type === 'group';
+}
+
+export const FRAME_TAGS: readonly FrameTag[] = ['div', 'section', 'header', 'nav', 'main', 'footer', 'aside', 'article', 'form', 'ul', 'li', 'button', 'a'];
+export const TEXT_TAGS: readonly TextTag[] = ['p', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'label', 'button', 'a', 'li'];
+
+/** True when the layer is placed by its parent's auto layout */
+export function inFlow(parent: DrawNode | undefined, child: DrawNode): boolean {
+  return !!parent && parent.type === 'frame' && !!parent.layout && child.visible && !child.layoutAbsolute;
 }

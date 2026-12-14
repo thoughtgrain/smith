@@ -1,0 +1,284 @@
+/**
+ * HTML and CSS export: a frame as real markup, so a drawing can become an interface.
+ *
+ * - Auto-layout frames become flexbox (direction, gap, padding, justify, align,
+ *   wrap), and their children's fixed, hug and fill sizing become widths, auto
+ *   sizes and `flex: 1` / `align-self: stretch`.
+ * - Freely placed layers become absolutely positioned inside their frame.
+ * - Each frame and text has an element (`tag`): section, nav, button, h1… so the
+ *   markup has structure. Links take their `href`; buttons get type="button".
+ * - Accessibility comes along: font sizes are rem (they follow the reader's text
+ *   size), images get their label as alt text (empty when decorative), vector
+ *   paths are inline SVG with role="img" and a label or aria-hidden, labelled
+ *   landmarks get aria-label, decorative frames are aria-hidden, and the
+ *   document declares its language.
+ *
+ * Every class name comes from the layer's name, made unique, so the CSS reads
+ * like something written by hand.
+ */
+
+import { getNode } from '../model/tree.ts';
+import { inFlow, type Drawing, type DrawNode, type FrameNode, type Radius, type TextNode } from '../model/types.ts';
+import { pathData, escapeXml } from './svg.ts';
+import { sizingOf } from '../layout/autolayout.ts';
+import { paintCss } from './paint-css.ts';
+
+export interface HtmlExportOptions {
+  /** URL or data URL for an image asset */
+  assetHref?: (asset: string) => string | undefined;
+  /** The document's language (BCP 47) */
+  lang?: string;
+  /** The <title>; defaults to the frame's label or name */
+  title?: string;
+}
+
+export interface HtmlExport {
+  /** A complete page: doctype, head with the styles, and the body */
+  document: string;
+  /** Just the frame's markup */
+  html: string;
+  /** Just the styles */
+  css: string;
+}
+
+const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+const rem = (n: number) => `${Math.round((n / 16) * 10000) / 10000}rem`;
+const esc = escapeXml;
+
+function slug(name: string): string {
+  return (
+    name
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .replace(/^(\d)/, 'l-$1')
+      .slice(0, 40) || 'layer'
+  );
+}
+
+function radius(r: Radius): string | undefined {
+  const list = typeof r === 'number' ? [r] : r;
+  if (list.every(v => v === 0)) return undefined;
+  return list.map(px).join(' ');
+}
+
+function fontStack(family: string): string {
+  const quoted = /^[\w -]+$/.test(family) ? `"${family}"` : '';
+  return [quoted, 'system-ui', 'sans-serif'].filter(Boolean).join(', ');
+}
+
+const JUSTIFY = { start: 'flex-start', center: 'center', end: 'flex-end', 'space-between': 'space-between' } as const;
+const ALIGN = { start: 'flex-start', center: 'center', end: 'flex-end' } as const;
+const FIT = { fill: 'cover', fit: 'contain', stretch: 'fill' } as const;
+
+class Writer {
+  rules: string[] = [];
+  used = new Map<string, number>();
+  constructor(readonly doc: Drawing, readonly options: HtmlExportOptions) {}
+
+  className(node: DrawNode): string {
+    const base = slug(node.name);
+    const n = (this.used.get(base) ?? 0) + 1;
+    this.used.set(base, n);
+    return n === 1 ? base : `${base}-${n}`;
+  }
+
+  rule(cls: string, decls: Record<string, string | undefined>) {
+    const body = Object.entries(decls)
+      .filter(([, v]) => v !== undefined && v !== '')
+      .map(([k, v]) => `  ${k}: ${v};`)
+      .join('\n');
+    if (body) this.rules.push(`.${cls} {\n${body}\n}`);
+  }
+
+  /** Where the layer sits and how big it is, from its parent's point of view */
+  placement(node: DrawNode, parent: DrawNode | undefined, root: boolean): Record<string, string | undefined> {
+    const d: Record<string, string | undefined> = {};
+    const autoW = node.type === 'text' && node.sizing === 'auto-width';
+    const autoH = node.type === 'text' && node.sizing !== 'fixed';
+    const hugW = (node.type === 'frame' && !!node.layout && sizingOf(node, 'h') === 'hug') || autoW;
+    const hugH = (node.type === 'frame' && !!node.layout && sizingOf(node, 'v') === 'hug') || autoH;
+    if (root) {
+      d.position = 'relative';
+      if (!hugW) d.width = px(node.width);
+      if (!hugH) d['min-height'] = px(node.height);
+    } else if (parent && inFlow(parent, node)) {
+      const L = (parent as FrameNode).layout!;
+      const row = L.direction === 'row';
+      const [mainAxis, crossAxis] = row ? (['h', 'v'] as const) : (['v', 'h'] as const);
+      const mainProp = row ? 'width' : 'height';
+      const crossProp = row ? 'height' : 'width';
+      const mainSize = row ? node.width : node.height;
+      const crossSize = row ? node.height : node.width;
+      const mainHug = row ? hugW : hugH;
+      const crossHug = row ? hugH : hugW;
+      if (sizingOf(node, mainAxis) === 'fill') {
+        d.flex = '1 1 0';
+        d[row ? 'min-width' : 'min-height'] = '0';
+      } else {
+        d['flex-shrink'] = '0';
+        if (!mainHug) d[mainProp] = px(mainSize);
+      }
+      if (sizingOf(node, crossAxis) === 'fill') d['align-self'] = 'stretch';
+      else if (!crossHug) d[crossProp] = px(crossSize);
+      if (node.type === 'frame' || node.type === 'group') d.position = 'relative';
+    } else {
+      d.position = 'absolute';
+      d.left = px(node.x);
+      d.top = px(node.y);
+      d.width = hugW ? (autoW ? undefined : 'max-content') : px(node.width);
+      d.height = hugH ? undefined : px(node.height);
+    }
+    if (node.rotation) {
+      d.transform = `rotate(${Math.round(node.rotation * 100) / 100}deg)`;
+      d['transform-origin'] = 'center';
+    }
+    if (node.opacity < 1) d.opacity = String(Math.round(node.opacity * 1000) / 1000);
+    return d;
+  }
+
+  box(node: DrawNode): Record<string, string | undefined> {
+    const d: Record<string, string | undefined> = {};
+    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background'));
+    const stroke = node.type !== 'path' && node.type !== 'text' ? node.strokes.find(s => s.width > 0) : undefined;
+    if (stroke) {
+      // A centred stroke, like the canvas draws it: an outline pulled half its width inside
+      const color = paintCss([stroke.paint], 'color').color;
+      d.outline = `${px(stroke.width)} ${stroke.dash.length ? 'dashed' : 'solid'} ${color}`;
+      d['outline-offset'] = px(-stroke.width / 2);
+    }
+    if (node.type === 'frame' || node.type === 'rect') d['border-radius'] = radius(node.radius);
+    if (node.type === 'ellipse') d['border-radius'] = '50%';
+    if (node.type === 'frame' && node.clip) d.overflow = 'hidden';
+    return d;
+  }
+
+  node(id: string, parent: DrawNode | undefined, root = false, indent = ''): string {
+    const node = getNode(this.doc, id);
+    if (!node || !node.visible) return '';
+    const cls = this.className(node);
+    const decls = { ...this.placement(node, parent, root), ...this.box(node) };
+    const a11y = node.a11y;
+    const hidden = a11y.decorative ? ' aria-hidden="true"' : '';
+
+    switch (node.type) {
+      case 'frame':
+      case 'group': {
+        const tag = node.type === 'frame' ? node.tag ?? 'div' : 'div';
+        if (node.type === 'frame' && node.layout) {
+          const L = node.layout;
+          Object.assign(decls, {
+            display: 'flex',
+            'flex-direction': L.direction,
+            'flex-wrap': L.wrap ? 'wrap' : undefined,
+            gap: L.gap ? px(L.gap) : undefined,
+            padding: L.padding.some(p => p) ? L.padding.map(px).join(' ') : undefined,
+            'justify-content': L.justify === 'start' ? undefined : JUSTIFY[L.justify],
+            'align-items': ALIGN[L.align],
+          });
+        } else if (!decls.position || decls.position === 'relative') {
+          decls.position = 'relative';
+        }
+        this.rule(cls, decls);
+        const landmark = ['section', 'nav', 'aside', 'form', 'main', 'header', 'footer', 'article'].includes(tag);
+        const label = !a11y.decorative && a11y.label && (landmark || tag === 'button' || tag === 'a') ? ` aria-label="${esc(a11y.label)}"` : '';
+        const extra = tag === 'button' ? ' type="button"' : tag === 'a' ? ` href="${esc((node as FrameNode).href ?? '#')}"` : '';
+        const kids = node.children.map(c => this.node(c, node, false, `${indent}  `)).filter(Boolean).join('\n');
+        return `${indent}<${tag} class="${cls}"${extra}${label}${hidden}>${kids ? `\n${kids}\n${indent}` : ''}</${tag}>`;
+      }
+      case 'text': {
+        const t = node as TextNode;
+        const tag = t.tag ?? 'p';
+        const fill = t.fills[0];
+        Object.assign(decls, {
+          margin: '0',
+          'font-family': fontStack(t.fontFamily),
+          'font-size': rem(t.fontSize),
+          'font-weight': t.fontWeight === 400 ? undefined : String(t.fontWeight),
+          'font-style': t.italic ? 'italic' : undefined,
+          'line-height': String(t.lineHeight),
+          'letter-spacing': t.letterSpacing ? px(t.letterSpacing) : undefined,
+          'text-align': t.align === 'left' ? undefined : t.align,
+          'white-space': t.sizing === 'auto-width' ? 'pre' : 'pre-wrap',
+          color: fill ? paintCss([fill], 'color').color : undefined,
+        });
+        this.rule(cls, decls);
+        const extra = tag === 'button' ? ' type="button"' : tag === 'a' ? ` href="${esc(t.href ?? '#')}"` : '';
+        const text = t.text.split('\n').map(esc).join('<br>');
+        return `${indent}<${tag} class="${cls}"${extra}${hidden}>${text}</${tag}>`;
+      }
+      case 'image': {
+        decls['object-fit'] = FIT[node.fit];
+        decls.display = 'block';
+        this.rule(cls, decls);
+        const src = this.options.assetHref?.(node.asset) ?? `assets/${node.asset}`;
+        const alt = a11y.decorative ? '' : a11y.label?.trim() || node.name;
+        return `${indent}<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" width="${Math.round(node.width)}" height="${Math.round(node.height)}">`;
+      }
+      case 'path':
+      case 'rect':
+      case 'ellipse': {
+        if (node.type !== 'path') {
+          this.rule(cls, decls);
+          const name = !a11y.decorative && a11y.label ? ` role="img" aria-label="${esc(a11y.label)}"` : ' aria-hidden="true"';
+          return `${indent}<div class="${cls}"${name}></div>`;
+        }
+        this.rule(cls, decls);
+        const d = pathData(node);
+        const fill = node.fills[0] ? paintCss([node.fills[0]], 'color').color : 'none';
+        const s = node.strokes.find(x => x.width > 0);
+        const stroke = s ? ` stroke="${paintCss([s.paint], 'color').color}" stroke-width="${s.width}" stroke-linecap="${s.cap}" stroke-linejoin="${s.join}"` : '';
+        const name = !a11y.decorative && a11y.label ? ` role="img" aria-label="${esc(a11y.label)}"` : ' aria-hidden="true" focusable="false"';
+        const w = Math.max(node.width, 0.01);
+        const h = Math.max(node.height, 0.01);
+        return `${indent}<svg class="${cls}" viewBox="0 0 ${w} ${h}" overflow="visible"${name}><path d="${d}" fill="${fill}" fill-rule="${node.fillRule}"${stroke}/></svg>`;
+      }
+    }
+  }
+}
+
+const RESET = `*, *::before, *::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+a {
+  color: inherit;
+}`;
+
+export function exportHtml(doc: Drawing, frameId: string, options: HtmlExportOptions = {}): HtmlExport {
+  const node = getNode(doc, frameId);
+  if (!node) throw new Error(`No layer ${frameId}`);
+  const w = new Writer(doc, options);
+  const html = w.node(frameId, undefined, true);
+  const css = [RESET, ...w.rules].join('\n\n');
+  const title = options.title ?? (node.a11y.label?.trim() || node.name);
+  const document = `<!doctype html>
+<html lang="${esc(options.lang ?? 'en')}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<style>
+${css}
+</style>
+</head>
+<body>
+${html}
+</body>
+</html>
+`;
+  return { document, html, css };
+}
+

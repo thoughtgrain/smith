@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Glyph } from '@craft-agent/ui'
 import {
-  copyLayers, deleteLayers, duplicate, getNode, getPage, group, make, pasteClip, reorder, topmostOf, ungroup,
+  applyOps, autoLayoutFor, copyLayers, deleteLayers, duplicate, frameAround, getNode, getPage, group, make, pasteClip, reorder, topmostOf, ungroup,
   type Clip, type Drawing, type Order,
 } from '@craft-agent/draw'
 import { useNavigation } from '@/contexts/NavigationContext'
@@ -98,6 +98,7 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
       const order: Order = e.shiftKey ? (up ? 'front' : 'back') : (up ? 'forward' : 'backward')
       if (commit(reorder(doc, ids, order), t('draw.action.order'))) announce(t(`draw.order.${order}Done`))
     })
+    if (!mod && !e.altKey && e.shiftKey && key === 'a') return run(toggleAutoLayout)
     if (mod && e.shiftKey && key === 'h') return run(() => toggleFlag('visible'))
     if (mod && e.shiftKey && key === 'l') return run(() => toggleFlag('locked'))
   }
@@ -107,6 +108,27 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     const value = !nodes.every(n => n[flag])
     commit(nodes.map(n => ({ type: 'set' as const, id: n.id, props: { [flag]: value } })), flag === 'visible' ? t('draw.action.visibility') : t('draw.action.lock'))
     announce(t(flag === 'visible' ? (value ? 'draw.editor.shown' : 'draw.editor.hidden') : (value ? 'draw.editor.locked' : 'draw.editor.unlocked'), { count: nodes.length }))
+  }
+
+  /** Shift-A: auto layout on a frame (or off again), or a new auto-layout frame around the selection */
+  function toggleAutoLayout() {
+    const ids = topmostOf(doc, selection)
+    const only = ids.length === 1 ? getNode(doc, ids[0]!) : undefined
+    if (only?.type === 'frame' && only.layout) {
+      if (commit([{ type: 'set', id: only.id, props: { layout: undefined } }], t('draw.action.autoLayout'))) announce(t('draw.editor.autoLayoutOff', { name: only.name }))
+      return
+    }
+    if (only?.type === 'frame') {
+      if (commit(autoLayoutFor(doc, only.id), t('draw.action.autoLayout'))) announce(t('draw.editor.autoLayoutOn', { name: only.name }))
+      return
+    }
+    const wrapped = frameAround(doc, ids, t('draw.layer.frameN', { n: Object.values(doc.nodes).filter(n => n.type === 'frame').length + 1 }))
+    if (!wrapped) return
+    const after = applyOps(doc, wrapped.ops).doc
+    if (commit([...wrapped.ops, ...autoLayoutFor(after, wrapped.id)], t('draw.action.autoLayout'))) {
+      select([wrapped.id])
+      announce(t('draw.editor.autoLayoutWrapped', { count: ids.length }))
+    }
   }
 
   function selectAll() {

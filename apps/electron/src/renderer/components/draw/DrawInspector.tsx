@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import type { DrawingEditor } from './useDrawingEditor'
 import { TYPE_GLYPH } from './DrawLayers'
 import { BooleanButtons, ExportSection } from './DrawActions'
+import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -226,6 +227,9 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
         )}
       </Section>
 
+      {one?.type === 'frame' && <AutoLayoutSection editor={editor} frame={one} />}
+      {one && <SizingSection editor={editor} node={one} />}
+
       <Section title={t('draw.inspector.appearance')}>
         <Row label={t('draw.inspector.opacity')}>
           <NumberField label={t('draw.inspector.opacity')} min={0} max={100} suffix="%" value={one ? Math.round(one.opacity * 100) : null}
@@ -266,6 +270,7 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
       )}
 
       {one && <A11ySection editor={editor} node={one} />}
+      {(one?.type === 'frame' || one?.type === 'text') && <ElementSection editor={editor} node={one} />}
       <ExportSection editor={editor} ids={ids} />
     </div>
   )

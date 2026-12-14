@@ -15,3 +15,6 @@ export * from './geometry/path.ts';
 export * from './geometry/boolean.ts';
 export * from './export/svg.ts';
 export * from './a11y/checks.ts';
+export * from './layout/autolayout.ts';
+export * from './export/html.ts';
+export * from './export/paint-css.ts';

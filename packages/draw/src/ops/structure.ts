@@ -232,3 +232,18 @@ export function pasteClip(doc: Drawing, clip: Clip, parentId: string, offset = 0
   }
   return { ops, ids };
 }
+
+/**
+ * Wraps layers in a new frame sized to fit them (like group, but a frame, so it
+ * can take auto layout and become an element of its own in an export).
+ */
+export function frameAround(doc: Drawing, ids: readonly string[], name: string, newId: IdGen = randomId): { ops: Op[]; id: string } | undefined {
+  const g = group(doc, ids, newId);
+  if (!g) return undefined;
+  const ops = g.ops.map(op => {
+    if (op.type !== 'create' || op.nodes[0]!.id !== g.id) return op;
+    const n = op.nodes[0]!;
+    return { ...op, nodes: [{ ...n, type: 'frame', name, clip: false, radius: 0, fills: [] } as DrawNode] } as Op;
+  });
+  return { ops, id: g.id };
+}

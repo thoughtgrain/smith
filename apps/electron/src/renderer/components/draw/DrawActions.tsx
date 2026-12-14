@@ -13,7 +13,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Glyph } from '@craft-agent/ui'
-import { booleanShapes, checkDrawing, exportSvg, getNode, isShape, subtree, type BooleanOp, type Drawing, type TextNode } from '@craft-agent/draw'
+import { booleanShapes, checkDrawing, exportHtml, exportSvg, getNode, isShape, subtree, type BooleanOp, type Drawing, type TextNode } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import type { DrawingEditor } from './useDrawingEditor'
 import { layoutText } from './text-layout'
@@ -105,9 +105,16 @@ export function ExportSection({ editor, ids }: { editor: DrawingEditor; ids: str
   const issues = React.useMemo(() => (id ? checkDrawing(doc).filter(i => subtree(doc, id).some(n => n.id === i.id)) : []), [doc, id])
   if (!node || !id) return null
 
-  const exportAs = async (kind: 'svg' | 'png') => {
+  const html = () => exportHtml(doc, id, { assetHref: a => assets[a], lang: document.documentElement.lang || 'en' })
+
+  const exportAs = async (kind: 'svg' | 'png' | 'html') => {
     setBusy(true)
     try {
+      if (kind === 'html') {
+        download(new Blob([html().document], { type: 'text/html' }), fileName(node.name, 'html'))
+        announce(t('draw.export.done', { name: node.name, kind: 'HTML' }))
+        return
+      }
       const svg = svgFor(doc, id, assets)
       if (kind === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), fileName(node.name, 'svg'))
       else download(await svgToPng(svg, scale), fileName(node.name, 'png'))
@@ -119,11 +126,13 @@ export function ExportSection({ editor, ids }: { editor: DrawingEditor; ids: str
     }
   }
 
-  const copy = async () => {
+  const copy = async (what: 'svg' | 'html' | 'css' = 'svg') => {
     try {
-      await navigator.clipboard.writeText(svgFor(doc, id, assets))
-      toast(t('draw.export.copied'))
-      announce(t('draw.export.copied'))
+      const text = what === 'svg' ? svgFor(doc, id, assets) : what === 'html' ? html().html : html().css
+      await navigator.clipboard.writeText(text)
+      const message = t(`draw.export.copied${what === 'svg' ? '' : what === 'html' ? 'Html' : 'Css'}`)
+      toast(message)
+      announce(message)
     } catch (err) {
       toast.error(t('draw.export.failed'), { description: err instanceof Error ? err.message : String(err) })
     }
@@ -152,10 +161,23 @@ export function ExportSection({ editor, ids }: { editor: DrawingEditor; ids: str
             {[1, 2, 3].map(s => <option key={s} value={s}>{s}×</option>)}
           </select>
         </label>
-        <Button type="button" size="sm" variant="ghost" onClick={copy}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => copy('svg')}>
           <Glyph name="copy" className="size-3.5" /> {t('draw.export.copySvg')}
         </Button>
       </div>
+      {node.type === 'frame' && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => exportAs('html')}>
+            <Glyph name="download" className="size-3.5" /> {t('draw.export.html')}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => copy('html')}>
+            <Glyph name="code" className="size-3.5" /> {t('draw.export.copyHtml')}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => copy('css')}>
+            <Glyph name="code" className="size-3.5" /> {t('draw.export.copyCss')}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }
