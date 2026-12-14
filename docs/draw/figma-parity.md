@@ -15,7 +15,7 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Rulers and dragged-out guides | Build | 3 | |
 | Pixel grid and snap to pixel | Part | 3 | Snaps to whole pixels; no drawn grid at high zoom |
 | Smart guides while moving | Have | | |
-| Measure distances (Option hover) | Build | 3 | |
+| Measure distances (Option hover) | Have | | Redlines from the selection to the layer under the pointer; always on in Dev Mode |
 | Spacing handles between selected layers (smart selection) | Build | 4 | |
 | Minimap | Skip | | Figma doesn't have one either |
 | Outline mode (Cmd-Y) | Build | 3 | |
@@ -37,10 +37,10 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Feature | Draw | Order | Note |
 |---|---|---|---|
 | Frame, rectangle, ellipse, line, text, image | Have | | |
-| Polygon and star tools | Build | 3 | |
-| Arrow (line with arrowhead ends) | Build | 3 | Stroke caps: arrow, triangle, circle, diamond |
+| Polygon and star tools | Part | 3 | In the shape menu; they make editable paths, so sides and points aren't settings yet |
+| Arrow (line with arrowhead ends) | Part | 3 | Shift-L draws a line with an open head; end caps as a stroke setting still to do |
 | Pen, curves, vector networks, bend tool | Have | | Network edits, branches, fills per area |
-| Pencil (freehand) | Build | 5 | |
+| Pencil (freehand) | Have | | Shift-P; the stroke is simplified and smoothed into an editable path |
 | Boolean operations | Have | | Union, subtract, intersect, exclude |
 | Flatten, outline stroke | Build | 3 | |
 | Corner radius, per corner | Have | | |
@@ -132,7 +132,7 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Export JPG, PDF | Build | 3 | |
 | Per-layer export settings (several formats and suffixes) | Build | 3 | |
 | Copy as PNG, SVG, CSS | Part | 2 | SVG, HTML and CSS; PNG to the clipboard added |
-| Dev Mode: inspect a layer's CSS, spacing and assets | Part | 2 | The Code tab shows the selected layer's HTML and CSS with copy; spacing redlines still to do |
+| Dev Mode: inspect a layer's CSS, spacing and assets | Have | | Shift-D: read-only canvas with redlines, and an Inspect panel (box model, layout, type, colours, the layer's own CSS, full HTML and CSS, export) |
 | Code Connect, Dev Mode plugins | Skip | | Workbench takes a frame to code |
 
 ## Collaboration and files

@@ -14,7 +14,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph, type GlyphName } from '@craft-agent/ui'
 import {
   applyOps, autoLayoutFor, copyLayers, deleteLayers, duplicate, frameAround, getNode, getPage, group, make, pasteClip, reorder, topmostOf, ungroup,
   type Clip, type Drawing, type Order,
@@ -22,32 +22,50 @@ import {
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { isMac } from '@/lib/platform'
 import { DrawCanvas, type CanvasZoom } from './DrawCanvas'
 import { DrawInspector } from './DrawInspector'
 import { DrawAIPanel } from './DrawAIPanel'
-import { DrawCodePanel } from './DrawCodePanel'
+import { DrawInspectPanel } from './DrawInspectPanel'
 import { DrawLayers, DrawPages } from './DrawLayers'
 import { importImage } from './DrawActions'
 import { useDrawingEditor, type Tool } from './useDrawingEditor'
 import { toPage } from './gestures'
 
-const TOOLS = [
-  { id: 'select', glyph: 'pointer', key: 'V' },
-  { id: 'hand', glyph: 'hand', key: 'H' },
-  { id: 'frame', glyph: 'frame', key: 'F' },
-  { id: 'rect', glyph: 'square', key: 'R' },
-  { id: 'ellipse', glyph: 'circle', key: 'O' },
-  { id: 'line', glyph: 'line', key: 'L' },
-  { id: 'pen', glyph: 'pen-nib', key: 'P' },
-  { id: 'text', glyph: 'text', key: 'T' },
-] as const satisfies readonly { id: Tool; glyph: string; key: string }[]
+interface ToolDef { id: Tool; glyph: GlyphName; key?: string }
+
+/**
+ * The tools in Figma's groups. A group with more than one tool shows the last one used and opens
+ * a menu of the rest; one with a single tool is a plain button.
+ */
+const TOOL_GROUPS: { id: string; tools: ToolDef[] }[] = [
+  { id: 'move', tools: [{ id: 'select', glyph: 'pointer', key: 'V' }, { id: 'hand', glyph: 'hand', key: 'H' }] },
+  { id: 'frame', tools: [{ id: 'frame', glyph: 'frame', key: 'F' }] },
+  {
+    id: 'shape',
+    tools: [
+      { id: 'rect', glyph: 'square', key: 'R' },
+      { id: 'line', glyph: 'line', key: 'L' },
+      { id: 'arrow', glyph: 'arrow-line', key: '⇧L' },
+      { id: 'ellipse', glyph: 'circle', key: 'O' },
+      { id: 'polygon', glyph: 'polygon' },
+      { id: 'star', glyph: 'star' },
+    ],
+  },
+  { id: 'vector', tools: [{ id: 'pen', glyph: 'pen-nib', key: 'P' }, { id: 'pencil', glyph: 'pen', key: '⇧P' }] },
+  { id: 'text', tools: [{ id: 'text', glyph: 'text', key: 'T' }] },
+]
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp'
 
-const PANELS = ['design', 'ai', 'code'] as const
-type Panel = (typeof PANELS)[number]
+type Panel = 'design' | 'inspect' | 'ai'
+/** Design Mode edits; Dev Mode (Shift-D) inspects and measures, and never changes the drawing */
+const DESIGN_PANELS: Panel[] = ['design', 'ai']
+const DEV_PANELS: Panel[] = ['inspect', 'ai']
 
 const IS_MAC = isMac
 
@@ -89,6 +107,10 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
   const toolbar = React.useRef<HTMLDivElement>(null)
   const viewbar = React.useRef<HTMLDivElement>(null)
   const [panel, setPanel] = React.useState<Panel>('design')
+  const [devMode, setDevMode] = React.useState(false)
+  const PANELS = devMode ? DEV_PANELS : DESIGN_PANELS
+  // The tool each group shows on its button: the one last picked from it
+  const [groupPick, setGroupPick] = React.useState<Record<string, Tool>>({})
   const [name, setName] = React.useState(doc.name)
   React.useEffect(() => setName(doc.name), [doc.name])
 
@@ -97,11 +119,15 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     if (isTyping(e.target)) return
     const mod = e.metaKey || e.ctrlKey
     const key = e.key.toLowerCase()
+    if (!mod && !e.altKey && e.shiftKey && key === 'd') { e.preventDefault(); toggleDevMode(); return }
+    if (mod && e.shiftKey && key === 'k' && !devMode) { e.preventDefault(); fileInput.current?.click(); return }
     const ids = topmostOf(doc, selection)
     const run = (fn: () => void) => { e.preventDefault(); fn() }
-    if (mod && key === 'z') return run(() => (e.shiftKey ? editor.redo() : editor.undo()))
-    if (mod && key === 'y') return run(editor.redo)
+    if (mod && key === 'z' && !devMode) return run(() => (e.shiftKey ? editor.redo() : editor.undo()))
+    if (mod && key === 'y' && !devMode) return run(editor.redo)
     if (mod && key === 'a') return run(selectAll)
+    // Dev Mode reads only: undo, redo and every editing key stop here (copy still works through onCopy)
+    if (devMode) return
     const gridKey = IS_MAC ? e.ctrlKey && !e.metaKey && !e.shiftKey && key === 'g' : e.ctrlKey && e.shiftKey && e.code === 'Digit4'
     if (gridKey) return run(toggleGrids)
     if (!ids.length) return
@@ -158,6 +184,21 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     }
   }
 
+  function toggleDevMode() {
+    const next = !devMode
+    setDevMode(next)
+    setPanel(p => (p === 'ai' ? p : next ? 'inspect' : 'design'))
+    if (next) { setTool('select'); setPointEdit(null) }
+    announce(t(next ? 'draw.dev.on' : 'draw.dev.off'))
+  }
+
+  function pickTool(id: Tool, group?: string) {
+    if (group) setGroupPick(g => ({ ...g, [group]: id }))
+    setTool(id)
+    // After the menu closes (it would otherwise put focus back on its button)
+    requestAnimationFrame(() => document.getElementById('draw-canvas-host')?.querySelector<HTMLElement>('[role="group"]')?.focus())
+  }
+
   function toggleGrids() {
     const next = !editor.showGrids
     editor.setShowGrids(next)
@@ -189,12 +230,12 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
     e.preventDefault()
     const clip = copyLayers(doc, selection)
     e.clipboardData.setData('text/plain', JSON.stringify(clip))
-    if (cut && commit(deleteLayers(doc, selection), t('draw.action.cut'))) select([])
+    if (cut && !devMode && commit(deleteLayers(doc, selection), t('draw.action.cut'))) select([])
     announce(t(cut ? 'draw.editor.cut' : 'draw.editor.copied', { count: clip.nodes.length }))
   }
 
   async function onPaste(e: React.ClipboardEvent) {
-    if (isTyping(e.target)) return
+    if (isTyping(e.target) || devMode) return
     const file = Array.from(e.clipboardData.files).find(f => IMAGE_TYPES.includes(f.type))
     if (file) {
       e.preventDefault()
@@ -240,6 +281,7 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
   }
 
   function onDrop(e: React.DragEvent) {
+    if (devMode) return
     const file = Array.from(e.dataTransfer.files).find(f => IMAGE_TYPES.includes(f.type))
     if (!file) return
     e.preventDefault()
@@ -279,6 +321,11 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
           onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
           className="h-8 w-56 min-w-0 rounded-md bg-transparent px-2 text-label-lg font-semibold outline-none hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-focus"
         />
+        {devMode && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-focus px-2 py-0.5 text-label-sm font-semibold">
+            <Glyph name="code" className="size-3.5" />{t('draw.dev.badge')}
+          </span>
+        )}
         <p role="status" className={cn('flex shrink-0 items-center gap-1 text-label-sm', editor.saveState === 'conflict' || editor.saveState === 'error' ? 'text-destructive' : 'text-tertiary')}>
           {(editor.saveState === 'conflict' || editor.saveState === 'error') && <Glyph name="warning" className="size-3.5" />}
           {saveLabel}
@@ -320,7 +367,7 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
           <DrawLayers editor={editor} />
         </aside>
         <div id="draw-canvas-host" className="relative min-w-0 flex-1" onDragOver={e => { if (Array.from(e.dataTransfer.items).some(i => i.kind === 'file')) e.preventDefault() }} onDrop={onDrop}>
-          <DrawCanvas editor={editor} zoomRef={zoom} pointEdit={pointEdit} setPointEdit={setPointEdit} onCreated={() => undefined} />
+          <DrawCanvas editor={editor} zoomRef={zoom} pointEdit={pointEdit} setPointEdit={setPointEdit} onCreated={() => undefined} inspect={devMode} />
 
           {/* The tools float at the foot of the canvas, as in Figma's UI3, so the canvas gets the full height */}
           <div
@@ -330,39 +377,85 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
             onKeyDown={e => rovingKeys(e, toolbar.current)}
             className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-subtle bg-background p-1 shadow-elev-3"
           >
-            {TOOLS.map((tl, i) => (
-              <Button
-                key={tl.id}
-                type="button"
-                variant={tool === tl.id ? 'secondary' : 'ghost'}
-                size="sm"
-                tabIndex={i === 0 ? 0 : -1}
-                aria-pressed={tool === tl.id}
-                aria-keyshortcuts={tl.key}
-                aria-label={t(`draw.tool.${tl.id}`)}
-                title={`${t(`draw.tool.${tl.id}`)} (${tl.key})`}
-                onClick={() => { setTool(tl.id); document.getElementById('draw-canvas-host')?.querySelector<HTMLElement>('[role="group"]')?.focus() }}
-                className={cn('size-9 p-0', tool === tl.id && 'bg-fill-selected')}
-              >
-                <Glyph name={tl.glyph} className="size-4" />
-              </Button>
-            ))}
-            {divider}
-            <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" aria-label={t('draw.tool.image')} title={t('draw.tool.image')} onClick={() => fileInput.current?.click()}>
-              <Glyph name="image" className="size-4" />
-            </Button>
-            {divider}
-            <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" disabled={!editor.canUndo} aria-label={t('draw.editor.undo')} title={`${t('draw.editor.undo')} (${IS_MAC ? '⌘Z' : 'Ctrl+Z'})`} onClick={editor.undo}>
-              <Glyph name="undo" className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" disabled={!editor.canRedo} aria-label={t('draw.editor.redo')} title={`${t('draw.editor.redo')} (${IS_MAC ? '⇧⌘Z' : 'Ctrl+Y'})`} onClick={editor.redo}>
-              <Glyph name="redo" className="size-4" />
-            </Button>
+            {(devMode ? TOOL_GROUPS.slice(0, 1) : TOOL_GROUPS).map((g, gi) => {
+              const active = g.tools.some(x => x.id === tool)
+              const shown = g.tools.find(x => x.id === tool) ?? g.tools.find(x => x.id === groupPick[g.id]) ?? g.tools[0]!
+              return (
+                <div key={g.id} className="flex items-center">
+                  <Button
+                    type="button"
+                    variant={active ? 'secondary' : 'ghost'}
+                    size="sm"
+                    tabIndex={gi === 0 ? 0 : -1}
+                    aria-pressed={tool === shown.id}
+                    aria-keyshortcuts={shown.key?.replace('⇧', 'Shift+')}
+                    aria-label={t(`draw.tool.${shown.id}`)}
+                    title={shown.key ? `${t(`draw.tool.${shown.id}`)} (${shown.key})` : t(`draw.tool.${shown.id}`)}
+                    onClick={() => pickTool(shown.id, g.id)}
+                    className={cn('size-9 p-0', active && 'bg-fill-selected')}
+                  >
+                    <Glyph name={shown.glyph} className="size-4" />
+                  </Button>
+                  {g.tools.length > 1 && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="h-9 w-6 p-0" aria-label={t(`draw.toolGroup.${g.id}`)} title={t(`draw.toolGroup.${g.id}`)}>
+                          <Glyph name="chevron-down" className="size-3" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent side="top" align="start" sideOffset={10} className="min-w-52"
+                        // Picking a tool sends focus to the canvas (pickTool), so the tool's keys work at once;
+                        // only Escape (nothing picked) returns it to the menu button
+                        onCloseAutoFocus={e => { if (document.activeElement?.closest('#draw-canvas-host')) e.preventDefault() }}>
+                        <DropdownMenuRadioGroup value={active ? tool : ''} onValueChange={v => pickTool(v as Tool, g.id)}>
+                          {g.tools.map(x => (
+                            <DropdownMenuRadioItem key={x.id} value={x.id} className="gap-2">
+                              <Glyph name={x.glyph} className="size-4" />
+                              {t(`draw.tool.${x.id}`)}
+                              {x.key && <DropdownMenuShortcut>{x.key}</DropdownMenuShortcut>}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                        {g.id === 'shape' && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="gap-2" onSelect={() => fileInput.current?.click()}>
+                              <Glyph name="image" className="size-4" />
+                              {t('draw.tool.image')}
+                              <DropdownMenuShortcut>{IS_MAC ? '⇧⌘K' : 'Ctrl+Shift+K'}</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+              )
+            })}
+            {!devMode && (
+              <>
+                {divider}
+                <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" disabled={!editor.canUndo} aria-label={t('draw.editor.undo')} title={`${t('draw.editor.undo')} (${IS_MAC ? '⌘Z' : 'Ctrl+Z'})`} onClick={editor.undo}>
+                  <Glyph name="undo" className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="sm" tabIndex={-1} className="size-9 p-0" disabled={!editor.canRedo} aria-label={t('draw.editor.redo')} title={`${t('draw.editor.redo')} (${IS_MAC ? '⇧⌘Z' : 'Ctrl+Y'})`} onClick={editor.redo}>
+                  <Glyph name="redo" className="size-4" />
+                </Button>
+              </>
+            )}
             {divider}
             <Button type="button" variant="ghost" size="sm" tabIndex={-1} aria-pressed={panel === 'ai'}
               className={cn('h-9 gap-1.5 px-2.5', panel === 'ai' && 'bg-fill-selected')} onClick={() => { setPanel('ai'); requestAnimationFrame(() => document.getElementById('draw-ai-prompt')?.focus()) }}>
               <Glyph name="spark" className="size-4" />
               <span className="text-label-sm">{t('draw.panel.askClaude')}</span>
+            </Button>
+            {divider}
+            {/* Dev Mode, as in Figma: a switch at the end of the toolbar (Shift-D) */}
+            <Button type="button" variant="ghost" size="sm" tabIndex={-1} aria-pressed={devMode} aria-keyshortcuts="Shift+D" title={`${t('draw.dev.toggle')} (⇧D)`}
+              onClick={toggleDevMode}
+              className={cn('h-9 gap-1.5 px-2.5', devMode && 'bg-fill-selected font-semibold ring-1 ring-inset ring-focus')}>
+              <Glyph name="code" className="size-4" />
+              <span className="text-label-sm">{t('draw.dev.toggle')}</span>
             </Button>
           </div>
         </div>
@@ -392,7 +485,7 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
               {/* The AI panel stays mounted so a running ask keeps its history while you switch tabs */}
               {p === 'design' && panel === 'design' && <DrawInspector editor={editor} />}
               {p === 'ai' && <DrawAIPanel editor={editor} workspaceId={workspaceId} slug={slug} />}
-              {p === 'code' && panel === 'code' && <DrawCodePanel editor={editor} />}
+              {p === 'inspect' && panel === 'inspect' && <DrawInspectPanel editor={editor} />}
             </div>
           ))}
         </aside>

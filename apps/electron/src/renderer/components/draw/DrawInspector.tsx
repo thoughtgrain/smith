@@ -139,7 +139,8 @@ export function ColorField({ label, paint, onChange }: { label: string; paint: S
 
 function Row({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
-    <div className={cn('grid items-center gap-2', label ? 'grid-cols-[88px_1fr]' : 'grid-cols-2')}>
+    // Selects size to their longest option, so they're held to the column instead of pushing past it
+    <div className={cn('grid items-center gap-2 [&>select]:w-full [&>select]:min-w-0', label ? 'grid-cols-[88px_minmax(0,1fr)]' : 'grid-cols-2')}>
       {label && <span className="text-label text-secondary">{label}</span>}
       {children}
     </div>

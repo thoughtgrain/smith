@@ -18,7 +18,10 @@ import {
 } from '@craft-agent/draw'
 import { fittedSize } from './text-layout'
 
-export type Tool = 'select' | 'hand' | 'frame' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text'
+export type Tool = 'select' | 'hand' | 'frame' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'polygon' | 'star' | 'pen' | 'pencil' | 'text'
+
+/** Tools that make a layer from a drag (or a click, at a default size) */
+export type ShapeTool = Exclude<Tool, 'select' | 'hand' | 'pen' | 'pencil'>
 export type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error'
 
 export interface Viewport {

@@ -20,12 +20,12 @@ import {
   addEdge, addVertex, edgeNear, edgesBetween, faceAt, faces, handleOf, isSmoothVertex, moveVertices, networkFromSubpaths,
   afterNewEdge, isFaceFilled, removeVertices, sameLoop, setFaceFilled, setHandle, splitEdge, toggleSmooth,
   type Drawing, type EdgeEndName, type Face, type Guide, type Handle, type NodeProps, type Op, type PathNode, type TextNode, type Vec,
-  type VectorNetwork,
+  type VectorNetwork, arrowSubpaths, freehandSubpath, measureBetween, polygonPoints, starPoints, worldBounds,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
 import { HANDLE_DRAWN, HANDLE_REACH, ROTATE_REACH, deeperPick, hitAt, pickFromHit, toPage, toScreen } from './gestures'
 import { cssFont } from './text-layout'
-import type { DrawingEditor, Tool } from './useDrawingEditor'
+import type { DrawingEditor, ShapeTool, Tool } from './useDrawingEditor'
 import { describeLayer } from './describe'
 import { distance, faceBox, linesAt, screenPoints } from './vector-edit'
 
@@ -33,6 +33,11 @@ const SNAP_PX = 6
 const DRAG_START_PX = 3
 /** How close the pen has to come to a point or line of its path to join it, in screen pixels */
 const PEN_JOIN_PX = 8
+/** How far a pencil stroke may stray from the line it's simplified to, in screen pixels */
+const PENCIL_TOLERANCE_PX = 1.5
+/** Default sides and points for the polygon and star tools, as in Figma */
+const POLYGON_SIDES = 3
+const STAR_POINTS = 5
 
 type Gesture =
   | { kind: 'pan'; start: Vec; origin: { x: number; y: number } }
@@ -40,7 +45,9 @@ type Gesture =
   | { kind: 'move'; start: Vec; startScreen: Vec; doc: Drawing; ids: string[]; key: string; started: boolean; altCopy: boolean }
   | { kind: 'resize'; handle: Handle; doc: Drawing; ids: string[]; key: string }
   | { kind: 'rotate'; doc: Drawing; ids: string[]; key: string; center: Vec; startAngle: number }
-  | { kind: 'create'; tool: Exclude<Tool, 'select' | 'hand' | 'pen'>; start: Vec; current: Vec; startScreen: Vec }
+  | { kind: 'create'; tool: ShapeTool; start: Vec; current: Vec; startScreen: Vec }
+  // The pencil: every pointer position, in page units, until it lifts
+  | { kind: 'pencil'; points: Vec[] }
   // Dragging just after the pen placed a vertex pulls out its handles (`edge` is the one arriving at it)
   | { kind: 'pen-handle'; id: string; vertex: number; edge: number | null; key: string }
   | { kind: 'point'; id: string; target: PointTarget; moving: number[]; doc: Drawing; start: Vec; key: string }
@@ -80,6 +87,11 @@ interface Props {
   setPointEdit: (id: string | null) => void
   /** The toolbar's handle on the canvas's zoom */
   zoomRef: React.Ref<CanvasZoom>
+  /**
+   * Dev Mode: the canvas only selects and measures. Nothing moves, resizes or gets created, and
+   * hovering a layer shows its distances from the selection (redlines) without holding Option.
+   */
+  inspect?: boolean
 }
 
 let gestureSerial = 0
@@ -97,7 +109,7 @@ function worldRotation(doc: Drawing, id: string): number {
   return (Math.atan2(m[1], m[0]) * 180) / Math.PI
 }
 
-export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef }: Props) {
+export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef, inspect = false }: Props) {
   const { t } = useTranslation()
   const { doc, pageId, selection, select, tool, setTool, viewport, setViewport, commit, endGesture, announce } = editor
   const page = getPage(doc, pageId)!
@@ -109,6 +121,8 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   const [hover, setHover] = React.useState<string | null>(null)
   const [pointer, setPointer] = React.useState<Vec | null>(null)
   const [spaceHeld, setSpaceHeld] = React.useState(false)
+  // Option held: redlines from the selection to the layer under the pointer, as in Figma
+  const [altHeld, setAltHeld] = React.useState(false)
   const [editing, setEditing] = React.useState<{ id: string; isNew: boolean } | null>(null)
   const [pen, setPen] = React.useState<PenState | null>(null)
   const [pointSel, setPointSel] = React.useState<PointSelection | null>(null)
@@ -222,7 +236,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   }
 
   function handleAt(p: Vec): { kind: 'resize'; handle: Handle } | { kind: 'rotate' } | null {
-    if (!selBox || tool !== 'select' || pointEdit) return null
+    if (!selBox || tool !== 'select' || pointEdit || inspect) return null
     if (selBox.ids.some(id => getNode(doc, id)?.locked)) return null
     const [nw, ne, se, sw] = selBox.corners as [Vec, Vec, Vec, Vec]
     const mid = (a: Vec, b: Vec) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
@@ -267,7 +281,13 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       return
     }
 
+    if (inspect) return inspectDown(s, p, e)
     if (tool === 'pen') return penDown(p, e)
+    if (tool === 'pencil') {
+      gesture.current = { kind: 'pencil', points: [p] }
+      force()
+      return
+    }
     if (pointEdit) {
       if (pointDown(p, e)) return
     }
@@ -320,8 +340,26 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     force()
   }
 
+  /** Dev Mode's click: select (Shift adds), drill in with Cmd, never move */
+  function inspectDown(s: Vec, p: Vec, e: React.PointerEvent) {
+    const label = labelAt(s)
+    const path = label ? [label] : hitAt(doc, pageId, p, viewport.zoom)
+    if (!path) { select([]); return }
+    const picked = pickFromHit(doc, path, selection, e.metaKey || e.ctrlKey)
+    select(e.shiftKey ? (selection.includes(picked) ? selection.filter(i => i !== picked) : [...selection, picked]) : [picked])
+    announceSelection([picked])
+  }
+
   /** Double-click: edit a text, edit a path's points, or go one level into a group or frame */
   function onDblClick(e: React.MouseEvent) {
+    if (inspect) {
+      // Dev Mode goes one level deeper instead of editing
+      const p = toPage(viewport, local(e))
+      const path = hitAt(docRef.current, pageId, p, viewport.zoom)
+      const deeper = path && selection[0] ? deeperPick(path, selection[0]) : null
+      if (deeper) { select([deeper]); announceSelection([deeper]) }
+      return
+    }
     if (tool !== 'select' || editing) return
     const p = toPage(viewport, local(e))
     if (pointEdit && !bucket && insertPointAt(p)) return
@@ -352,9 +390,10 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     const s = local(e)
     const p = toPage(viewport, s)
     setPointer(p)
+    if (e.altKey !== altHeld) setAltHeld(e.altKey)
     const g = gesture.current
     if (!g) {
-      if (tool === 'select' && !pointEdit) {
+      if ((tool === 'select' || inspect) && !pointEdit) {
         const path = hitAt(doc, pageId, p, viewport.zoom)
         setHover(path ? pickFromHit(doc, path, selection, e.metaKey || e.ctrlKey) : null)
       }
@@ -414,6 +453,13 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       }
       case 'create': {
         g.current = p
+        force()
+        return
+      }
+      case 'pencil': {
+        const last = g.points[g.points.length - 1]!
+        // Points closer than half a screen pixel add nothing but work
+        if (Math.hypot(p.x - last.x, p.y - last.y) * viewport.zoom >= 0.5) g.points.push(p)
         force()
         return
       }
@@ -477,6 +523,9 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       case 'create':
         finishCreate(g, s, e.shiftKey, e.altKey)
         break
+      case 'pencil':
+        finishPencil(g.points)
+        break
       // A path in progress stays one undo step until it's finished (finishPen seals it)
       case 'pen-handle':
         break
@@ -499,13 +548,14 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   }
 
   /** Makes a layer with a tool, in the frame under its first point. `box` null means a click: default size. */
-  function createShape(kind: Exclude<Tool, 'select' | 'hand' | 'pen'>, box: { x: number; y: number; width: number; height: number } | null, from: Vec, to: Vec) {
+  function createShape(kind: ShapeTool, box: { x: number; y: number; width: number; height: number } | null, from: Vec, to: Vec) {
     const current = docRef.current
     const parent = frameAt(current, pageId, from)
     const def = kind === 'frame' ? { width: 390, height: 844 } : kind === 'text' ? { width: 200, height: 24 } : { width: 100, height: 100 }
     const pageBox = box ?? { x: from.x, y: from.y, ...def }
     const inParent = boxUnder(current, parent, { ...pageBox, x: Math.round(pageBox.x), y: Math.round(pageBox.y), width: Math.max(1, Math.round(pageBox.width)), height: Math.max(1, Math.round(pageBox.height)) })
-    const count = Object.values(current.nodes).filter(n => n.type === (kind === 'line' ? 'path' : kind)).length + 1
+    const isPath = kind === 'line' || kind === 'arrow' || kind === 'polygon' || kind === 'star'
+    const count = Object.values(current.nodes).filter(n => n.type === (isPath ? 'path' : kind)).length + 1
     let node
     switch (kind) {
       case 'frame': node = make.frame(parent, { ...inParent, name: t('draw.layer.frameN', { n: count }) }); break
@@ -526,6 +576,25 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         Object.assign(node, n)
         break
       }
+      case 'arrow': {
+        const a = from
+        const b = box ? to : { x: from.x + 100, y: from.y }
+        node = make.path(parent, { x: 0, y: 0, width: 0, height: 0, name: t('draw.layer.arrowN', { n: count }) })
+        const startLocal = boxUnder(current, parent, { x: a.x, y: a.y, width: 0, height: 0 })
+        const endLocal = boxUnder(current, parent, { x: b.x, y: b.y, width: 0, height: 0 })
+        // The head grows with the stroke so a thick arrow keeps its proportions
+        const head = Math.max(10, node.strokes[0]!.width * 6)
+        Object.assign(node, normalizePath(0, 0, networkFromSubpaths(arrowSubpaths(startLocal, endLocal, head))))
+        break
+      }
+      case 'polygon':
+      case 'star': {
+        const pts = kind === 'polygon' ? polygonPoints(inParent.width, inParent.height, POLYGON_SIDES) : starPoints(inParent.width, inParent.height, STAR_POINTS)
+        node = make.path(parent, { x: 0, y: 0, width: 0, height: 0, name: t(kind === 'polygon' ? 'draw.layer.polygonN' : 'draw.layer.starN', { n: count }) })
+        const net = networkFromSubpaths([{ closed: true, points: pts.map(q => ({ x: q.x + inParent.x, y: q.y + inParent.y })) }])
+        Object.assign(node, normalizePath(0, 0, net), { fills: [{ type: 'solid', color: '#d9d6cc', opacity: 1 }], strokes: [] })
+        break
+      }
     }
     // A new layer goes on top of its frame, or of the page.
     const list = parent === pageId ? page.children : (getNode(current, parent) as { children: string[] }).children
@@ -535,6 +604,27 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     onCreated(node.id)
     if (kind === 'text') startEditing(node.id, true)
     else requestAnimationFrame(() => announceSelection([node.id]))
+  }
+
+  /** Lifts the pencil: the stroke, simplified and smoothed, becomes a path in the frame it started in */
+  function finishPencil(points: Vec[]) {
+    if (points.length < 2) { force(); return }
+    const current = docRef.current
+    const parent = frameAt(current, pageId, points[0]!)
+    const local = points.map(q => { const b = boxUnder(current, parent, { x: q.x, y: q.y, width: 0, height: 0 }); return { x: b.x, y: b.y } })
+    const sub = freehandSubpath(local, PENCIL_TOLERANCE_PX / viewport.zoom)
+    const count = Object.values(current.nodes).filter(n => n.type === 'path').length + 1
+    const node = make.path(parent, { x: 0, y: 0, width: 0, height: 0, name: t('draw.layer.pencilN', { n: count }) })
+    node.strokes = [{ ...node.strokes[0]!, width: 2 }]
+    Object.assign(node, normalizePath(0, 0, networkFromSubpaths([sub])))
+    // A closed loop drawn with the pencil is a line, not a shape: no fill until asked for
+    node.regions = []
+    const list = parent === pageId ? page.children : (getNode(current, parent) as { children: string[] }).children
+    if (commit([{ type: 'create', nodes: [node], parent, index: list.length }], t('draw.action.drawPencil'))) {
+      select([node.id])
+      announce(t('draw.canvas.pencilDone', { name: node.name }))
+    }
+    // The pencil stays the tool, as in Figma, so strokes can follow one another
   }
 
   // ---- Pen ----
@@ -801,6 +891,12 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       e.preventDefault()
       return
     }
+    if (e.key === 'Alt') setAltHeld(true)
+    if (inspect) {
+      // Dev Mode reads, never writes: only zoom, stepping through layers, Escape and Return to go deeper
+      if (inspectKey(e)) e.preventDefault()
+      return
+    }
     if (tool === 'pen' && pen) {
       if (e.key === 'Enter' || e.key === 'Escape') { finishPen(); e.preventDefault(); return }
     }
@@ -811,6 +907,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
 
   function onKeyUp(e: React.KeyboardEvent) {
     if (e.key === ' ') setSpaceHeld(false)
+    if (e.key === 'Alt') setAltHeld(false)
   }
 
   /** Which way a [ or ] key steps (Shift with them types { and } on some layouts), or 0 */
@@ -952,12 +1049,25 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     return false
   }
 
-  function canvasKey(e: React.KeyboardEvent): boolean {
+  function inspectKey(e: React.KeyboardEvent): boolean {
+    const mod = e.metaKey || e.ctrlKey
+    if (e.key.startsWith('Arrow') || (!mod && e.key.toLowerCase() === 't') || (!mod && e.key === 'Delete') || e.key === 'Backspace') return false
+    if (e.key === 'Enter' && selection.length === 1) {
+      const node = getNode(docRef.current, selection[0]!)
+      if (node && isContainer(node) && node.children.length) { select([...node.children]); announce(t('draw.canvas.selectedCount', { count: node.children.length })); return true }
+      return false
+    }
+    return canvasKey(e, true)
+  }
+
+  function canvasKey(e: React.KeyboardEvent, readOnly = false): boolean {
     const mod = e.metaKey || e.ctrlKey
     const current = docRef.current
-    // Tools, while the canvas has focus
-    if (!mod && !e.altKey && !e.shiftKey) {
-      const tools: Record<string, Tool> = { v: 'select', h: 'hand', f: 'frame', r: 'rect', o: 'ellipse', l: 'line', p: 'pen', t: 'text' }
+    // Tools, while the canvas has focus (Figma's keys: Shift-L arrow, Shift-P pencil)
+    if (!mod && !e.altKey && !readOnly) {
+      const tools: Record<string, Tool> = e.shiftKey
+        ? { l: 'arrow', p: 'pencil' }
+        : { v: 'select', h: 'hand', f: 'frame', r: 'rect', o: 'ellipse', l: 'line', p: 'pen', t: 'text' }
       const next = tools[e.key.toLowerCase()]
       if (next) {
         setTool(next)
@@ -978,7 +1088,13 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     if (!mod && e.shiftKey && e.code === 'Digit2' && selection.length) { fitTo(selection); return true }
 
     // A shape tool with Return makes the shape in the middle of the view
-    if (e.key === 'Enter' && tool !== 'select' && tool !== 'hand' && tool !== 'pen') {
+    if (readOnly) {
+      if (e.key === 'Escape' && selection.length) { select([]); announce(t('draw.canvas.nothingSelected')); return true }
+      if (!mod && (e.key === '[' || e.key === ']')) return stepLayers(e.key === ']')
+      return false
+    }
+
+    if (e.key === 'Enter' && tool !== 'select' && tool !== 'hand' && tool !== 'pen' && tool !== 'pencil') {
       const c = toPage(viewport, center())
       createShape(tool, null, { x: Math.round(c.x - 50), y: Math.round(c.y - 50) }, c)
       return true
@@ -1002,17 +1118,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     }
 
     // [ and ] walk through the layers beside the selection (or the page's, with nothing selected)
-    if (!mod && (e.key === '[' || e.key === ']')) {
-      const parent = selection.length ? getNode(current, selection[0]!)?.parent ?? pageId : pageId
-      const list = getPage(current, parent)?.children ?? (getNode(current, parent) as { children?: string[] } | undefined)?.children ?? []
-      if (!list.length) return true
-      const i = selection.length ? list.indexOf(selection[0]!) : -1
-      // ] goes up the stack (towards the front), [ down
-      const next = list[(i + (e.key === ']' ? 1 : list.length - 1) + (i < 0 && e.key === '[' ? 1 : 0)) % list.length]!
-      select([next])
-      announceSelection([next])
-      return true
-    }
+    if (!mod && (e.key === '[' || e.key === ']')) return stepLayers(e.key === ']')
 
     // Arrows: move (Shift 10), Option resizes; with nothing selected they pan
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] as [number, number] | undefined
@@ -1049,6 +1155,19 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       return true
     }
     return false
+  }
+
+  /** Selects the next layer up (towards the front) or down among the selection's siblings */
+  function stepLayers(up: boolean): boolean {
+    const current = docRef.current
+    const parent = selection.length ? getNode(current, selection[0]!)?.parent ?? pageId : pageId
+    const list = getPage(current, parent)?.children ?? (getNode(current, parent) as { children?: string[] } | undefined)?.children ?? []
+    if (!list.length) return true
+    const i = selection.length ? list.indexOf(selection[0]!) : -1
+    const next = list[(i + (up ? 1 : list.length - 1) + (i < 0 && !up ? 1 : 0)) % list.length]!
+    select([next])
+    announceSelection([next])
+    return true
   }
 
   // Announce after a burst of nudges settles, not on every key
@@ -1104,7 +1223,29 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
   const pathNode = pointEdit ? getNode(doc, pointEdit) as PathNode | undefined : undefined
   const penNode = pen ? getNode(doc, pen.id) as PathNode | undefined : undefined
   const editingNode = editing ? getNode(doc, editing.id) as TextNode | undefined : undefined
-  const cursor = spaceHeld || tool === 'hand' ? (g?.kind === 'pan' ? 'grabbing' : 'grab') : tool === 'select' ? 'default' : 'crosshair'
+  const cursor = spaceHeld || tool === 'hand' ? (g?.kind === 'pan' ? 'grabbing' : 'grab') : tool === 'select' || inspect ? 'default' : 'crosshair'
+  const pencilPoints = g?.kind === 'pencil' ? g.points.map(q => toScreen(viewport, q)) : null
+
+  // Redlines: Dev Mode always, Option in design; from the selection to the layer under the pointer
+  const redlines = (() => {
+    if (!(inspect || altHeld) || g || editing || pointEdit || !hover || !selection.length || selection.includes(hover)) return null
+    const ids = topmostOf(doc, selection).filter(id => getNode(doc, id))
+    const a = unionBounds(doc, ids)
+    if (!a || !getNode(doc, hover)) return null
+    const b = worldBounds(doc, hover)
+    return { lines: measureBetween(a, b), b }
+  })()
+  /** The size badge under a single selection, like Figma's "390 × 844" */
+  const sizeBadge = (() => {
+    if (!selBox || editing || g?.kind === 'pencil') return null
+    const ids = selBox.ids
+    const b = ids.length === 1 ? getNode(doc, ids[0]!) : unionBounds(doc, ids)
+    if (!b) return null
+    const bottom = selBox.corners.reduce((m, q) => (q.y > m.y ? q : m), selBox.corners[0]!)
+    const cx = selBox.corners.reduce((sum, q) => sum + q.x, 0) / selBox.corners.length
+    const r = (n: number) => Math.round(n * 100) / 100
+    return { x: cx, y: bottom.y + 10, text: `${r(b.width)} × ${r(b.height)}` }
+  })()
 
   return (
     <div
@@ -1145,7 +1286,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         {selection.map(id => getNode(doc, id) && (
           <polygon key={id} points={worldCorners(doc, id).map(p => toScreen(viewport, p)).map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="var(--draw-accent)" strokeWidth={1} />
         ))}
-        {selBox && !editing && !pointEdit && tool === 'select' && (
+        {selBox && !editing && !pointEdit && tool === 'select' && !inspect && (
           <>
             {!selBox.single && <polygon points={selBox.corners.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="var(--draw-accent)" strokeWidth={1} strokeDasharray="4 3" />}
             {handlePoints(selBox.corners).map(([h, p]) => (
@@ -1164,10 +1305,54 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         })()}
         {createPreview && (() => {
           const a = toScreen(viewport, createPreview)
-          return g?.kind === 'create' && g.tool === 'line'
-            ? (() => { const s0 = toScreen(viewport, g.start); const s1 = toScreen(viewport, g.current); return <line x1={s0.x} y1={s0.y} x2={s1.x} y2={s1.y} stroke="var(--draw-accent)" strokeWidth={1.5} /> })()
-            : <rect x={a.x} y={a.y} width={createPreview.width * viewport.zoom} height={createPreview.height * viewport.zoom} rx={g?.kind === 'create' && g.tool === 'ellipse' ? 9999 : 0} fill="none" stroke="var(--draw-accent)" strokeWidth={1.5} />
+          if (g?.kind === 'create' && (g.tool === 'line' || g.tool === 'arrow')) {
+            const s0 = toScreen(viewport, g.start)
+            const s1 = toScreen(viewport, g.current)
+            const head = g.tool === 'arrow' ? arrowSubpaths(s0, s1, 12)[1] : undefined
+            return (
+              <g>
+                <line x1={s0.x} y1={s0.y} x2={s1.x} y2={s1.y} stroke="var(--draw-accent)" strokeWidth={1.5} />
+                {head && <polyline points={head.points.map(q => `${q.x},${q.y}`).join(' ')} fill="none" stroke="var(--draw-accent)" strokeWidth={1.5} />}
+              </g>
+            )
+          }
+          if (g?.kind === 'create' && (g.tool === 'polygon' || g.tool === 'star')) {
+            const w = createPreview.width * viewport.zoom
+            const h = createPreview.height * viewport.zoom
+            const pts = g.tool === 'polygon' ? polygonPoints(w, h, POLYGON_SIDES) : starPoints(w, h, STAR_POINTS)
+            return <polygon points={pts.map(q => `${q.x + a.x},${q.y + a.y}`).join(' ')} fill="none" stroke="var(--draw-accent)" strokeWidth={1.5} />
+          }
+          return <rect x={a.x} y={a.y} width={createPreview.width * viewport.zoom} height={createPreview.height * viewport.zoom} rx={g?.kind === 'create' && g.tool === 'ellipse' ? 9999 : 0} fill="none" stroke="var(--draw-accent)" strokeWidth={1.5} />
         })()}
+        {pencilPoints && pencilPoints.length > 1 && (
+          <polyline points={pencilPoints.map(q => `${q.x},${q.y}`).join(' ')} fill="none" stroke="var(--draw-accent)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        )}
+        {sizeBadge && !redlines && (
+          <g>
+            <rect x={sizeBadge.x - (sizeBadge.text.length * 3.4 + 6)} y={sizeBadge.y} width={sizeBadge.text.length * 6.8 + 12} height={18} rx={3} fill="var(--draw-accent)" />
+            <text x={sizeBadge.x} y={sizeBadge.y + 12.5} fontSize={11} textAnchor="middle" fill="var(--draw-handle-fill)" className="font-mono tabular-nums">{sizeBadge.text}</text>
+          </g>
+        )}
+        {redlines && (
+          <g>
+            {(() => { const c = worldCorners(doc, hover!).map(q => toScreen(viewport, q)); return <polygon points={c.map(q => `${q.x},${q.y}`).join(' ')} fill="none" stroke="var(--draw-guide)" strokeWidth={1} strokeDasharray="3 2" /> })()}
+            {redlines.lines.map((m, i) => {
+              const a = toScreen(viewport, { x: m.x1, y: m.y1 })
+              const b = toScreen(viewport, { x: m.x2, y: m.y2 })
+              const label = String(m.length)
+              const mx = (a.x + b.x) / 2
+              const my = (a.y + b.y) / 2
+              const w = label.length * 6.8 + 10
+              return (
+                <g key={i}>
+                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--draw-guide)" strokeWidth={1} />
+                  <rect x={mx - w / 2} y={my - 9} width={w} height={18} rx={3} fill="var(--draw-guide)" />
+                  <text x={mx} y={my + 4} fontSize={11} textAnchor="middle" fill="var(--draw-guide-text)" className="font-mono tabular-nums">{label}</text>
+                </g>
+              )
+            })}
+          </g>
+        )}
         {penNode && pen && pen.from !== null && pointer && (() => {
           // The next line, from the last point to the pointer, curving out along a pulled handle
           const m = worldMatrix(doc, penNode.id)
@@ -1321,6 +1506,8 @@ function overlayVars(background: string): Record<string, string> {
     '--draw-accent-tint': dark ? 'rgb(77 163 255 / 0.14)' : 'rgb(11 98 192 / 0.08)',
     '--draw-handle-fill': dark ? '#1f1e1b' : '#ffffff',
     '--draw-guide': dark ? '#ff6b9d' : '#c4185a',
+    // Redline labels sit on the guide colour: dark text on the light pink, white on the deep one (4.5:1 both ways)
+    '--draw-guide-text': dark ? '#1f1e1b' : '#ffffff',
     '--draw-label': dark ? '#d9d6cc' : '#55534d',
   }
 }

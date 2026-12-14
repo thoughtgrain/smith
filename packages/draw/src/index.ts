@@ -23,3 +23,5 @@ export * from './geometry/mesh.ts';
 export * from './ai/spec.ts';
 export * from './export/effects.ts';
 export * from './geometry/grids.ts';
+export * from './geometry/shapes.ts';
+export * from './geometry/measure.ts';

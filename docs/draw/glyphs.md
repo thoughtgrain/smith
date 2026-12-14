@@ -147,3 +147,19 @@ Exclude: both shapes, minus where they overlap.
 ```svg
 <path d="M6.5 4h6A2.5 2.5 0 0 1 15 6.5V9h2.5A2.5 2.5 0 0 1 20 11.5v6a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 9 17.5V15H6.5A2.5 2.5 0 0 1 4 12.5v-6A2.5 2.5 0 0 1 6.5 4ZM11.5 9H15v3.5a2.5 2.5 0 0 1-2.5 2.5H9v-3.5A2.5 2.5 0 0 1 11.5 9Z" fill="currentColor" fill-rule="evenodd"></path>
 ```
+
+## `polygon`
+
+Polygon tool: a triangle with rounded corners, the shape the tool starts with.
+
+```svg
+<path d="M10.7 4.8a1.5 1.5 0 0 1 2.6 0l7.2 12.9a1.5 1.5 0 0 1-1.3 2.3H4.8a1.5 1.5 0 0 1-1.3-2.3Z"></path>
+```
+
+## `arrow-line`
+
+Arrow tool: the line tool's diagonal with an open head, so the two read as a pair.
+
+```svg
+<path d="M5 19 19 5"></path><path d="M11 5h8v8"></path>
+```

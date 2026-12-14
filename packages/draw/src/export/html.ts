@@ -294,3 +294,20 @@ ${html}
   return { document, html, css };
 }
 
+
+/**
+ * One layer's own CSS, as Dev Mode shows it: where it sits in its parent, its size, paint,
+ * effects, and its own layout or type. Nothing from the layers inside it, and none of the reset.
+ * The selector is the class the full export would give it.
+ */
+export function layerCss(doc: Drawing, id: string): { selector: string; css: string; notes: string[] } {
+  const node = getNode(doc, id);
+  if (!node) throw new Error(`No layer ${id}`);
+  const parent = getNode(doc, node.parent);
+  const w = new Writer(doc, {});
+  w.node(id, parent, !parent);
+  const selector = `.${slug(node.name)}`;
+  const css = w.rules.find(r => r.startsWith(`${selector} {`)) ?? `${selector} {\n}`;
+  const notes = w.rules.filter(r => r.startsWith(`/* ${selector.slice(1)}:`)).map(r => r.replace(/^\/\* [^:]+: /, '').replace(/ \*\/$/, ''));
+  return { selector, css, notes };
+}
