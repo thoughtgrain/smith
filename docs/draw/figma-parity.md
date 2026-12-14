@@ -24,7 +24,7 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 
 | Feature | Draw | Order | Note |
 |---|---|---|---|
-| Layers panel, tree, rename, reorder by drag | Part | 2 | Rename and keyboard reorder work; drag to reorder in the tree is missing |
+| Layers panel, tree, rename, reorder by drag | Have | | Drag rows in front of, behind or into frames and groups; Escape cancels; Cmd-[ and Cmd-] from the keyboard |
 | Hide, lock | Have | | |
 | Select matching layers, select all with same fill | Build | 4 | |
 | Deep select (Cmd-click), select parent (Shift-Return) | Part | 2 | Cmd-click works; Shift-Return added |
@@ -54,15 +54,15 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Feature | Draw | Order | Note |
 |---|---|---|---|
 | Position, size, rotation as fields | Have | | |
-| Constraints (left, right, left and right, centre, scale) | Build | 2 | So a frame's children respond when it resizes |
-| Clip content | Part | 2 | Frames always clip; becomes a switch |
+| Constraints (left, right, left and right, centre, scale) | Have | | Followed on handle and W/H resizes, nested frames too; HTML gets right/bottom, stretch, calc() and % positions. A chat setting a width directly doesn't move children yet |
+| Clip content | Have | | A switch on every frame |
 | Layer opacity | Have | | |
-| Blend modes (layer and fill) | Part | 2 | Layer blend modes done (all 16, canvas, SVG and CSS); per-fill blend still to do |
+| Blend modes (layer and fill) | Have | | Layer and per-fill blend, canvas, SVG and CSS (background-blend-mode for fills) |
 | Multiple fills and strokes | Have | | |
 | Solid, linear, radial fills | Have | | |
-| Angular and diamond gradients | Build | 2 | |
+| Angular and diamond gradients | Have | | Angular is fine wedges (CSS conic-gradient on export); diamond is exact: four clipped linear gradients |
 | Mesh gradient | Have | | Draw's own; Figma has none |
-| Image fill (fill, fit, crop, tile) | Build | 2 | Images are layers today, not fills |
+| Image fill (fill, fit, crop, tile) | Have | | Crop drags on the canvas; CSS can't fade an image fill, the export says so |
 | Stroke align (inside, centre, outside) | Have | | Closed shapes; open paths stay centred, as in Figma |
 | Per-side strokes | Build | 3 | |
 | Dashes, caps, joins | Have | | |
@@ -77,10 +77,10 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Hug, fill, fixed sizing | Have | | |
 | Absolute position inside auto layout | Have | | |
 | Space between (auto gap) | Have | | |
-| Min and max width and height | Build | 2 | |
+| Min and max width and height | Have | | Handle drags, auto layout fill and hug, CSS min/max |
 | Stroke included in layout, canvas stacking order | Build | 4 | |
 | Text baseline alignment | Build | 4 | |
-| Grid auto layout (rows and columns, spans) | Build | 2 | Figma's newest layout; exports as CSS grid |
+| Grid auto layout (rows and columns, spans) | Have | | Fixed, fill and hug tracks, gaps, cells with spans, reading-order flow; exports as CSS grid |
 | Layout grids on frames: columns, rows, square grid | Have | | Drawn over the frame, snapped to, Ctrl-G toggles them |
 
 ## Text
@@ -88,11 +88,11 @@ The AI part is the one place Draw goes past Figma on purpose: Claude Design in F
 | Feature | Draw | Order | Note |
 |---|---|---|---|
 | Font family, weight, size, line height, letter spacing, alignment | Have | | |
-| Font picker with the Mac's installed fonts and search | Build | 2 | |
+| Font picker with the Mac's installed fonts and search | Have | | Local Font Access API on the device; each font shown in itself |
 | Auto width, auto height, fixed | Have | | |
-| Vertical alignment in a fixed box | Build | 2 | |
+| Vertical alignment in a fixed box | Have | | Top, middle, bottom |
 | Paragraph spacing, indentation | Build | 3 | |
-| Case (upper, lower, title, small caps), decoration (underline, strike) | Build | 2 | |
+| Case (upper, lower, title, small caps), decoration (underline, strike) | Have | | Display only: the text keeps what was typed; HTML uses text-transform |
 | Lists (bulleted, numbered) | Build | 3 | |
 | Truncation with ellipsis, max lines | Build | 3 | |
 | Mixed styles inside one text layer | Build | 5 | |
@@ -126,7 +126,7 @@ Figma's styles bundle a look you reuse: a paint, a whole text style, a stack of 
 | Feature | Draw | Order | Note |
 |---|---|---|---|
 | Color styles (any paint: solid, gradient, pattern, image) | Have | | Applied to fills and strokes; the section shows the style's name |
-| Text styles (family, weight, size, line height, letter spacing, case, decoration) | Part | 3 | Family, weight, size, line height, letter spacing, italic; case and decoration come with those text properties |
+| Text styles (family, weight, size, line height, letter spacing, case, decoration) | Have | | |
 | Effect styles (stacks of shadows and blurs) | Have | | Noise and texture too |
 | Grid styles (layout grids) | Have | | |
 | Edit a style, every user updates | Have | | One undo step for the style and all its layers; rename and delete in Assets |
@@ -258,7 +258,7 @@ Sources: [Config 2026 recap](https://www.figma.com/blog/config-2026-recap/), [In
 ## Rounds
 
 1. **The editor looks and works like Figma's UI3** (done 14 Dec): floating toolbar, Design, AI and Code tabs in the right panel (Prototype joins them in round 5), layout grids, Figma's zoom keys, and the AI panel with chat tools. I pulled shadows, blurs, layer blend modes and stroke align forward from round 2 while I was in the renderer.
-2. **Properties to Figma's level**: constraints, clip switch, blend modes, angular and diamond gradients, image fills, stroke align, effects, min and max sizes, grid auto layout, the font picker, text case and decoration.
+2. **Properties to Figma's level** (done 14 Dec, but background blur on the canvas, describing a frame and a Draw model default): constraints, clip switch, blend modes, angular and diamond gradients, image fills, stroke align, effects, min and max sizes, grid auto layout, the font picker, text case and decoration.
 3. **Styles and variables** (next): colour, text, effect and grid styles; variables with collections, modes, aliases and scopes, bound to every property Figma binds; design-token import and export; CSS custom properties in Dev Mode and HTML; the chat tools. Then version history, masks, rulers, outline mode, more exports.
 4. **Components**: components, instances, overrides, variants, properties, slots, the assets panel; extended collections, expressions, Check designs; comments, smart selection, find and replace, text on a path, 3D transform.
 5. **Motion and prototyping**: the motion timeline, timing and easing variables, springs, exports; prototyping with variables; shaders; vectorize and image tools; .fig import.
