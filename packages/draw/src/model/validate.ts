@@ -32,6 +32,12 @@ import {
   SCATTER_BRUSHES,
   type StrokeBrush,
   type DynamicStroke,
+  VARIABLE_TYPES,
+  VARIABLE_SCOPES,
+  type Variable,
+  type VariableCollection,
+  type Style,
+  type StyleRefs,
   type Swatch,
   type Vec,
   type AutoLayout,
@@ -245,6 +251,95 @@ class Reader {
     };
   }
 
+  /** A small map of keys to ids (bindings, modes) */
+  idMap(v: unknown, path: string, max: number): Record<string, string> {
+    const o = this.obj(v, path);
+    const entries = Object.entries(o);
+    if (entries.length > max) this.fail(path, `more than ${max} entries`);
+    const out: Record<string, string> = {};
+    for (const [k, val] of entries) {
+      if (k.length > 64 || !/^[A-Za-z0-9_.:-]+$/.test(k)) this.fail(`${path}.${k}`, 'is not a key Draw uses');
+      out[k] = this.id(val, `${path}.${k}`);
+    }
+    return out;
+  }
+
+  styleRefs(v: unknown, path: string): StyleRefs {
+    const o = this.obj(v, path);
+    const out: StyleRefs = {};
+    for (const k of ['fill', 'stroke', 'text', 'effect', 'grid'] as const) if (o[k] !== undefined) out[k] = this.id(o[k], `${path}.${k}`);
+    return out;
+  }
+
+  collection(v: unknown, path: string): VariableCollection {
+    const o = this.obj(v, path);
+    const modes = this.arr(o.modes, `${path}.modes`, 50).map((m, i) => {
+      const mo = this.obj(m, `${path}.modes[${i}]`);
+      return { id: this.id(mo.id, `${path}.modes[${i}].id`), name: this.str(mo.name, `${path}.modes[${i}].name`, DRAWING_LIMITS.name) };
+    });
+    if (modes.length === 0) this.fail(`${path}.modes`, 'a collection needs at least one mode');
+    const variables = this.arr(o.variables, `${path}.variables`, 5000).map((x, i) => this.variable(x, `${path}.variables[${i}]`, modes.map(m => m.id)));
+    return { id: this.id(o.id, `${path}.id`), name: this.str(o.name, `${path}.name`, DRAWING_LIMITS.name), modes, variables };
+  }
+
+  variable(v: unknown, path: string, modeIds: string[]): Variable {
+    const o = this.obj(v, path);
+    const type = this.oneOf(o.type, `${path}.type`, VARIABLE_TYPES);
+    const raw = this.obj(o.values, `${path}.values`);
+    const values: Variable['values'] = {};
+    for (const m of modeIds) {
+      const val = raw[m];
+      const at = `${path}.values.${m}`;
+      if (val && typeof val === 'object') { values[m] = { alias: this.id((val as Record<string, unknown>).alias, `${at}.alias`) }; continue; }
+      if (type === 'color') {
+        const c = this.str(val, at, 9);
+        if (!/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(c)) this.fail(at, 'expected #rrggbb or #rrggbbaa in lower case');
+        values[m] = c;
+      } else if (type === 'number') values[m] = this.num(val, at);
+      else if (type === 'string') values[m] = this.str(val, at, 2000);
+      else values[m] = this.bool(val, at);
+    }
+    const out: Variable = { id: this.id(o.id, `${path}.id`), name: this.str(o.name, `${path}.name`, DRAWING_LIMITS.name), type, values };
+    const description = this.optStr(o.description, `${path}.description`, DRAWING_LIMITS.a11y);
+    if (description !== undefined) out.description = description;
+    if (o.scopes !== undefined) out.scopes = this.arr(o.scopes, `${path}.scopes`, VARIABLE_SCOPES.length).map((x, i) => this.oneOf(x, `${path}.scopes[${i}]`, VARIABLE_SCOPES));
+    if (o.codeSyntax !== undefined) {
+      const co = this.obj(o.codeSyntax, `${path}.codeSyntax`);
+      out.codeSyntax = {};
+      for (const k of ['web', 'ios', 'android'] as const) {
+        const val = this.optStr(co[k], `${path}.codeSyntax.${k}`, 200);
+        if (val !== undefined) out.codeSyntax[k] = val;
+      }
+    }
+    return out;
+  }
+
+  style(v: unknown, path: string): Style {
+    const o = this.obj(v, path);
+    const type = this.oneOf(o.type, `${path}.type`, ['paint', 'text', 'effect', 'grid'] as const);
+    const base = { id: this.id(o.id, `${path}.id`), name: this.str(o.name, `${path}.name`, DRAWING_LIMITS.name) };
+    const description = this.optStr(o.description, `${path}.description`, DRAWING_LIMITS.a11y);
+    const desc = description !== undefined ? { description } : {};
+    switch (type) {
+      case 'paint':
+        return { ...base, ...desc, type, paints: this.arr(o.paints, `${path}.paints`, DRAWING_LIMITS.paints).map((p, i) => this.paint(p, `${path}.paints[${i}]`)) };
+      case 'effect':
+        return { ...base, ...desc, type, effects: this.arr(o.effects, `${path}.effects`, 16).map((e, i) => this.effect(e, `${path}.effects[${i}]`)) };
+      case 'grid':
+        return { ...base, ...desc, type, grids: this.arr(o.grids, `${path}.grids`, 16).map((g, i) => this.grid(g, `${path}.grids[${i}]`)) };
+      case 'text':
+        return {
+          ...base, ...desc, type,
+          fontFamily: this.str(o.fontFamily, `${path}.fontFamily`, 200),
+          fontWeight: this.num(o.fontWeight, `${path}.fontWeight`, 1, 1000),
+          fontSize: this.num(o.fontSize, `${path}.fontSize`, 1, 2000),
+          lineHeight: this.num(o.lineHeight, `${path}.lineHeight`, 0.1, 10),
+          letterSpacing: this.num(o.letterSpacing, `${path}.letterSpacing`, -500, 500),
+          italic: this.bool(o.italic, `${path}.italic`),
+        };
+    }
+  }
+
   grid(v: unknown, path: string): LayoutGrid {
     const o = this.obj(v, path);
     return {
@@ -384,6 +479,9 @@ class Reader {
       ...(o.layoutAbsolute !== undefined ? { layoutAbsolute: this.bool(o.layoutAbsolute, `${path}.layoutAbsolute`) } : {}),
       ...(o.effects !== undefined ? { effects: this.arr(o.effects, `${path}.effects`, 16).map((e, i) => this.effect(e, `${path}.effects[${i}]`)) } : {}),
       ...(o.blendMode !== undefined ? { blendMode: this.oneOf(o.blendMode, `${path}.blendMode`, BLEND_MODES) } : {}),
+      ...(o.bindings !== undefined ? { bindings: this.idMap(o.bindings, `${path}.bindings`, 200) } : {}),
+      ...(o.modes !== undefined ? { modes: this.idMap(o.modes, `${path}.modes`, 50) } : {}),
+      ...(o.styleRefs !== undefined ? { styleRefs: this.styleRefs(o.styleRefs, `${path}.styleRefs`) } : {}),
     };
     const extra = <T extends string>(tags: readonly T[]): { tag?: T; href?: string } => ({
       ...(o.tag !== undefined ? { tag: this.oneOf(o.tag, `${path}.tag`, tags) } : {}),
@@ -480,6 +578,34 @@ function checkLinks(doc: Drawing, r: Reader): void {
   }
 }
 
+/** Every variable id is unique, aliases point at a variable of the same type, and no alias chain loops */
+function checkVariables(doc: Drawing, r: Reader) {
+  const all = new Map<string, Variable>();
+  for (const c of doc.variables ?? []) {
+    for (const v of c.variables) {
+      if (all.has(v.id)) r.fail(`variables.${v.id}`, 'two variables share this id');
+      all.set(v.id, v);
+    }
+  }
+  for (const v of all.values()) {
+    for (const val of Object.values(v.values)) {
+      if (!val || typeof val !== 'object') continue;
+      const target = all.get(val.alias);
+      if (target && target.type !== v.type) r.fail(`variables.${v.id}`, `aliases ${target.name}, a ${target.type}, but it's a ${v.type}`);
+      // Follow the chain; seeing the start again is a loop
+      const seen = new Set([v.id]);
+      let next: string | undefined = val.alias;
+      while (next) {
+        if (seen.has(next)) r.fail(`variables.${v.id}`, 'its aliases loop back to it');
+        seen.add(next);
+        const nv = all.get(next);
+        const first = nv ? Object.values(nv.values).find(x => x && typeof x === 'object') as { alias: string } | undefined : undefined;
+        next = first?.alias;
+      }
+    }
+  }
+}
+
 export function parseDrawing(input: unknown): ParseResult {
   const r = new Reader();
   try {
@@ -493,6 +619,7 @@ export function parseDrawing(input: unknown): ParseResult {
         name: r.str(po.name, `pages[${i}].name`, DRAWING_LIMITS.name),
         background: r.hex(po.background, `pages[${i}].background`),
         children: r.arr(po.children, `pages[${i}].children`, DRAWING_LIMITS.nodes).map((c, j) => r.id(c, `pages[${i}].children[${j}]`)),
+        ...(po.modes !== undefined ? { modes: r.idMap(po.modes, `pages[${i}].modes`, 50) } : {}),
       };
     });
     if (pages.length === 0) r.fail('pages', 'a drawing needs at least one page');
@@ -517,8 +644,11 @@ export function parseDrawing(input: unknown): ParseResult {
       pages,
       nodes,
       swatches,
+      ...(o.variables !== undefined ? { variables: r.arr(o.variables, 'variables', 100).map((c, i) => r.collection(c, `variables[${i}]`)) } : {}),
+      ...(o.styles !== undefined ? { styles: r.arr(o.styles, 'styles', 2000).map((st, i) => r.style(st, `styles[${i}]`)) } : {}),
     };
     checkLinks(drawing, r);
+    checkVariables(drawing, r);
     return { ok: true, drawing };
   } catch (err) {
     if (err instanceof Invalid) return { ok: false, errors: r.errors };

@@ -1183,4 +1183,6 @@ export interface DrawToolCallbacks {
   /** Changes layers: each entry is an id and the spec fields to change */
   update(slug: string, changes: { id: string; set: Record<string, unknown> }[], label?: string): DrawToolChange | Promise<DrawToolChange>;
   remove(slug: string, ids: string[], label?: string): DrawToolChange | Promise<DrawToolChange>;
+  /** Creates or updates variables and styles by name, binds layers, applies styles and picks modes */
+  tokens(slug: string, spec: Record<string, unknown>, label?: string): DrawToolChange | Promise<DrawToolChange>;
 }

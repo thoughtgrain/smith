@@ -23,6 +23,7 @@ import { patternMarkup } from '../geometry/pattern.ts';
 import { pathData, strokeData, escapeXml, layerTile } from './svg.ts';
 import { cssEffects, noiseBackground } from './effects.ts';
 import { brushedStroke } from '../geometry/brush.ts';
+import { boundDeclaration, cssSlug, modeAttribute, variablesCss } from '../tokens/css.ts';
 import { sizingOf } from '../layout/autolayout.ts';
 import { paintCss } from './paint-css.ts';
 
@@ -94,6 +95,32 @@ class Writer {
       .map(([k, v]) => `  ${k}: ${v};`)
       .join('\n');
     if (body) this.rules.push(`.${cls} {\n${body}\n}`);
+  }
+
+  /** Bound properties read from their variables, so the CSS follows modes and token changes */
+  bound(node: DrawNode, decls: Record<string, string | undefined>): Record<string, string | undefined> {
+    if (!node.bindings || !this.doc.variables?.length) return decls;
+    const out = { ...decls };
+    for (const [path, id] of Object.entries(node.bindings)) {
+      const d = boundDeclaration(this.doc, path, id, node.type === 'text');
+      if (!d) continue;
+      const [prop, value] = d;
+      // Only where the export already sets that property (a hugging width has no width to replace)
+      if (prop === 'width' || prop === 'height') { if (out[prop] !== undefined) out[prop] = value; continue; }
+      if (prop === 'background-color' && out.background !== undefined) continue;
+      out[prop] = value;
+    }
+    return out;
+  }
+
+  /** Data attributes that pick a frame's variable modes (tokens/css.ts) */
+  modeAttrs(node: DrawNode): string {
+    if (!node.modes) return '';
+    return Object.entries(node.modes).map(([cid, mid]) => {
+      const c = (this.doc.variables ?? []).find(x => x.id === cid);
+      const m = c?.modes.find(x => x.id === mid);
+      return c && m ? ` ${modeAttribute(c)}="${cssSlug(m.name)}"` : '';
+    }).join('');
   }
 
   /** Where the layer sits and how big it is, from its parent's point of view */
@@ -200,12 +227,12 @@ class Writer {
         } else if (!decls.position || decls.position === 'relative') {
           decls.position = 'relative';
         }
-        this.rule(cls, decls);
+        this.rule(cls, this.bound(node, decls));
         const landmark = ['section', 'nav', 'aside', 'form', 'main', 'header', 'footer', 'article'].includes(tag);
         const label = !a11y.decorative && a11y.label && (landmark || tag === 'button' || tag === 'a') ? ` aria-label="${esc(a11y.label)}"` : '';
         const extra = tag === 'button' ? ' type="button"' : tag === 'a' ? ` href="${esc((node as FrameNode).href ?? '#')}"` : '';
         const kids = node.children.map(c => this.node(c, node, false, `${indent}  `)).filter(Boolean).join('\n');
-        return `${indent}<${tag} class="${cls}"${extra}${label}${hidden}>${kids ? `\n${kids}\n${indent}` : ''}</${tag}>`;
+        return `${indent}<${tag} class="${cls}"${this.modeAttrs(node)}${extra}${label}${hidden}>${kids ? `\n${kids}\n${indent}` : ''}</${tag}>`;
       }
       case 'text': {
         const t = node as TextNode;
@@ -223,7 +250,7 @@ class Writer {
           'white-space': t.sizing === 'auto-width' ? 'pre' : 'pre-wrap',
           color: fill ? paintCss([fill], 'color').color : undefined,
         });
-        this.rule(cls, decls);
+        this.rule(cls, this.bound(node, decls));
         const extra = tag === 'button' ? ' type="button"' : tag === 'a' ? ` href="${esc(t.href ?? '#')}"` : '';
         const text = t.text.split('\n').map(esc).join('<br>');
         return `${indent}<${tag} class="${cls}"${extra}${hidden}>${text}</${tag}>`;
@@ -231,7 +258,7 @@ class Writer {
       case 'image': {
         decls['object-fit'] = FIT[node.fit];
         decls.display = 'block';
-        this.rule(cls, decls);
+        this.rule(cls, this.bound(node, decls));
         const src = this.options.assetHref?.(node.asset) ?? `assets/${node.asset}`;
         const alt = a11y.decorative ? '' : a11y.label?.trim() || node.name;
         return `${indent}<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" width="${Math.round(node.width)}" height="${Math.round(node.height)}">`;
@@ -240,11 +267,11 @@ class Writer {
       case 'rect':
       case 'ellipse': {
         if (node.type !== 'path') {
-          this.rule(cls, decls);
+          this.rule(cls, this.bound(node, decls));
           const name = !a11y.decorative && a11y.label ? ` role="img" aria-label="${esc(a11y.label)}"` : ' aria-hidden="true"';
           return `${indent}<div class="${cls}"${name}></div>`;
         }
-        this.rule(cls, decls);
+        this.rule(cls, this.bound(node, decls));
         const d = pathData(node);
         const fill = node.fills[0] ? paintCss([node.fills[0]], 'color').color : 'none';
         const s = node.strokes.find(x => x.width > 0);
@@ -299,7 +326,8 @@ export function exportHtml(doc: Drawing, frameId: string, options: HtmlExportOpt
   if (!node) throw new Error(`No layer ${frameId}`);
   const w = new Writer(doc, options);
   const html = w.node(frameId, undefined, true);
-  const css = [RESET, ...w.rules].join('\n\n');
+  const tokens = variablesCss(doc);
+  const css = [RESET, ...(tokens ? [tokens] : []), ...w.rules].join('\n\n');
   const title = options.title ?? (node.a11y.label?.trim() || node.name);
   const document = `<!doctype html>
 <html lang="${esc(options.lang ?? 'en')}">

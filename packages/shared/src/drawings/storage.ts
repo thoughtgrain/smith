@@ -16,7 +16,7 @@
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { applyOps, createDrawing as newDrawing, parseDrawing, reflow, type Drawing } from '@craft-agent/draw';
+import { applyOps, createDrawing as newDrawing, parseDrawing, reflow, syncVariables, type Drawing } from '@craft-agent/draw';
 import { atomicWriteFileSync } from '../utils/files.ts';
 import { generateUniqueSlug } from '../utils/slug.ts';
 import type { DrawingChange, DrawingSummary, LoadedDrawing } from './types.ts';
@@ -244,8 +244,12 @@ export function applyDrawingOps(workspaceRoot: string, slug: string, ops: import
     if (op.type === 'delete') { const parent = loaded.drawing.nodes[op.id]?.parent; if (parent) touched.add(parent); }
     if (op.type === 'move') touched.add(op.parent);
   }
-  const flow = reflow(first.doc, touched);
-  const after = flow.length ? applyOps(first.doc, flow).doc : first.doc;
+  // Layers that arrived somewhere take that place's variable modes, before layout sees their sizes
+  const arrived = ops.flatMap(op => (op.type === 'move' ? [op.id] : op.type === 'create' ? op.nodes.map(n => n.id) : []));
+  const varSync = arrived.length ? syncVariables(first.doc, arrived) : [];
+  const synced = varSync.length ? applyOps(first.doc, varSync).doc : first.doc;
+  const flow = reflow(synced, touched);
+  const after = flow.length ? applyOps(synced, flow).doc : synced;
   const saved = saveDrawing(workspaceRoot, slug, after, loaded.version);
-  return { drawing: saved.drawing, change: { fromVersion: loaded.version, toVersion: saved.version, ops: [...ops, ...flow], label } };
+  return { drawing: saved.drawing, change: { fromVersion: loaded.version, toVersion: saved.version, ops: [...ops, ...varSync, ...flow], label } };
 }

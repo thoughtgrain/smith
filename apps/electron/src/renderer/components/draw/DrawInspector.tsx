@@ -27,6 +27,7 @@ import { BooleanButtons, ExportSection } from './DrawActions'
 import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
 import { BlendField, BrushFields, EffectsSection, LayoutGridSection } from './DrawEffectsInspector'
+import { Bindable, ModesSection, StylePicker } from './DrawTokens'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -209,17 +210,23 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
           <NumberField label={t('draw.inspector.y')} short="Y" value={box.y} disabled={locked} onCommit={(v, m) => commit(moveBy(doc, ids, 0, v - box.y), t('draw.action.move'), m)} />
         </Row>
         <Row>
-          <NumberField label={t('draw.inspector.width')} short="W" min={1} value={one ? one.width : box.width} disabled={locked}
-            onCommit={(v, m) => commit(one ? sizeOps(doc, one, v, one.height) : resizeSelection(doc, ids, 'e', { x: box.x + v, y: 0 }), t('draw.action.resize'), m)} />
-          <NumberField label={t('draw.inspector.height')} short="H" min={1} value={one ? one.height : box.height} disabled={locked}
-            onCommit={(v, m) => commit(one ? sizeOps(doc, one, one.width, v) : resizeSelection(doc, ids, 's', { x: 0, y: box.y + v }), t('draw.action.resize'), m)} />
+          <Bindable editor={editor} nodes={nodes} path="width" label={t('draw.inspector.width')}>
+            <NumberField label={t('draw.inspector.width')} short="W" min={1} value={one ? one.width : box.width} disabled={locked}
+              onCommit={(v, m) => commit(one ? sizeOps(doc, one, v, one.height) : resizeSelection(doc, ids, 'e', { x: box.x + v, y: 0 }), t('draw.action.resize'), m)} />
+          </Bindable>
+          <Bindable editor={editor} nodes={nodes} path="height" label={t('draw.inspector.height')}>
+            <NumberField label={t('draw.inspector.height')} short="H" min={1} value={one ? one.height : box.height} disabled={locked}
+              onCommit={(v, m) => commit(one ? sizeOps(doc, one, one.width, v) : resizeSelection(doc, ids, 's', { x: 0, y: box.y + v }), t('draw.action.resize'), m)} />
+          </Bindable>
         </Row>
         <Row>
           <NumberField label={t('draw.inspector.rotation')} short="°" value={one ? one.rotation : null} disabled={locked || !one}
             onCommit={(v, m) => one && commit(rotateBy(doc, [one.id], v - one.rotation), t('draw.action.rotate'), m)} />
           {one && (one.type === 'rect' || one.type === 'frame') ? (
-            <NumberField label={t('draw.inspector.radius')} short="R" min={0} value={typeof one.radius === 'number' ? one.radius : one.radius[0]} disabled={locked}
-              onCommit={(v, m) => set({ radius: v }, t('draw.action.radius'), m)} />
+            <Bindable editor={editor} nodes={nodes} path="radius" label={t('draw.inspector.radius')}>
+              <NumberField label={t('draw.inspector.radius')} short="R" min={0} value={typeof one.radius === 'number' ? one.radius : one.radius[0]} disabled={locked}
+                onCommit={(v, m) => set({ radius: v }, t('draw.action.radius'), m)} />
+            </Bindable>
           ) : <span />}
         </Row>
         {one?.type === 'frame' && (
@@ -230,14 +237,17 @@ export function DrawInspector({ editor }: { editor: DrawingEditor }) {
         )}
       </Section>
 
+      {one?.type === 'frame' && <ModesSection editor={editor} targetId={one.id} inherited />}
       {one?.type === 'frame' && <AutoLayoutSection editor={editor} frame={one} />}
       {one?.type === 'frame' && <LayoutGridSection editor={editor} frame={one} />}
       {one && <SizingSection editor={editor} node={one} />}
 
       <Section title={t('draw.inspector.appearance')}>
         <Row label={t('draw.inspector.opacity')}>
-          <NumberField label={t('draw.inspector.opacity')} min={0} max={100} suffix="%" value={one ? Math.round(one.opacity * 100) : null}
-            onCommit={(v, m) => set({ opacity: v / 100 }, t('draw.action.opacity'), m)} />
+          <Bindable editor={editor} nodes={nodes} path="opacity" label={t('draw.inspector.opacity')}>
+            <NumberField label={t('draw.inspector.opacity')} min={0} max={100} suffix="%" value={one ? Math.round(one.opacity * 100) : null}
+              onCommit={(v, m) => set({ opacity: v / 100 }, t('draw.action.opacity'), m)} />
+          </Bindable>
         </Row>
         <Row label={t('draw.inspector.blend')}>
           <BlendField editor={editor} nodes={nodes} />
@@ -324,17 +334,23 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
     <>
       <Section
         title={isText ? t('draw.inspector.textColor') : t('draw.inspector.fill')}
-        actions={!isText && (
-          <Button type="button" size="sm" variant="ghost" className="size-6 p-0" aria-label={t('draw.inspector.addFill')} title={t('draw.inspector.addFill')}
-            onClick={() => editAll(n => ({ fills: [...n.fills, { type: 'solid', color: '#d9d6cc', opacity: 1 }] }), t('draw.action.fill'))}>
-            <Glyph name="plus" className="size-3.5" />
-          </Button>
-        )}
+        actions={
+          <span className="flex min-w-0 items-center gap-0.5">
+            <StylePicker editor={editor} nodes={nodes} slot="fill" />
+            {!isText && (
+              <Button type="button" size="sm" variant="ghost" className="size-6 p-0" aria-label={t('draw.inspector.addFill')} title={t('draw.inspector.addFill')}
+                onClick={() => editAll(n => ({ fills: [...n.fills, { type: 'solid', color: '#d9d6cc', opacity: 1 }] }), t('draw.action.fill'))}>
+                <Glyph name="plus" className="size-3.5" />
+              </Button>
+            )}
+          </span>
+        }
       >
         {first.fills.length === 0 && <p className="text-caption text-tertiary">{t('draw.inspector.noFill')}</p>}
         {first.fills.map((f, i) => (
           <div key={i} className="flex items-center gap-1">
             <div className="min-w-0 flex-1">
+              <Bindable editor={editor} nodes={nodes} path={`fills.${i}`} label={fillLabel(i)}>
               <PaintField
                 label={fillLabel(i)}
                 paint={f}
@@ -346,6 +362,7 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
                 tileLayers={tileLayers}
                 onChange={(p, m) => editAll(n => ({ fills: n.fills.map((x, j) => (j === i ? p : x)) }), t('draw.action.fill'), m)}
               />
+              </Bindable>
             </div>
             {!isText && (
               <Button type="button" size="sm" variant="ghost" className="size-6 shrink-0 p-0" aria-label={t('draw.inspector.removeNamed', { name: fillLabel(i) })} title={t('draw.inspector.remove')}
@@ -360,10 +377,13 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
         <Section
           title={t('draw.inspector.stroke')}
           actions={
-            <Button type="button" size="sm" variant="ghost" className="size-6 p-0" aria-label={t('draw.inspector.addStroke')} title={t('draw.inspector.addStroke')}
-              onClick={() => editAll(n => ({ strokes: [...n.strokes, { paint: { type: 'solid', color: '#1f1e1b', opacity: 1 }, width: 1, cap: 'round', join: 'round', dash: [] } satisfies Stroke] }), t('draw.action.stroke'))}>
-              <Glyph name="plus" className="size-3.5" />
-            </Button>
+            <span className="flex min-w-0 items-center gap-0.5">
+              <StylePicker editor={editor} nodes={nodes} slot="stroke" />
+              <Button type="button" size="sm" variant="ghost" className="size-6 p-0" aria-label={t('draw.inspector.addStroke')} title={t('draw.inspector.addStroke')}
+                onClick={() => editAll(n => ({ strokes: [...n.strokes, { paint: { type: 'solid', color: '#1f1e1b', opacity: 1 }, width: 1, cap: 'round', join: 'round', dash: [] } satisfies Stroke] }), t('draw.action.stroke'))}>
+                <Glyph name="plus" className="size-3.5" />
+              </Button>
+            </span>
           }
         >
           {first.strokes.length === 0 && <p className="text-caption text-tertiary">{t('draw.inspector.noStroke')}</p>}
@@ -371,7 +391,9 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
             <div key={i} className="flex flex-col gap-1.5">
               <div className="flex items-center gap-1">
                 <div className="min-w-0 flex-1">
-                  <ColorField label={strokeLabel(i)} paint={s.paint} onChange={(p, m) => editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? { ...x, paint: p } : x)) }), t('draw.action.stroke'), m)} />
+                  <Bindable editor={editor} nodes={nodes} path={`strokes.${i}`} label={strokeLabel(i)}>
+                    <ColorField label={strokeLabel(i)} paint={s.paint} onChange={(p, m) => editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? { ...x, paint: p } : x)) }), t('draw.action.stroke'), m)} />
+                  </Bindable>
                 </div>
                 <Button type="button" size="sm" variant="ghost" className="size-6 shrink-0 p-0" aria-label={t('draw.inspector.removeNamed', { name: strokeLabel(i) })} title={t('draw.inspector.remove')}
                   onClick={() => editAll(n => ({ strokes: n.strokes.filter((_, j) => j !== i) }), t('draw.action.stroke'))}>
@@ -379,8 +401,10 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
                 </Button>
               </div>
               <Row label={t('draw.inspector.strokeWidth')}>
-                <NumberField label={t('draw.inspector.strokeWidthOf', { name: strokeLabel(i) })} min={0} max={1000} value={s.width}
-                  onCommit={(v, m) => editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? { ...x, width: v } : x)) }), t('draw.action.stroke'), m)} />
+                <Bindable editor={editor} nodes={nodes} path={`strokes.${i}.width`} label={t('draw.inspector.strokeWidthOf', { name: strokeLabel(i) })}>
+                  <NumberField label={t('draw.inspector.strokeWidthOf', { name: strokeLabel(i) })} min={0} max={1000} value={s.width}
+                    onCommit={(v, m) => editAll(n => ({ strokes: n.strokes.map((x, j) => (j === i ? { ...x, width: v } : x)) }), t('draw.action.stroke'), m)} />
+                </Bindable>
               </Row>
               {first.type !== 'path' && (
                 <Row label={t('draw.inspector.strokeAlign')}>
@@ -422,16 +446,20 @@ function TextSection({ editor, node }: { editor: DrawingEditor; node: TextNode }
   const [family, setFamily] = React.useState(node.fontFamily)
   React.useEffect(() => setFamily(node.fontFamily), [node.fontFamily])
   return (
-    <Section title={t('draw.inspector.text')}>
+    <Section title={t('draw.inspector.text')} actions={<StylePicker editor={editor} nodes={[node]} slot="text" />}>
       <Row label={t('draw.inspector.font')}>
+        <Bindable editor={editor} nodes={[node]} path="fontFamily" label={t('draw.inspector.font')}>
         <Input aria-label={t('draw.inspector.font')} list={listId} value={family} onChange={e => setFamily(e.target.value)}
           onBlur={() => family.trim() && family !== node.fontFamily && set({ fontFamily: family.trim().slice(0, 200) })}
           onKeyDown={e => { if (e.key === 'Enter' && family.trim()) set({ fontFamily: family.trim().slice(0, 200) }) }}
           className="h-control text-label-sm" />
+        </Bindable>
         <datalist id={listId}>{FONTS.map(f => <option key={f} value={f} />)}</datalist>
       </Row>
       <Row>
-        <NumberField label={t('draw.inspector.fontSize')} short="Aa" min={1} max={1000} value={node.fontSize} onCommit={(v, m) => set({ fontSize: v }, m)} />
+        <Bindable editor={editor} nodes={[node]} path="fontSize" label={t('draw.inspector.fontSize')}>
+          <NumberField label={t('draw.inspector.fontSize')} short="Aa" min={1} max={1000} value={node.fontSize} onCommit={(v, m) => set({ fontSize: v }, m)} />
+        </Bindable>
         <select aria-label={t('draw.inspector.weight')} value={node.fontWeight} onChange={e => set({ fontWeight: Number(e.target.value) })}
           className="h-control rounded-md border border-control bg-background px-2 text-label-sm outline-none focus-visible:ring-2 focus-visible:ring-focus">
           {WEIGHTS.map(w => <option key={w} value={w}>{t(`draw.weight.${w}`)}</option>)}
@@ -522,6 +550,7 @@ function NothingSelected({ editor }: { editor: DrawingEditor }) {
   })
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <ModesSection editor={editor} targetId={page.id} inherited={false} />
       <Section title={t('draw.inspector.page')}>
         {/* Full width: beside an 88px label the hex field was too narrow to show a whole colour */}
         <div className="flex flex-col gap-1">

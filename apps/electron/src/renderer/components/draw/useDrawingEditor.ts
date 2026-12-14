@@ -14,7 +14,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   applyOps, reflow, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
-  type Drawing, type History, type Op, type StrokeBrush, type TextNode,
+  syncVariables, type Drawing, type History, type Op, type StrokeBrush, type TextNode,
 } from '@craft-agent/draw'
 import { fittedSize } from './text-layout'
 
@@ -110,6 +110,14 @@ function consequences(before: Drawing, ops: Op[], reflowToo: boolean): Op[] {
   const extra: Op[] = []
   let doc = applyOps(before, ops).doc
   let touched = touchedBy(before, ops)
+  // A layer that lands in another frame (moved, pasted, made) takes that frame's variable modes
+  const arrived = ops.flatMap(o => (o.type === 'move' ? [o.id] : o.type === 'create' ? o.nodes.map(n => n.id) : []))
+  const varSync = arrived.length ? syncVariables(doc, arrived) : []
+  if (varSync.length) {
+    extra.push(...varSync)
+    doc = applyOps(doc, varSync).doc
+    touched = new Set([...touched, ...varSync.map(o => (o as { id: string }).id)])
+  }
   for (let round = 0; round < 3 && touched.size; round++) {
     const fit = refitOps(doc, touched)
     const afterFit = fit.length ? applyOps(doc, fit).doc : doc

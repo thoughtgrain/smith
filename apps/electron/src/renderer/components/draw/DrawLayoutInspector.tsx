@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import type { DrawingEditor } from './useDrawingEditor'
+import { Bindable } from './DrawTokens'
 import { NumberField } from './DrawInspector'
 
 function Section({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
@@ -67,7 +68,9 @@ export function AutoLayoutSection({ editor, frame }: { editor: DrawingEditor; fr
           </div>
           <div className="grid grid-cols-[88px_1fr] items-center gap-2">
             <span className="text-label text-secondary">{t('draw.layout.gap')}</span>
-            <NumberField label={t('draw.layout.gap')} min={-1000} max={1000} value={L.gap} onCommit={(v, m) => set({ gap: v }, m)} />
+            <Bindable editor={editor} nodes={[frame]} path="layout.gap" label={t('draw.layout.gap')}>
+              <NumberField label={t('draw.layout.gap')} min={-1000} max={1000} value={L.gap} onCommit={(v, m) => set({ gap: v }, m)} />
+            </Bindable>
           </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-label text-secondary">{t('draw.layout.padding')}</legend>

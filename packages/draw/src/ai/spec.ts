@@ -422,6 +422,9 @@ function line(node: DrawNode, indent: string): string {
     parts.push(`${node.fontSize}px ${node.fontWeight}${node.tag ? ` <${node.tag}>` : ''}`);
     parts.push(JSON.stringify(node.text.length > 120 ? `${node.text.slice(0, 117)}…` : node.text));
   }
+  if (node.bindings) parts.push(`vars ${Object.keys(node.bindings).join(',')}`);
+  if (node.styleRefs) parts.push(`styles ${Object.keys(node.styleRefs).join(',')}`);
+  if (node.modes) parts.push(`modes ${Object.keys(node.modes).length}`);
   if (node.a11y.label) parts.push(`label ${JSON.stringify(node.a11y.label)}`);
   if (node.a11y.decorative) parts.push('decorative');
   return parts.join(' · ');

@@ -61,7 +61,7 @@ import {
   handleDrawCreate,
   handleDrawAdd,
   handleDrawUpdate,
-  handleDrawRemove,
+  handleDrawRemove, handleDrawTokens,
 } from './handlers/draw.ts';
 import {
   handlePrStatus,
@@ -352,6 +352,36 @@ export const DrawUpdateSchema = z.object({
   label: z.string().optional(),
 });
 export const DrawRemoveSchema = z.object({ slug: z.string(), ids: z.array(z.string()).min(1), label: z.string().optional() });
+export const DrawTokensSchema = z.object({
+  slug: z.string(),
+  collections: z.array(z.object({
+    name: z.string(),
+    modes: z.array(z.string()).optional().describe('Mode names, first is the default (e.g. ["Light", "Dark"])'),
+    variables: z.array(z.object({
+      name: z.string().describe('Slash-grouped name, e.g. "color/surface"'),
+      type: z.enum(['color', 'number', 'string', 'boolean']),
+      values: z.record(z.unknown()).describe('By mode name. Colours #rrggbb or #rrggbbaa; numbers in px, opacity in %, font weight as a number; "{other/name}" aliases another variable'),
+      scopes: z.array(z.string()).optional(),
+      web: z.string().optional().describe('CSS custom property name, e.g. --color-surface'),
+      description: z.string().optional(),
+    })).optional(),
+  })).optional(),
+  styles: z.array(z.object({
+    name: z.string(),
+    type: z.enum(['paint', 'text', 'effect', 'grid']),
+    color: z.string().optional().describe('A paint style\'s colour (or give paints)'),
+    paints: z.array(z.record(z.unknown())).optional(),
+    fontFamily: z.string().optional(), fontWeight: z.number().optional(), fontSize: z.number().optional(),
+    lineHeight: z.number().optional().describe('A multiple of the size, e.g. 1.4'), letterSpacing: z.number().optional(), italic: z.boolean().optional(),
+    effects: z.array(z.record(z.unknown())).optional(),
+    grids: z.array(z.record(z.unknown())).optional(),
+    description: z.string().optional(),
+  })).optional(),
+  bind: z.array(z.object({ layer: z.string(), property: z.string().describe('fills.0, strokes.0, strokes.0.width, opacity, visible, width, height, radius, layout.gap, layout.padding.top|right|bottom|left, fontFamily, fontWeight, fontSize, lineHeight, letterSpacing, text, effects.0.color, effects.0.blur'), variable: z.string().nullable() })).optional(),
+  applyStyle: z.array(z.object({ layer: z.string(), slot: z.enum(['fill', 'stroke', 'text', 'effect', 'grid']), style: z.string().nullable() })).optional(),
+  modes: z.array(z.object({ target: z.string().describe('A frame or page id'), collection: z.string(), mode: z.string().nullable() })).optional(),
+  label: z.string().optional(),
+});
 
 export const ListPagesSchema = z.object({
   projectId: z.string().optional().describe('Only return pages bound to this project ID'),
@@ -739,6 +769,7 @@ Returns { slug, orchestratorSessionId, taskLabelId, warnings } — unknown sourc
   draw_add: `Add layers to a drawing, written as nested specs (like HTML with flexbox). Frames with "layout" place their children automatically; give children "sizing" { h, v } of hug, fill or fixed. Text sizes itself unless given a width (then it wraps). Colors are #rrggbb. Give screens and images a "label" for screen readers, and buttons, links and headings a "tag". Example layer: { "type": "frame", "name": "Card", "width": 320, "fill": "#ffffff", "radius": 12, "layout": { "direction": "column", "gap": 12, "padding": 16 }, "children": [ { "text": "Title", "fontSize": 20, "fontWeight": 700, "tag": "h2" }, { "type": "rect", "height": 4, "fill": "#2f6b4f", "sizing": { "h": "fill" } } ] }. Depth and polish: "shadow" is "sm", "md", "lg" or "none"; "effects" takes full shadows and blurs ({ "type": "drop-shadow" | "inner-shadow" | "layer-blur" | "background-blur", "color", "opacity", "x", "y", "blur", "spread", "radius" }); "strokeAlign" is inside, center or outside; "blend" is a CSS blend mode; a frame's "grids" adds layout grids ({ "kind": "columns" | "rows" | "grid", "count", "gutter", "margin", "size" }). Illustration: a "path" layer takes SVG path data in "d" (M, L, C, Q, Z; drawn in its own box from its x and y), a "brush" for its stroke (taper, ink, marker, calligraphy, charcoal; or dots, stars, leaves, confetti, sparkles) and a "wobble" in units for a hand-drawn line; any fill can be a pattern ({ "type": "pattern", "pattern": "dots" | "lines" | "grid" | "checks" | "crosshatch" | "waves" | "triangles" | "stars", "color", "background", "scale", "angle", "opacity": 1, and optionally "source": a layer id to repeat that layer as the tile }); "effects" also takes { "type": "noise", "mode": "mono" | "duo", "color", "size", "density", "opacity" } and { "type": "texture", "size", "radius" }. Phone screens are 390×844, desktop 1440×900. The change is one undo step and shows at once if the drawing is open. Returns the new ids, any corrections, and the outline.`,
   draw_update: `Change existing layers: each change names a layer id and the spec fields to set (same fields as draw_add). Only the named fields change. One undo step.`,
   draw_remove: `Delete layers (and everything inside them) by id. One undo step.`,
+  draw_tokens: `Variables and styles, like Figma's, by name. Make or update collections (modes such as Light and Dark; values per mode; "{name}" aliases another variable, also across collections), make or update colour, text, effect and grid styles, bind layer properties to variables, apply styles to layers, and pick a collection's mode on a frame or page (everything inside follows). Bound and styled layers keep updating when the variable, style or mode changes, and they export as CSS custom properties. Build a palette collection, then a semantic theme collection that aliases it. Everything in one call is one undo step; draw_get shows the current variables and styles.`,
   list_pages: `List the workspace's Pages — persistent, agent-authored HTML mini dashboards/documents rendered in the app's Pages section (sidebar) and optionally shared via password-protected public links.
 
 Returns compact summaries: slug, name, kind (static/interactive/live), project, refresh schedule, last refresh outcome, share state, and folder path. Optionally filter by projectId. Use get_page for full details on one page.`,
@@ -903,6 +934,7 @@ export const SESSION_TOOL_DEFS: SessionToolDef[] = [
   { name: 'draw_add', description: TOOL_DESCRIPTIONS.draw_add, inputSchema: DrawAddSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawAdd },
   { name: 'draw_update', description: TOOL_DESCRIPTIONS.draw_update, inputSchema: DrawUpdateSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawUpdate },
   { name: 'draw_remove', description: TOOL_DESCRIPTIONS.draw_remove, inputSchema: DrawRemoveSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawRemove },
+  { name: 'draw_tokens', description: TOOL_DESCRIPTIONS.draw_tokens, inputSchema: DrawTokensSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawTokens },
   // Pages tools (registry — use the grouped ctx.pages callbacks from SessionManager)
   { name: 'list_pages', description: TOOL_DESCRIPTIONS.list_pages, inputSchema: ListPagesSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleListPages },
   { name: 'get_page', description: TOOL_DESCRIPTIONS.get_page, inputSchema: GetPageSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleGetPage },

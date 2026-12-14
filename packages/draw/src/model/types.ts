@@ -289,6 +289,16 @@ interface NodeBase {
   effects?: Effect[];
   /** How the layer mixes with what's behind it (normal when absent) */
   blendMode?: BlendMode;
+  /**
+   * Variables bound to this layer's properties: a binding path (BINDINGS in tokens/variables.ts,
+   * such as "fills.0" or "layout.gap") to a variable's id. The property holds the resolved value too,
+   * so everything that draws or exports the layer works without knowing about variables.
+   */
+  bindings?: Record<string, string>;
+  /** Styles this layer uses, by kind; like bindings, the layer also holds the style's values */
+  styleRefs?: StyleRefs;
+  /** The mode this layer (and everything inside it) uses for a collection, by collection id */
+  modes?: Record<string, string>;
 }
 
 /** Corner radii, top-left, top-right, bottom-right, bottom-left */
@@ -432,6 +442,88 @@ export interface Page {
   background: Hex;
   /** Top-level nodes in paint order (first is at the back) */
   children: string[];
+  /** The mode each collection uses on this page, unless a layer picks another */
+  modes?: Record<string, string>;
+}
+
+// ---- Variables and styles ----
+
+export const VARIABLE_TYPES = ['color', 'number', 'string', 'boolean'] as const;
+export type VariableType = (typeof VARIABLE_TYPES)[number];
+
+/** A colour is #rrggbb or #rrggbbaa; numbers are in the property's own units (px, %, weight) */
+export type VariableValue = string | number | boolean;
+
+/** A value that is another variable's (of the same type, in any collection) */
+export interface VariableAlias {
+  alias: string;
+}
+
+/** Where a variable is offered when binding, like Figma's scopes */
+export const VARIABLE_SCOPES = [
+  'fill', 'stroke', 'text-fill', 'effect-color',
+  'corner-radius', 'width-height', 'gap', 'padding', 'stroke-width', 'opacity', 'effect',
+  'font-family', 'font-weight', 'font-size', 'line-height', 'letter-spacing', 'text-content', 'visibility',
+] as const;
+export type VariableScope = (typeof VARIABLE_SCOPES)[number];
+
+export interface Variable {
+  id: string;
+  /** Slashes group it: "color/text/primary" */
+  name: string;
+  type: VariableType;
+  /** One value per mode of its collection, by mode id */
+  values: Record<string, VariableValue | VariableAlias>;
+  description?: string;
+  /** Where it's offered; every fitting property when absent */
+  scopes?: VariableScope[];
+  /** Its name in code, per platform, for Dev Mode and the CSS export */
+  codeSyntax?: { web?: string; ios?: string; android?: string };
+}
+
+export interface VariableMode {
+  id: string;
+  name: string;
+}
+
+export interface VariableCollection {
+  id: string;
+  name: string;
+  /** The first mode is the default */
+  modes: VariableMode[];
+  variables: Variable[];
+}
+
+export type StyleKind = 'paint' | 'text' | 'effect' | 'grid';
+
+interface StyleBase {
+  id: string;
+  /** Slashes group it, like variables */
+  name: string;
+  description?: string;
+}
+
+export interface PaintStyle extends StyleBase { type: 'paint'; paints: Paint[] }
+export interface TextStyle extends StyleBase {
+  type: 'text';
+  fontFamily: string;
+  fontWeight: number;
+  fontSize: number;
+  lineHeight: number;
+  letterSpacing: number;
+  italic: boolean;
+}
+export interface EffectStyle extends StyleBase { type: 'effect'; effects: Effect[] }
+export interface GridStyle extends StyleBase { type: 'grid'; grids: LayoutGrid[] }
+export type Style = PaintStyle | TextStyle | EffectStyle | GridStyle;
+
+/** Which style a layer uses for each part of its look */
+export interface StyleRefs {
+  fill?: string;
+  stroke?: string;
+  text?: string;
+  effect?: string;
+  grid?: string;
 }
 
 export interface Swatch {
@@ -447,6 +539,10 @@ export interface Drawing {
   pages: Page[];
   nodes: Record<string, DrawNode>;
   swatches: Swatch[];
+  /** Variable collections, in the order the variables panel shows them */
+  variables?: VariableCollection[];
+  /** Colour, text, effect and grid styles */
+  styles?: Style[];
 }
 
 export function isContainer(node: DrawNode): node is ContainerNode {

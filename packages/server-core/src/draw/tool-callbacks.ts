@@ -43,8 +43,11 @@ export function buildDrawToolCallbacks(deps: DrawToolCallbacksDeps): DrawToolCal
       return listDrawings(root)
     },
     async get(slug, rootId, depth) {
-      const [{ loadDrawing }, { outline }] = await Promise.all([store(), draw()])
-      return outline(loadDrawing(root, slug).drawing, { root: rootId, depth, maxLines: 800 })
+      const [{ loadDrawing }, { outline, tokensOutline }] = await Promise.all([store(), draw()])
+      const doc = loadDrawing(root, slug).drawing
+      const layers = outline(doc, { root: rootId, depth, maxLines: 800 })
+      // The whole drawing comes with its variables and styles; one layer doesn't need them
+      return rootId || (!doc.variables?.length && !doc.styles?.length) ? layers : `${tokensOutline(doc)}\n\n${layers}`
     },
     async create(name) {
       const { createDrawing, listDrawings } = await store()
@@ -70,6 +73,15 @@ export function buildDrawToolCallbacks(deps: DrawToolCallbacksDeps): DrawToolCal
         if (Object.keys(props).length) ops.push({ type: 'set', id: c.id, props })
       }
       return apply(slug, ops, label || 'Change layers', [], notes)
+    },
+    async tokens(slug, spec, label) {
+      const [{ loadDrawing }, { applyTokensSpec, randomId, tokensOutline }] = await Promise.all([store(), draw()])
+      const doc = loadDrawing(root, slug).drawing
+      const { ops, notes } = applyTokensSpec(doc, spec as import('@craft-agent/draw').TokensSpec, randomId)
+      const change = await apply(slug, ops, label || 'Variables and styles', [], notes)
+      // Show the tokens as they are now, then the layers
+      const { loadDrawing: reload } = await store()
+      return { ...change, outline: `${tokensOutline(reload(root, slug).drawing)}\n\n${change.outline}` }
     },
     async remove(slug, ids, label) {
       const [{ loadDrawing }, { deleteLayers }] = await Promise.all([store(), draw()])

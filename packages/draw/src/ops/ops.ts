@@ -12,20 +12,27 @@
  */
 
 import { getNode } from '../model/tree.ts';
-import { isContainer, type ContainerNode, type Drawing, type DrawNode, type Page } from '../model/types.ts';
+import { isContainer, type ContainerNode, type Drawing, type DrawNode, type Page, type Style, type VariableCollection } from '../model/types.ts';
 
 /** Properties no `set` may change: identity and structure go through their own ops */
 const STRUCTURAL = new Set(['id', 'type', 'parent', 'children']);
 
 /** Optional properties a `set` may add to a layer that doesn't have them yet */
-const COMMON_OPTIONAL = new Set(['a11y', 'layoutSizing', 'layoutAbsolute', 'effects', 'blendMode']);
+const COMMON_OPTIONAL = new Set(['a11y', 'layoutSizing', 'layoutAbsolute', 'effects', 'blendMode', 'bindings', 'styleRefs', 'modes']);
 const OPTIONAL_KEYS: Record<string, Set<string>> = {
   frame: new Set([...COMMON_OPTIONAL, 'layout', 'tag', 'href', 'grids']),
   text: new Set([...COMMON_OPTIONAL, 'tag', 'href']),
 };
 
+/** What a doc.set op can change: the drawing's name, its variables, its styles */
+export interface DocProps {
+  name?: string;
+  variables?: VariableCollection[];
+  styles?: Style[];
+}
+
 export type NodeProps = Partial<Omit<DrawNode, 'id' | 'type' | 'parent' | 'children'>> & Record<string, unknown>;
-export type PageProps = Partial<Pick<Page, 'name' | 'background'>>;
+export type PageProps = Partial<Pick<Page, 'name' | 'background' | 'modes'>>;
 
 export type Op =
   /** Add `nodes` (a subtree, root first, containers' children included) under `parent` at `index` */
@@ -40,7 +47,7 @@ export type Op =
   | { type: 'page.delete'; id: string }
   | { type: 'page.set'; id: string; props: PageProps }
   | { type: 'page.move'; id: string; index: number }
-  | { type: 'doc.set'; props: { name?: string } };
+  | { type: 'doc.set'; props: DocProps };
 
 export class OpError extends Error {
   constructor(message: string) {
@@ -251,6 +258,7 @@ function applyOne(d: Draft, op: Op): Op {
       const before: PageProps = {};
       if (op.props.name !== undefined) before.name = page.name;
       if (op.props.background !== undefined) before.background = page.background;
+      if ('modes' in op.props) before.modes = page.modes;
       pages[index] = { ...page, ...op.props };
       return { type: 'page.set', id: op.id, props: before };
     }
@@ -265,8 +273,11 @@ function applyOne(d: Draft, op: Op): Op {
     }
 
     case 'doc.set': {
-      const before = { name: d.doc.name };
-      if (op.props.name !== undefined) d.doc.name = op.props.name;
+      // Only what this op sets is remembered, so undo puts back exactly that
+      const before: DocProps = {};
+      if ('name' in op.props && op.props.name !== undefined) { before.name = d.doc.name; d.doc.name = op.props.name; }
+      if ('variables' in op.props) { before.variables = d.doc.variables ?? []; d.doc.variables = op.props.variables; }
+      if ('styles' in op.props) { before.styles = d.doc.styles ?? []; d.doc.styles = op.props.styles; }
       return { type: 'doc.set', props: before };
     }
   }

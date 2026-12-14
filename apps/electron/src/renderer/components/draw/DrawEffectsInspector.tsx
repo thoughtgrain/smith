@@ -19,13 +19,15 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import type { DrawingEditor } from './useDrawingEditor'
 import { ColorField, NumberField } from './DrawInspector'
+import { StylePicker } from './DrawTokens'
 
 const SELECT = 'h-control min-w-0 rounded-md border border-control bg-background px-2 text-label-sm outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
-function Header({ title, onAdd, addLabel }: { title: string; onAdd: () => void; addLabel: string }) {
+function Header({ title, onAdd, addLabel, extra }: { title: string; onAdd: () => void; addLabel: string; extra?: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
       <h3 className="text-label-sm font-semibold text-secondary">{title}</h3>
+      <span className="ml-auto flex min-w-0 items-center gap-0.5">{extra}</span>
       <Button type="button" size="sm" variant="ghost" className="size-6 p-0" aria-label={addLabel} title={addLabel} onClick={onAdd}>
         <Glyph name="plus" className="size-3.5" />
       </Button>
@@ -103,7 +105,7 @@ export function EffectsSection({ editor, node }: { editor: DrawingEditor; node: 
 
   return (
     <section aria-label={t('draw.inspector.effects')} className="border-b border-subtle px-4 py-3">
-      <Header title={t('draw.inspector.effects')} addLabel={t('draw.inspector.addEffect')}
+      <Header title={t('draw.inspector.effects')} addLabel={t('draw.inspector.addEffect')} extra={<StylePicker editor={editor} nodes={[node]} slot="effect" />}
         onAdd={() => save([...effects, newEffect(effects.length ? 'inner-shadow' : 'drop-shadow')])} />
       {effects.length === 0 && <p className="text-caption text-tertiary">{t('draw.inspector.noEffects')}</p>}
       <div className="flex flex-col gap-3">
@@ -176,7 +178,7 @@ export function LayoutGridSection({ editor, frame }: { editor: DrawingEditor; fr
 
   return (
     <section aria-label={t('draw.inspector.layoutGrid')} className="border-b border-subtle px-4 py-3">
-      <Header title={t('draw.inspector.layoutGrid')} addLabel={t('draw.inspector.addGrid')}
+      <Header title={t('draw.inspector.layoutGrid')} addLabel={t('draw.inspector.addGrid')} extra={<StylePicker editor={editor} nodes={[frame]} slot="grid" />}
         onAdd={() => {
           save([...grids, defaultGrid(frame.width)])
           if (!editor.showGrids) editor.setShowGrids(true)

@@ -125,14 +125,14 @@ Figma's styles bundle a look you reuse: a paint, a whole text style, a stack of 
 
 | Feature | Draw | Order | Note |
 |---|---|---|---|
-| Color styles (any paint: solid, gradient, pattern, image) | Build | 3 | Applied to fills and strokes; the fill shows the style's name |
-| Text styles (family, weight, size, line height, letter spacing, case, decoration) | Build | 3 | |
-| Effect styles (stacks of shadows and blurs) | Build | 3 | |
-| Grid styles (layout grids) | Build | 3 | |
-| Edit a style, every user updates | Build | 3 | One undo step for the style and all its layers |
-| Detach a style | Build | 3 | |
+| Color styles (any paint: solid, gradient, pattern, image) | Have | | Applied to fills and strokes; the section shows the style's name |
+| Text styles (family, weight, size, line height, letter spacing, case, decoration) | Part | 3 | Family, weight, size, line height, letter spacing, italic; case and decoration come with those text properties |
+| Effect styles (stacks of shadows and blurs) | Have | | Noise and texture too |
+| Grid styles (layout grids) | Have | | |
+| Edit a style, every user updates | Have | | One undo step for the style and all its layers; rename and delete in Assets |
+| Detach a style | Have | | The layer keeps the look |
 | Styles that use variables inside them | Build | 4 | Figma allows variables in styles, not the other way round |
-| Styles in the chat tools | Build | 3 | `draw_add` and `draw_update` can apply a style by name |
+| Styles in the chat tools | Have | | `draw_tokens` makes, updates and applies styles by name |
 
 ## Variables
 
@@ -140,25 +140,25 @@ Figma's variables are single values that can change by mode: a colour that's dar
 
 | Feature | Draw | Order | Note |
 |---|---|---|---|
-| Types: color, number, string, boolean | Build | 3 | |
+| Types: color, number, string, boolean | Have | | Colours take alpha (#rrggbbaa) |
 | Types: timing and easing (motion) | Build | 5 | With the motion timeline |
-| Collections, groups by slash names, descriptions | Build | 3 | |
-| Modes per collection (light/dark, compact/comfy, brands) | Build | 3 | No plan limits; a frame or page picks the mode for everything inside it |
-| Aliases (a variable pointing at another, across collections) | Build | 3 | Loops refused |
-| Scopes (which properties a variable is offered for) | Build | 3 | |
-| Bind to fills, strokes, gradient stops, shadow colors | Build | 3 | |
-| Bind to width, height, radius, padding, gap, stroke weight, opacity, blur | Build | 3 | |
-| Bind to font family, weight, size, line height, letter spacing, text content | Build | 3 | |
-| Bind to layer visibility | Build | 3 | |
-| Find variables and styles in any colour field as you type | Build | 3 | Figma, February 2026 |
+| Collections, groups by slash names, descriptions | Have | | Variables editor in Assets: a table with a column per mode |
+| Modes per collection (light/dark, compact/comfy, brands) | Have | | No plan limits; a frame or page picks the mode for everything inside it, and layers moved in follow |
+| Aliases (a variable pointing at another, across collections) | Have | | Each alias resolves in its own collection's mode; loops refused in the editor and on load |
+| Scopes (which properties a variable is offered for) | Part | 3 | Honoured when binding; set from a chat or tokens import, an editor for them is next |
+| Bind to fills, strokes, gradient stops, shadow colors | Part | 3 | Fills, strokes and shadow colours; gradient stops next |
+| Bind to width, height, radius, padding, gap, stroke weight, opacity, blur | Have | | Padding and blur from a chat; the inspector has gap, sizes, radius, stroke weight and opacity |
+| Bind to font family, weight, size, line height, letter spacing, text content | Have | | |
+| Bind to layer visibility | Have | | |
+| Find variables and styles in any colour field as you type | Part | 3 | The bind and style pickers search as you type; typing a name into the hex field itself is next |
 | Code syntax per platform (web, iOS, Android) | Build | 4 | Shown in Dev Mode |
 | Expressions (math, string joins, booleans) | Build | 4 | |
 | Extended collections (a brand overrides a base system) | Build | 4 | Figma, November 2025 (Enterprise there; free here) |
-| Import and export as W3C design tokens (DTCG JSON) | Build | 3 | Figma, November 2025 |
-| Export as CSS custom properties, with bound values as `var()` | Build | 3 | Dev Mode and the HTML export |
+| Import and export as W3C design tokens (DTCG JSON) | Have | | One file per mode, aliases kept, rem and px dimensions read |
+| Export as CSS custom properties, with bound values as `var()` | Have | | `:root` defaults, a `[data-collection="mode"]` block per extra mode, mode attributes on frames |
 | Check designs: find raw values that match a variable | Build | 4 | Figma's design-system linter (Schema 2025) |
 | Set variable and conditionals in prototypes | Build | 5 | |
-| Variables in the chat tools | Build | 3 | A chat can make a token set and bind layers to it |
+| Variables in the chat tools | Have | | `draw_tokens`, by name; `draw_get` lists them |
 
 ## Components
 

@@ -32,6 +32,7 @@ import { DrawInspector } from './DrawInspector'
 import { DrawAIPanel } from './DrawAIPanel'
 import { DrawInspectPanel } from './DrawInspectPanel'
 import { DrawBrushBar } from './DrawBrushBar'
+import { AssetsPanel } from './DrawTokens'
 import { DrawLayers, DrawPages } from './DrawLayers'
 import { importImage } from './DrawActions'
 import { useDrawingEditor, type Tool } from './useDrawingEditor'
@@ -109,6 +110,7 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
   const viewbar = React.useRef<HTMLDivElement>(null)
   const [panel, setPanel] = React.useState<Panel>('design')
   const [devMode, setDevMode] = React.useState(false)
+  const [leftTab, setLeftTab] = React.useState<'layers' | 'assets'>('layers')
   const PANELS = devMode ? DEV_PANELS : DESIGN_PANELS
   // The tool each group shows on its button: the one last picked from it
   const [groupPick, setGroupPick] = React.useState<Record<string, Tool>>({})
@@ -364,8 +366,27 @@ export function DrawEditor({ workspaceId, slug, initial, version, onReload }: Pr
 
       <div className="flex min-h-0 flex-1">
         <aside aria-label={t('draw.editor.pagesAndLayers')} className="flex w-60 shrink-0 flex-col border-r border-subtle">
-          <DrawPages editor={editor} />
-          <DrawLayers editor={editor} />
+          {/* Layers and Assets, as in Figma's left panel; arrow keys move between the two tabs */}
+          <div role="tablist" aria-label={t('draw.editor.leftPanel')} className="flex h-10 shrink-0 items-center gap-1 border-b border-subtle px-2"
+            onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const next = leftTab === 'layers' ? 'assets' : 'layers'; setLeftTab(next); document.getElementById(`draw-left-${next}`)?.focus() } }}>
+            {(['layers', 'assets'] as const).map(tab => (
+              <button key={tab} id={`draw-left-${tab}`} type="button" role="tab" aria-selected={leftTab === tab} aria-controls={`draw-left-panel-${tab}`} tabIndex={leftTab === tab ? 0 : -1}
+                onClick={() => setLeftTab(tab)}
+                className={cn('h-7 rounded-md px-2.5 text-label-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  leftTab === tab ? 'bg-fill-selected text-primary' : 'text-secondary hover:bg-fill-hover hover:text-primary')}>
+                {t(`draw.editor.tab.${tab}`)}
+              </button>
+            ))}
+          </div>
+          <div id="draw-left-panel-layers" role="tabpanel" aria-labelledby="draw-left-layers" hidden={leftTab !== 'layers'} className="flex min-h-0 flex-1 flex-col">
+            <DrawPages editor={editor} />
+            <DrawLayers editor={editor} />
+          </div>
+          {leftTab === 'assets' && (
+            <div id="draw-left-panel-assets" role="tabpanel" aria-labelledby="draw-left-assets" className="flex min-h-0 flex-1 flex-col">
+              <AssetsPanel editor={editor} />
+            </div>
+          )}
         </aside>
         <div id="draw-canvas-host" className="relative min-w-0 flex-1" onDragOver={e => { if (Array.from(e.dataTransfer.items).some(i => i.kind === 'file')) e.preventDefault() }} onDrop={onDrop}>
           <DrawCanvas editor={editor} zoomRef={zoom} pointEdit={pointEdit} setPointEdit={setPointEdit} onCreated={() => undefined} inspect={devMode} />
