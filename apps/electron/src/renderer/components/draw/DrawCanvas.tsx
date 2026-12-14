@@ -1181,7 +1181,8 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       const flow = selection.length === 1 && isInFlow(current, selection[0]!) ? getNode(current, getNode(current, selection[0]!)!.parent) : undefined
       if (flow?.type === 'frame' && flow.layout && !e.altKey) {
         // In an auto-layout frame, arrows along its direction move the layer earlier or later in the flow
-        const step1 = flow.layout.direction === 'row' ? arrow[0] : arrow[1]
+        // In a grid, left and right step one cell, up and down a whole row
+        const step1 = flow.layout.grid ? arrow[0] + arrow[1] * flow.layout.grid.columns.length : flow.layout.direction === 'row' ? arrow[0] : arrow[1]
         if (step1 === 0) return true
         const from = flow.children.indexOf(selection[0]!)
         const to = Math.max(0, Math.min(flow.children.length - 1, from + step1))

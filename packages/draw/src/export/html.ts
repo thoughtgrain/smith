@@ -27,6 +27,7 @@ import { cssEffects, noiseBackground } from './effects.ts';
 import { brushedStroke } from '../geometry/brush.ts';
 import { boundDeclaration, cssSlug, modeAttribute, variablesCss } from '../tokens/css.ts';
 import { sizingOf } from '../layout/autolayout.ts';
+import { gridTemplate } from '../layout/grid.ts';
 import { paintCss } from './paint-css.ts';
 
 export interface HtmlExportOptions {
@@ -138,6 +139,16 @@ class Writer {
       d.position = 'relative';
       if (!hugW) d.width = px(node.width);
       if (!hugH) d['min-height'] = px(node.height);
+    } else if (parent && inFlow(parent, node) && (parent as FrameNode).layout?.grid) {
+      // A grid cell: placed by its cell when it has one, stretched on the axes it fills
+      if (node.gridCell) {
+        d['grid-column'] = `${node.gridCell.column} / span ${node.gridCell.columnSpan}`;
+        d['grid-row'] = `${node.gridCell.row} / span ${node.gridCell.rowSpan}`;
+      }
+      if (sizingOf(node, 'h') === 'fill') { d['justify-self'] = 'stretch'; d['min-width'] = '0'; } else if (!hugW) d.width = px(node.width);
+      if (sizingOf(node, 'v') === 'fill') d['align-self'] = 'stretch';
+      else if (!hugH) d.height = px(node.height);
+      if (node.type === 'frame' || node.type === 'group') d.position = 'relative';
     } else if (parent && inFlow(parent, node)) {
       const L = (parent as FrameNode).layout!;
       const row = L.direction === 'row';
@@ -224,7 +235,21 @@ class Writer {
       case 'frame':
       case 'group': {
         const tag = node.type === 'frame' ? node.tag ?? 'div' : 'div';
-        if (node.type === 'frame' && node.layout) {
+        if (node.type === 'frame' && node.layout?.grid) {
+          const L = node.layout;
+          const G = node.layout.grid;
+          Object.assign(decls, {
+            display: 'grid',
+            'grid-template-columns': gridTemplate(G.columns),
+            'grid-template-rows': gridTemplate(G.rows),
+            'grid-auto-rows': 'max-content',
+            'column-gap': G.columnGap ? px(G.columnGap) : undefined,
+            'row-gap': G.rowGap ? px(G.rowGap) : undefined,
+            padding: L.padding.some(p => p) ? L.padding.map(px).join(' ') : undefined,
+            'justify-items': L.justify === 'space-between' ? 'start' : L.justify,
+            'align-items': L.align,
+          });
+        } else if (node.type === 'frame' && node.layout) {
           const L = node.layout;
           Object.assign(decls, {
             display: 'flex',

@@ -25,6 +25,7 @@ import {
   BLEND_MODES, SCATTER_BRUSHES, STRETCH_BRUSHES, type ScatterBrush, type StretchBrush, type AutoLayout, type BlendMode, type Effect, type LayoutGrid, type Drawing, type DrawNode, type FrameTag, type Paint, type Sizing, type SolidPaint, type Stroke, type TextTag,
   TEXT_CASES, TEXT_DECORATIONS, VERTICAL_ALIGNS, type TextCase, type TextDecoration, type VerticalAlign,
   H_CONSTRAINTS, V_CONSTRAINTS, type Constraints, type HConstraint, type SizeLimits, type VConstraint,
+  type GridCell, type GridTrack,
 } from '../model/types.ts';
 import type { Op } from '../ops/ops.ts';
 import { parseSvgPath } from '../geometry/svg-path.ts';
@@ -67,7 +68,17 @@ export interface NodeSpec {
   /** Layout grids on a frame: { kind: columns | rows | grid, count, gutter, margin, size, color, opacity } */
   grids?: Partial<LayoutGrid>[];
   radius?: number | [number, number, number, number];
-  layout?: Partial<Omit<AutoLayout, 'padding'>> & { padding?: number | [number, number] | [number, number, number, number] };
+  layout?: Partial<Omit<AutoLayout, 'padding' | 'grid' | 'direction'>> & {
+    direction?: 'row' | 'column' | 'grid';
+    padding?: number | [number, number] | [number, number, number, number];
+    /** Grid: a count of equal fill tracks, or each track (px, "fill" or "hug") */
+    columns?: number | GridTrack[];
+    rows?: number | GridTrack[];
+    columnGap?: number;
+    rowGap?: number;
+  };
+  /** Inside a grid: the cell (1-based); spans default to 1 */
+  cell?: { column?: number; row?: number; columnSpan?: number; rowSpan?: number } | null;
   /** Inside an auto-layout parent: hug, fill or fixed on each axis */
   sizing?: { h?: Sizing; v?: Sizing };
   clip?: boolean;
@@ -247,6 +258,20 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
             align: (['start', 'center', 'end'] as const).find(a => a === l.align) ?? 'start',
             wrap: l.wrap === true && l.direction === 'row',
           };
+          if (l.direction === 'grid' || l.columns !== undefined) {
+            const tracks = (v: unknown, fallback: number): GridTrack[] => {
+              if (typeof v === 'number') return Array.from({ length: Math.max(1, Math.min(64, Math.round(v))) }, () => 'fill' as const);
+              if (Array.isArray(v) && v.length) return v.slice(0, 64).map(t => (t === 'fill' || t === 'hug' ? t : num(t, 1, 1e4, 100)!));
+              return Array.from({ length: fallback }, () => 'hug' as const);
+            };
+            f.layout.grid = {
+              columns: tracks(l.columns, 2),
+              rows: tracks(l.rows, 1),
+              columnGap: num(l.columnGap ?? l.gap, 0, 1e4, 0)!,
+              rowGap: num(l.rowGap ?? l.gap, 0, 1e4, 0)!,
+            };
+            f.layout.direction = 'row';
+          }
           // A layout frame given no size hugs its content on that axis
           f.layoutSizing = { h: geometry.width === undefined ? 'hug' : 'fixed', v: geometry.height === undefined ? 'hug' : 'fixed' };
         }
@@ -361,6 +386,7 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
       if ((BLEND_MODES as readonly string[]).includes(spec.blend)) node.blendMode = spec.blend as BlendMode;
       else notes.push(`${node.name}: "${spec.blend}" isn't a blend mode; left normal`);
     }
+    if (spec.cell && typeof spec.cell === 'object') node.gridCell = cellFrom(spec.cell);
     if (spec.constraints && typeof spec.constraints === 'object') {
       const c = constraintsFrom(spec.constraints, DEFAULT_CONSTRAINTS);
       if (c) node.constraints = c;
@@ -429,6 +455,12 @@ export function buildFromSpec(doc: Drawing, parent: string, specs: NodeSpec | No
   return { ops, ids, notes };
 }
 
+/** A grid cell from a chat; spans default to 1, positions to the first cell */
+function cellFrom(c: { column?: unknown; row?: unknown; columnSpan?: unknown; rowSpan?: unknown }): GridCell {
+  const whole = (v: unknown, max: number) => Math.round(num(v, 1, max, 1)!);
+  return { column: whole(c.column, 64), row: whole(c.row, 1000), columnSpan: whole(c.columnSpan, 64), rowSpan: whole(c.rowSpan, 1000) };
+}
+
 /** Constraints from a chat, over a base; undefined when that's the default (left and top) */
 function constraintsFrom(spec: { h?: unknown; v?: unknown }, base: Constraints): Constraints | undefined {
   const h = (H_CONSTRAINTS as readonly unknown[]).includes(spec.h) ? (spec.h as HConstraint) : base.h;
@@ -466,10 +498,12 @@ function line(node: DrawNode, indent: string): string {
   if (!node.visible) parts.push('hidden');
   if (node.locked) parts.push('locked');
   if (node.layoutSizing) parts.push(`sizing ${node.layoutSizing.h}/${node.layoutSizing.v}`);
+  if (node.gridCell) parts.push(`cell ${node.gridCell.column},${node.gridCell.row}${node.gridCell.columnSpan > 1 || node.gridCell.rowSpan > 1 ? ` span ${node.gridCell.columnSpan}x${node.gridCell.rowSpan}` : ''}`);
   if (node.constraints) parts.push(`pin ${node.constraints.h}/${node.constraints.v}`);
   if (node.limits) parts.push(`limits ${Object.entries(node.limits).map(([k, v]) => `${k} ${v}`).join(',')}`);
   if (node.type === 'frame') {
-    if (node.layout) parts.push(`layout ${node.layout.direction} gap ${node.layout.gap} pad ${node.layout.padding.join(',')} ${node.layout.justify}/${node.layout.align}${node.layout.wrap ? ' wrap' : ''}`);
+    if (node.layout?.grid) parts.push(`grid ${node.layout.grid.columns.join(',')} x ${node.layout.grid.rows.join(',')} gaps ${node.layout.grid.columnGap}/${node.layout.grid.rowGap} pad ${node.layout.padding.join(',')}`);
+    else if (node.layout) parts.push(`layout ${node.layout.direction} gap ${node.layout.gap} pad ${node.layout.padding.join(',')} ${node.layout.justify}/${node.layout.align}${node.layout.wrap ? ' wrap' : ''}`);
     if (node.radius) parts.push(`radius ${Array.isArray(node.radius) ? node.radius.join(',') : node.radius}`);
     if (node.tag) parts.push(`<${node.tag}>`);
   }
@@ -551,6 +585,8 @@ export function propsFromSpec(doc: Drawing, nodeId: string, spec: NodeSpec): { p
   if (spec.grids !== undefined && node.type === 'frame') props.grids = made.grids;
   take('radius', spec.radius !== undefined && (node.type === 'frame' || node.type === 'rect'));
   take('layoutSizing', spec.sizing !== undefined);
+  // A cell can be cleared with null, putting the layer back in reading order
+  if (spec.cell !== undefined) props.gridCell = spec.cell && typeof spec.cell === 'object' ? cellFrom(spec.cell) : undefined;
   // Constraints and limits merge with what the layer has, so a chat can change one axis or one limit
   if (spec.constraints && typeof spec.constraints === 'object') props.constraints = constraintsFrom(spec.constraints, node.constraints ?? DEFAULT_CONSTRAINTS);
   if (spec.limits && typeof spec.limits === 'object') {

@@ -315,12 +315,17 @@ const DrawLayerSpecSchema = z.object({
   radius: z.union([z.number(), z.array(z.number())]).optional(),
   opacity: z.number().optional(),
   layout: z.object({
-    direction: z.enum(['row', 'column']).optional(), gap: z.number().optional(),
+    direction: z.enum(['row', 'column', 'grid']).optional(), gap: z.number().optional(),
+    columns: z.union([z.number(), z.array(z.union([z.number(), z.enum(['fill', 'hug'])]))]).optional().describe('Grid: a count of equal columns, or each one (px, "fill", "hug")'),
+    rows: z.union([z.number(), z.array(z.union([z.number(), z.enum(['fill', 'hug'])]))]).optional(),
+    columnGap: z.number().optional(), rowGap: z.number().optional(),
     padding: z.union([z.number(), z.array(z.number())]).optional().describe('One number, [vertical, horizontal], or [top, right, bottom, left]'),
     justify: z.enum(['start', 'center', 'end', 'space-between']).optional(), align: z.enum(['start', 'center', 'end']).optional(), wrap: z.boolean().optional(),
-  }).optional().describe('Auto layout (frames): children are placed like CSS flexbox'),
+  }).optional().describe('Auto layout (frames): children are placed like CSS flexbox, or with direction "grid" like CSS grid'),
   sizing: z.object({ h: z.enum(['hug', 'fill', 'fixed']).optional(), v: z.enum(['hug', 'fill', 'fixed']).optional() }).optional().describe('Inside an auto-layout parent'),
   clip: z.boolean().optional(),
+  cell: z.object({ column: z.number().optional(), row: z.number().optional(), columnSpan: z.number().optional(), rowSpan: z.number().optional() }).nullable().optional()
+    .describe('Inside a grid layout: the cell, 1-based; spans default to 1. null puts it back in reading order'),
   constraints: z.object({ h: z.enum(['left', 'right', 'left-right', 'center', 'scale']).optional(), v: z.enum(['top', 'bottom', 'top-bottom', 'center', 'scale']).optional() }).optional()
     .describe('How a freely placed layer follows its frame when the frame resizes (left/top by default); also how it is positioned in exported CSS'),
   limits: z.object({ minWidth: z.number().nullable().optional(), maxWidth: z.number().nullable().optional(), minHeight: z.number().nullable().optional(), maxHeight: z.number().nullable().optional() }).optional()

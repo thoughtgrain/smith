@@ -23,6 +23,7 @@ import { applyOps, type Op } from '../ops/ops.ts';
 import { apply, invert } from '../geometry/matrix.ts';
 import { worldMatrix } from '../geometry/transform.ts';
 import { clampTo } from '../geometry/constraints.ts';
+import { solveGridBoxes } from './grid.ts';
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -46,6 +47,7 @@ interface Placed {
 export function solveFrame(doc: Drawing, frameId: string): Op[] {
   const frame = getNode(doc, frameId);
   if (!isLayoutFrame(frame)) return [];
+  if (frame.layout.grid) return solveGrid(doc, frame);
   const L = frame.layout;
   const row = L.direction === 'row';
   const [pt, pr, pb, pl] = L.padding;
@@ -171,6 +173,28 @@ export function solveFrame(doc: Drawing, frameId: string): Op[] {
   return ops;
 }
 
+/** A grid frame's ops: its children's boxes (grid.ts) and its own size when it hugs */
+function solveGrid(doc: Drawing, frame: FrameNode): Op[] {
+  const kids = frame.children.map(id => getNode(doc, id)!).filter(c => c && inFlow(frame, c));
+  const solved = solveGridBoxes(frame, kids, sizingOf);
+  const ops: Op[] = [];
+  if (r3(solved.width) !== frame.width || r3(solved.height) !== frame.height) {
+    ops.push({ type: 'set', id: frame.id, props: { width: r3(solved.width), height: r3(solved.height) } });
+  }
+  for (const b of solved.boxes) {
+    const k = getNode(doc, b.id)!;
+    const props: Record<string, unknown> = {};
+    if (r3(b.x) !== k.x) props.x = r3(b.x);
+    if (r3(b.y) !== k.y) props.y = r3(b.y);
+    if (r3(b.width) !== k.width) props.width = r3(Math.max(1, b.width));
+    if (r3(b.height) !== k.height) props.height = r3(Math.max(1, b.height));
+    if (k.rotation) props.rotation = 0;
+    if (k.type === 'text' && k.sizing === 'auto-width' && sizingOf(k, 'h') === 'fill') props.sizing = 'auto-height';
+    if (Object.keys(props).length) ops.push({ type: 'set', id: k.id, props } as Op);
+  }
+  return ops;
+}
+
 function depth(doc: Drawing, id: string): number {
   let d = 0;
   let n = getNode(doc, id);
@@ -237,6 +261,11 @@ export function flowIndexAt(doc: Drawing, frameId: string, page: Vec, moving: Re
   for (let i = 0; i < frame.children.length; i++) {
     const k = getNode(doc, frame.children[i]!);
     if (!k || moving.has(k.id) || !inFlow(frame, k)) continue;
+    if (frame.layout.grid) {
+      // Reading order: before a child in a lower row, or left of the middle of one in this row
+      if (local.y < k.y || (local.y <= k.y + k.height && local.x < k.x + k.width / 2)) return i;
+      continue;
+    }
     const mid = row ? k.x + k.width / 2 : k.y + k.height / 2;
     if ((row ? local.x : local.y) < mid) return i;
   }

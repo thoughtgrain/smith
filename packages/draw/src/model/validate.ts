@@ -52,6 +52,9 @@ import {
   V_CONSTRAINTS,
   type Constraints,
   type SizeLimits,
+  type GridCell,
+  type GridLayout,
+  type GridTrack,
   TEXT_DECORATIONS,
   VERTICAL_ALIGNS,
   type TextCase,
@@ -506,7 +509,38 @@ class Reader {
       justify: this.oneOf(o.justify, `${path}.justify`, ['start', 'center', 'end', 'space-between'] as const),
       align: this.oneOf(o.align, `${path}.align`, ['start', 'center', 'end'] as const),
       wrap: this.bool(o.wrap, `${path}.wrap`),
+      ...(o.grid !== undefined ? { grid: this.gridLayout(o.grid, `${path}.grid`) } : {}),
     };
+  }
+
+  gridTrack(v: unknown, path: string): GridTrack {
+    if (v === 'fill' || v === 'hug') return v;
+    return this.num(v, path, 1, 10_000);
+  }
+
+  gridLayout(v: unknown, path: string): GridLayout {
+    const o = this.obj(v, path);
+    const tracks = (key: 'columns' | 'rows') => {
+      const list = this.arr(o[key], `${path}.${key}`, 64).map((t, i) => this.gridTrack(t, `${path}.${key}[${i}]`));
+      if (!list.length) this.fail(`${path}.${key}`, 'a grid needs at least one');
+      return list;
+    };
+    return {
+      columns: tracks('columns'),
+      rows: tracks('rows'),
+      columnGap: this.num(o.columnGap, `${path}.columnGap`, 0, 10_000),
+      rowGap: this.num(o.rowGap, `${path}.rowGap`, 0, 10_000),
+    };
+  }
+
+  gridCell(v: unknown, path: string): GridCell {
+    const o = this.obj(v, path);
+    const whole = (k: string, max: number) => {
+      const n = this.num(o[k], `${path}.${k}`, 1, max);
+      if (!Number.isInteger(n)) this.fail(`${path}.${k}`, 'expected a whole number');
+      return n;
+    };
+    return { column: whole('column', 64), row: whole('row', 1000), columnSpan: whole('columnSpan', 64), rowSpan: whole('rowSpan', 1000) };
   }
 
   /** A link: http(s), mailto, a fragment or a relative path; never javascript: or data: */
@@ -545,6 +579,7 @@ class Reader {
       ...(o.styleRefs !== undefined ? { styleRefs: this.styleRefs(o.styleRefs, `${path}.styleRefs`) } : {}),
       ...(o.constraints !== undefined ? { constraints: this.constraints(o.constraints, `${path}.constraints`) } : {}),
       ...(o.limits !== undefined ? { limits: this.limits(o.limits, `${path}.limits`) } : {}),
+      ...(o.gridCell !== undefined ? { gridCell: this.gridCell(o.gridCell, `${path}.gridCell`) } : {}),
     };
     const extra = <T extends string>(tags: readonly T[]): { tag?: T; href?: string } => ({
       ...(o.tag !== undefined ? { tag: this.oneOf(o.tag, `${path}.tag`, tags) } : {}),

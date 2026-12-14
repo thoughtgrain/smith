@@ -303,6 +303,30 @@ export interface AutoLayout {
   align: 'start' | 'center' | 'end';
   /** Rows only: children past the width start a new line */
   wrap: boolean;
+  /**
+   * Grid auto layout (Figma's, like CSS grid): when present the frame lays its children out in
+   * these tracks instead of a row or column, and `gap` is unused. `justify` places a child across
+   * its cell, `align` down it.
+   */
+  grid?: GridLayout;
+}
+
+/** A grid track: a fixed size in pixels, a share of what's left (fill), or as big as its content (hug) */
+export type GridTrack = number | 'fill' | 'hug';
+
+export interface GridLayout {
+  columns: GridTrack[];
+  rows: GridTrack[];
+  columnGap: number;
+  rowGap: number;
+}
+
+/** A child's cell in a grid (1-based, like CSS); children without one fill the next free cells */
+export interface GridCell {
+  column: number;
+  row: number;
+  columnSpan: number;
+  rowSpan: number;
 }
 
 /** The HTML element a frame becomes in an export, so the markup has structure, not just divs */
@@ -352,6 +376,8 @@ interface NodeBase {
   constraints?: Constraints;
   /** Smallest and largest it may be, for auto layout, resizing and CSS */
   limits?: SizeLimits;
+  /** Where it sits in a grid auto-layout parent */
+  gridCell?: GridCell;
 }
 
 export const H_CONSTRAINTS = ['left', 'right', 'left-right', 'center', 'scale'] as const;

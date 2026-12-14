@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { Glyph } from '@craft-agent/ui'
 import {
   getNode, layerCss, paintCss, rgba, topmostOf,
-  type DrawNode, type Paint,
+  type DrawNode, type Paint, gridTemplate,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import type { DrawingEditor } from './useDrawingEditor'
@@ -169,8 +169,15 @@ export function DrawInspectPanel({ editor }: { editor: DrawingEditor }) {
       {L && (
         <Section title={t('draw.inspect.layout')}>
           <dl>
-            <Value label={t('draw.inspect.direction')} value={t(L.direction === 'row' ? 'draw.inspect.row' : 'draw.inspect.column')} />
-            <Value label={t('draw.inspect.gap')} value={`${r2(L.gap)}px`} copy={copy} />
+            <Value label={t('draw.inspect.direction')} value={t(L.grid ? 'draw.layout.gridMode' : L.direction === 'row' ? 'draw.inspect.row' : 'draw.inspect.column')} />
+            {L.grid ? (
+              <>
+                <Value label={t('draw.layout.grid.columns')} value={gridTemplate(L.grid.columns)} copy={copy} />
+                <Value label={t('draw.layout.grid.rows')} value={gridTemplate(L.grid.rows)} copy={copy} />
+                <Value label={t('draw.layout.grid.columnGap')} value={`${r2(L.grid.columnGap)}px`} copy={copy} />
+                <Value label={t('draw.layout.grid.rowGap')} value={`${r2(L.grid.rowGap)}px`} copy={copy} />
+              </>
+            ) : <Value label={t('draw.inspect.gap')} value={`${r2(L.gap)}px`} copy={copy} />}
             <Value label={t('draw.inspect.padding')} value={sides(L.padding)} copy={copy} />
             <Value label={t('draw.inspect.justify')} value={L.justify} />
             <Value label={t('draw.inspect.align')} value={L.align} />
