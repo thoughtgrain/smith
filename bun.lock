@@ -262,6 +262,10 @@
         "@modelcontextprotocol/sdk": ">=1.29.0",
       },
     },
+    "packages/draw": {
+      "name": "@craft-agent/draw",
+      "version": "0.1.0",
+    },
     "packages/lucide-glyphs": {
       "name": "lucide-react",
       "version": "0.561.0-smith-glyphs",
@@ -705,6 +709,8 @@
     "@craft-agent/cli": ["@craft-agent/cli@workspace:apps/cli"],
 
     "@craft-agent/core": ["@craft-agent/core@workspace:packages/core"],
+
+    "@craft-agent/draw": ["@craft-agent/draw@workspace:packages/draw"],
 
     "@craft-agent/electron": ["@craft-agent/electron@workspace:apps/electron"],
 

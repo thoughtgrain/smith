@@ -1,0 +1,17 @@
+{
+  "name": "@craft-agent/draw",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Draw's core: the drawing document, edits and undo, geometry, snapping, SVG export and accessibility checks (docs/draw/plan.md)",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  }
+}

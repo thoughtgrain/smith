@@ -1,0 +1,310 @@
+/**
+ * `parseDrawing` turns untrusted JSON into a Drawing, or says why it can't.
+ *
+ * It builds a clean copy field by field rather than trusting the input's
+ * shape: unknown keys are dropped, unknown node types, broken links, cycles,
+ * bad colours, non-finite numbers and oversized files are refused. Nothing is
+ * guessed or repaired, so a file that loads is a file the canvas can draw.
+ */
+
+import {
+  DRAWING_FORMAT,
+  DRAWING_VERSION,
+  isContainer,
+  type Drawing,
+  type DrawNode,
+  type NodeA11y,
+  type Page,
+  type Paint,
+  type PathPoint,
+  type Radius,
+  type Stroke,
+  type SubPath,
+  type Swatch,
+  type Vec,
+} from './types.ts';
+
+export const DRAWING_LIMITS = {
+  pages: 200,
+  nodes: 50_000,
+  /** Points across every path in the drawing */
+  points: 500_000,
+  name: 500,
+  text: 100_000,
+  a11y: 2_000,
+  paints: 16,
+  dash: 16,
+  swatches: 500,
+  /** Coordinates and sizes stay inside ±10 million */
+  coordinate: 10_000_000,
+} as const;
+
+export type ParseResult = { ok: true; drawing: Drawing } | { ok: false; errors: string[] };
+
+const HEX = /^#[0-9a-f]{6}$/;
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** A plain file name in `assets/`: no folders, no leading dot */
+const ASSET = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/;
+
+class Invalid extends Error {}
+
+class Reader {
+  errors: string[] = [];
+  points = 0;
+
+  fail(path: string, message: string): never {
+    this.errors.push(`${path}: ${message}`);
+    throw new Invalid();
+  }
+
+  obj(v: unknown, path: string): Record<string, unknown> {
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) this.fail(path, 'expected an object');
+    return v as Record<string, unknown>;
+  }
+
+  arr(v: unknown, path: string, max: number): unknown[] {
+    if (!Array.isArray(v)) this.fail(path, 'expected a list');
+    if (v.length > max) this.fail(path, `more than ${max} entries`);
+    return v;
+  }
+
+  str(v: unknown, path: string, max: number): string {
+    if (typeof v !== 'string') this.fail(path, 'expected text');
+    if (v.length > max) this.fail(path, `longer than ${max} characters`);
+    return v;
+  }
+
+  optStr(v: unknown, path: string, max: number): string | undefined {
+    return v === undefined ? undefined : this.str(v, path, max);
+  }
+
+  id(v: unknown, path: string): string {
+    const s = this.str(v, path, 64);
+    // `nodes` is a plain object, so an id like `constructor` would find the
+    // prototype's function instead of a missing node.
+    if (!ID.test(s) || s in Object.prototype) this.fail(path, 'not a valid id');
+    return s;
+  }
+
+  num(v: unknown, path: string, min: number = -DRAWING_LIMITS.coordinate, max: number = DRAWING_LIMITS.coordinate): number {
+    if (typeof v !== 'number' || !Number.isFinite(v)) this.fail(path, 'expected a finite number');
+    if (v < min || v > max) this.fail(path, `outside ${min} to ${max}`);
+    return v;
+  }
+
+  bool(v: unknown, path: string): boolean {
+    if (typeof v !== 'boolean') this.fail(path, 'expected true or false');
+    return v;
+  }
+
+  oneOf<T extends string>(v: unknown, path: string, options: readonly T[]): T {
+    if (typeof v !== 'string' || !(options as readonly string[]).includes(v)) {
+      this.fail(path, `expected one of ${options.join(', ')}`);
+    }
+    return v as T;
+  }
+
+  hex(v: unknown, path: string): string {
+    const s = this.str(v, path, 7);
+    if (!HEX.test(s)) this.fail(path, 'expected a lower-case #rrggbb colour');
+    return s;
+  }
+
+  paint(v: unknown, path: string): Paint {
+    const o = this.obj(v, path);
+    this.oneOf(o.type, `${path}.type`, ['solid'] as const);
+    return { type: 'solid', color: this.hex(o.color, `${path}.color`), opacity: this.num(o.opacity, `${path}.opacity`, 0, 1) };
+  }
+
+  stroke(v: unknown, path: string): Stroke {
+    const o = this.obj(v, path);
+    return {
+      paint: this.paint(o.paint, `${path}.paint`),
+      width: this.num(o.width, `${path}.width`, 0, 10_000),
+      cap: this.oneOf(o.cap, `${path}.cap`, ['butt', 'round', 'square'] as const),
+      join: this.oneOf(o.join, `${path}.join`, ['miter', 'round', 'bevel'] as const),
+      dash: this.arr(o.dash, `${path}.dash`, DRAWING_LIMITS.dash).map((d, i) => this.num(d, `${path}.dash[${i}]`, 0, 10_000)),
+    };
+  }
+
+  radius(v: unknown, path: string): Radius {
+    if (Array.isArray(v)) {
+      if (v.length !== 4) this.fail(path, 'expected one radius or four');
+      return v.map((r, i) => this.num(r, `${path}[${i}]`, 0)) as [number, number, number, number];
+    }
+    return this.num(v, path, 0);
+  }
+
+  a11y(v: unknown, path: string): NodeA11y {
+    const o = this.obj(v, path);
+    const out: NodeA11y = {};
+    const label = this.optStr(o.label, `${path}.label`, DRAWING_LIMITS.a11y);
+    const description = this.optStr(o.description, `${path}.description`, DRAWING_LIMITS.a11y);
+    if (label !== undefined) out.label = label;
+    if (description !== undefined) out.description = description;
+    if (o.decorative !== undefined) out.decorative = this.bool(o.decorative, `${path}.decorative`);
+    return out;
+  }
+
+  vec(v: unknown, path: string): Vec {
+    const o = this.obj(v, path);
+    return { x: this.num(o.x, `${path}.x`), y: this.num(o.y, `${path}.y`) };
+  }
+
+  subpath(v: unknown, path: string): SubPath {
+    const o = this.obj(v, path);
+    const raw = this.arr(o.points, `${path}.points`, DRAWING_LIMITS.points);
+    this.points += raw.length;
+    if (this.points > DRAWING_LIMITS.points) this.fail(path, `more than ${DRAWING_LIMITS.points} points in the drawing`);
+    const points = raw.map((p, i): PathPoint => {
+      const po = this.obj(p, `${path}.points[${i}]`);
+      const point: PathPoint = { x: this.num(po.x, `${path}.points[${i}].x`), y: this.num(po.y, `${path}.points[${i}].y`) };
+      if (po.in !== undefined) point.in = this.vec(po.in, `${path}.points[${i}].in`);
+      if (po.out !== undefined) point.out = this.vec(po.out, `${path}.points[${i}].out`);
+      return point;
+    });
+    return { closed: this.bool(o.closed, `${path}.closed`), points };
+  }
+
+  node(v: unknown, path: string): DrawNode {
+    const o = this.obj(v, path);
+    const type = this.oneOf(o.type, `${path}.type`, ['frame', 'group', 'rect', 'ellipse', 'path', 'text', 'image'] as const);
+    const base = {
+      id: this.id(o.id, `${path}.id`),
+      name: this.str(o.name, `${path}.name`, DRAWING_LIMITS.name),
+      parent: this.id(o.parent, `${path}.parent`),
+      x: this.num(o.x, `${path}.x`),
+      y: this.num(o.y, `${path}.y`),
+      width: this.num(o.width, `${path}.width`, 0),
+      height: this.num(o.height, `${path}.height`, 0),
+      rotation: this.num(o.rotation, `${path}.rotation`, -360, 360),
+      opacity: this.num(o.opacity, `${path}.opacity`, 0, 1),
+      visible: this.bool(o.visible, `${path}.visible`),
+      locked: this.bool(o.locked, `${path}.locked`),
+      fills: this.arr(o.fills, `${path}.fills`, DRAWING_LIMITS.paints).map((p, i) => this.paint(p, `${path}.fills[${i}]`)),
+      strokes: this.arr(o.strokes, `${path}.strokes`, DRAWING_LIMITS.paints).map((s, i) => this.stroke(s, `${path}.strokes[${i}]`)),
+      a11y: this.a11y(o.a11y, `${path}.a11y`),
+    };
+    const ids = (key: string) =>
+      this.arr(o[key], `${path}.${key}`, DRAWING_LIMITS.nodes).map((c, i) => this.id(c, `${path}.${key}[${i}]`));
+    switch (type) {
+      case 'frame':
+        return { ...base, type, children: ids('children'), clip: this.bool(o.clip, `${path}.clip`), radius: this.radius(o.radius, `${path}.radius`) };
+      case 'group':
+        return { ...base, type, children: ids('children') };
+      case 'rect':
+        return { ...base, type, radius: this.radius(o.radius, `${path}.radius`) };
+      case 'ellipse':
+        return { ...base, type };
+      case 'path':
+        return {
+          ...base,
+          type,
+          subpaths: this.arr(o.subpaths, `${path}.subpaths`, 10_000).map((s, i) => this.subpath(s, `${path}.subpaths[${i}]`)),
+          fillRule: this.oneOf(o.fillRule, `${path}.fillRule`, ['nonzero', 'evenodd'] as const),
+        };
+      case 'text':
+        return {
+          ...base,
+          type,
+          text: this.str(o.text, `${path}.text`, DRAWING_LIMITS.text),
+          fontFamily: this.str(o.fontFamily, `${path}.fontFamily`, 200),
+          fontSize: this.num(o.fontSize, `${path}.fontSize`, 1, 10_000),
+          fontWeight: this.num(o.fontWeight, `${path}.fontWeight`, 1, 1000),
+          italic: this.bool(o.italic, `${path}.italic`),
+          lineHeight: this.num(o.lineHeight, `${path}.lineHeight`, 0.1, 10),
+          letterSpacing: this.num(o.letterSpacing, `${path}.letterSpacing`, -1000, 1000),
+          align: this.oneOf(o.align, `${path}.align`, ['left', 'center', 'right'] as const),
+          sizing: this.oneOf(o.sizing, `${path}.sizing`, ['auto-width', 'auto-height', 'fixed'] as const),
+        };
+      case 'image': {
+        const asset = this.str(o.asset, `${path}.asset`, 128);
+        if (!ASSET.test(asset)) this.fail(`${path}.asset`, 'expected a file name in assets/');
+        return { ...base, type, asset, fit: this.oneOf(o.fit, `${path}.fit`, ['fill', 'fit', 'stretch'] as const) };
+      }
+    }
+  }
+}
+
+/** Checks that parents and children agree, ids are unique and nothing loops. */
+function checkLinks(doc: Drawing, r: Reader): void {
+  const pageIds = new Set<string>();
+  for (const page of doc.pages) {
+    if (pageIds.has(page.id) || doc.nodes[page.id]) r.fail(`pages.${page.id}`, 'id used twice');
+    pageIds.add(page.id);
+  }
+  // Every listed child points back at its parent, and is listed exactly once.
+  const listed = new Map<string, string>();
+  const list = (parentId: string, children: string[]) => {
+    for (const child of children) {
+      const node = doc.nodes[child];
+      if (!node) r.fail(`${parentId}.children`, `lists ${child}, which doesn't exist`);
+      if (listed.has(child)) r.fail(`${parentId}.children`, `${child} is listed twice`);
+      if (node.parent !== parentId) r.fail(`nodes.${child}.parent`, `is ${node.parent}, but ${parentId} lists it`);
+      listed.set(child, parentId);
+    }
+  };
+  for (const page of doc.pages) list(page.id, page.children);
+  for (const node of Object.values(doc.nodes)) if (isContainer(node)) list(node.id, node.children);
+  for (const node of Object.values(doc.nodes)) {
+    if (!listed.has(node.id)) r.fail(`nodes.${node.id}`, `its parent ${node.parent} doesn't list it`);
+  }
+  // Every node reaches a page.
+  for (const node of Object.values(doc.nodes)) {
+    const seen = new Set<string>();
+    let parent = node.parent;
+    while (!pageIds.has(parent)) {
+      if (seen.has(parent)) r.fail(`nodes.${node.id}`, 'its parents loop');
+      seen.add(parent);
+      const next = doc.nodes[parent];
+      if (!next) r.fail(`nodes.${node.id}`, `parent ${parent} doesn't exist`);
+      parent = next.parent;
+    }
+  }
+}
+
+export function parseDrawing(input: unknown): ParseResult {
+  const r = new Reader();
+  try {
+    const o = r.obj(input, 'drawing');
+    if (o.format !== DRAWING_FORMAT) r.fail('format', `expected "${DRAWING_FORMAT}"`);
+    if (o.version !== DRAWING_VERSION) r.fail('version', `this version of Draw reads version ${DRAWING_VERSION}`);
+    const pages = r.arr(o.pages, 'pages', DRAWING_LIMITS.pages).map((p, i): Page => {
+      const po = r.obj(p, `pages[${i}]`);
+      return {
+        id: r.id(po.id, `pages[${i}].id`),
+        name: r.str(po.name, `pages[${i}].name`, DRAWING_LIMITS.name),
+        background: r.hex(po.background, `pages[${i}].background`),
+        children: r.arr(po.children, `pages[${i}].children`, DRAWING_LIMITS.nodes).map((c, j) => r.id(c, `pages[${i}].children[${j}]`)),
+      };
+    });
+    if (pages.length === 0) r.fail('pages', 'a drawing needs at least one page');
+    const rawNodes = r.obj(o.nodes, 'nodes');
+    const entries = Object.entries(rawNodes);
+    if (entries.length > DRAWING_LIMITS.nodes) r.fail('nodes', `more than ${DRAWING_LIMITS.nodes} layers`);
+    const nodes: Record<string, DrawNode> = {};
+    for (const [key, value] of entries) {
+      const node = r.node(value, `nodes.${key}`);
+      if (node.id !== key) r.fail(`nodes.${key}.id`, `is ${node.id}, but it's stored under ${key}`);
+      nodes[key] = node;
+    }
+    const swatches = r.arr(o.swatches, 'swatches', DRAWING_LIMITS.swatches).map((s, i): Swatch => {
+      const so = r.obj(s, `swatches[${i}]`);
+      return { name: r.str(so.name, `swatches[${i}].name`, DRAWING_LIMITS.name), color: r.hex(so.color, `swatches[${i}].color`) };
+    });
+    const drawing: Drawing = {
+      format: DRAWING_FORMAT,
+      version: DRAWING_VERSION,
+      id: r.id(o.id, 'id'),
+      name: r.str(o.name, 'name', DRAWING_LIMITS.name),
+      pages,
+      nodes,
+      swatches,
+    };
+    checkLinks(drawing, r);
+    return { ok: true, drawing };
+  } catch (err) {
+    if (err instanceof Invalid) return { ok: false, errors: r.errors };
+    throw err;
+  }
+}

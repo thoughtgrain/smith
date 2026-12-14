@@ -1,0 +1,104 @@
+# Plan: Draw
+
+Draw is Smith's freeform design view: a sidebar item that opens an infinite canvas where I place frames, shapes, text, images and vector paths wherever I want, the way I would in Figma. It's built from scratch inside Smith, runs entirely on this Mac, and works without a code project.
+
+It's a sibling of Workbench, not a part of it. Workbench edits a project's real code; Draw is where an idea starts before there's any code. A frame I draw can go to Workbench later as a starting point, but nothing in Draw depends on a project, a dev server or a model.
+
+## Progress
+
+- **Step 1, the core (14 Dec).** `packages/draw` holds the document model and `parseDrawing`, edits with inverses and the undo history, transforms, hit testing, marquee selection, snapping with guides, move, align and distribute, SVG export with its accessibility markup, and the 1.1.1 and 1.4.3 checks. 66 tests, no dependencies, and it's in `typecheck:all`. Nothing draws on screen yet: that's step 2.
+
+## Why build it instead of adopting something
+
+I looked at Penpot (self-hosted, and I don't want to run it), OpenPencil (MIT and local, but its own README says it isn't ready for real use) and Graphite (procedural illustration, not interface work). None fits the way Smith works: local first, no phone-homes, Lookout glyphs, accessible to drive with a keyboard and VoiceOver, and the same agent and models as the rest of the app. Owning it means those rules hold everywhere instead of being bolted on.
+
+## Decisions already made
+
+- **Its own sidebar view, Draw**, with the `pen` glyph. Not a tab in Workbench, because drawing shouldn't need a project folder.
+- **A drawing document, with SVG and PNG as exports.** The document is JSON and holds everything the canvas needs (pages, frames, layer names, accessibility labels, swatches). SVG is what leaves Draw, never the other way round, so I never lose data to an SVG round trip.
+- **Interface sketching first.** Frames, rectangles, ellipses, text and images placed freely, with snapping, alignment and a real layers tree. The pen tool and point editing come next, then boolean operations.
+- **My own code for everything except hard geometry.** Boolean operations and path offsetting come from a small MIT library (picked in step 4). The document model, edits, undo, hit testing, snapping, rendering and export are mine.
+- **Local only.** No account, no network calls, no fonts fetched from the web. Fonts are the ones installed on this Mac.
+- **The name avoids "board".** Smith already has a task board, so this is Draw, and its files are drawings.
+
+## Architecture
+
+### Where the code lives
+
+| Path | What it holds |
+|---|---|
+| `packages/draw/` | The core, with no DOM and no Node: document model, validation, edits and undo, geometry, snapping, export, accessibility checks. Runs in the renderer, the server and tests alike |
+| `packages/draw/src/model/` | Types, `createDrawing`, `parseDrawing` (strict validation with size limits), tree helpers |
+| `packages/draw/src/ops/` | Edit operations, `applyOps` with inverses, and the undo history |
+| `packages/draw/src/geometry/` | Matrices, world transforms, bounds, hit testing, marquee selection, snapping, align and distribute |
+| `packages/draw/src/export/` | SVG export, with accessibility markup |
+| `packages/draw/src/a11y/` | Checks on a drawing: unlabelled frames and images (1.1.1), text contrast against what's behind it (1.4.3) |
+| `packages/shared/src/drawings/` | Storage: workspace-scoped `drawings/{slug}/drawing.json` plus `assets/` for images, the same contract as Pages |
+| `packages/server-core/src/handlers/rpc/draw.ts` | `draw:*` RPC channels: list, get, create, save, rename, delete, import an image, export |
+| `apps/electron/src/renderer/components/draw/` | The view: drawing list, canvas, toolbar, layers, inspector |
+
+### The document
+
+One drawing is one JSON file:
+
+- **Pages**, each with its own canvas and background.
+- **Nodes** in one flat map keyed by id, each with a `parent` (a page or a container) and, for containers, an ordered `children` list. Flat with parent pointers makes edits, undo and lookups cheap; the order lives in exactly one place.
+- **Node types:** `frame` (a screen or artboard; clips its content when asked), `group`, `rect`, `ellipse`, `path`, `text`, `image`.
+- **Every node** has a position relative to its parent, a size, a rotation about its centre, opacity, visibility, a lock, fills and strokes, and an `a11y` block: a label, a description, or marked decorative.
+- **Paths** are subpaths of anchor points, each with optional in and out handles, in the node's own coordinates. That maps one to one onto SVG path data, so export is exact.
+- **Text** has its font, size, weight, line height, letter spacing, alignment and sizing (auto width, auto height or fixed).
+- **Images** point at a file in the drawing's `assets/` folder, never at a URL.
+
+`format: "smith-drawing"` and `version: 1` sit at the top, so a later version can migrate older files. `parseDrawing` refuses anything it doesn't understand rather than guessing: unknown node types, broken parent links, cycles, colours that aren't hex, numbers that aren't finite, and files past the limits.
+
+### Edits and undo
+
+Every change is an operation: create (a node and everything inside it), delete, set properties, move (reparent or reorder), and the same for pages. `applyOps` returns the new document and the inverse operations, so undo is applying the inverse. The document is immutable, so the canvas can compare old and new by reference and redraw only what changed.
+
+The history merges a run of the same gesture (one drag, one field being typed into) into one undo step, so Undo after a drag puts the shape back where the drag started, not one pixel back.
+
+### The canvas
+
+The canvas is SVG in the renderer, not iframes. A drawing is data, not code, so it doesn't need the sandbox Workbench needs, and SVG gives me exact vector rendering, hit areas and text for free. The overlay (selection, handles, guides, the marquee) is a second SVG layer in screen space, so handles stay the same size at every zoom.
+
+If a drawing grows past what SVG redraws smoothly, I'll move the content layer to a canvas element and keep the overlay as SVG. The canvas bench Workbench already has is how I'll measure that.
+
+### Tools
+
+- **Select** (V): click, Shift-click, marquee, drag to move, handles to resize and rotate. Arrow keys nudge by 1, Shift with arrows by 10.
+- **Frame** (F), **Rectangle** (R), **Ellipse** (O), **Text** (T), **Image** (insert from a file).
+- **Pen** (P) and point editing, in step 4.
+- **Hand** (H, or Space held) and zoom (plus, minus, 0 for fit, 1 for 100%).
+- Snapping to the edges and centres of nearby layers and to the pixel grid, with guides drawn while it snaps.
+- Align and distribute, group and ungroup, bring forward and send back, duplicate, copy and paste.
+
+### Accessibility
+
+Drawing tools are where design apps usually fail keyboard and screen-reader users, so this is part of every step, not a pass at the end.
+
+- **Every gesture has a keyboard path.** A shape tool plus Return makes the shape at the centre of the view at a default size; arrows move it, Option with arrows resizes it, and the inspector has a number field for every value. The pen tool gets a point cursor moved with arrows, with Return to place a point.
+- **The layers tree is the accessible copy of the canvas.** It follows the ARIA tree pattern with roving focus, and focus follows selection both ways. The canvas content itself is hidden from assistive tech, since the tree describes the same layers in words.
+- **Every selection and change is announced** through a live region: "Rectangle 2, 120 by 80, at 40, 60".
+- **Tab always leaves the canvas** (2.1.2). Shortcuts are single keys only while the canvas has focus, so they never fire while typing elsewhere (2.1.4).
+- **Exports carry accessibility.** An exported frame is an SVG with `role="img"`, a `<title>` and a `<desc>` from its label and description, or `aria-hidden="true"` when it's marked decorative.
+- **The drawing is checked** before export: frames and images without a label, and text that fails 4.5:1 (3:1 when large) against the solid fill behind it.
+- Draw's own interface follows Smith's rules: WCAG 2.2 AA, 24 by 24 targets, never colour alone, Lookout glyphs only.
+
+## Steps
+
+1. **The core package** (`packages/draw`): model, validation, edits and undo, geometry, snapping, align, SVG export and the accessibility checks, all with tests. No UI.
+2. **The view:** the sidebar item, drawing list, storage and RPC, the canvas rendering a drawing, pan and zoom, selection, move, resize and rotate, the shape and text tools, layers, the inspector, autosave, and the keyboard model.
+3. **Images and export:** import images into `assets/`, export a frame or selection as SVG or PNG, copy as SVG.
+4. **The pen tool:** draw and edit paths, point types, then boolean operations and outline stroke from the chosen library.
+5. **Into code:** send a frame to Workbench as a starting point for a component, written by the agent model.
+6. **The agent:** session tools to read and edit a drawing, so a local model can make variations of a frame.
+
+## Glyphs to add
+
+In `thoughtgrain/glyphs` (`lookout_icons.py`), then `scripts/sync-glyphs.sh`: `frame`, `square`, `line`, `align-left`, `align-center-h`, `align-right`, `align-top`, `align-center-v`, `align-bottom`, `distribute-h`, `distribute-v`, `bring-forward`, `send-backward`, and in step 4 `union`, `subtract`, `intersect`, `exclude`. `pen`, `pointer`, `hand`, `text`, `image`, `circle`, `layers`, `grid`, `group`, `duplicate`, `lock`, `eye` and the zoom glyphs already exist.
+
+## Risks
+
+- **Text measurement.** Wrapping text needs real font metrics. In the renderer I measure with the DOM; the core only breaks lines on new lines. SVG export writes each measured line as its own `<tspan>`, so an export looks the same without Smith.
+- **Performance past a few thousand layers.** The fallback is the canvas-element content layer described above.
+- **Fonts.** A drawing names fonts by family. On another Mac without that font it falls back, and the inspector shows a missing-font warning rather than silently swapping.
