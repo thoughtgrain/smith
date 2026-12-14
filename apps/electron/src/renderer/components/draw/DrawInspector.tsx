@@ -13,7 +13,7 @@ import { Glyph } from '@craft-agent/ui'
 import {
   align, checkDrawing, distribute, getNode, getPage, isLargeText, moveBy, resizeSelection, rotateBy, topmostOf, unionBounds,
   worldMatrix as worldMatrixOf,
-  type Alignment, type DrawNode, type Op, type Paint, type Stroke, type TextNode,
+  type Alignment, type DrawNode, type Op, type SolidPaint, type Stroke, type TextNode,
 } from '@craft-agent/draw'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import type { DrawingEditor } from './useDrawingEditor'
 import { TYPE_GLYPH } from './DrawLayers'
 import { BooleanButtons, ExportSection } from './DrawActions'
+import { PaintField } from './DrawPaint'
 import { AutoLayoutSection, ElementSection, SizingSection } from './DrawLayoutInspector'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -103,7 +104,7 @@ export function NumberField({ label, value, onCommit, min, max, step = 1, suffix
   )
 }
 
-function ColorField({ label, paint, onChange }: { label: string; paint: Paint; onChange: (p: Paint, merge?: string) => void }) {
+export function ColorField({ label, paint, onChange }: { label: string; paint: SolidPaint; onChange: (p: SolidPaint, merge?: string) => void }) {
   const { t } = useTranslation()
   const [hex, setHex] = React.useState(paint.color)
   React.useEffect(() => setHex(paint.color), [paint.color])
@@ -315,7 +316,16 @@ function PaintSection({ editor, nodes }: { editor: DrawingEditor; nodes: DrawNod
         {first.fills.map((f, i) => (
           <div key={i} className="flex items-center gap-1">
             <div className="min-w-0 flex-1">
-              <ColorField label={fillLabel(i)} paint={f} onChange={(p, m) => editAll(n => ({ fills: n.fills.map((x, j) => (j === i ? p : x)) }), t('draw.action.fill'), m)} />
+              <PaintField
+                label={fillLabel(i)}
+                paint={f}
+                kinds={isText ? ['solid', 'linear', 'radial'] : undefined}
+                width={first.width}
+                height={first.height}
+                editing={editor.paintEdit?.id === first.id && editor.paintEdit.index === i}
+                onEditOnCanvas={on => editor.setPaintEdit(on ? { id: first.id, index: i } : null)}
+                onChange={(p, m) => editAll(n => ({ fills: n.fills.map((x, j) => (j === i ? p : x)) }), t('draw.action.fill'), m)}
+              />
             </div>
             {!isText && (
               <Button type="button" size="sm" variant="ghost" className="size-6 shrink-0 p-0" aria-label={t('draw.inspector.removeNamed', { name: fillLabel(i) })} title={t('draw.inspector.remove')}

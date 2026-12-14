@@ -13,7 +13,7 @@
  */
 
 import { ancestorsOf, getNode, paintOrder, pageOf } from '../model/tree.ts';
-import type { Drawing, DrawNode, Hex, TextNode } from '../model/types.ts';
+import type { Drawing, DrawNode, Hex, SolidPaint, TextNode } from '../model/types.ts';
 import { contains, intersects, worldBounds } from '../geometry/transform.ts';
 
 export interface A11yIssue {
@@ -81,7 +81,8 @@ function backgroundOf(doc: Drawing, text: TextNode): Rgb | undefined {
     if (node.fills.length === 0) continue;
     if (!contains(b, box) || node.rotation % 90 !== 0 || node.type === 'ellipse' || node.type === 'path') return undefined;
     const top = node.fills[node.fills.length - 1]!;
-    if (top.opacity < 1 || effectiveOpacity(doc, node) < 1) return undefined;
+    // A gradient's color depends on where the text sits on it: uncertain, so not guessed
+    if (top.type !== 'solid' || top.opacity < 1 || effectiveOpacity(doc, node) < 1) return undefined;
     return hexToRgb(top.color);
   }
   return hexToRgb(page.background);
@@ -105,10 +106,10 @@ export function checkDrawing(doc: Drawing): A11yIssue[] {
     if (node.type === 'image' && !labelled(node)) {
       issues.push({ id: node.id, criterion: '1.1.1', message: `${node.name} has no label. Describe what it shows, or mark it decorative.` });
     }
-    if (node.type === 'text' && node.text.trim() && node.fills[0]) {
+    if (node.type === 'text' && node.text.trim() && node.fills[0]?.type === 'solid') {
       const bg = backgroundOf(doc, node);
       if (!bg) continue;
-      const fill = node.fills[0];
+      const fill = node.fills[0] as SolidPaint;
       const fg = blend(hexToRgb(fill.color), bg, fill.opacity * effectiveOpacity(doc, node));
       const ratio = contrastRatio(fg, bg);
       const required = isLargeText(node) ? 3 : 4.5;

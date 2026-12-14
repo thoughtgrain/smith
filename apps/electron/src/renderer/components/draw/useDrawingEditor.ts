@@ -57,6 +57,9 @@ export interface DrawingEditor {
   saveState: SaveState
   saveError: string | null
   assets: Record<string, string | undefined>
+  /** A fill whose gradient or mesh handles show on the canvas */
+  paintEdit: { id: string; index: number } | null
+  setPaintEdit: (edit: { id: string; index: number } | null) => void
   /** The last message for the live region */
   announcement: string
   announce: (text: string) => void
@@ -133,6 +136,7 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
   const [saveError, setSaveError] = React.useState<string | null>(null)
   const [assets, setAssets] = React.useState<Record<string, string | undefined>>({})
   const [announcement, setAnnouncement] = React.useState('')
+  const [paintEdit, setPaintEdit] = React.useState<{ id: string; index: number } | null>(null)
 
   const historyRef = React.useRef(history)
   historyRef.current = history
@@ -288,6 +292,8 @@ export function useDrawingEditor({ workspaceId, slug, initial, version, onError 
     saveState,
     saveError,
     assets,
+    paintEdit: paintEdit && selection.includes(paintEdit.id) && (getNode(doc, paintEdit.id)?.fills[paintEdit.index]?.type ?? 'solid') !== 'solid' ? paintEdit : null,
+    setPaintEdit,
     announcement,
     announce,
   }

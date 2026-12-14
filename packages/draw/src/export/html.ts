@@ -141,7 +141,7 @@ class Writer {
 
   box(node: DrawNode): Record<string, string | undefined> {
     const d: Record<string, string | undefined> = {};
-    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background'));
+    if (node.type !== 'text' && node.type !== 'image' && node.type !== 'path') Object.assign(d, paintCss(node.fills, 'background', node.width, node.height));
     const stroke = node.type !== 'path' && node.type !== 'text' ? node.strokes.find(s => s.width > 0) : undefined;
     if (stroke) {
       // A centred stroke, like the canvas draws it: an outline pulled half its width inside
@@ -160,6 +160,9 @@ class Writer {
     if (!node || !node.visible) return '';
     const cls = this.className(node);
     const decls = { ...this.placement(node, parent, root), ...this.box(node) };
+    if (node.type !== 'text' && node.fills.some(f => f.type === 'mesh')) {
+      this.rules.push(`/* ${cls}: CSS has no mesh gradient, so this one is approximated with soft radial gradients. */`);
+    }
     const a11y = node.a11y;
     const hidden = a11y.decorative ? ' aria-hidden="true"' : '';
 

@@ -16,6 +16,7 @@ import {
   type NodeA11y,
   type Page,
   type Paint,
+  type SolidPaint,
   type PathPoint,
   type Radius,
   type Stroke,
@@ -114,16 +115,54 @@ class Reader {
     return s;
   }
 
-  paint(v: unknown, path: string): Paint {
+  solid(v: unknown, path: string): SolidPaint {
     const o = this.obj(v, path);
     this.oneOf(o.type, `${path}.type`, ['solid'] as const);
     return { type: 'solid', color: this.hex(o.color, `${path}.color`), opacity: this.num(o.opacity, `${path}.opacity`, 0, 1) };
   }
 
+  /** A point in the box, as fractions; generous room either side for gradients that start off the layer */
+  frac(v: unknown, path: string): Vec {
+    const o = this.obj(v, path);
+    return { x: this.num(o.x, `${path}.x`, -10, 10), y: this.num(o.y, `${path}.y`, -10, 10) };
+  }
+
+  paint(v: unknown, path: string): Paint {
+    const o = this.obj(v, path);
+    const type = this.oneOf(o.type, `${path}.type`, ['solid', 'linear', 'radial', 'mesh'] as const);
+    if (type === 'solid') return this.solid(v, path);
+    const opacity = this.num(o.opacity, `${path}.opacity`, 0, 1);
+    if (type === 'mesh') {
+      const rows = this.num(o.rows, `${path}.rows`, 2, 8);
+      const cols = this.num(o.cols, `${path}.cols`, 2, 8);
+      if (!Number.isInteger(rows) || !Number.isInteger(cols)) this.fail(path, 'rows and columns are whole numbers');
+      const points = this.arr(o.points, `${path}.points`, 64).map((pt, i) => {
+        const po = this.obj(pt, `${path}.points[${i}]`);
+        return {
+          x: this.num(po.x, `${path}.points[${i}].x`, -10, 10),
+          y: this.num(po.y, `${path}.points[${i}].y`, -10, 10),
+          color: this.hex(po.color, `${path}.points[${i}].color`),
+          opacity: this.num(po.opacity, `${path}.points[${i}].opacity`, 0, 1),
+        };
+      });
+      if (points.length !== rows * cols) this.fail(`${path}.points`, `expected ${rows * cols} points for ${rows} × ${cols}`);
+      return { type, rows, cols, points, opacity };
+    }
+    const stops = this.arr(o.stops, `${path}.stops`, 32).map((st, i) => {
+      const so = this.obj(st, `${path}.stops[${i}]`);
+      return { offset: this.num(so.offset, `${path}.stops[${i}].offset`, 0, 1), color: this.hex(so.color, `${path}.stops[${i}].color`), opacity: this.num(so.opacity, `${path}.stops[${i}].opacity`, 0, 1) };
+    });
+    if (stops.length < 2) this.fail(`${path}.stops`, 'a gradient needs at least two stops');
+    if (type === 'linear') return { type, from: this.frac(o.from, `${path}.from`), to: this.frac(o.to, `${path}.to`), stops, opacity };
+    const radius = this.frac(o.radius, `${path}.radius`);
+    if (radius.x <= 0 || radius.y <= 0) this.fail(`${path}.radius`, 'a radius is more than zero');
+    return { type, center: this.frac(o.center, `${path}.center`), radius, stops, opacity };
+  }
+
   stroke(v: unknown, path: string): Stroke {
     const o = this.obj(v, path);
     return {
-      paint: this.paint(o.paint, `${path}.paint`),
+      paint: this.solid(o.paint, `${path}.paint`),
       width: this.num(o.width, `${path}.width`, 0, 10_000),
       cap: this.oneOf(o.cap, `${path}.cap`, ['butt', 'round', 'square'] as const),
       join: this.oneOf(o.join, `${path}.join`, ['miter', 'round', 'bevel'] as const),

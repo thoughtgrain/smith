@@ -22,15 +22,67 @@ export interface SolidPaint {
   opacity: number;
 }
 
-/** Gradients and image fills come later; the union keeps room for them. */
-export type Paint = SolidPaint;
+export interface GradientStop {
+  /** 0 to 1 along the gradient */
+  offset: number;
+  color: Hex;
+  opacity: number;
+}
+
+/**
+ * Gradient geometry is in the layer's own box, as fractions (0,0 top-left,
+ * 1,1 bottom-right), so it follows the layer when it moves or resizes.
+ */
+export interface LinearPaint {
+  type: 'linear';
+  from: Vec;
+  to: Vec;
+  stops: GradientStop[];
+  /** The whole paint's opacity, on top of each stop's */
+  opacity: number;
+}
+
+export interface RadialPaint {
+  type: 'radial';
+  center: Vec;
+  /** Horizontal and vertical radius, as fractions of the box's width and height */
+  radius: Vec;
+  stops: GradientStop[];
+  opacity: number;
+}
+
+export interface MeshPoint {
+  /** Position, as a fraction of the box */
+  x: number;
+  y: number;
+  color: Hex;
+  opacity: number;
+}
+
+/**
+ * A mesh gradient: a grid of `rows` × `cols` points (row by row), each with a
+ * color; colors blend smoothly across each cell, and the points can move to
+ * bend the grid. Browsers don't draw SVG mesh gradients, so it's drawn as a
+ * fine tessellation (geometry/mesh.ts).
+ */
+export interface MeshPaint {
+  type: 'mesh';
+  rows: number;
+  cols: number;
+  points: MeshPoint[];
+  opacity: number;
+}
+
+export type Paint = SolidPaint | LinearPaint | RadialPaint | MeshPaint;
+export type GradientPaint = LinearPaint | RadialPaint;
 
 export type StrokeCap = 'butt' | 'round' | 'square';
 export type StrokeJoin = 'miter' | 'round' | 'bevel';
 
 /** Strokes are centred on the outline (inside and outside come with step 4). */
 export interface Stroke {
-  paint: Paint;
+  /** Strokes are solid colors */
+  paint: SolidPaint;
   width: number;
   cap: StrokeCap;
   join: StrokeJoin;

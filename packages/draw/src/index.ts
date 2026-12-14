@@ -18,3 +18,4 @@ export * from './a11y/checks.ts';
 export * from './layout/autolayout.ts';
 export * from './export/html.ts';
 export * from './export/paint-css.ts';
+export * from './geometry/mesh.ts';

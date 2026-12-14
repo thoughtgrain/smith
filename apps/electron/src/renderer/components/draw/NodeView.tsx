@@ -8,7 +8,10 @@
  */
 
 import * as React from 'react'
-import { getNode, localMatrix, pathData, toSvg, type Drawing, type DrawNode, type Paint, type Radius, type TextNode } from '@craft-agent/draw'
+import {
+  getNode, localMatrix, meshQuads, pathData, representativeColor, sortedStops, toSvg,
+  type Drawing, type DrawNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
+} from '@craft-agent/draw'
 import { layoutText } from './text-layout'
 
 export interface RenderContext {
@@ -50,9 +53,37 @@ function shape(node: DrawNode): ((props: React.SVGProps<SVGElement>) => React.Re
   }
 }
 
-function paint(p: Paint) {
+function paint(p: SolidPaint) {
   return { color: p.color, opacity: p.opacity < 1 ? p.opacity : undefined }
 }
+
+/** A gradient paint server in the layer's own coordinates (the same geometry as the SVG export) */
+export function Gradient({ id, p, width, height }: { id: string; p: LinearPaint | RadialPaint; width: number; height: number }) {
+  const stops = sortedStops(p.stops).map((s, i) => (
+    <stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity * p.opacity < 1 ? s.opacity * p.opacity : undefined} />
+  ))
+  if (p.type === 'linear') {
+    return <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={p.from.x * width} y1={p.from.y * height} x2={p.to.x * width} y2={p.to.y * height}>{stops}</linearGradient>
+  }
+  return (
+    <radialGradient id={id} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={1}
+      gradientTransform={`translate(${p.center.x * width} ${p.center.y * height}) scale(${p.radius.x * width} ${p.radius.y * height})`}>
+      {stops}
+    </radialGradient>
+  )
+}
+
+/** A mesh as blended quads; a hairline of the same color closes the seams at any zoom */
+const Mesh = React.memo(function Mesh({ p, width, height }: { p: MeshPaint; width: number; height: number }) {
+  return (
+    <>
+      {meshQuads(p, width, height, 10).map((q, i) => (
+        <polygon key={i} points={q.points.map(v => `${v.x},${v.y}`).join(' ')} fill={q.color} fillOpacity={q.opacity < 1 ? q.opacity : undefined}
+          stroke={q.color} strokeOpacity={q.opacity < 1 ? q.opacity : undefined} strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+      ))}
+    </>
+  )
+})
 
 function Painted({ node }: { node: DrawNode }) {
   const outline = shape(node)
@@ -60,8 +91,25 @@ function Painted({ node }: { node: DrawNode }) {
   return (
     <>
       {node.fills.map((f, i) => {
-        const { color, opacity } = paint(f)
-        return <React.Fragment key={`f${i}`}>{outline({ fill: color, fillOpacity: opacity })}</React.Fragment>
+        const id = `draw-paint-${node.id}-${i}`
+        if (f.type === 'solid') {
+          const { color, opacity } = paint(f)
+          return <React.Fragment key={`f${i}`}>{outline({ fill: color, fillOpacity: opacity })}</React.Fragment>
+        }
+        if (f.type === 'mesh') {
+          return (
+            <React.Fragment key={`f${i}`}>
+              <clipPath id={id}>{outline({})}</clipPath>
+              <g clipPath={`url(#${id})`}><Mesh p={f} width={node.width} height={node.height} /></g>
+            </React.Fragment>
+          )
+        }
+        return (
+          <React.Fragment key={`f${i}`}>
+            <Gradient id={id} p={f} width={node.width} height={node.height} />
+            {outline({ fill: `url(#${id})` })}
+          </React.Fragment>
+        )
       })}
       {node.strokes.map((s, i) => {
         if (s.width <= 0) return null
@@ -89,7 +137,11 @@ export function TextBody({ node }: { node: TextNode }) {
   const step = node.fontSize * node.lineHeight
   const x = node.align === 'center' ? node.width / 2 : node.align === 'right' ? node.width : 0
   const fill = node.fills[0]
+  const gradient = fill && (fill.type === 'linear' || fill.type === 'radial') ? fill : undefined
+  const gradientId = `draw-paint-${node.id}-0`
   return (
+    <>
+    {gradient && <Gradient id={gradientId} p={gradient} width={node.width} height={node.height} />}
     <text
       fontFamily={node.fontFamily}
       fontSize={node.fontSize}
@@ -98,7 +150,7 @@ export function TextBody({ node }: { node: TextNode }) {
       letterSpacing={node.letterSpacing || undefined}
       textAnchor={node.align === 'center' ? 'middle' : node.align === 'right' ? 'end' : 'start'}
       dominantBaseline="central"
-      fill={fill ? fill.color : 'none'}
+      fill={gradient ? `url(#${gradientId})` : fill ? representativeColor(fill) : 'none'}
       fillOpacity={fill && fill.opacity < 1 ? fill.opacity : undefined}
       style={{ whiteSpace: 'pre' }}
     >
@@ -106,6 +158,7 @@ export function TextBody({ node }: { node: TextNode }) {
         <tspan key={i} x={x} y={step / 2 + i * step}>{line || ' '}</tspan>
       ))}
     </text>
+    </>
   )
 }
 

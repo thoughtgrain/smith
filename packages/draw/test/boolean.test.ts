@@ -38,7 +38,7 @@ describe('booleans', () => {
     expect(next.nodes[s.a.id]).toBeUndefined();
     expect(next.nodes[s.b.id]).toBeUndefined();
     expect(worldBounds(next, node.id)).toEqual({ x: 0, y: 0, width: 100, height: 100 });
-    expect(node.fills[0]!.color).toBe('#112233');
+    expect(node.fills[0]).toMatchObject({ color: '#112233' });
     expect(insidePath(node, { x: 10, y: 10 })).toBe(true);
     expect(insidePath(node, { x: 75, y: 75 })).toBe(false);
     expect(next.pages[0]!.children).toEqual([node.id]);

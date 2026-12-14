@@ -12,7 +12,8 @@
  */
 
 import { getNode } from '../model/tree.ts';
-import { isContainer, type Drawing, type DrawNode, type Paint, type PathNode, type Radius, type TextNode } from '../model/types.ts';
+import { isContainer, type Drawing, type DrawNode, type GradientStop, type LinearPaint, type MeshPaint, type PathNode, type RadialPaint, type Radius, type SolidPaint, type TextNode } from '../model/types.ts';
+import { meshQuads, representativeColor, sortedStops } from '../geometry/mesh.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
 import { localMatrix, worldBounds, worldMatrix } from '../geometry/transform.ts';
 
@@ -94,8 +95,34 @@ export function pathData(node: Pick<PathNode, 'subpaths'>): string {
   return parts.join('');
 }
 
-function paintAttrs(p: Paint, kind: 'fill' | 'stroke'): Record<string, string | number | undefined> {
+function paintAttrs(p: SolidPaint, kind: 'fill' | 'stroke'): Record<string, string | number | undefined> {
   return { [kind]: p.color, [`${kind}-opacity`]: p.opacity < 1 ? p.opacity : undefined };
+}
+
+function stopsMarkup(stops: readonly GradientStop[], opacity: number): string {
+  return sortedStops(stops)
+    .map(st => `<stop${attrs({ offset: st.offset, 'stop-color': st.color, 'stop-opacity': st.opacity * opacity < 1 ? st.opacity * opacity : undefined })}/>`)
+    .join('');
+}
+
+/** A gradient paint server in the layer's own coordinates */
+export function gradientMarkup(id: string, p: LinearPaint | RadialPaint, width: number, height: number): string {
+  if (p.type === 'linear') {
+    return `<linearGradient${attrs({ id, gradientUnits: 'userSpaceOnUse', x1: p.from.x * width, y1: p.from.y * height, x2: p.to.x * width, y2: p.to.y * height })}>${stopsMarkup(p.stops, p.opacity)}</linearGradient>`;
+  }
+  const transform = `translate(${n(p.center.x * width)} ${n(p.center.y * height)}) scale(${n(p.radius.x * width)} ${n(p.radius.y * height)})`;
+  return `<radialGradient${attrs({ id, gradientUnits: 'userSpaceOnUse', cx: 0, cy: 0, r: 1, gradientTransform: transform })}>${stopsMarkup(p.stops, p.opacity)}</radialGradient>`;
+}
+
+/** A mesh as quads; a hairline of the same color closes the seams between them */
+export function meshMarkup(p: MeshPaint, width: number, height: number): string {
+  return meshQuads(p, width, height)
+    .map(q => {
+      const pts = q.points.map(v => `${n(v.x)},${n(v.y)}`).join(' ');
+      const o = q.opacity < 1 ? q.opacity : undefined;
+      return `<polygon${attrs({ points: pts, fill: q.color, 'fill-opacity': o, stroke: q.color, 'stroke-opacity': o, 'stroke-width': 0.6 })}/>`;
+    })
+    .join('');
 }
 
 /** One element per fill, then one per stroke, so stacked paints keep their order */
@@ -103,7 +130,15 @@ function paintedShape(node: DrawNode): string {
   const open = geometry(node);
   if (!open) return '';
   const out: string[] = [];
-  for (const f of node.fills) out.push(`${open}${attrs(paintAttrs(f, 'fill'))}/>`);
+  node.fills.forEach((f, i) => {
+    const id = `paint-${node.id}-${i}`;
+    if (f.type === 'solid') out.push(`${open}${attrs(paintAttrs(f, 'fill'))}/>`);
+    else if (f.type === 'mesh') {
+      out.push(`<clipPath${attrs({ id })}>${open}/></clipPath><g${attrs({ 'clip-path': `url(#${id})` })}>${meshMarkup(f, node.width, node.height)}</g>`);
+    } else {
+      out.push(`${gradientMarkup(id, f, node.width, node.height)}${open}${attrs({ fill: `url(#${id})` })}/>`);
+    }
+  });
   for (const s of node.strokes) {
     if (s.width <= 0) continue;
     out.push(
@@ -126,10 +161,13 @@ function textElement(node: TextNode, lines: string[] | undefined): string {
   const x = node.align === 'center' ? node.width / 2 : node.align === 'right' ? node.width : 0;
   const rows = lines ?? node.text.split('\n');
   const fill = node.fills[0];
+  const gradient = fill && (fill.type === 'linear' || fill.type === 'radial') ? fill : undefined;
+  const gradientId = `paint-${node.id}-0`;
   const tspans = rows
     .map((line, i) => `<tspan${attrs({ x, y: step / 2 + i * step })}>${escapeXml(line)}</tspan>`)
     .join('');
   return (
+    (gradient ? gradientMarkup(gradientId, gradient, node.width, node.height) : '') +
     `<text${attrs({
       'font-family': node.fontFamily,
       'font-size': node.fontSize,
@@ -139,7 +177,7 @@ function textElement(node: TextNode, lines: string[] | undefined): string {
       'text-anchor': anchor,
       'dominant-baseline': 'central',
       'xml:space': 'preserve',
-      ...(fill ? paintAttrs(fill, 'fill') : { fill: 'none' }),
+      ...(gradient ? { fill: `url(#${gradientId})` } : fill ? paintAttrs({ type: 'solid', color: representativeColor(fill), opacity: fill.opacity }, 'fill') : { fill: 'none' }),
     })}>${tspans}</text>`
   );
 }

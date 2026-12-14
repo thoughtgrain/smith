@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import {
   applyOps, apply as applyMatrix, frameAt, getNode, getPage, invert, isContainer, make, marqueeSelect, moveBy, normalizePath, reparent,
   resizeSelection, rotateBy, snapBox, snapPoint, snapTargets, topmostOf, unionBounds, worldCorners, worldMatrix,
-  boxUnder, duplicate, hexToRgb, luminance, flowIndexAt, inFlow,
+  boxUnder, duplicate, hexToRgb, luminance, flowIndexAt, inFlow, representativeColor,
   type Drawing, type Guide, type Handle, type Op, type PathNode, type SubPath, type TextNode, type Vec,
 } from '@craft-agent/draw'
 import { PageContent, type RenderContext } from './NodeView'
@@ -37,6 +37,14 @@ type Gesture =
   | { kind: 'create'; tool: Exclude<Tool, 'select' | 'hand' | 'pen'>; start: Vec; current: Vec; startScreen: Vec }
   | { kind: 'pen-handle'; id: string; sub: number; index: number; key: string }
   | { kind: 'point'; id: string; sub: number; index: number; part: 'anchor' | 'in' | 'out'; doc: Drawing; start: Vec; key: string }
+  | { kind: 'paint'; id: string; index: number; handle: PaintHandle['handle']; key: string }
+
+/** A draggable handle of the fill being edited on the canvas, in screen space */
+interface PaintHandle {
+  handle: 'from' | 'to' | 'center' | 'rx' | 'ry' | number
+  at: Vec
+  color: string
+}
 
 export interface PointSelection {
   id: string
@@ -129,6 +137,58 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
     return { ids, corners, single: false }
   }, [doc, selection, viewport])
 
+  /** The handles of the fill being edited on the canvas, and the lines between them */
+  const paintHandles = React.useMemo((): { handles: PaintHandle[]; lines: [Vec, Vec][]; ellipse?: { c: Vec; a: Vec; b: Vec } } | null => {
+    const pe = editor.paintEdit
+    const node = pe ? getNode(doc, pe.id) : undefined
+    const f = node && pe ? node.fills[pe.index] : undefined
+    if (!node || !f || f.type === 'solid') return null
+    const m = worldMatrix(doc, node.id)
+    const at = (fx: number, fy: number) => toScreen(viewport, applyMatrix(m, { x: fx * node.width, y: fy * node.height }))
+    if (f.type === 'linear') {
+      const a = at(f.from.x, f.from.y)
+      const b = at(f.to.x, f.to.y)
+      const st = [...f.stops].sort((x, y) => x.offset - y.offset)
+      return { handles: [{ handle: 'from', at: a, color: st[0]!.color }, { handle: 'to', at: b, color: st[st.length - 1]!.color }], lines: [[a, b]] }
+    }
+    if (f.type === 'radial') {
+      const c = at(f.center.x, f.center.y)
+      const rx = at(f.center.x + f.radius.x, f.center.y)
+      const ry = at(f.center.x, f.center.y + f.radius.y)
+      return { handles: [{ handle: 'center', at: c, color: f.stops[0]!.color }, { handle: 'rx', at: rx, color: f.stops[f.stops.length - 1]!.color }, { handle: 'ry', at: ry, color: f.stops[f.stops.length - 1]!.color }], lines: [[c, rx], [c, ry]], ellipse: { c, a: rx, b: ry } }
+    }
+    const pts = f.points.map(pt => at(pt.x, pt.y))
+    const lines: [Vec, Vec][] = []
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        if (c < f.cols - 1) lines.push([pts[r * f.cols + c]!, pts[r * f.cols + c + 1]!])
+        if (r < f.rows - 1) lines.push([pts[r * f.cols + c]!, pts[(r + 1) * f.cols + c]!])
+      }
+    }
+    return { handles: pts.map((p, i) => ({ handle: i, at: p, color: f.points[i]!.color })), lines }
+  }, [doc, editor.paintEdit, viewport])
+
+  /** Drags a fill's handle: the pointer, in the layer's own box as fractions */
+  function paintDrag(g: Extract<Gesture, { kind: 'paint' }>, p: Vec) {
+    const node = getNode(docRef.current, g.id)
+    const f = node?.fills[g.index]
+    if (!node || !f || f.type === 'solid') return
+    const l = applyMatrix(invert(worldMatrix(docRef.current, node.id)), p)
+    const q = (n: number) => Math.round(n * 10000) / 10000
+    const fx = q(l.x / Math.max(node.width, 1e-6))
+    const fy = q(l.y / Math.max(node.height, 1e-6))
+    let next = f
+    if (f.type === 'linear' && (g.handle === 'from' || g.handle === 'to')) next = { ...f, [g.handle]: { x: fx, y: fy } }
+    else if (f.type === 'radial') {
+      if (g.handle === 'center') next = { ...f, center: { x: fx, y: fy } }
+      if (g.handle === 'rx') next = { ...f, radius: { ...f.radius, x: Math.max(0.01, Math.abs(fx - f.center.x)) } }
+      if (g.handle === 'ry') next = { ...f, radius: { ...f.radius, y: Math.max(0.01, Math.abs(fy - f.center.y)) } }
+    } else if (f.type === 'mesh' && typeof g.handle === 'number') {
+      next = { ...f, points: f.points.map((pt, i) => (i === g.handle ? { ...pt, x: fx, y: fy } : pt)) }
+    }
+    commit([{ type: 'set', id: node.id, props: { fills: node.fills.map((x, i) => (i === g.index ? next : x)) } }], t('draw.action.fill'), g.key)
+  }
+
   function handleAt(p: Vec): { kind: 'resize'; handle: Handle } | { kind: 'rotate' } | null {
     if (!selBox || tool !== 'select' || pointEdit) return null
     if (selBox.ids.some(id => getNode(doc, id)?.locked)) return null
@@ -184,6 +244,14 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       gesture.current = { kind: 'create', tool, start: p, current: p, startScreen: s }
       force()
       return
+    }
+
+    if (paintHandles && editor.paintEdit) {
+      const hit = paintHandles.handles.find(ph => Math.hypot(s.x - ph.at.x, s.y - ph.at.y) <= HANDLE_REACH)
+      if (hit) {
+        gesture.current = { kind: 'paint', id: editor.paintEdit.id, index: editor.paintEdit.index, handle: hit.handle, key: gestureKey('paint') }
+        return
+      }
     }
 
     const h = handleAt(s)
@@ -320,6 +388,8 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
         return penDrag(g, p, e.altKey)
       case 'point':
         return pointDrag(g, p, e.altKey)
+      case 'paint':
+        return paintDrag(g, p)
     }
   }
 
@@ -378,6 +448,7 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
       case 'pen-handle':
         break
       case 'point':
+      case 'paint':
         endGesture()
         break
     }
@@ -900,6 +971,22 @@ export function DrawCanvas({ editor, onCreated, pointEdit, setPointEdit, zoomRef
             </g>
           )
         })}
+        {paintHandles && (
+          <g>
+            {paintHandles.ellipse && (() => {
+              const { c, a, b } = paintHandles.ellipse
+              return <ellipse cx={c.x} cy={c.y} rx={Math.hypot(a.x - c.x, a.y - c.y)} ry={Math.hypot(b.x - c.x, b.y - c.y)} fill="none" stroke="var(--draw-accent)" strokeWidth={1} strokeDasharray="4 3" />
+            })()}
+            {paintHandles.lines.map(([a, b], i) => <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--draw-handle-fill)" strokeWidth={3} />)}
+            {paintHandles.lines.map(([a, b], i) => <line key={`l${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--draw-accent)" strokeWidth={1} />)}
+            {paintHandles.handles.map((ph, i) => (
+              <circle key={i} cx={ph.at.x} cy={ph.at.y} r={6} fill={ph.color} stroke="var(--draw-handle-fill)" strokeWidth={2} />
+            ))}
+            {paintHandles.handles.map((ph, i) => (
+              <circle key={`o${i}`} cx={ph.at.x} cy={ph.at.y} r={7.5} fill="none" stroke="var(--draw-accent)" strokeWidth={1} />
+            ))}
+          </g>
+        )}
       </svg>
 
       {editingNode && (
@@ -964,7 +1051,7 @@ function TextEditor({ node, doc, viewport, rotation, label, onChange, onDone }: 
         lineHeight: node.lineHeight,
         letterSpacing: node.letterSpacing * viewport.zoom,
         textAlign: node.align,
-        color: fill?.color ?? 'inherit',
+        color: fill ? representativeColor(fill) : 'inherit',
         whiteSpace: node.sizing === 'auto-width' ? 'pre' : 'pre-wrap',
         transform: rotation ? `rotate(${rotation}deg)` : undefined,
         transformOrigin: '0 0',
