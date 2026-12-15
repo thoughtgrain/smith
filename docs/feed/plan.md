@@ -65,7 +65,7 @@ That's the same loop the Margin runs (ask, search, answer), with the search in T
 One action on an article, with a Writing draft as the default:
 
 - **New Writing draft:** a draft in the library, its front matter carrying the source (`source`, `feed`, `published`, and the rating). The folded front matter chip already shows those. The body starts with the rating's one-line why and a short attributed quote, never the whole article, since drafts can end up on the blog.
-- **Knowledge note:** `kb add` into `~/Knowledge`, so the crew's search finds it.
+- **Knowledge note:** a Markdown file in `~/Knowledge/Notes`, with the same front matter as a draft. Nothing has to file it: Smith's chats find it with their own file tools, and the toast can show it in Finder.
 - **A session in a project:** Lookout's Send to Crew, which asks what the item means for that project.
 - **A connected source** such as Notion or Craft docs, only when one is set up.
 

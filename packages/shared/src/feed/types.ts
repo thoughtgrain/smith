@@ -191,7 +191,7 @@ export type SaveTarget = 'draft' | 'knowledge' | 'project'
 
 export type SaveResult =
   | { ok: true; target: 'draft'; path: string }
-  | { ok: true; target: 'knowledge'; path: string; filed: boolean }
+  | { ok: true; target: 'knowledge'; path: string }
   | { ok: true; target: 'project'; sessionId: string }
   | { ok: false; reason: string }
 

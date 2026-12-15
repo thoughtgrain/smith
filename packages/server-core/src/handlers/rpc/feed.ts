@@ -44,8 +44,9 @@ const REFRESH_EVERY_MS = 30 * 60_000
 /** New topic entries rated in the background after a refresh, newest first */
 const AUTO_RATE_LIMIT = 30
 
+/** ~/Knowledge (or $KNOWLEDGE_DIR): Scout's topics are read from it and Knowledge notes go into it */
 export function knowledgeRoot(): string {
-  return process.env.KB_ROOT ? resolve(process.env.KB_ROOT) : join(homedir(), 'Knowledge')
+  return process.env.KNOWLEDGE_DIR ? resolve(process.env.KNOWLEDGE_DIR) : join(homedir(), 'Knowledge')
 }
 
 export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void {
@@ -272,14 +273,16 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
         return { ok: true, target: 'draft', path }
       }
       if (target === 'knowledge') {
-        // The inbox: Lookout's Knowledge files it with `kb add`, and kb's search reads it
-        const inbox = join(knowledgeRoot(), 'Inbox')
-        await mkdir(inbox, { recursive: true })
+        // A plain Markdown note in ~/Knowledge/Notes, with the same front matter as a draft (source,
+        // feed, date, rating). Nothing has to file it: it's searchable where it lands, by me in
+        // Finder and by Smith's chats with their own file tools.
+        const notes = join(knowledgeRoot(), 'Notes')
+        await mkdir(notes, { recursive: true })
         const stem = `${new Date().toISOString().slice(0, 10)}-${f.slugFromTitle(row.title)}`
-        let file = join(inbox, `${stem}.md`)
-        for (let n = 2; existsSync(file) && n < 100; n++) file = join(inbox, `${stem}-${n}.md`)
+        let file = join(notes, `${stem}.md`)
+        for (let n = 2; existsSync(file) && n < 100; n++) file = join(notes, `${stem}-${n}.md`)
         await writeFile(file, markdown, { encoding: 'utf8', flag: 'wx' })
-        return { ok: true, target: 'knowledge', path: file, filed: false }
+        return { ok: true, target: 'knowledge', path: file }
       }
       return { ok: false, reason: 'Unknown place to save to' }
     } catch (err) {

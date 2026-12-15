@@ -227,7 +227,9 @@ function SaveMenu({ row, article }: { row: FeedRow; article: ReadableArticle | n
           action: { label: t('feed.save.openDraft'), onClick: () => navigate(routes.view.writing('drafts', { type: 'draft', path: result.path })) },
         })
       } else if (result.target === 'knowledge') {
-        toast.success(t('feed.save.knowledgeDone'))
+        toast.success(t('feed.save.knowledgeDone'), {
+          action: { label: t('feed.save.showNote'), onClick: () => void window.electronAPI.showInFolder(result.path) },
+        })
       }
     } catch (err) {
       toast.error(t('feed.save.failed', { reason: err instanceof Error ? err.message : String(err) }))
