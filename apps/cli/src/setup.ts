@@ -2,7 +2,7 @@
  * `smith-cli setup`: configure Smith from a script, the way mac-setup.sh needs to.
  *
  *   smith-cli setup models --slug omlx --name "oMLX (local)" --endpoint http://127.0.0.1:8000/v1 \
- *       --models gemma-dev,qwen-agent,qwen-think [--default-model gemma-dev] [--make-default]
+ *       --models agent,think [--default-model agent] [--make-default]
  *   smith-cli setup source --slug hindsight --name Hindsight --mcp-url http://127.0.0.1:8888/mcp/me/
  *   smith-cli setup source --slug rea --name REA --command node --arg rea.mjs --arg mcp --env KEY=value
  *   smith-cli setup status

@@ -35,7 +35,7 @@ The fastest way to try it out — no server setup needed:
 
 ```bash
 # Self-contained run against a local model server (spawns a server automatically)
-bun run apps/cli/src/index.ts run --base-url http://127.0.0.1:8000/v1 --model qwen-agent "Hello, world!"
+bun run apps/cli/src/index.ts run --base-url http://127.0.0.1:8000/v1 --model agent "Hello, world!"
 ```
 
 ## Connection Options
@@ -141,7 +141,7 @@ The `run` command is fully self-contained — it spawns a headless server, creat
 | Flag | Env Fallback | Default | Description |
 |------|-------------|---------|-------------|
 | `--provider <name>` | `LLM_PROVIDER` | (the default connection) | Provider: `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `xai`, etc. All run on the Smith backend (Pi). |
-| `--model <id>` | `LLM_MODEL` | (provider default) | Model ID (e.g., `qwen-agent`, `gpt-4o`, `gemini-2.0-flash`); for `--base-url`, the model the server serves |
+| `--model <id>` | `LLM_MODEL` | (provider default) | Model ID (e.g., `agent`, `gpt-4o`, `gemini-2.0-flash`); for `--base-url`, the model the server serves |
 | `--api-key <key>` | `LLM_API_KEY` | (provider env) | API key — also checks provider-specific vars like `$OPENAI_API_KEY` |
 | `--base-url <url>` | `LLM_BASE_URL` | — | An OpenAI-compatible endpoint: a local model server (oMLX, Ollama, LM Studio) or a proxy |
 
@@ -149,7 +149,7 @@ The `run` command is fully self-contained — it spawns a headless server, creat
 # Multi-provider examples
 smith-cli run --provider openai --model gpt-4o "Summarize this repo"
 GOOGLE_API_KEY=... smith-cli run --provider google --model gemini-2.0-flash "Hello"
-smith-cli run --base-url http://127.0.0.1:8000/v1 --model qwen-agent "Hello"
+smith-cli run --base-url http://127.0.0.1:8000/v1 --model agent "Hello"
 ```
 
 Prompt can also be piped via stdin:

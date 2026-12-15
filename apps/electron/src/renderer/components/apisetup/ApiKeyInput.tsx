@@ -810,7 +810,7 @@ export function ApiKeyInput({
                 setConnectionDefaultModel(e.target.value)
                 setModelError(null)
               }}
-              placeholder="e.g. qwen-agent, gemma-dev"
+              placeholder="e.g. agent, think"
               className="border-0 bg-transparent shadow-none"
               disabled={isDisabled}
             />
