@@ -27,6 +27,8 @@ import { isValidSettingsSubpage, type SettingsSubpage } from './settings-registr
 import { buildWritingRoute, parseWritingSegments } from './writing-route'
 import { buildFeedRoute, parseFeedSegments } from './feed-route'
 import { buildWorkbenchRoute, isWorkbenchFile, isWorkbenchProjectId, parseWorkbenchSegments } from './workbench-route'
+import { buildTodosRoute, parseTodosSegments } from './todos-route'
+import type { TodosView } from './types'
 import { buildDrawRoute, isDrawingSlug, parseDrawSegments } from './draw-route'
 import { buildShoppingRoute, isShoppingPageSlug, isShoppingSection, parseShoppingSegments } from './shopping-route'
 
@@ -125,6 +127,8 @@ export interface ParsedCompoundRoute {
   feedSection?: FeedSection
   /** The file on the canvas (only for the workbench navigator, with a project in details) */
   workbenchFile?: string
+  /** The part of Tasks shown (only for the todos navigator; none = every open task) */
+  todosView?: TodosView
   /** Details page info (null for empty state) */
   details: {
     type: string
@@ -308,9 +312,15 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
     return segments.length === 1 ? { navigator: 'home', details: null } : null
   }
 
-  // Tasks: your own to-dos, no details
+  // Tasks: your own to-dos, a list and a task's details (todos-route.ts)
   if (first === 'todos') {
-    return segments.length === 1 ? { navigator: 'todos', details: null } : null
+    const todos = parseTodosSegments(segments.slice(1))
+    if (!todos) return null
+    return {
+      navigator: 'todos',
+      ...(todos.view ? { todosView: todos.view } : {}),
+      details: todos.details ? { type: 'todo', id: todos.details.key } : null,
+    }
   }
 
   // Shopping navigator: Ask, a section, or one page (shopping-route.ts)
@@ -493,7 +503,9 @@ export function buildCompoundRoute(parsed: ParsedCompoundRoute): string {
   }
 
   if (parsed.navigator === 'home') return 'home'
-  if (parsed.navigator === 'todos') return 'todos'
+  if (parsed.navigator === 'todos') {
+    return buildTodosRoute({ view: parsed.todosView, details: parsed.details ? { type: 'todo', key: parsed.details.id } : null })
+  }
 
   // Sessions navigator
   // Board is a standalone view of all sessions; emit its own prefix.
@@ -663,7 +675,11 @@ function convertCompoundToViewRoute(compound: ParsedCompoundRoute): ParsedRoute 
 
   // Tasks
   if (compound.navigator === 'todos') {
-    return { type: 'view', name: 'todos', params: {} }
+    return {
+      type: 'view',
+      name: 'todos',
+      params: { ...(compound.todosView ? { view: compound.todosView } : {}), ...(compound.details ? { task: compound.details.id } : {}) },
+    }
   }
 
   // Shopping
@@ -858,7 +874,11 @@ function convertCompoundToNavigationState(compound: ParsedCompoundRoute): Naviga
 
   // Tasks
   if (compound.navigator === 'todos') {
-    return { navigator: 'todos', details: null }
+    return {
+      navigator: 'todos',
+      ...(compound.todosView ? { view: compound.todosView } : {}),
+      details: compound.details ? { type: 'todo', key: compound.details.id } : null,
+    }
   }
 
   // Pages
@@ -1150,7 +1170,11 @@ function navigationStateToCompoundRoute(state: NavigationState): ParsedCompoundR
   }
 
   if (state.navigator === 'todos') {
-    return { navigator: 'todos', details: null }
+    return {
+      navigator: 'todos',
+      ...(state.view ? { todosView: state.view } : {}),
+      details: state.details ? { type: 'todo', id: state.details.key } : null,
+    }
   }
 
   if (state.navigator === 'pages') {

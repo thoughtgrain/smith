@@ -4,6 +4,9 @@ import { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import { useAtomValue, useStore } from "jotai"
 import { motion, AnimatePresence } from "motion/react"
 import { ChatDoneWatcher } from "@/components/todos/ChatDoneWatcher"
+import { TodosListPanel, TODOS_FOCUS_ADD_EVENT } from "@/components/todos/TodosListPanel"
+import { useTodos } from "@/components/todos/useTodos"
+import { todoCounts } from "@/components/todos/todo-groups"
 import {
   Archive,
   Settings,
@@ -373,7 +376,7 @@ function AppShellContent({
   // Pages behaves the same way: both the library grid and an open page render
   // full-width in the content area — there is no pages navigator list. So does Workbench,
   // which lays out its own layers, canvas and inspector (docs/workbench/plan.md).
-  const isPagesView = isHomeNavigation(navState) || isTodosNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
+  const isPagesView = isHomeNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
 
   // Derive source filter from navigation state (only when in sources navigator)
   const sourceFilter: SourceFilter | null = isSourcesNavigation(navState) ? navState.filter ?? null : null
@@ -1321,6 +1324,11 @@ function AppShellContent({
     return counts
   }, [sources])
 
+  // Tasks: what's open in each part, beside Today, Coming up and No date under Tasks
+  const { todos: allTodos } = useTodos()
+  const todosCounts = useMemo(() => todoCounts(allTodos), [allTodos])
+  const todosView = isTodosNavigation(navState) ? navState.view : undefined
+
   // Count automations by type for the Automations dropdown subcategories
   const automationTypeCounts = useMemo(() => {
     const counts = { scheduled: 0, event: 0, agentic: 0 }
@@ -1951,7 +1959,15 @@ function AppShellContent({
     for (const group of SIDEBAR_GROUPS) {
       const items = group.items.flatMap(id => {
         const action = groupActions[id]
-        return action ? [{ id, type: 'nav' as const, action }] : []
+        if (!action) return []
+        const own = { id, type: 'nav' as const, action }
+        // Tasks' parts (Today, Coming up, No date, Done) are stops too while it's unfolded
+        if (id === 'nav:todos' && isExpanded('nav:todos')) {
+          return [own, ...(['today', 'upcoming', 'nodate', 'done'] as const).map(view => ({
+            id: `nav:todos:${view}`, type: 'nav' as const, action: () => navigate(routes.view.todos({ view })),
+          }))]
+        }
+        return [own]
       })
       if (items.length === 0) continue
       result.push({ id: group.id, type: 'nav', action: () => toggleExpanded(group.id) })
@@ -2112,9 +2128,9 @@ function AppShellContent({
       return t("sidebar.home")
     }
 
-    // Tasks: full width too
+    // Tasks: the part picked under Tasks, or every open task
     if (isTodosNavigation(navState)) {
-      return t("sidebar.todos")
+      return navState.view ? t(`todos.view.${navState.view}`) : t("todos.view.all")
     }
 
     // Writing navigator: the section, or the folder's own name
@@ -2423,9 +2439,26 @@ function AppShellContent({
     {
       id: "nav:todos",
       title: t("sidebar.todos"),
+      label: String(todosCounts.all),
       icon: <Glyph name="checklist" className="h-3.5 w-3.5" />,
-      variant: isTodosNavigation(navState) ? "default" : "ghost",
+      variant: (isTodosNavigation(navState) && !todosView) ? "default" : "ghost",
       onClick: () => navigate(routes.view.todos()),
+      expandable: true,
+      expanded: isExpanded('nav:todos'),
+      onToggle: () => toggleExpanded('nav:todos'),
+      items: ([
+        { view: 'today', icon: <Glyph name="today" className="h-3.5 w-3.5" /> },
+        { view: 'upcoming', icon: <Glyph name="calendar" className="h-3.5 w-3.5" /> },
+        { view: 'nodate', icon: <Glyph name="checklist" className="h-3.5 w-3.5" /> },
+        { view: 'done', icon: <Glyph name="check" className="h-3.5 w-3.5" /> },
+      ] as const).map(({ view, icon }) => ({
+        id: `nav:todos:${view}`,
+        title: t(`todos.view.${view}`),
+        label: todosCounts[view] ? String(todosCounts[view]) : undefined,
+        icon,
+        variant: todosView === view ? "default" as const : "ghost" as const,
+        onClick: () => navigate(routes.view.todos({ view })),
+      })),
     },
     {
       id: "nav:projects",
@@ -2777,6 +2810,14 @@ function AppShellContent({
                       {...getEditConfig('automation-config', activeWorkspace.rootPath)}
                     />
                   )}
+                  {/* New task: focuses the add field at the top of the task list */}
+                  {isTodosNavigation(navState) && (
+                    <HeaderIconButton
+                      icon={<Plus className="h-4 w-4" />}
+                      tooltip={t("todos.newTask")}
+                      onClick={() => window.dispatchEvent(new Event(TODOS_FOCUS_ADD_EVENT))}
+                    />
+                  )}
                   {/* Add Project button (only for projects mode) */}
                   {isProjectsNavigation(navState) && activeWorkspace && (
                     <HeaderIconButton
@@ -2822,6 +2863,10 @@ function AppShellContent({
                 onJumpToSessions={handleJumpToProjectSessions}
                 selectedProjectSlug={isProjectsNavigation(navState) ? navState.details?.projectSlug ?? null : null}
               />
+            )}
+            {isTodosNavigation(navState) && (
+              /* Tasks: the task list, by when each is due */
+              <TodosListPanel view={navState.view} selectedKey={navState.details?.key ?? null} />
             )}
             {isWritingNavigation(navState) && (
               /* Writing: the month or a list of drafts */

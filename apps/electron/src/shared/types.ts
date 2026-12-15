@@ -2,6 +2,7 @@
 // Protocol re-exports (channels, DTOs, events, wire types)
 // =============================================================================
 export * from '@smith/shared/protocol'
+import { buildTodosRoute, parseTodosRoute } from './todos-route'
 import { buildWritingRoute, parseWritingRoute } from './writing-route'
 import { buildFeedRoute, parseFeedRoute } from './feed-route'
 import { buildWorkbenchRoute, parseWorkbenchRoute } from './workbench-route'
@@ -1295,13 +1296,18 @@ export interface HomeNavigationState {
   rightSidebar?: RightSidebarPanel
 }
 
+/** One part of Tasks, picked under Tasks in the sidebar (no view = every open task) */
+export type TodosView = 'today' | 'upcoming' | 'nodate' | 'done'
+
 /**
- * Tasks navigation state: your own to-dos (todos/types.ts), full width with no details.
+ * Tasks navigation state: your own to-dos (todos/types.ts), a list and details like Sessions.
+ * `details.key` is the task's todoKey (`<source>:<id>`). Routes: shared/todos-route.ts.
  * The navigator is `todos` because agent work used to be called tasks in the code.
  */
 export interface TodosNavigationState {
   navigator: 'todos'
-  details: null
+  view?: TodosView
+  details: { type: 'todo'; key: string } | null
   rightSidebar?: RightSidebarPanel
 }
 
@@ -1433,7 +1439,7 @@ export const getNavigationStateKey = (state: NavigationState): string => {
     return buildShoppingRoute(state.details)
   }
   if (state.navigator === 'home') return 'home'
-  if (state.navigator === 'todos') return 'todos'
+  if (state.navigator === 'todos') return buildTodosRoute(state)
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
     return `settings:${state.subpage}`
@@ -1523,7 +1529,10 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
   }
 
   if (key === 'home') return { navigator: 'home', details: null }
-  if (key === 'todos') return { navigator: 'todos', details: null }
+  if (key === 'todos' || key.startsWith('todos/')) {
+    const parsed = parseTodosRoute(key)
+    return { navigator: 'todos', view: parsed?.view, details: parsed?.details ?? null }
+  }
 
   // Handle pages
   if (key === 'pages') return { navigator: 'pages', details: null }

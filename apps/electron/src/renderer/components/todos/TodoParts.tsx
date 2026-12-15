@@ -1,5 +1,6 @@
 /**
- * The pieces Tasks and Home share: a task row, its edit panel, and the quick add.
+ * Home's task pieces: a task row, its edit panel, and the quick add. The Tasks view itself is
+ * TodosListPanel (the list) and TodoDetail (one task).
  *
  * The tick is a real checkbox (keyboard and screen readers get it for free) drawn as a ring that
  * fills with a check. A row's details sit in small chips: when it's due (overdue says so in words,
@@ -137,8 +138,8 @@ export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Tod
   return (
     <li className={cn(
       'group rounded-xl transition-colors',
-      // Open for editing: outlined rather than tinted, so the fields' edges keep 3:1 against what's around them
-      editing ? 'shadow-[inset_0_0_0_1px_var(--border-strong)]' : !compact && 'hover:bg-foreground/[0.03]',
+      // Open for editing: no tint, so the fields' edges keep 3:1 against what's around them
+      !editing && !compact && 'hover:bg-foreground/[0.03]',
     )}>
       <div className={cn('flex items-start gap-3 py-2.5', compact ? 'px-1' : 'px-3')}>
         <Tick checked={todo.completed} onChange={() => void toggle()} labelledBy={titleId} priority={todo.priority} />

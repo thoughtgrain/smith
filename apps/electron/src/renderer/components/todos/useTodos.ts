@@ -82,7 +82,9 @@ export function useTodos() {
       ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.completed !== undefined ? { completed: patch.completed, ...(patch.completed ? { completedAt: Date.now() } : {}) } : {}),
       ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
+      ...(typeof patch.notes === 'string' ? { notes: patch.notes } : {}),
     }
+    if (patch.notes === null) delete optimistic.notes
     if (patch.due === null) delete optimistic.due
     else if (patch.due) optimistic.due = patch.due
     set({ todos: before.map(t => (t.id === todo.id ? optimistic : t)) })

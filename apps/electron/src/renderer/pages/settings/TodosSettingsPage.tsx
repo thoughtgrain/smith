@@ -15,7 +15,7 @@ import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { routes } from '@/lib/navigate'
 import type { DetailsPageMeta } from '@/lib/navigation-registry'
 import { SettingsCard, SettingsMenuSelectRow, SettingsPage, SettingsRadioCard, SettingsRadioGroup, SettingsSection } from '@/components/settings'
-import { SetupNotice } from '@/components/todos/TodosPage'
+import { SetupNotice } from '@/components/todos/SetupNotice'
 import { useTodos } from '@/components/todos/useTodos'
 
 export const meta: DetailsPageMeta = {

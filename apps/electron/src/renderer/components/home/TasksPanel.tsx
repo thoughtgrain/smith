@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { routes } from '@/lib/navigate'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { AddTodoForm, TodoRow } from '@/components/todos/TodoParts'
-import { SetupNotice } from '@/components/todos/TodosPage'
+import { SetupNotice } from '@/components/todos/SetupNotice'
 import { todayKey, useTodos } from '@/components/todos/useTodos'
 
 const SHOWN = 5

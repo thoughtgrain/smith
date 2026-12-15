@@ -15,6 +15,7 @@
  *   navigate(routes.view.settings('shortcuts'))
  */
 
+import { buildTodosRoute } from './todos-route'
 import type { SettingsSubpage } from './settings-registry'
 import type { PermissionMode } from '@smith/shared/agent/mode-types'
 import type { WritingNavigationState, WritingSection } from './types'
@@ -228,7 +229,9 @@ export const routes = {
     home: () => 'home' as const,
 
     /** Tasks: your own to-dos */
-    todos: () => 'todos' as const,
+    /** Tasks: every open task, one part of them, and/or one task open on the right (todos-route.ts) */
+    todos: (params?: { view?: import('./types').TodosView; key?: string }) =>
+      buildTodosRoute({ view: params?.view, details: params?.key ? { type: 'todo', key: params.key } : null }) as 'todos' | `todos/${string}`,
 
     /** Kanban board view (sessions navigator, board view mode, all sessions) */
     board: () => 'board' as const,
