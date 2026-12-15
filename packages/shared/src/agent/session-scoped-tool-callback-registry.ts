@@ -101,6 +101,8 @@ export interface SessionScopedToolCallbacks {
   draw?: import('@smith/session-tools-core').DrawToolCallbacks;
   /** Writing tools (writing_list/get/create/update): drafts in the Writing library on this machine */
   writing?: import('@smith/session-tools-core').WritingToolCallbacks;
+  /** Tasks tools (add_todo/list_todos): the user's own to-dos, in Reminders or Smith's own list */
+  todos?: import('@smith/session-tools-core').TodoToolCallbacks;
   /**
    * MCP source resources & prompts tools (source_list_resources/read_resource/
    * list_prompts/get_prompt). Wired by SessionManager to the session's MCP pool,

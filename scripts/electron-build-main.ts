@@ -9,6 +9,7 @@ import { join } from "path";
 import { compileQuickAskInput } from "./build/quick-ask-input";
 import { compileWindowGlass } from "./build/window-glass";
 import { compileOnDeviceModel } from "./build/on-device-model";
+import { compileRemindersHelper } from "./build/reminders-helper";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
 
 const ROOT_DIR = join(import.meta.dir, "..");
@@ -321,6 +322,18 @@ async function buildOnDeviceModel(): Promise<void> {
   }
 }
 
+// Tasks' Reminders helper. Optional: without it, Settings › Tasks offers only Smith's own list.
+async function buildRemindersHelper(): Promise<void> {
+  if (process.platform !== "darwin") return;
+  console.log("⌘  Building Reminders helper...");
+  try {
+    await compileRemindersHelper(ROOT_DIR);
+    console.log("✅ Reminders helper built successfully");
+  } catch (error) {
+    console.warn("⚠️  Reminders helper build failed (Tasks keeps its own list instead):", error instanceof Error ? error.message : error);
+  }
+}
+
 async function main(): Promise<void> {
   loadEnvFile();
 
@@ -346,6 +359,7 @@ async function main(): Promise<void> {
   await buildQuickAskInput();
   await buildWindowGlass();
   await buildOnDeviceModel();
+  await buildRemindersHelper();
 
   const buildDefines = getBuildDefines();
 

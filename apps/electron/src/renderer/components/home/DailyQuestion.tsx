@@ -1,9 +1,11 @@
 /**
- * Home's daily question and the weekly look back (learning/types.ts).
+ * Home's check-in: once a day, one question about a real moment from recent chats (learning/types.ts),
+ * and at the start of a week, a look back at what changed. It sits above the chat box as its own
+ * object, a ticket with a dated stub, so it reads as a short check-in rather than another panel.
  *
- * The question names one real moment from recent chats. You tap a likely answer or write your
- * own; Smith drafts a one-line lesson from it, and nothing is kept until you save that lesson
- * (for the chat's project, or for all chats). Skipping hides it until tomorrow.
+ * Tap a likely answer or write your own; Smith drafts a one-line lesson from it, and nothing is kept
+ * until you save that lesson (for the chat's project, or for all chats). "Not today" hides it until
+ * tomorrow.
  */
 
 import * as React from 'react'
@@ -18,16 +20,48 @@ import { useNavigation } from '@/contexts/NavigationContext'
 /** While the local model writes the question, Home asks again this often, this many times. */
 const POLL_MS = 15_000
 const POLL_TRIES = 16
+/** Where the stub ends and the perforation runs (px) */
+const STUB = 104
 
-const button = 'inline-flex h-9 items-center rounded-full px-3.5 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60'
-const primary = cn(button, 'bg-accent-solid text-on-accent')
-const quiet = cn(button, 'border border-subtle bg-background/70 text-foreground hover:bg-foreground/5')
+const pill = 'inline-flex min-h-9 items-center rounded-full px-3.5 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60'
+const primary = cn(pill, 'bg-accent-solid text-on-accent')
+const choice = cn(pill, 'border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/60 text-foreground hover:bg-background')
+const quiet = 'rounded-sm text-label font-medium text-secondary underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-focus'
 
-export function DailyQuestionCard({ className }: { className: string }) {
-  const { t } = useTranslation()
+/** The ticket: a dated stub, a perforation with two notches, and the body. */
+function Ticket({ label, stubTop, stubBig, headingId, children }: { label: string; stubTop: string; stubBig: string; headingId: string; children: React.ReactNode }) {
+  const notch = (y: string) => `radial-gradient(circle 9px at ${STUB}px ${y}, transparent 8.5px, #000 9.5px)`
+  const mask = `${notch('0')}, ${notch('100%')}`
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="relative flex min-h-[132px] overflow-hidden rounded-2xl shadow-elev-2"
+      style={{
+        background: 'color-mix(in oklab, var(--background) 90%, #e7c98f 10%)',
+        WebkitMaskImage: mask,
+        maskImage: mask,
+        WebkitMaskComposite: 'source-in',
+        maskComposite: 'intersect',
+      }}
+    >
+      <div aria-hidden className="flex shrink-0 flex-col items-center justify-center gap-0.5 px-2 text-center" style={{ width: STUB }}>
+        <span className="text-label-sm font-semibold tracking-wide text-secondary">{label}</span>
+        <span className="text-label text-secondary">{stubTop}</span>
+        <span className="font-serif text-[2.5rem] leading-none text-foreground">{stubBig}</span>
+      </div>
+      <div aria-hidden className="my-3 w-0 border-l-2 border-dashed border-[color-mix(in_oklab,var(--foreground)_22%,transparent)]" />
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 px-5 py-4">{children}</div>
+    </section>
+  )
+}
+
+export function CheckIn() {
+  const { t, i18n } = useTranslation()
   const { navigate } = useNavigation()
   const day = React.useMemo(() => localDay(new Date()), [])
   const [question, setQuestion] = React.useState<Question | null>(null)
+  const [look, setLook] = React.useState<WeekLookBack | null>(null)
+  const [writing, setWriting] = React.useState(false)
   const [answer, setAnswer] = React.useState('')
   const [lesson, setLesson] = React.useState('')
   const [scope, setScope] = React.useState<LessonScope>('everywhere')
@@ -36,6 +70,10 @@ export function DailyQuestionCard({ className }: { className: string }) {
   const headingId = React.useId()
   const answerId = React.useId()
   const lessonId = React.useId()
+
+  const now = new Date()
+  const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: 'short' }).format(now)
+  const dayNumber = String(now.getDate())
 
   React.useEffect(() => {
     let live = true
@@ -55,14 +93,13 @@ export function DailyQuestionCard({ className }: { className: string }) {
           timer = window.setTimeout(ask, POLL_MS)
         }
       } catch (err) {
-        console.warn('[Home] daily question unavailable:', err)
+        console.warn('[Home] check-in unavailable:', err)
       }
     }
     void ask()
+    window.electronAPI.getWeekLookBack(day).then(l => { if (live) setLook(l) }).catch(() => {})
     return () => { live = false; window.clearTimeout(timer) }
   }, [day])
-
-  if (!question) return null
 
   const send = async (text: string) => {
     const clean = text.trim()
@@ -92,153 +129,135 @@ export function DailyQuestionCard({ className }: { className: string }) {
     }
   }
 
-  const discard = async () => {
-    await window.electronAPI.discardLesson(day).catch(() => null)
-    setQuestion(null)
-  }
-
-  const skip = async () => {
-    await window.electronAPI.skipQuestion(day).catch(() => null)
-    setQuestion(null)
+  // No question today (or it's done): the weekly look back, if there is one
+  if (!question || (question.lesson && question.lesson.status === 'discarded') || (question.status === 'skipped')) {
+    if (!look) return null
+    const monday = new Date(`${look.week}T12:00:00`)
+    const dismiss = () => {
+      void window.electronAPI.dismissWeekLookBack(look.week).catch(() => {})
+      setLook(null)
+    }
+    return (
+      <Ticket
+        label={t('home.checkIn.label')}
+        stubTop={new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: 'short' }).format(monday)}
+        stubBig={String(monday.getDate())}
+        headingId={headingId}
+      >
+        <h2 id={headingId} className="font-serif text-title text-foreground">
+          {look.lessons.length > 0 ? t('home.lookBack.title', { count: look.lessons.length }) : t('home.lookBack.titleNone')}
+        </h2>
+        {look.lessons.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {look.lessons.map(l => (
+              <li key={`${l.day}-${l.text}`} className="text-copy text-foreground">
+                {l.text}
+                <span className="text-label text-secondary"> · {l.scope === 'project' ? t('home.lookBack.fromProject', { name: l.sessionName }) : t('home.lookBack.everywhere')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-label text-secondary">{t('home.lookBack.summary', { answered: look.answered, skipped: look.skipped })}</span>
+          <button type="button" className={cn(choice, 'ml-auto')} onClick={dismiss}>{t('home.lookBack.dismiss')}</button>
+        </div>
+      </Ticket>
+    )
   }
 
   const chatRoute = routes.view.allSessions(question.moment.sessionId)
-  const chatLink = (
-    <a
-      href={`#${chatRoute}`}
-      onClick={e => { e.preventDefault(); navigate(chatRoute) }}
-      className="rounded-sm text-label font-medium text-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus"
-    >
+  const openChat = (
+    <a href={`#${chatRoute}`} onClick={e => { e.preventDefault(); navigate(chatRoute) }} className={quiet}>
       {t('home.question.openChat', { name: question.moment.sessionName })}
     </a>
   )
 
   if (saved || question.lesson?.status === 'saved') {
     return (
-      <section aria-labelledby={headingId} className={cn(className, 'px-5 py-4')}>
-        <h2 id={headingId} className="text-label-lg font-semibold text-foreground">{t('home.question.savedTitle')}</h2>
-        <p role="status" className="mt-1 text-label text-secondary">
+      <Ticket label={t('home.checkIn.label')} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
+        <h2 id={headingId} className="font-serif text-title text-foreground">{t('home.question.savedTitle')}</h2>
+        <p role="status" className="text-copy text-foreground">“{question.lesson?.text}”</p>
+        <p className="text-label text-secondary">
           {question.lesson?.scope === 'project' ? t('home.question.savedProject') : t('home.question.savedEverywhere')}
         </p>
-      </section>
+      </Ticket>
     )
   }
 
   // Answered: the drafted lesson, to keep, edit or throw away
   if (question.status === 'answered' && question.lesson?.status === 'proposed') {
     return (
-      <section aria-labelledby={headingId} className={cn(className, 'flex flex-col gap-3 px-5 py-4')}>
-        <h2 id={headingId} className="text-label-lg font-semibold text-foreground">{t('home.question.lessonTitle')}</h2>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={lessonId} className="text-label font-medium text-foreground">{t('home.question.lessonLabel')}</label>
-          <textarea
-            id={lessonId}
-            value={lesson}
-            onChange={e => setLesson(e.target.value)}
-            rows={2}
-            maxLength={240}
-            className="resize-none rounded-lg border border-subtle bg-background px-3 py-2 text-copy text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          />
+      <Ticket label={t('home.checkIn.label')} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
+        <h2 id={headingId} className="font-serif text-title text-foreground">{t('home.question.lessonTitle')}</h2>
+        <label htmlFor={lessonId} className="sr-only">{t('home.question.lessonLabel')}</label>
+        <textarea
+          id={lessonId}
+          value={lesson}
+          onChange={e => setLesson(e.target.value)}
+          rows={2}
+          maxLength={240}
+          className="resize-none rounded-lg border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/70 px-3 py-2 text-copy text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {question.moment.projectId ? (
+            <fieldset className="flex flex-wrap items-center gap-x-4">
+              <legend className="sr-only">{t('home.question.useIn')}</legend>
+              <span aria-hidden className="text-label text-secondary">{t('home.question.useIn')}</span>
+              {(['project', 'everywhere'] as const).map(s => (
+                <label key={s} className="inline-flex min-h-9 items-center gap-2 text-label text-foreground">
+                  <input type="radio" name={`${lessonId}-scope`} checked={scope === s} onChange={() => setScope(s)} className="size-4 accent-[var(--accent-solid)]" />
+                  {s === 'project' ? t('home.question.scopeProject') : t('home.question.scopeEverywhere')}
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <span className="text-label text-secondary">{t('home.question.allChatsNote')}</span>
+          )}
+          <span className="ml-auto flex items-center gap-2">
+            <button type="button" className={quiet} disabled={busy !== null} onClick={async () => {
+              await window.electronAPI.discardLesson(day).catch(() => null)
+              setQuestion(null)
+            }}>{t('home.question.discard')}</button>
+            <button type="button" className={primary} disabled={busy !== null || !lesson.trim()} onClick={() => void save()}>{t('home.question.save')}</button>
+          </span>
         </div>
-        {question.moment.projectId ? (
-          <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <legend className="mb-1 text-label font-medium text-foreground">{t('home.question.useIn')}</legend>
-            <label className="inline-flex min-h-9 items-center gap-2 text-label text-foreground">
-              <input type="radio" name={`${lessonId}-scope`} checked={scope === 'project'} onChange={() => setScope('project')} className="size-4 accent-[var(--accent-solid)]" />
-              {t('home.question.scopeProject')}
-            </label>
-            <label className="inline-flex min-h-9 items-center gap-2 text-label text-foreground">
-              <input type="radio" name={`${lessonId}-scope`} checked={scope === 'everywhere'} onChange={() => setScope('everywhere')} className="size-4 accent-[var(--accent-solid)]" />
-              {t('home.question.scopeEverywhere')}
-            </label>
-          </fieldset>
-        ) : (
-          <p className="text-label text-secondary">{t('home.question.allChatsNote')}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={primary} disabled={busy !== null || !lesson.trim()} onClick={() => void save()}>{t('home.question.save')}</button>
-          <button type="button" className={quiet} disabled={busy !== null} onClick={() => void discard()}>{t('home.question.discard')}</button>
-          <span className="ml-auto">{chatLink}</span>
-        </div>
-      </section>
+      </Ticket>
     )
   }
 
   return (
-    <section aria-labelledby={headingId} className={cn(className, 'flex flex-col gap-3 px-5 py-4')}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={headingId} className="text-label-lg font-semibold text-foreground">{t('home.question.title')}</h2>
-        {chatLink}
-      </div>
+    <Ticket label={t('home.checkIn.label')} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
+      <h2 id={headingId} className="sr-only">{t('home.question.title')}</h2>
       <p className="font-serif text-title text-foreground text-pretty">{question.question}</p>
-      {question.choices.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label={t('home.question.choices')}>
-          {question.choices.map(choice => (
-            <li key={choice}>
-              <button type="button" className={quiet} disabled={busy !== null} onClick={() => void send(choice)}>{choice}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form onSubmit={e => { e.preventDefault(); void send(answer) }} className="flex flex-col gap-1">
-        <label htmlFor={answerId} className="text-label font-medium text-foreground">{t('home.question.ownAnswer')}</label>
+      {!writing ? (
         <div className="flex flex-wrap items-center gap-2">
+          {question.choices.map(c => (
+            <button key={c} type="button" className={choice} disabled={busy !== null} onClick={() => void send(c)}>{c}</button>
+          ))}
+          <button type="button" className={choice} disabled={busy !== null} onClick={() => setWriting(true)}>{t('home.checkIn.ownWords')}</button>
+        </div>
+      ) : (
+        <form onSubmit={e => { e.preventDefault(); void send(answer) }} className="flex flex-wrap items-center gap-2">
+          <label htmlFor={answerId} className="sr-only">{t('home.question.ownAnswer')}</label>
           <input
             id={answerId}
-            type="text"
             value={answer}
             onChange={e => setAnswer(e.target.value)}
+            autoFocus
             autoComplete="off"
-            className="h-10 min-w-0 flex-1 rounded-lg border border-subtle bg-background px-3 text-copy text-foreground placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            placeholder={t('home.checkIn.placeholder')}
+            className="h-10 min-w-0 flex-1 rounded-full border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/70 px-4 text-copy text-foreground placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
           <button type="submit" className={primary} disabled={busy !== null || !answer.trim()}>{t('home.question.send')}</button>
-          <button type="button" className={quiet} disabled={busy !== null} onClick={() => void skip()}>{t('home.question.skip')}</button>
-        </div>
-      </form>
-      {busy === 'answer' && <p role="status" className="text-label text-secondary">{t('home.question.writingLesson')}</p>}
-    </section>
-  )
-}
-
-export function WeekLookBackCard({ className }: { className: string }) {
-  const { t } = useTranslation()
-  const [look, setLook] = React.useState<WeekLookBack | null>(null)
-  const headingId = React.useId()
-
-  React.useEffect(() => {
-    let live = true
-    window.electronAPI.getWeekLookBack(localDay(new Date()))
-      .then(l => { if (live) setLook(l) })
-      .catch(() => {})
-    return () => { live = false }
-  }, [])
-
-  if (!look) return null
-
-  const dismiss = () => {
-    void window.electronAPI.dismissWeekLookBack(look.week).catch(() => {})
-    setLook(null)
-  }
-
-  return (
-    <section aria-labelledby={headingId} className={cn(className, 'flex flex-col gap-2 px-5 py-4')}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={headingId} className="text-label-lg font-semibold text-foreground">
-          {look.lessons.length > 0 ? t('home.lookBack.title', { count: look.lessons.length }) : t('home.lookBack.titleNone')}
-        </h2>
-        <button type="button" className={quiet} onClick={dismiss}>{t('home.lookBack.dismiss')}</button>
+        </form>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {busy === 'answer' ? <span role="status" className="text-label text-secondary">{t('home.question.writingLesson')}</span> : openChat}
+        <button type="button" className={cn(quiet, 'ml-auto')} disabled={busy !== null} onClick={async () => {
+          await window.electronAPI.skipQuestion(day).catch(() => null)
+          setQuestion(null)
+        }}>{t('home.checkIn.notToday')}</button>
       </div>
-      {look.lessons.length > 0 ? (
-        <ul className="flex flex-col gap-1.5">
-          {look.lessons.map(l => (
-            <li key={`${l.day}-${l.text}`} className="text-copy text-foreground">
-              {l.text}
-              <span className="text-label text-secondary"> · {l.scope === 'project' ? t('home.lookBack.fromProject', { name: l.sessionName }) : t('home.lookBack.everywhere')}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="text-label text-secondary">{t('home.lookBack.summary', { answered: look.answered, skipped: look.skipped })}</p>
-    </section>
+    </Ticket>
   )
 }

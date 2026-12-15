@@ -7,6 +7,7 @@
 
 import type { PlatformServices } from '../runtime/platform'
 import { createOnDeviceModel } from './on-device-model'
+import { createRemindersBridge } from './reminders'
 import { ensureDecodableImage } from '@smith/server-core/services'
 
 export interface ElectronPlatformOptions {
@@ -34,6 +35,7 @@ export function createElectronPlatform(opts: ElectronPlatformOptions): PlatformS
     quit: () => app.quit(),
     systemDarkMode: () => nativeTheme.shouldUseDarkColors,
     onDeviceModel: createOnDeviceModel(),
+    reminders: createRemindersBridge(),
     imageProcessor: {
       async getMetadata(buffer) {
         const decodable = await ensureDecodableImage(buffer)

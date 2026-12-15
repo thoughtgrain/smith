@@ -592,6 +592,18 @@ export interface ElectronAPI {
   skipQuestion(day: string): Promise<import('@smith/shared/learning/types').DailyQuestion | null>
   getWeekLookBack(day: string): Promise<import('@smith/shared/learning/types').WeekLookBack | null>
   dismissWeekLookBack(week: string): Promise<void>
+  // Tasks: your own to-dos (todos/types.ts), in Reminders or Smith's own list
+  getTodosState(): Promise<import('@smith/shared/todos/types').TodosState>
+  setTodosSettings(patch: Partial<import('@smith/shared/todos/types').TodosSettings>): Promise<import('@smith/shared/todos/types').TodosState>
+  requestRemindersAccess(): Promise<import('@smith/shared/todos/types').TodosState>
+  listTodos(opts?: { includeCompleted?: boolean }): Promise<import('@smith/shared/todos/types').Todo[]>
+  addTodo(input: import('@smith/shared/todos/types').NewTodo): Promise<import('@smith/shared/todos/types').Todo>
+  updateTodo(ref: { id: string; source: import('@smith/shared/todos/types').TodoSource }, patch: import('@smith/shared/todos/types').TodoPatch): Promise<import('@smith/shared/todos/types').Todo>
+  deleteTodo(ref: { id: string; source: import('@smith/shared/todos/types').TodoSource }): Promise<void>
+  // Fitness on Home: day files an iPhone Shortcut saves to iCloud Drive (fitness/types.ts)
+  getFitness(): Promise<import('@smith/shared/fitness/types').FitnessData>
+  /** null goes back to iCloud Drive › Smith › Health */
+  setFitnessFolder(folder: string | null): Promise<import('@smith/shared/fitness/types').FitnessData>
   /** Settings → Privacy: what may leave the machine */
   getSmithPrivacy(): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
   setSmithPrivacy(patch: import('@smith/shared/config/smith-privacy').SmithPrivacy): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
@@ -1280,10 +1292,21 @@ export interface HomeNavigationState {
 }
 
 /**
+ * Tasks navigation state: your own to-dos (todos/types.ts), full width with no details.
+ * The navigator is `todos` because agent work used to be called tasks in the code.
+ */
+export interface TodosNavigationState {
+  navigator: 'todos'
+  details: null
+  rightSidebar?: RightSidebarPanel
+}
+
+/**
  * Unified navigation state
  */
 export type NavigationState =
   | HomeNavigationState
+  | TodosNavigationState
   | SessionsNavigationState
   | SourcesNavigationState
   | SettingsNavigationState
@@ -1300,6 +1323,10 @@ export type NavigationState =
 export const isHomeNavigation = (
   state: NavigationState
 ): state is HomeNavigationState => state.navigator === 'home'
+
+export const isTodosNavigation = (
+  state: NavigationState
+): state is TodosNavigationState => state.navigator === 'todos'
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1402,6 +1429,7 @@ export const getNavigationStateKey = (state: NavigationState): string => {
     return buildShoppingRoute(state.details)
   }
   if (state.navigator === 'home') return 'home'
+  if (state.navigator === 'todos') return 'todos'
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
     return `settings:${state.subpage}`
@@ -1491,6 +1519,7 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
   }
 
   if (key === 'home') return { navigator: 'home', details: null }
+  if (key === 'todos') return { navigator: 'todos', details: null }
 
   // Handle pages
   if (key === 'pages') return { navigator: 'pages', details: null }

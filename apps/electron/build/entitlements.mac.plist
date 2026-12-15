@@ -20,5 +20,10 @@
          (osascript). Without it the hardened runtime refuses them without a prompt. -->
     <key>com.apple.security.automation.apple-events</key>
     <true/>
+    <!-- Tasks: Reminders through EventKit (native/reminders.swift). Under the hardened runtime
+         the calendars entitlement covers the Reminders store too; without it access is refused
+         without a prompt. -->
+    <key>com.apple.security.personal-information.calendars</key>
+    <true/>
   </dict>
 </plist>

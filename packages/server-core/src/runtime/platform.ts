@@ -65,6 +65,34 @@ export interface OnDeviceModel {
   respond(prompt: string, options?: { instructions?: string; maxTokens?: number; shape?: OnDeviceShape; signal?: AbortSignal }): Promise<string>
 }
 
+/**
+ * Apple Reminders through the Smith app's EventKit helper (Electron on macOS). Each call runs the
+ * helper once; it rejects with a short sentence on failure. Shapes: `@smith/shared/todos/types`.
+ */
+export interface RemindersBridge {
+  access(): Promise<import('@smith/shared/todos/types').RemindersAccess>
+  /** Shows macOS's prompt the first time; returns the access after it's answered */
+  requestAccess(): Promise<import('@smith/shared/todos/types').RemindersAccess>
+  lists(): Promise<{ id: string; title: string; color?: string }[]>
+  items(listIds: string[], opts: { includeCompleted: boolean; completedSinceMs?: number }): Promise<RemindersItem[]>
+  add(input: { listId: string; title: string; notes?: string; due?: { date: string; time?: string } | null; priority?: number }): Promise<RemindersItem>
+  update(input: { id: string; title?: string; notes?: string | null; due?: { date: string; time?: string } | null; completed?: boolean; priority?: number }): Promise<RemindersItem>
+  remove(id: string): Promise<void>
+}
+
+export interface RemindersItem {
+  id: string
+  listId: string
+  title: string
+  notes?: string
+  due?: { date: string; time?: string } | null
+  completed: boolean
+  completedAtMs?: number | null
+  priority: number
+  createdAtMs?: number | null
+  modifiedAtMs?: number | null
+}
+
 export interface PlatformServices {
   // -- Path resolution --
   appRootPath: string
@@ -73,6 +101,9 @@ export interface PlatformServices {
 
   // -- App metadata --
   appVersion: string
+
+  // -- Apple Reminders (Electron on macOS with the helper built; absent elsewhere) --
+  reminders?: RemindersBridge
 
   // -- Image processing (nativeImage on Electron, sharp on headless) --
   imageProcessor: ImageProcessor

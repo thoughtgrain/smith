@@ -393,6 +393,16 @@ export interface SessionToolContext {
   writing?: WritingToolCallbacks;
 
   // ============================================================
+  // Tasks: the user's own to-dos (add_todo / list_todos)
+  // ============================================================
+
+  /**
+   * Tasks callbacks: Smith's Tasks, which may be the user's Apple Reminders lists. Injected by
+   * SessionManager; undefined elsewhere.
+   */
+  todos?: TodoToolCallbacks;
+
+  // ============================================================
   // MCP source resources & prompts (source_list_resources /
   //   source_read_resource / source_list_prompts / source_get_prompt)
   // ============================================================
@@ -1208,6 +1218,24 @@ export interface WritingToolEntry {
   modifiedAt: string;
   /** A daily note's day (yyyy-mm-dd) */
   day?: string;
+}
+
+/** A task as the tools show it. */
+export interface TodoToolItem {
+  id: string;
+  title: string;
+  /** yyyy-mm-dd, the user's local date */
+  dueDate?: string;
+  /** HH:mm */
+  dueTime?: string;
+  priority: 'none' | 'high' | 'medium' | 'low';
+  done: boolean;
+  list?: string;
+}
+
+export interface TodoToolCallbacks {
+  add(input: { title: string; dueDate?: string; dueTime?: string; notes?: string; priority?: TodoToolItem['priority'] }): Promise<TodoToolItem & { where: string }>;
+  list(input: { includeDone: boolean }): Promise<TodoToolItem[]>;
 }
 
 /** A draft read in full. `hash` is the version: pass it back to writing_update. */

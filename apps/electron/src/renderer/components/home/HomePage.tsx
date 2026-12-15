@@ -17,7 +17,9 @@ import { useSmithModules } from '@/hooks/useSmithModules'
 import { useInView } from '@/hooks/useInView'
 import { PreviewWell } from '@/components/ui/preview-well'
 import { HomeBackdrop, useHomeBackground } from './HomeBackground'
-import { DailyQuestionCard, WeekLookBackCard } from './DailyQuestion'
+import { CheckIn } from './DailyQuestion'
+import { TasksPanel } from './TasksPanel'
+import { FitnessPanel } from './FitnessPanel'
 import { agoParts, dayPart, type AttentionKind } from './home-attention'
 import { useHomeData, useMinuteClock, type AttentionRow, type RecentItem } from './useHomeData'
 
@@ -53,14 +55,16 @@ export function HomePage() {
             </h1>
           </header>
 
+          <CheckIn />
+
           <Composer className={panel} />
 
-          <DailyQuestionCard className={panel} />
-          <WeekLookBackCard className={panel} />
 
-          <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]">
+          <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))]">
             <AttentionPanel className={panel} rows={data.attention} now={now} />
+            <TasksPanel className={panel} />
             <TodayPanel className={panel} data={data} locale={locale} now={now} />
+            <FitnessPanel className={panel} />
           </div>
 
           <RecentPanel className={panel} items={data.recent} now={now} />

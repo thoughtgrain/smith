@@ -34,6 +34,8 @@ import { registerIconsHandlers } from './icons'
 import { registerModulesHandlers } from './modules'
 import { registerHomeHandlers } from './home'
 import { registerLearningHandlers } from './learning'
+import { registerTodosHandlers } from './todos'
+import { registerFitnessHandlers } from './fitness'
 import { registerPrivacyHandlers } from './privacy'
 import { registerSystemCoreHandlers } from './system'
 import { registerTasksHandlers } from './tasks'
@@ -76,6 +78,8 @@ export function registerCoreRpcHandlers(
   registerModulesHandlers(server, deps)
   registerHomeHandlers(server, deps)
   registerLearningHandlers(server, deps)
+  registerTodosHandlers(server, deps)
+  registerFitnessHandlers(server, deps)
   registerPrivacyHandlers(server, deps)
   registerSystemCoreHandlers(server, deps)
   registerTasksHandlers(server, deps)

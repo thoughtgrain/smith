@@ -17,3 +17,15 @@ describe('Home route', () => {
     expect(parseCompoundRoute('home/anything')).toBeNull()
   })
 })
+
+describe('Tasks route', () => {
+  it('builds and parses', () => {
+    const state = { navigator: 'todos', details: null } as const
+    expect(routes.view.todos()).toBe('todos')
+    expect(parseRouteToNavigationState('todos')).toEqual(state)
+    expect(buildCompoundRoute(parseCompoundRoute('todos')!)).toBe('todos')
+    expect(buildRouteFromNavigationState(state)).toBe('todos')
+    expect(parseNavigationStateKey(getNavigationStateKey(state))).toEqual(state)
+    expect(parseCompoundRoute('todos/x')).toBeNull()
+  })
+})

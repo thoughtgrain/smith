@@ -315,6 +315,21 @@ export const RPC_CHANNELS = {
     LOOK_BACK: 'learning:lookBack',
     DISMISS_LOOK_BACK: 'learning:dismissLookBack',
   },
+  // Smith: Tasks, your own to-dos, in Reminders or Smith's own list (todos/types.ts)
+  todos: {
+    STATE: 'todos:state',
+    SET_SETTINGS: 'todos:setSettings',
+    REQUEST_ACCESS: 'todos:requestAccess',
+    LIST: 'todos:list',
+    ADD: 'todos:add',
+    UPDATE: 'todos:update',
+    DELETE: 'todos:delete',
+  },
+  // Smith: Fitness on Home, from an iPhone Shortcut's files in iCloud Drive (fitness/types.ts)
+  fitness: {
+    GET: 'fitness:get',
+    SET_FOLDER: 'fitness:setFolder',
+  },
   // Smith: Settings → Privacy (config/smith-privacy.ts)
   privacy: {
     GET: 'privacy:get',

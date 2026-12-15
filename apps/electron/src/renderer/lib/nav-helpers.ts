@@ -27,6 +27,7 @@ import type { NavigationState } from '../../shared/types'
  * - draw: always — the drawings and a drawing both render full width, like workbench
  * - shopping: always — every section and an open picker render full width, like draw
  * - home: always — the welcome screen renders full width
+ * - todos: always — Tasks renders full width
  */
 export function isDetailNavState(navState: NavigationState | null): boolean {
   if (!navState) return false
@@ -41,6 +42,7 @@ export function isDetailNavState(navState: NavigationState | null): boolean {
     case 'projects':
       return navState.details !== null
     case 'home':
+    case 'todos':
     case 'pages':
     case 'workbench':
     case 'draw':

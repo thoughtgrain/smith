@@ -104,6 +104,10 @@ export interface StoredConfig {
   privacy?: import('./smith-privacy.ts').SmithPrivacy;
   // Smith: Settings → Home (config/smith-home.ts): launch screen and background picture
   home?: import('../home/types.ts').StoredHomeSettings;
+  // Smith: Settings → Tasks (todos/local-store.ts): Reminders or Smith's own list
+  todos?: Partial<import('../todos/types.ts').TodosSettings>;
+  // Smith: Settings → Fitness (fitness/types.ts): the folder the iPhone Shortcut saves to
+  fitness?: { folder?: string };
   /** Smith: Workbench's two local models (config/smith-workbench.ts) */
   workbench?: import('./smith-workbench.ts').SmithWorkbenchSettings;
   // Writing: The writing library's folder (absolute). Unset = ~/Knowledge/Writing

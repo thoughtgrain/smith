@@ -68,6 +68,31 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.system.HOME_DIR,
   RPC_CHANNELS.system.IS_DEBUG_MODE,
 
+  // home — the welcome screen's settings and pictures folder are on this machine
+  RPC_CHANNELS.home.GET,
+  RPC_CHANNELS.home.SET,
+  RPC_CHANNELS.home.BACKGROUND,
+  RPC_CHANNELS.home.FOLDER,
+  // learning — the daily check-in reads this machine's chats and asks its local model
+  RPC_CHANNELS.learning.TODAY,
+  RPC_CHANNELS.learning.ANSWER,
+  RPC_CHANNELS.learning.SAVE_LESSON,
+  RPC_CHANNELS.learning.DISCARD_LESSON,
+  RPC_CHANNELS.learning.SKIP,
+  RPC_CHANNELS.learning.LOOK_BACK,
+  RPC_CHANNELS.learning.DISMISS_LOOK_BACK,
+  // todos — Tasks live in this Mac's Reminders or its own list
+  RPC_CHANNELS.todos.STATE,
+  RPC_CHANNELS.todos.SET_SETTINGS,
+  RPC_CHANNELS.todos.REQUEST_ACCESS,
+  RPC_CHANNELS.todos.LIST,
+  RPC_CHANNELS.todos.ADD,
+  RPC_CHANNELS.todos.UPDATE,
+  RPC_CHANNELS.todos.DELETE,
+  // fitness — the iPhone Shortcut's files arrive in this Mac's iCloud Drive
+  RPC_CHANNELS.fitness.GET,
+  RPC_CHANNELS.fitness.SET_FOLDER,
+
   // writing — the Writing view's library is a folder on this machine, not workspace content
   RPC_CHANNELS.writing.GET_LIBRARY,
   RPC_CHANNELS.writing.READ,

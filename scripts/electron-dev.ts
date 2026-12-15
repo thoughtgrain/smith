@@ -11,6 +11,7 @@ import { downloadUv, type Platform, type Arch } from "./build/common";
 import { compileQuickAskInput } from "./build/quick-ask-input";
 import { compileWindowGlass } from "./build/window-glass";
 import { compileOnDeviceModel } from "./build/on-device-model";
+import { compileRemindersHelper } from "./build/reminders-helper";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
 
 const ROOT_DIR = join(import.meta.dir, "..");
@@ -509,6 +510,14 @@ async function main(): Promise<void> {
       await compileOnDeviceModel(ROOT_DIR);
     } catch (err) {
       console.warn("⚠️  On-device model addon build failed (the Writing view uses a local model instead):", err instanceof Error ? err.message : err);
+    }
+  }
+  // Tasks' Reminders helper; without it Tasks keeps its own list
+  if (process.platform === "darwin") {
+    try {
+      await compileRemindersHelper(ROOT_DIR);
+    } catch (err) {
+      console.warn("⚠️  Reminders helper build failed (Tasks keeps its own list instead):", err instanceof Error ? err.message : err);
     }
   }
 

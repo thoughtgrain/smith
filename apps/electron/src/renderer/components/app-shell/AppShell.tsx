@@ -126,6 +126,7 @@ import {
   isDrawNavigation,
   isShoppingNavigation,
   isHomeNavigation,
+  isTodosNavigation,
   type NavigationState,
 } from "@/contexts/NavigationContext"
 import type { SettingsSubpage } from "../../../shared/types"
@@ -195,7 +196,7 @@ interface AppShellProps {
  * A group whose items are all switched off (module apps) drops its heading.
  */
 const SIDEBAR_GROUPS = [
-  { id: 'section:work', titleKey: 'sidebar.group.work', items: ['nav:projects', 'nav:automations', 'nav:pages'] },
+  { id: 'section:work', titleKey: 'sidebar.group.work', items: ['nav:todos', 'nav:projects', 'nav:automations', 'nav:pages'] },
   { id: 'section:create', titleKey: 'sidebar.group.create', items: ['nav:writing', 'nav:draw', 'nav:workbench'] },
   { id: 'section:discover', titleKey: 'sidebar.group.discover', items: ['nav:feed', 'nav:shopping'] },
   { id: 'section:agent', titleKey: 'sidebar.group.agent', items: ['nav:sources', 'nav:skills'] },
@@ -369,7 +370,7 @@ function AppShellContent({
   // Pages behaves the same way: both the library grid and an open page render
   // full-width in the content area — there is no pages navigator list. So does Workbench,
   // which lays out its own layers, canvas and inspector (docs/workbench/plan.md).
-  const isPagesView = isHomeNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
+  const isPagesView = isHomeNavigation(navState) || isTodosNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
 
   // Derive source filter from navigation state (only when in sources navigator)
   const sourceFilter: SourceFilter | null = isSourcesNavigation(navState) ? navState.filter ?? null : null
@@ -1932,6 +1933,7 @@ function AppShellContent({
     //    folds it); a folded group contributes only its heading. Module apps that
     //    are switched off are skipped, and an empty group has no heading at all.
     const groupActions: Record<string, (() => void) | null> = {
+      'nav:todos': () => navigate(routes.view.todos()),
       'nav:projects': handleProjectsClick,
       'nav:automations': handleAutomationsClick,
       'nav:pages': handlePagesClick,
@@ -2105,6 +2107,11 @@ function AppShellContent({
     // Home: full width too
     if (isHomeNavigation(navState)) {
       return t("sidebar.home")
+    }
+
+    // Tasks: full width too
+    if (isTodosNavigation(navState)) {
+      return t("sidebar.todos")
     }
 
     // Writing navigator: the section, or the folder's own name
@@ -2409,6 +2416,13 @@ function AppShellContent({
         type: 'skills',
         onAddSkill: openAddSkill,
       },
+    },
+    {
+      id: "nav:todos",
+      title: t("sidebar.todos"),
+      icon: <Glyph name="checklist" className="h-3.5 w-3.5" />,
+      variant: isTodosNavigation(navState) ? "default" : "ghost",
+      onClick: () => navigate(routes.view.todos()),
     },
     {
       id: "nav:projects",

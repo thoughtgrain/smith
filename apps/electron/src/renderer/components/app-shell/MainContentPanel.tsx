@@ -40,6 +40,7 @@ import {
   isDrawNavigation,
   isShoppingNavigation,
   isHomeNavigation,
+  isTodosNavigation,
 } from '@/contexts/NavigationContext'
 import { useSessionSelection, useIsMultiSelectActive, useSelectedIds, useSelectionCount } from '@/hooks/useSession'
 import { sourceSelection, skillSelection, automationSelection } from '@/hooks/useEntitySelection'
@@ -59,6 +60,7 @@ import { WorkbenchPage } from '../workbench/WorkbenchPage'
 import { DrawPage } from '../draw/DrawPage'
 import { ShoppingPage } from '../shopping/ShoppingPage'
 import { HomePage } from '../home/HomePage'
+import { TodosPage } from '../todos/TodosPage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -437,6 +439,15 @@ export function MainContentPanel({
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
         <HomePage />
+      </Panel>
+    )
+  }
+
+  // Tasks - full width: your own to-dos
+  if (isTodosNavigation(navState)) {
+    return wrapWithStoplight(
+      <Panel variant="grow" className={className}>
+        <TodosPage />
       </Panel>
     )
   }

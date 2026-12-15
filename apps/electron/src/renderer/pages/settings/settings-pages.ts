@@ -18,6 +18,8 @@ import AppSettingsPage from './AppSettingsPage'
 import AiSettingsPage from './AiSettingsPage'
 import AppearanceSettingsPage from './AppearanceSettingsPage'
 import HomeSettingsPage from './HomeSettingsPage'
+import TodosSettingsPage from './TodosSettingsPage'
+import FitnessSettingsPage from './FitnessSettingsPage'
 import InputSettingsPage from './InputSettingsPage'
 import WritingSettingsPage from './WritingSettingsPage'
 import WorkbenchSettingsPage from './WorkbenchSettingsPage'
@@ -41,6 +43,8 @@ export const SETTINGS_PAGE_COMPONENTS: Record<SettingsSubpage, ComponentType> = 
   privacy: PrivacySettingsPage,
   features: FeaturesSettingsPage,
   home: HomeSettingsPage,
+  todos: TodosSettingsPage,
+  fitness: FitnessSettingsPage,
   appearance: AppearanceSettingsPage,
   writing: WritingSettingsPage,
   workbench: WorkbenchSettingsPage,

@@ -165,6 +165,9 @@ export type {
   DrawToolCallbacks,
   DrawToolSummary,
   DrawToolChange,
+  // Tasks types
+  TodoToolCallbacks,
+  TodoToolItem,
   // Writing types
   WritingToolCallbacks,
   WritingToolEntry,

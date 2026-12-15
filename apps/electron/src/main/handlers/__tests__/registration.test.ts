@@ -122,6 +122,8 @@ async function getExpectedChannels(): Promise<Set<string>> {
     privacy,
     home,
     learning,
+    todos,
+    fitness,
   ] = await Promise.all([
     import('@smith/server-core/handlers/rpc/auth'),
     import('@smith/server-core/handlers/rpc/automations'),
@@ -155,6 +157,8 @@ async function getExpectedChannels(): Promise<Set<string>> {
     import('@smith/server-core/handlers/rpc/privacy'),
     import('@smith/server-core/handlers/rpc/home'),
     import('@smith/server-core/handlers/rpc/learning'),
+    import('@smith/server-core/handlers/rpc/todos'),
+    import('@smith/server-core/handlers/rpc/fitness'),
   ])
 
   // GUI handler channels (remain in electron)
@@ -198,6 +202,8 @@ async function getExpectedChannels(): Promise<Set<string>> {
     ...privacy.HANDLED_CHANNELS,
     ...home.HANDLED_CHANNELS,
     ...learning.HANDLED_CHANNELS,
+    ...todos.HANDLED_CHANNELS,
+    ...fitness.HANDLED_CHANNELS,
     ...browser.HANDLED_CHANNELS,
     ...guiSystem.GUI_HANDLED_CHANNELS,
     ...guiWorkspace.GUI_HANDLED_CHANNELS,

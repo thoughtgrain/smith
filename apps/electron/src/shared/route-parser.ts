@@ -106,7 +106,7 @@ export interface ParsedRoute {
 // Compound Route Types (new format)
 // =============================================================================
 
-export type NavigatorType = 'home' | 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'draw' | 'shopping' | 'settings'
+export type NavigatorType = 'home' | 'todos' | 'sessions' | 'sources' | 'skills' | 'automations' | 'projects' | 'pages' | 'writing' | 'feed' | 'workbench' | 'draw' | 'shopping' | 'settings'
 
 export interface ParsedCompoundRoute {
   /** The navigator type */
@@ -140,7 +140,7 @@ export interface ParsedCompoundRoute {
  * Known prefixes that indicate a compound route
  */
 const COMPOUND_ROUTE_PREFIXES = [
-  'home', 'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'draw', 'shopping', 'settings'
+  'home', 'todos', 'allSessions', 'flagged', 'archived', 'state', 'label', 'view', 'board', 'sources', 'skills', 'automations', 'projects', 'pages', 'writing', 'feed', 'workbench', 'draw', 'shopping', 'settings'
 ]
 
 /**
@@ -306,6 +306,11 @@ export function parseCompoundRoute(route: string): ParsedCompoundRoute | null {
   // Home: the welcome screen, no details
   if (first === 'home') {
     return segments.length === 1 ? { navigator: 'home', details: null } : null
+  }
+
+  // Tasks: your own to-dos, no details
+  if (first === 'todos') {
+    return segments.length === 1 ? { navigator: 'todos', details: null } : null
   }
 
   // Shopping navigator: Ask, a section, or one page (shopping-route.ts)
@@ -488,6 +493,7 @@ export function buildCompoundRoute(parsed: ParsedCompoundRoute): string {
   }
 
   if (parsed.navigator === 'home') return 'home'
+  if (parsed.navigator === 'todos') return 'todos'
 
   // Sessions navigator
   // Board is a standalone view of all sessions; emit its own prefix.
@@ -653,6 +659,11 @@ function convertCompoundToViewRoute(compound: ParsedCompoundRoute): ParsedRoute 
   // Home
   if (compound.navigator === 'home') {
     return { type: 'view', name: 'home', params: {} }
+  }
+
+  // Tasks
+  if (compound.navigator === 'todos') {
+    return { type: 'view', name: 'todos', params: {} }
   }
 
   // Shopping
@@ -845,6 +856,11 @@ function convertCompoundToNavigationState(compound: ParsedCompoundRoute): Naviga
     return { navigator: 'home', details: null }
   }
 
+  // Tasks
+  if (compound.navigator === 'todos') {
+    return { navigator: 'todos', details: null }
+  }
+
   // Pages
   if (compound.navigator === 'pages') {
     if (!compound.details) {
@@ -970,6 +986,8 @@ function convertParsedRouteToNavigationState(parsed: ParsedRoute): NavigationSta
     }
     case 'home':
       return { navigator: 'home', details: null }
+    case 'todos':
+      return { navigator: 'todos', details: null }
     case 'shopping': {
       const { page, section } = parsed.params
       if (page && isShoppingPageSlug(page)) return { navigator: 'shopping', details: { type: 'page', slug: page } }
@@ -1129,6 +1147,10 @@ function navigationStateToCompoundRoute(state: NavigationState): ParsedCompoundR
 
   if (state.navigator === 'home') {
     return { navigator: 'home', details: null }
+  }
+
+  if (state.navigator === 'todos') {
+    return { navigator: 'todos', details: null }
   }
 
   if (state.navigator === 'pages') {

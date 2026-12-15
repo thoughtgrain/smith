@@ -92,6 +92,10 @@ mac:
     # Quick Ask (spike) asks a browser for the address of the page you called it from. Under the
     # hardened runtime this also needs the apple-events entitlement (build/entitlements.mac.plist).
     NSAppleEventsUsageDescription: "Quick Ask reads the address of the page you're on when you call it from a browser."
+    # Tasks syncs with the Reminders lists you pick (main/reminders.ts, native/reminders.swift).
+    # macOS 14+ reads the FullAccess key; older macOS reads the plain one.
+    NSRemindersFullAccessUsageDescription: "Smith shows and edits the Reminders lists you pick in Settings › Tasks."
+    NSRemindersUsageDescription: "Smith shows and edits the Reminders lists you pick in Settings › Tasks."
   # Apple Silicon only: release.yml dropped Intel builds. build-dmg.sh passes `--${ARCH}`, which
   # overrides this list, so `dist:mac:x64` still builds an Intel app by hand.
   target:

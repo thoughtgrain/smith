@@ -226,6 +226,9 @@ export const routes = {
     /** Home: the welcome screen */
     home: () => 'home' as const,
 
+    /** Tasks: your own to-dos */
+    todos: () => 'todos' as const,
+
     /** Kanban board view (sessions navigator, board view mode, all sessions) */
     board: () => 'board' as const,
   },

@@ -64,6 +64,7 @@ import {
   handleDrawRemove, handleDrawTokens,
 } from './handlers/draw.ts';
 import { handleWritingList, handleWritingGet, handleWritingCreate, handleWritingUpdate } from './handlers/writing.ts';
+import { handleAddTodo, handleListTodos } from './handlers/todos.ts';
 import {
   handlePrStatus,
   handlePrBind,
@@ -401,6 +402,16 @@ export const DrawTokensSchema = z.object({
 export const WritingListSchema = z.object({
   query: z.string().optional().describe('Words to search for in titles and text'),
   folder: z.string().optional().describe('Only drafts in this library folder, e.g. "Essays"'),
+});
+export const AddTodoSchema = z.object({
+  title: z.string().min(1).max(500).describe('What needs doing, in the user\'s words'),
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Due date as yyyy-mm-dd, the user\'s local date. Only when the user gives one ("tomorrow", "Friday")'),
+  due_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().describe('Due time as HH:mm (24-hour), only with due_date and only when the user names a time'),
+  notes: z.string().max(4000).optional().describe('Extra detail, if any'),
+  priority: z.enum(['none', 'high', 'medium', 'low']).optional().describe('Only when the user says how important it is'),
+});
+export const ListTodosSchema = z.object({
+  include_done: z.boolean().optional().describe('Also list tasks done in the last two weeks'),
 });
 export const WritingGetSchema = z.object({ path: z.string().min(1).describe('Library-relative path from writing_list') });
 export const WritingCreateSchema = z.object({
@@ -800,6 +811,8 @@ Returns { slug, orchestratorSessionId, taskLabelId, warnings } — unknown sourc
   draw_add: `Add layers to a drawing, written as nested specs (like HTML with flexbox). Frames with "layout" place their children automatically; give children "sizing" { h, v } of hug, fill or fixed. Text sizes itself unless given a width (then it wraps). Colors are #rrggbb. Give screens and images a "label" for screen readers, and buttons, links and headings a "tag". Example layer: { "type": "frame", "name": "Card", "width": 320, "fill": "#ffffff", "radius": 12, "layout": { "direction": "column", "gap": 12, "padding": 16 }, "children": [ { "text": "Title", "fontSize": 20, "fontWeight": 700, "tag": "h2" }, { "type": "rect", "height": 4, "fill": "#2f6b4f", "sizing": { "h": "fill" } } ] }. Depth and polish: "shadow" is "sm", "md", "lg" or "none"; "effects" takes full shadows and blurs ({ "type": "drop-shadow" | "inner-shadow" | "layer-blur" | "background-blur", "color", "opacity", "x", "y", "blur", "spread", "radius" }); "strokeAlign" is inside, center or outside; "blend" is a CSS blend mode; a frame's "grids" adds layout grids ({ "kind": "columns" | "rows" | "grid", "count", "gutter", "margin", "size" }). Illustration: a "path" layer takes SVG path data in "d" (M, L, C, Q, Z; drawn in its own box from its x and y), a "brush" for its stroke (taper, ink, marker, calligraphy, charcoal; or dots, stars, leaves, confetti, sparkles) and a "wobble" in units for a hand-drawn line; any fill can be a pattern ({ "type": "pattern", "pattern": "dots" | "lines" | "grid" | "checks" | "crosshatch" | "waves" | "triangles" | "stars", "color", "background", "scale", "angle", "opacity": 1, and optionally "source": a layer id to repeat that layer as the tile }); "effects" also takes { "type": "noise", "mode": "mono" | "duo", "color", "size", "density", "opacity" } and { "type": "texture", "size", "radius" }. Phone screens are 390×844, desktop 1440×900. The change is one undo step and shows at once if the drawing is open. Returns the new ids, any corrections, and the outline.`,
   draw_update: `Change existing layers: each change names a layer id and the spec fields to set (same fields as draw_add). Only the named fields change. One undo step.`,
   draw_remove: `Delete layers (and everything inside them) by id. One undo step.`,
+  add_todo: `Add a task to the user's own to-do list: Smith's Tasks, which may be their Apple Reminders lists (so it also shows on their iPhone). Use it when the user asks to be reminded of something, to add a to-do, or to note something they need to do. Not for your own multi-step work, which is create_task (a Job). Set due_date only when the user gives a day.`,
+  list_todos: `List the user's open tasks (Smith's Tasks, possibly their Apple Reminders lists), soonest due first: title, due date and time, priority and list.`,
   writing_list: `List drafts in Writing, Smith's writing library (Markdown files on this machine), newest first: path, title, opening, word count, last save. Pass query to search titles and text.`,
   writing_get: `Read a draft in full. Returns its text and a hash naming this version; writing_update needs that hash.`,
   writing_create: `Create a new draft in Writing and return its path and hash. Use this when the user wants something written to keep (an essay, notes, a post, a letter) rather than a reply in chat. It never overwrites: a taken title gets a number. The draft opens in the Writing view and is linked back to this chat.`,
@@ -969,6 +982,8 @@ export const SESSION_TOOL_DEFS: SessionToolDef[] = [
   { name: 'draw_add', description: TOOL_DESCRIPTIONS.draw_add, inputSchema: DrawAddSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawAdd },
   { name: 'draw_update', description: TOOL_DESCRIPTIONS.draw_update, inputSchema: DrawUpdateSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawUpdate },
   { name: 'draw_remove', description: TOOL_DESCRIPTIONS.draw_remove, inputSchema: DrawRemoveSchema, executionMode: 'registry', safeMode: 'block', handler: handleDrawRemove },
+  { name: 'add_todo', description: TOOL_DESCRIPTIONS.add_todo, inputSchema: AddTodoSchema, executionMode: 'registry', safeMode: 'block', handler: handleAddTodo },
+  { name: 'list_todos', description: TOOL_DESCRIPTIONS.list_todos, inputSchema: ListTodosSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleListTodos },
   { name: 'writing_list', description: TOOL_DESCRIPTIONS.writing_list, inputSchema: WritingListSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleWritingList },
   { name: 'writing_get', description: TOOL_DESCRIPTIONS.writing_get, inputSchema: WritingGetSchema, executionMode: 'registry', safeMode: 'allow', readOnly: true, handler: handleWritingGet },
   { name: 'writing_create', description: TOOL_DESCRIPTIONS.writing_create, inputSchema: WritingCreateSchema, executionMode: 'registry', safeMode: 'block', handler: handleWritingCreate },

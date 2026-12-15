@@ -388,6 +388,8 @@ const SETTINGS_ICONS: Record<SettingsSubpage, string> = {
   privacy: 'Lock',
   features: 'LayoutGrid',
   home: 'House',
+  todos: 'ListChecks',
+  fitness: 'HeartPulse',
   appearance: 'Palette',
   writing: 'PenLine',
   workbench: 'Layers',
