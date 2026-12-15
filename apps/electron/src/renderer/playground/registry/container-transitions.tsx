@@ -315,7 +315,7 @@ function ToolbarToConfirmTransitionDemo({ initialView = 'compact' }: ToolbarToCo
                     </div>
 
                     <div className="rounded-[8px] border border-border/70 bg-foreground/3 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-wide text-foreground/50 mb-1">Selection preview</div>
+                      <div className="text-xs text-foreground/60 mb-1">Selection preview</div>
                       <div className="text-xs text-foreground/75 line-clamp-2">
                         “...requestAnimationFrame + intersectsNode checks with diff-style add/remove...”
                       </div>

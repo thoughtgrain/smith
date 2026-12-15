@@ -78,7 +78,7 @@ const kindBadgeClass: Record<ShadowKind, string> = {
 function ValueBlock({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
-      <div className="text-[10px] uppercase tracking-wide text-foreground/50">{label}</div>
+      <div className="text-xs text-foreground/60">{label}</div>
       <div className="rounded-[8px] bg-foreground/3 p-2 text-[11px] text-foreground/70 font-mono leading-snug break-words">
         {value}
       </div>
@@ -109,7 +109,7 @@ function ShadowSpecCard({ spec }: { spec: ShadowSpec }) {
         </div>
         <div className="flex items-center gap-1.5">
           <BorderBadge hasExplicitBorder={spec.hasExplicitBorder} />
-          <span className={cn('shrink-0 rounded-[6px] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide', kindBadgeClass[spec.kind])}>
+          <span className={cn('shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11px] font-medium', kindBadgeClass[spec.kind])}>
             {spec.kind}
           </span>
         </div>

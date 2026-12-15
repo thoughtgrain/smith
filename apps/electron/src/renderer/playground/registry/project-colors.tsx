@@ -201,7 +201,7 @@ function ProjectColorEditor({
 }
 
 // ============================================================================
-// Section header (matches real SessionList: chevron + uppercase muted label)
+// Section header (matches real SessionList: chevron + muted label)
 // ============================================================================
 
 function GroupHeader({
@@ -228,7 +228,7 @@ function GroupHeader({
           !isCollapsed && 'rotate-90'
         )}
       />
-      <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground relative">
+      <span className="text-xs font-medium text-muted-foreground relative">
         {label}
         {isCollapsed && (
           <>

@@ -58,7 +58,7 @@ export function Sidebar({ categories, selectedId, onSelect }: SidebarProps) {
               {/* Category header */}
               <button
                 onClick={() => toggleCategory(category.name)}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-label-sm font-semibold text-tertiary uppercase tracking-wider hover:text-foreground transition-colors duration-micro hover:duration-instant"
+                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-label-sm font-semibold text-tertiary hover:text-foreground transition-colors duration-micro hover:duration-instant"
               >
                 <ChevronRight
                   className={cn(

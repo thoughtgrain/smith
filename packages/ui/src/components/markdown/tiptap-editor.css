@@ -380,11 +380,9 @@
 
 /* Match Session Details info panel title style */
 .tiptap-bubble-panel-title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
+  color: var(--muted-foreground);
 }
 
 .tiptap-bubble-done-btn {
