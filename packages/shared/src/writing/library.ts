@@ -242,6 +242,15 @@ export async function ensureLibrary(root: string): Promise<void> {
   await mkdir(resolve(root), { recursive: true })
 }
 
+/** The front matter key that names the chat a draft came from */
+export const WRITING_SESSION_KEY = 'session'
+
+function sessionOf(content: string): { sessionId?: string } {
+  if (!content.startsWith('---')) return {}
+  const id = parseFrontMatter(content).data[WRITING_SESSION_KEY]
+  return id ? { sessionId: id } : {}
+}
+
 export async function loadWritingLibrary(root: string): Promise<WritingLibrary> {
   await ensureLibrary(root)
   const rootAbs = resolve(root)
@@ -292,6 +301,7 @@ export async function loadWritingLibrary(root: string): Promise<WritingLibrary> 
           starred: starred.has(rel),
           pinned: pinned.has(rel),
           ...(dayMatch ? { day: dayMatch[1] } : {}),
+          ...sessionOf(content),
         })
       } catch {
         // Unreadable file (permissions, cloud-evicted): leave it out rather than fail the list

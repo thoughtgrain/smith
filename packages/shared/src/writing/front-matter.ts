@@ -44,3 +44,20 @@ export function ensureFrontMatterId(text: string, makeId: () => string): { text:
   const eol = text.startsWith('---\r\n') ? '\r\n' : '\n'
   return { text: `---${eol}id: ${id}${eol}${text.slice(3 + eol.length)}`, id, added: true }
 }
+
+/**
+ * Sets one `key: value` line in the front matter, adding the block when there is none. Every other
+ * line stays exactly as it was. Values are single-line (line breaks become spaces).
+ */
+export function setFrontMatterValue(text: string, key: string, value: string): string {
+  const clean = value.replace(/\s*\r?\n\s*/g, ' ').trim()
+  const fm = parseFrontMatter(text)
+  const eol = text.startsWith('---\r\n') ? '\r\n' : '\n'
+  if (fm.length === 0) return `---\n${key}: ${clean}\n---\n${text}`
+  const inner = text.slice(3 + eol.length, fm.length).replace(/\r?\n---[ \t]*(?:\r?\n)?$/, '')
+  const lines = inner.split(/\r?\n/)
+  const at = lines.findIndex(line => line.startsWith(`${key}:`))
+  if (at >= 0) lines[at] = `${key}: ${clean}`
+  else lines.push(`${key}: ${clean}`)
+  return `---${eol}${lines.join(eol)}${eol}---${eol}${fm.body}`
+}

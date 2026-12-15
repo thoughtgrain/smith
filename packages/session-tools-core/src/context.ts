@@ -383,6 +383,16 @@ export interface SessionToolContext {
   draw?: DrawToolCallbacks;
 
   // ============================================================
+  // Writing (writing_list / writing_get / writing_create / writing_update)
+  // ============================================================
+
+  /**
+   * Writing tool callbacks: the Writing library (one folder of Markdown drafts on this machine).
+   * Injected by SessionManager; undefined elsewhere.
+   */
+  writing?: WritingToolCallbacks;
+
+  // ============================================================
   // MCP source resources & prompts (source_list_resources /
   //   source_read_resource / source_list_prompts / source_get_prompt)
   // ============================================================
@@ -1185,4 +1195,43 @@ export interface DrawToolCallbacks {
   remove(slug: string, ids: string[], label?: string): DrawToolChange | Promise<DrawToolChange>;
   /** Creates or updates variables and styles by name, binds layers, applies styles and picks modes */
   tokens(slug: string, spec: Record<string, unknown>, label?: string): DrawToolChange | Promise<DrawToolChange>;
+}
+
+/** A draft in a listing */
+export interface WritingToolEntry {
+  /** Library-relative path, e.g. `Essays/A lighter today.md` */
+  path: string;
+  title: string;
+  excerpt: string;
+  words: number;
+  /** ISO time of the last save */
+  modifiedAt: string;
+  /** A daily note's day (yyyy-mm-dd) */
+  day?: string;
+}
+
+/** A draft read in full. `hash` is the version: pass it back to writing_update. */
+export interface WritingToolFile {
+  path: string;
+  content: string;
+  hash: string;
+}
+
+export type WritingToolUpdateResult =
+  | { ok: true; path: string; hash: string }
+  /** The draft changed since that hash (the user may be typing in it); nothing was written */
+  | { ok: false; conflict: true; hash: string | null };
+
+/**
+ * Writing tool callbacks, injected by the backend (SessionManager). Drafts are plain Markdown
+ * files; the backend owns the library root, path safety and the words-written log.
+ */
+export interface WritingToolCallbacks {
+  /** Drafts, newest first; `query` searches titles and text */
+  list(query?: string, folder?: string): WritingToolEntry[] | Promise<WritingToolEntry[]>;
+  get(path: string): WritingToolFile | null | Promise<WritingToolFile | null>;
+  /** Makes a new draft (never overwrites) and returns it */
+  create(title: string, content?: string, folder?: string): WritingToolFile | Promise<WritingToolFile>;
+  /** Replaces a draft's text, only if it's still the version `hash` names */
+  update(path: string, content: string, hash: string): WritingToolUpdateResult | Promise<WritingToolUpdateResult>;
 }

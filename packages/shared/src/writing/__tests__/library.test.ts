@@ -19,7 +19,7 @@ import {
   writeWritingFile,
   WritingPathError,
 } from '../library'
-import { ensureFrontMatterId, parseFrontMatter } from '../front-matter'
+import { ensureFrontMatterId, parseFrontMatter, setFrontMatterValue } from '../front-matter'
 
 let root: string
 let outside: string
@@ -189,5 +189,25 @@ describe('the library', () => {
     const dest = await trashWritingFile(root, path, trash)
     expect(existsSync(join(root, path))).toBe(false)
     expect(readFileSync(dest, 'utf8')).toBe('# Bin\n\n')
+  })
+})
+
+describe('the chat a draft came from', () => {
+  it('sets one front matter line and leaves the rest alone', () => {
+    expect(setFrontMatterValue('# Hi\n', 'session', 's1')).toBe('---\nsession: s1\n---\n# Hi\n')
+    const withBlock = '---\nid: abc\nsource: https://x.test\n---\n# Hi\n'
+    expect(setFrontMatterValue(withBlock, 'session', 's1')).toBe('---\nid: abc\nsource: https://x.test\nsession: s1\n---\n# Hi\n')
+    expect(setFrontMatterValue('---\nsession: old\n---\nBody', 'session', 'new\nline')).toBe('---\nsession: new line\n---\nBody')
+    expect(setFrontMatterValue('---\r\nid: a\r\n---\r\nBody', 'session', 's1')).toBe('---\r\nid: a\r\nsession: s1\r\n---\r\nBody')
+    expect(parseFrontMatter(setFrontMatterValue(withBlock, 'session', 's1')).data).toEqual({ id: 'abc', source: 'https://x.test', session: 's1' })
+  })
+
+  it('lists the session a draft names', async () => {
+    await createWritingDraft(root, 'From a chat', '', day, setFrontMatterValue('# From a chat\n\nHello\n', 'session', 'abc-123'))
+    await createWritingDraft(root, 'By hand', '', day)
+    const lib = await loadWritingLibrary(root)
+    const byTitle = Object.fromEntries(lib.entries.map(e => [e.title, e]))
+    expect(byTitle['From a chat']?.sessionId).toBe('abc-123')
+    expect(byTitle['By hand']?.sessionId).toBeUndefined()
   })
 })

@@ -167,6 +167,14 @@ export function attachSessionSelfManagementBindings(
     enumerable: true,
   });
 
+  Object.defineProperty(context, 'writing', {
+    get() {
+      return getSessionScopedToolCallbacks(sessionId)?.writing;
+    },
+    configurable: true,
+    enumerable: true,
+  });
+
   Object.defineProperty(context, 'mcpSources', {
     get() {
       return getSessionScopedToolCallbacks(sessionId)?.mcpSources;

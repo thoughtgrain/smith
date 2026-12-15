@@ -12,6 +12,8 @@ export interface DrawingSummary {
   layers: number;
   /** ISO time of the last save */
   updatedAt: string;
+  /** The chat that made it, when a chat did */
+  sessionId?: string;
 }
 
 export interface LoadedDrawing {

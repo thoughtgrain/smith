@@ -165,6 +165,11 @@ export type {
   DrawToolCallbacks,
   DrawToolSummary,
   DrawToolChange,
+  // Writing types
+  WritingToolCallbacks,
+  WritingToolEntry,
+  WritingToolFile,
+  WritingToolUpdateResult,
   // Pages types
   PagesToolCallbacks,
   PageToolRefreshSpec,

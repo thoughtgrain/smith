@@ -746,6 +746,7 @@ export function parseDrawing(input: unknown): ParseResult {
       swatches,
       ...(o.variables !== undefined ? { variables: r.arr(o.variables, 'variables', 100).map((c, i) => r.collection(c, `variables[${i}]`)) } : {}),
       ...(o.styles !== undefined ? { styles: r.arr(o.styles, 'styles', 2000).map((st, i) => r.style(st, `styles[${i}]`)) } : {}),
+      ...(o.sessionId !== undefined ? { sessionId: r.str(o.sessionId, 'sessionId', DRAWING_LIMITS.name) } : {}),
     };
     checkLinks(drawing, r);
     checkVariables(drawing, r);

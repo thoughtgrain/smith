@@ -295,6 +295,7 @@ export function createPage(
     kind: input.kind ?? 'interactive',
     projectId: input.projectId,
     refresh: input.refresh,
+    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     createdAt: now,
     updatedAt: now,
   };

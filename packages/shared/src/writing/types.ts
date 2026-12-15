@@ -22,6 +22,8 @@ export interface WritingEntry {
   pinned: boolean
   /** A daily note: `daily/YYYY-MM-DD.md` */
   day?: string
+  /** The chat that made it, from its front matter's `session` line */
+  sessionId?: string
 }
 
 export interface WritingLibrary {

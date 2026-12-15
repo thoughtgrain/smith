@@ -117,6 +117,7 @@ export function listDrawings(workspaceRoot: string): DrawingSummary[] {
         pages: drawing.pages.length,
         layers: Object.keys(drawing.nodes).length,
         updatedAt: statSync(fileOf(workspaceRoot, entry.name)).mtime.toISOString(),
+        ...(drawing.sessionId ? { sessionId: drawing.sessionId } : {}),
       });
     } catch {
       // A broken drawing shows up when it's opened, with its reason; the list stays usable.
@@ -145,9 +146,11 @@ function writeNew(workspaceRoot: string, drawing: Drawing): LoadedDrawing {
   return { slug, drawing, version: versionOf(text) };
 }
 
-export function createDrawing(workspaceRoot: string, name: string): LoadedDrawing {
+/** `sessionId` names the chat that made it (a chat's draw_create); drawings made by hand have none. */
+export function createDrawing(workspaceRoot: string, name: string, options: { sessionId?: string } = {}): LoadedDrawing {
   const clean = name.trim().slice(0, 200) || 'Untitled drawing';
-  return writeNew(workspaceRoot, newDrawing(clean));
+  const drawing = newDrawing(clean);
+  return writeNew(workspaceRoot, options.sessionId ? { ...drawing, sessionId: options.sessionId } : drawing);
 }
 
 /**
@@ -168,7 +171,9 @@ export function saveDrawing(workspaceRoot: string, slug: string, drawing: unknow
 /** A copy with a new id and name, assets included */
 export function duplicateDrawing(workspaceRoot: string, slug: string): LoadedDrawing {
   const { drawing } = loadDrawing(workspaceRoot, slug);
-  const copy = writeNew(workspaceRoot, { ...drawing, id: newDrawing('x').id, name: `${drawing.name} copy`.slice(0, 200) });
+  // A copy is made by hand, so it doesn't keep the original's chat
+  const { sessionId: _sessionId, ...rest } = drawing;
+  const copy = writeNew(workspaceRoot, { ...rest, id: newDrawing('x').id, name: `${drawing.name} copy`.slice(0, 200) });
   const from = join(folderOf(workspaceRoot, slug), ASSETS_DIR);
   if (existsSync(from)) {
     for (const asset of readdirSync(from)) {

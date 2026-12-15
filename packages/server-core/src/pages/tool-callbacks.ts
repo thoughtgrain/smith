@@ -29,6 +29,8 @@ import { isPageGrantUsable } from '@craft-agent/shared/pages/types'
 export interface PagesToolCallbacksDeps {
   workspaceId: string
   workspaceRootPath: string
+  /** The chat these tools act for; recorded on the pages it creates */
+  sessionId?: string
   log?: (message: string) => void
   /**
    * Called after every successful mutation (create/update/write/delete) with
@@ -172,6 +174,7 @@ export function buildPagesToolCallbacks(deps: PagesToolCallbacksDeps): PagesTool
         projectId: input.projectId,
         content: input.content,
         refresh: input.refresh as PageRefreshSpec | undefined,
+        sessionId: deps.sessionId,
       })
       await mutated(config.slug)
       if (input.content !== undefined) deps.onContentChanged?.(config.slug)

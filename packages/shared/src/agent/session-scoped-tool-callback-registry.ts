@@ -99,6 +99,8 @@ export interface SessionScopedToolCallbacks {
   pages?: import('@craft-agent/session-tools-core').PagesToolCallbacks;
   /** Draw tools (draw_list/get/create/add/update/remove), bound to the session's workspace */
   draw?: import('@craft-agent/session-tools-core').DrawToolCallbacks;
+  /** Writing tools (writing_list/get/create/update): drafts in the Writing library on this machine */
+  writing?: import('@craft-agent/session-tools-core').WritingToolCallbacks;
   /**
    * MCP source resources & prompts tools (source_list_resources/read_resource/
    * list_prompts/get_prompt). Wired by SessionManager to the session's MCP pool,

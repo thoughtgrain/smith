@@ -651,6 +651,8 @@ export interface Drawing {
   variables?: VariableCollection[];
   /** Colour, text, effect and grid styles */
   styles?: Style[];
+  /** The chat that made this drawing, when a chat did (Smith session id). Set once, at creation. */
+  sessionId?: string;
 }
 
 export function isContainer(node: DrawNode): node is ContainerNode {

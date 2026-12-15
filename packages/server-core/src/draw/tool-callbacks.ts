@@ -14,6 +14,8 @@ import type { DrawingChange } from '@craft-agent/shared/drawings'
 
 export interface DrawToolCallbacksDeps {
   workspaceRootPath: string
+  /** The chat these tools act for; recorded on the drawings it creates */
+  sessionId?: string
   /** After a change: the host tells the workspace's windows (draw:changed with the change) */
   onChanged?: (slug: string, change: DrawingChange | null) => void
 }
@@ -51,7 +53,7 @@ export function buildDrawToolCallbacks(deps: DrawToolCallbacksDeps): DrawToolCal
     },
     async create(name) {
       const { createDrawing, listDrawings } = await store()
-      const made = createDrawing(root, name)
+      const made = createDrawing(root, name, { sessionId: deps.sessionId })
       deps.onChanged?.(made.slug, null)
       return listDrawings(root).find(d => d.slug === made.slug) ?? { slug: made.slug, name: made.drawing.name, pages: 1, layers: 0, updatedAt: new Date().toISOString() }
     },

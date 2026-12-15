@@ -325,6 +325,8 @@ export interface PageConfig {
   kind: PageKind;
   /** Stable Project ID this page belongs to (never the project slug) */
   projectId?: string;
+  /** The chat that made it (absent for pages made by hand). Set once, at creation. */
+  sessionId?: string;
   createdAt: number;
   updatedAt: number;
   /** Scheduled data refresh (absent = manual/agent-driven data only) */

@@ -212,6 +212,7 @@ export const PageConfigSchema = z.object({
   description: z.string().optional(),
   kind: PageKindSchema,
   projectId: z.string().min(1).optional(),
+  sessionId: z.string().min(1).optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
   refresh: PageRefreshSpecSchema.optional(),

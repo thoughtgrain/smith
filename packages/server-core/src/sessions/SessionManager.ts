@@ -80,6 +80,7 @@ import type { SessionTaskInfo } from '@craft-agent/session-tools-core'
 import { createTaskFromSpec, resolveCreateTaskProjectId } from '../tasks'
 import { buildPagesToolCallbacks } from '../pages/tool-callbacks'
 import { buildDrawToolCallbacks } from '../draw/tool-callbacks'
+import { buildWritingToolCallbacks } from '../writing/tool-callbacks'
 import { buildPrWatchToolCallbacks } from '../pr-watch/tool-callbacks'
 import { prEntryId } from '@craft-agent/shared/pr-watch'
 import { getPrAutoFixMonitor, getPrWatchRegistry } from '../handlers/rpc/pr-watch'
@@ -5204,6 +5205,7 @@ export class SessionManager implements ISessionManager {
         // those handlers do.
         pages: buildPagesToolCallbacks({
           workspaceId: managed.workspace.id,
+          sessionId: managed.id,
           workspaceRootPath: managed.workspace.rootPath,
           log: (message: string) => sessionLog.info(message),
           onPagesMutated: async (pageSlug: string) => {
@@ -5219,8 +5221,12 @@ export class SessionManager implements ISessionManager {
         // with its ops, so an open editor applies it as an undo step instead of reloading.
         draw: buildDrawToolCallbacks({
           workspaceRootPath: managed.workspace.rootPath,
+          sessionId: managed.id,
           onChanged: (slug, change) => { void this.broadcastDrawingsChanged(managed.workspace.id, managed.workspace.rootPath, slug, change) },
         }),
+        // Writing tools: drafts in the Writing library (a folder on this machine, not the
+        // workspace). A draft made here names this session, so Writing can link back to it.
+        writing: buildWritingToolCallbacks({ sessionId: managed.id }),
         // MCP source resources & prompts (source_list_resources/source_read_resource/
         // source_list_prompts/source_get_prompt). Pool and enabled sources are read
         // at call time: getOrCreateAgent replaces the pool when it recreates the agent.

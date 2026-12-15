@@ -79,6 +79,8 @@ export interface CreatePageInput {
   /** Initial index.html content (sets contentDigest when provided) */
   content?: string;
   refresh?: PageRefreshSpec;
+  /** The chat that made it, when a chat did */
+  sessionId?: string;
 }
 
 /**
