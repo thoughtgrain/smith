@@ -100,6 +100,7 @@ const EXPECTED_CHANNELS: string[] = [
   'draw:list',
   'draw:readAsset',
   'draw:save',
+  'draw:thumbnail',
   'draw:trash',
   'feed:changed',
   'feed:correct',

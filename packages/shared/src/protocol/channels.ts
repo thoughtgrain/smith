@@ -589,6 +589,8 @@ export const RPC_CHANNELS = {
     TRASH: 'draw:trash',
     ADD_ASSET: 'draw:addAsset',
     READ_ASSET: 'draw:readAsset',
+    // The first page as a small SVG for the library's tiles
+    THUMBNAIL: 'draw:thumbnail',
     // Pushed to the workspace when a drawing is created, saved, copied or trashed
     CHANGED: 'draw:changed',
     // The AI panel: a request about the open drawing, carried out by a chat with Draw's tools

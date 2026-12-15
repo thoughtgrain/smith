@@ -848,6 +848,8 @@ export interface ElectronAPI {
 
   // Draw (docs/draw/plan.md): drawings in the workspace
   listDrawings(workspaceId: string): Promise<import('@craft-agent/shared/drawings/types').DrawingSummary[]>
+  /** The drawing's first page as SVG markup for a library tile, or null when it's empty */
+  getDrawingThumbnail(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings').DrawingThumbnail>
   createDrawing(workspaceId: string, name: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
   getDrawing(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
   saveDrawing(workspaceId: string, slug: string, drawing: import('@craft-agent/draw').Drawing, version: string): Promise<import('@craft-agent/shared/drawings/types').SavedDrawing>

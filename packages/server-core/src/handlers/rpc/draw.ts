@@ -19,6 +19,7 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.draw.TRASH,
   RPC_CHANNELS.draw.ADD_ASSET,
   RPC_CHANNELS.draw.READ_ASSET,
+  RPC_CHANNELS.draw.THUMBNAIL,
   RPC_CHANNELS.draw.ASK,
 ] as const
 
@@ -92,6 +93,22 @@ export function registerDrawHandlers(server: RpcServer, deps: HandlerDeps): void
   server.handle(RPC_CHANNELS.draw.READ_ASSET, async (_ctx, workspaceId: string, slug: string, asset: string) => {
     const { readDrawingAsset } = await lib()
     return readDrawingAsset(rootOf(workspaceId), slug, asset)
+  })
+
+  // Thumbnails are rebuilt only when the drawing file changed (its size and mtime); the library
+  // asks for every tile each time it opens, and most drawings haven't moved since last time.
+  const thumbnails = new Map<string, { stamp: string; thumb: import('@craft-agent/shared/drawings').DrawingThumbnail }>()
+  server.handle(RPC_CHANNELS.draw.THUMBNAIL, async (_ctx, workspaceId: string, slug: string) => {
+    const root = rootOf(workspaceId)
+    const { drawingThumbnail, drawingFileStamp } = await lib()
+    const key = `${root}\0${slug}`
+    const stamp = drawingFileStamp(root, slug)
+    const hit = thumbnails.get(key)
+    if (hit && hit.stamp === stamp) return hit.thumb
+    const thumb = drawingThumbnail(root, slug)
+    thumbnails.set(key, { stamp, thumb })
+    if (thumbnails.size > 500) thumbnails.delete(thumbnails.keys().next().value!)
+    return thumb
   })
 }
 

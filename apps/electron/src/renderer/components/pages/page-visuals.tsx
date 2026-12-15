@@ -20,7 +20,7 @@ export const PAGE_KIND_ICONS: Record<PageKind, LucideIcon> = {
  * Quiet tone behind a poster placeholder, from a role (never a fixed hue): live pages read as
  * "fresh" (success tint), interactive as the accent, static as neutral.
  */
-const PAGE_KIND_TONE: Record<PageKind, string> = {
+export const PAGE_KIND_TONE: Record<PageKind, string> = {
   static: 'var(--fill-hover)',
   interactive: 'var(--accent-tint)',
   live: 'var(--success-tint)',
@@ -38,26 +38,6 @@ export function PageKindBadge({ kind, className }: { kind: PageKind; className?:
     >
       {kind === 'live' && <span className="size-1.5 shrink-0 rounded-full bg-current text-success" aria-hidden />}
       {t(`pages.kind.${kind}`)}
-    </span>
-  )
-}
-
-/**
- * Honest placeholder until a captured poster exists (always in WebUI): the kind icon in a raised
- * circle on a flat, kind-tinted well — no fake content. (A diagonal stripe pattern repeated on every
- * tile was the loudest thing on the page, especially in dark mode.)
- */
-export function PagePosterPlaceholder({ kind }: { kind: PageKind }) {
-  const Icon = PAGE_KIND_ICONS[kind]
-  return (
-    <span
-      className="absolute inset-0 grid place-items-center"
-      style={{ backgroundColor: PAGE_KIND_TONE[kind] }}
-      aria-hidden
-    >
-      <span className="grid size-11 place-items-center rounded-full bg-raised text-secondary shadow-elev-1">
-        <Icon className="size-4.5" strokeWidth={1.75} />
-      </span>
     </span>
   )
 }

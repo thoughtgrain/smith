@@ -486,6 +486,7 @@ export const CHANNEL_MAP = {
   trashDrawing: invoke(RPC_CHANNELS.draw.TRASH),
   addDrawingAsset: invoke(RPC_CHANNELS.draw.ADD_ASSET),
   readDrawingAsset: invoke(RPC_CHANNELS.draw.READ_ASSET),
+  getDrawingThumbnail: invoke(RPC_CHANNELS.draw.THUMBNAIL),
   onDrawingsChanged: listener(RPC_CHANNELS.draw.CHANGED),
   askDraw: invoke(RPC_CHANNELS.draw.ASK),
   onDrawAskDone: listener(RPC_CHANNELS.draw.ASK_DONE),

@@ -10,7 +10,8 @@ import {
   StyledContextMenuItem,
 } from '@/components/ui/styled-context-menu'
 import type { LoadedPage } from '@craft-agent/shared/pages/types'
-import { PageFreshness, PageKindBadge, PagePosterPlaceholder } from './page-visuals'
+import { PAGE_KIND_ICONS, PAGE_KIND_TONE, PageFreshness, PageKindBadge } from './page-visuals'
+import { PreviewWell } from '@/components/ui/preview-well'
 import { useInView } from '@/hooks/useInView'
 import { Glyph } from '@craft-agent/ui'
 import { FromSessionText, useSessionSource } from '@/components/app-shell/FromSession'
@@ -40,6 +41,7 @@ interface PageTileProps {
 export function PageTile({ page, project, onOpen, onDelete }: PageTileProps) {
   const { t } = useTranslation()
   const { config } = page
+  const KindIcon = PAGE_KIND_ICONS[config.kind]
   // The chat that made this page: shown as text on the tile, opened from the tile's menu
   const source = useSessionSource(config.sessionId)
   // The label is the name; the meta row (kind, freshness, project, source chat) is its description
@@ -95,24 +97,14 @@ export function PageTile({ page, project, onOpen, onDelete }: PageTileProps) {
             'hover:translate-y-[calc(-2px*var(--motion-scale))] hover:shadow-elev-2',
           )}
         >
-          {/* Preview poster when fresh, else the kind placeholder (16:10 on the sunken well) */}
-          <div
-            ref={thumbRef}
-            className="relative aspect-[16/10] w-full overflow-hidden border-b border-subtle bg-sunken"
-          >
-            {posterUrl ? (
-              <img
-                src={posterUrl}
-                alt=""
-                aria-hidden
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-top"
-              />
-            ) : (
-              <PagePosterPlaceholder kind={config.kind} />
-            )}
-          </div>
+          {/* Poster when fresh, fading in over the kind's soft branding (16:10 on the sunken well) */}
+          <PreviewWell
+            wellRef={thumbRef}
+            src={posterUrl}
+            fit="cover"
+            tint={PAGE_KIND_TONE[config.kind]}
+            mark={<KindIcon className="size-4" strokeWidth={1.75} />}
+          />
 
           {/* Footer: title, then metadata (kind chip · freshness · project … shared) */}
           <div className="flex min-w-0 flex-col gap-1 px-3 pt-2.5 pb-3">

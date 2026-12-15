@@ -18,7 +18,7 @@ import { isContainer, type AngularPaint, type DiamondPaint, type Drawing, type D
 import { meshQuads, representativeColor, sortedStops } from '../geometry/mesh.ts';
 import { loopRings, strokeChains } from '../geometry/network.ts';
 import { IDENTITY, toSvg, type Matrix } from '../geometry/matrix.ts';
-import { localMatrix, worldBounds, worldMatrix } from '../geometry/transform.ts';
+import { localMatrix, unionBounds, worldBounds, worldMatrix } from '../geometry/transform.ts';
 import { svgFilter } from './effects.ts';
 import { patternMarkup, type LayerTile } from '../geometry/pattern.ts';
 import { brushedStroke } from '../geometry/brush.ts';
@@ -393,4 +393,41 @@ export function exportSvg(doc: Drawing, id: string, options: SvgExportOptions = 
     ...a11y,
   })}>`;
   return `${open}${head}${content}</svg>`;
+}
+
+export interface PageSvgOptions extends SvgExportOptions {
+  /** Longest side of the SVG's own width/height, in px (the viewBox keeps drawing units). Default 640. */
+  maxSize?: number;
+}
+
+/**
+ * A whole page as one SVG: its visible top-level layers on the page background, framed to what's
+ * there with a little breathing room. Made for thumbnails (Draw's library), so it's decorative
+ * (aria-hidden): the tile around it carries the drawing's name. Undefined for a page with nothing
+ * visible on it, so the caller shows its placeholder instead of an empty square.
+ */
+export function exportPageSvg(doc: Drawing, pageId: string, options: PageSvgOptions = {}): string | undefined {
+  const page = doc.pages.find(p => p.id === pageId);
+  if (!page) return undefined;
+  const visible = page.children.filter(id => getNode(doc, id)?.visible);
+  if (visible.length === 0) return undefined;
+  const bounds = unionBounds(doc, visible);
+  if (!bounds || bounds.width <= 0 || bounds.height <= 0) return undefined;
+
+  const pad = Math.max(16, Math.max(bounds.width, bounds.height) * 0.04);
+  const box = { x: bounds.x - pad, y: bounds.y - pad, width: bounds.width + pad * 2, height: bounds.height + pad * 2 };
+  const max = options.maxSize ?? 640;
+  const scale = Math.min(1, max / Math.max(box.width, box.height));
+
+  const content = visible.map(id => nodeElement(doc, getNode(doc, id)!, worldMatrix(doc, id), options)).join('');
+  const open = `<svg${attrs({
+    xmlns: 'http://www.w3.org/2000/svg',
+    viewBox: `${n(box.x)} ${n(box.y)} ${n(box.width)} ${n(box.height)}`,
+    width: n(box.width * scale),
+    height: n(box.height * scale),
+    preserveAspectRatio: 'xMidYMid meet',
+    'aria-hidden': 'true',
+  })}>`;
+  const background = `<rect${attrs({ x: n(box.x), y: n(box.y), width: n(box.width), height: n(box.height), fill: page.background })}/>`;
+  return `${open}${background}${content}</svg>`;
 }

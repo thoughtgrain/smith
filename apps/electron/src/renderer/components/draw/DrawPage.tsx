@@ -13,6 +13,8 @@ import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'
 import { EntityListEmptyScreen } from '@/components/ui/entity-list-empty'
 import { FromChatsFilter, FromSessionLink } from '@/components/app-shell/FromSession'
+import { PreviewWell } from '@/components/ui/preview-well'
+import { useInView } from '@/hooks/useInView'
 import type { DrawNavigationState } from '../../../shared/types'
 import { DrawEditor } from './DrawEditor'
 
@@ -131,34 +133,77 @@ function DrawHome({ workspaceId }: { workspaceId: string }) {
         ) : (
           <ul className="mx-auto grid w-full max-w-[1440px] grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4 px-gutter pb-8 pt-1">
             {shown.map(d => (
-              <li key={d.slug} className="flex flex-col rounded-lg bg-raised p-4 shadow-elev-1">
-                <h2 className="truncate text-label-lg font-semibold">
-                  <a
-                    href={`#${routes.view.draw({ type: 'drawing', slug: d.slug })}`}
-                    onClick={e => { e.preventDefault(); open(d.slug) }}
-                    className="inline-flex min-h-6 max-w-full items-center truncate rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
-                  >
-                    {d.name}
-                  </a>
-                </h2>
-                <p className="mt-1 text-caption text-secondary">{t('draw.home.pages', { count: d.pages })} · {t('draw.home.layers', { count: d.layers })}</p>
-                {d.sessionId && <FromSessionLink sessionId={d.sessionId} className="mt-1 self-start" />}
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-caption text-tertiary">{t('draw.home.edited', { when: when(d.updatedAt) })}</span>
-                  <div className="flex gap-1">
-                    <Button type="button" size="sm" variant="ghost" onClick={() => copy(d)} aria-label={t('draw.home.duplicateNamed', { name: d.name })} title={t('draw.home.duplicate')} className="size-7 p-0">
-                      <Glyph name="duplicate" className="size-3.5" />
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => trash(d)} aria-label={t('draw.home.trashNamed', { name: d.name })} title={t('draw.home.trash')} className="size-7 p-0">
-                      <Glyph name="trash" className="size-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              </li>
+              <DrawTile
+                key={d.slug}
+                workspaceId={workspaceId}
+                drawing={d}
+                edited={t('draw.home.edited', { when: when(d.updatedAt) })}
+                onOpen={() => open(d.slug)}
+                onCopy={() => copy(d)}
+                onTrash={() => trash(d)}
+              />
             ))}
           </ul>
         )}
       </div>
     </div>
+  )
+}
+
+/**
+ * One drawing in the library: its first page as a thumbnail over Draw's soft branding, then name,
+ * counts, the chat it came from and its actions. The name is the tile's one link, stretched over
+ * the whole card (after:inset-0), so a click anywhere opens it; the buttons sit above that layer.
+ */
+function DrawTile({ workspaceId, drawing: d, edited, onOpen, onCopy, onTrash }: {
+  workspaceId: string
+  drawing: DrawingSummary
+  edited: string
+  onOpen: () => void
+  onCopy: () => void
+  onTrash: () => void
+}) {
+  const { t } = useTranslation()
+  const [wellRef, inView] = useInView<HTMLDivElement>()
+  const [src, setSrc] = React.useState<string | null>(null)
+
+  // Fetched once the tile is near the viewport, and again after every save (updatedAt)
+  React.useEffect(() => {
+    if (!inView) return
+    let live = true
+    window.electronAPI.getDrawingThumbnail(workspaceId, d.slug)
+      .then(thumb => { if (live) setSrc(thumb.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(thumb.svg)}` : null) })
+      .catch(() => { if (live) setSrc(null) })
+    return () => { live = false }
+  }, [inView, workspaceId, d.slug, d.updatedAt])
+
+  return (
+    <li className="group relative flex flex-col overflow-hidden rounded-lg bg-raised shadow-elev-1 transition-[translate,box-shadow] duration-fast ease-out hover:translate-y-[calc(-2px*var(--motion-scale))] hover:shadow-elev-2">
+      <PreviewWell wellRef={wellRef} src={src} fit="contain" tint="var(--accent-tint)" mark={<Glyph name="pen-nib" size={16} />} />
+      <div className="flex min-w-0 flex-col px-4 pb-3 pt-3">
+        <h2 className="truncate text-label-lg font-semibold">
+          <a
+            href={`#${routes.view.draw({ type: 'drawing', slug: d.slug })}`}
+            onClick={e => { e.preventDefault(); onOpen() }}
+            className="inline-flex min-h-6 max-w-full items-center truncate rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-focus"
+          >
+            {d.name}
+          </a>
+        </h2>
+        <p className="mt-0.5 text-caption text-secondary">{t('draw.home.pages', { count: d.pages })} · {t('draw.home.layers', { count: d.layers })}</p>
+        {d.sessionId && <FromSessionLink sessionId={d.sessionId} className="relative z-10 mt-1 self-start" />}
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="text-caption text-tertiary">{edited}</span>
+          <div className="relative z-10 flex gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={onCopy} aria-label={t('draw.home.duplicateNamed', { name: d.name })} title={t('draw.home.duplicate')} className="size-7 p-0">
+              <Glyph name="duplicate" className="size-3.5" />
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={onTrash} aria-label={t('draw.home.trashNamed', { name: d.name })} title={t('draw.home.trash')} className="size-7 p-0">
+              <Glyph name="trash" className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </li>
   )
 }

@@ -225,6 +225,21 @@ export function addDrawingAsset(workspaceRoot: string, slug: string, base64: str
 }
 
 /** An asset as a data URL, for the canvas and exports */
+/** Size and mtime of the drawing file: changes whenever it's saved (a cache key for thumbnails) */
+export function drawingFileStamp(workspaceRoot: string, slug: string): string {
+  const path = fileOf(workspaceRoot, slug);
+  if (!existsSync(path)) throw new DrawingError(`There's no drawing called ${slug}.`);
+  const info = statSync(path);
+  return `${info.size}:${info.mtimeMs}`;
+}
+
+/** An asset's size in bytes, or null when it's missing (names are checked like readDrawingAsset) */
+export function drawingAssetBytes(workspaceRoot: string, slug: string, asset: string): number | null {
+  if (!isDrawingAsset(asset)) throw new DrawingError(`Not an asset name: ${asset}`);
+  const path = join(folderOf(workspaceRoot, slug), ASSETS_DIR, asset);
+  return existsSync(path) ? statSync(path).size : null;
+}
+
 export function readDrawingAsset(workspaceRoot: string, slug: string, asset: string): string {
   if (!isDrawingAsset(asset)) throw new DrawingError(`Not an asset name: ${asset}`);
   const path = join(folderOf(workspaceRoot, slug), ASSETS_DIR, asset);
