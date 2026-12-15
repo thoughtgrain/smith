@@ -41,6 +41,25 @@ export interface Todo {
   createdAt?: number
   modifiedAt?: number
   source: TodoSource
+  /** Chats tied to this task, newest last (filled in by the server from todos/links.ts) */
+  chats?: TodoChatLink[]
+}
+
+/**
+ * A task's tie to a chat. Kept by Smith next to the tasks (never in Reminders), so it works for
+ * both sources:
+ * - 'from': the chat added the task (add_todo)
+ * - 'started': the chat was started from the task ("Work on this")
+ */
+export interface TodoChatLink {
+  sessionId: string
+  kind: 'from' | 'started'
+  at: number
+}
+
+/** The key a task's links are stored under: its source and id, since the two lists can share ids. */
+export function todoKey(t: { id: string; source: TodoSource }): string {
+  return `${t.source}:${t.id}`
 }
 
 export interface TodosSettings {

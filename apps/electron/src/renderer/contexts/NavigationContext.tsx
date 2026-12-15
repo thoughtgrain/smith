@@ -86,6 +86,7 @@ import { sessionMetaMapAtom, updateSessionMetaAtom, type SessionMeta } from '@/a
 import { sourcesAtom } from '@/atoms/sources'
 import { skillsAtom } from '@/atoms/skills'
 import { guardedModeAvailableAtom } from '@/atoms/permission-modes'
+import { reloadTodos } from '@/components/todos/useTodos'
 import {
   panelStackAtom,
   pushPanelAtom,
@@ -727,6 +728,17 @@ export function NavigationProvider({
 
           if (parsed.params.name) {
             await window.electronAPI.sessionCommand(session.id, { type: 'rename', name: parsed.params.name })
+          }
+
+          // Started from a task ("Work on this"): tie the two so each links to the other
+          if (parsed.params.task) {
+            const [source, ...rest] = parsed.params.task.split(':')
+            const id = rest.join(':')
+            if (id && (source === 'smith' || source === 'reminders')) {
+              void window.electronAPI.linkTodoToSession({ id, source }, session.id)
+                .then(() => reloadTodos())
+                .catch(err => console.warn('[Navigation] Could not tie the task to its chat:', err))
+            }
           }
 
           if (parsed.params.status) {

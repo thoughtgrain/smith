@@ -17,7 +17,8 @@ function localDay(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export function buildTodoToolCallbacks(reminders: RemindersBridge | undefined): TodoToolCallbacks {
+/** `sessionId`: the chat these tools run in; a task it adds remembers it (todos/links.ts). */
+export function buildTodoToolCallbacks(reminders: RemindersBridge | undefined, sessionId?: string): TodoToolCallbacks {
   const todos = createTodosService(reminders)
 
   const toItem = (t: Todo, listName: (id: string) => string | undefined): TodoToolItem => ({
@@ -36,7 +37,7 @@ export function buildTodoToolCallbacks(reminders: RemindersBridge | undefined): 
         ...(input.dueDate ? { due: { date: input.dueDate, ...(input.dueTime ? { time: input.dueTime } : {}) } } : {}),
         ...(input.notes ? { notes: input.notes } : {}),
         ...(input.priority ? { priority: PRIORITY_IN[input.priority] } : {}),
-      })
+      }, sessionId ? { fromSession: sessionId } : undefined)
       const state = await todos.state()
       const list = state.lists.find(l => l.id === added.listId)
       const where = added.source === 'reminders' ? `the "${list?.title ?? 'Reminders'}" list in Reminders` : 'Tasks in Smith'

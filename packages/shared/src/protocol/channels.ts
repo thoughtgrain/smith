@@ -324,6 +324,10 @@ export const RPC_CHANNELS = {
     ADD: 'todos:add',
     UPDATE: 'todos:update',
     DELETE: 'todos:delete',
+    /** Tie a task to a chat started from it */
+    LINK: 'todos:link',
+    /** Open tasks tied to a chat */
+    FOR_SESSION: 'todos:forSession',
   },
   // Smith: Fitness on Home, from an iPhone Shortcut's files in iCloud Drive (fitness/types.ts)
   fitness: {

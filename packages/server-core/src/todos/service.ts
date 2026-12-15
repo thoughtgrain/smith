@@ -14,10 +14,12 @@ import {
   setTodosSettings,
   updateLocalTodo,
 } from '@smith/shared/todos/local-store'
+import { addTodoLink, readTodoLinks, removeTodoLinks, todoKeysForSession } from '@smith/shared/todos/links'
 import {
   TODO_NOTES_MAX,
   TODO_TITLE_MAX,
   isTodoDue,
+  todoKey,
   type NewTodo,
   type RemindersAccess,
   type Todo,
@@ -84,9 +86,23 @@ export interface TodosService {
   requestAccess(): Promise<TodosState>
   setSettings(patch: unknown): Promise<TodosState>
   list(opts: { includeCompleted: boolean }): Promise<Todo[]>
-  add(input: unknown): Promise<Todo>
+  /** `fromSession`: the chat adding it (add_todo), remembered as the task's 'from' link */
+  add(input: unknown, opts?: { fromSession?: string }): Promise<Todo>
   update(ref: { id: string; source: TodoSource }, patch: unknown): Promise<Todo>
   remove(ref: { id: string; source: TodoSource }): Promise<void>
+  /** Ties a task to a chat started from it */
+  link(ref: { id: string; source: TodoSource }, sessionId: string): Promise<void>
+  /** Open tasks tied to a chat */
+  forSession(sessionId: string): Promise<Todo[]>
+}
+
+/** Puts each task's chat links on it. */
+function withChats(todos: Todo[]): Todo[] {
+  const links = readTodoLinks()
+  return todos.map(t => {
+    const chats = links[todoKey(t)]
+    return chats ? { ...t, chats } : t
+  })
 }
 
 export function createTodosService(reminders: RemindersBridge | undefined, log?: { warn(...args: unknown[]): void }): TodosService {
@@ -123,7 +139,7 @@ export function createTodosService(reminders: RemindersBridge | undefined, log?:
     return reminders
   }
 
-  return {
+  const service: TodosService = {
     state,
 
     async requestAccess() {
@@ -146,40 +162,60 @@ export function createTodosService(reminders: RemindersBridge | undefined, log?:
       const settings = getTodosSettings()
       if (await usingReminders(settings)) {
         if (settings.lists.length === 0) return []
-        return (await reminders!.items(settings.lists, { includeCompleted })).map(fromReminder)
+        return withChats((await reminders!.items(settings.lists, { includeCompleted })).map(fromReminder))
       }
-      return listLocalTodos({ includeCompleted })
+      return withChats(listLocalTodos({ includeCompleted }))
     },
 
-    async add(input) {
-      const todo = cleanNewTodo(input)
-      const settings = getTodosSettings()
-      if (await usingReminders(settings)) {
-        const listId = [todo.listId, settings.defaultList, settings.lists[0]].find(id => id && settings.lists.includes(id))
-        if (!listId) throw new Error('Pick a Reminders list in Settings › Tasks first')
-        return fromReminder(await reminders!.add({
-          listId,
-          title: todo.title,
-          ...(todo.notes ? { notes: todo.notes } : {}),
-          ...(todo.due ? { due: todo.due } : {}),
-          ...(todo.priority !== undefined ? { priority: todo.priority } : {}),
-        }))
-      }
-      return addLocalTodo(todo)
+    async add(input, opts) {
+      const added = await addTodo(input)
+      if (!opts?.fromSession) return added
+      const link = { sessionId: opts.fromSession, kind: 'from' as const, at: Date.now() }
+      addTodoLink(todoKey(added), link)
+      return { ...added, chats: [link] }
     },
 
     async update(ref, patch) {
       const clean = cleanTodoPatch(patch)
-      if (ref.source === 'reminders') return fromReminder(await (await needReminders()).update({ id: ref.id, ...clean }))
-      return updateLocalTodo(ref.id, clean)
+      const updated = ref.source === 'reminders'
+        ? fromReminder(await (await needReminders()).update({ id: ref.id, ...clean }))
+        : updateLocalTodo(ref.id, clean)
+      return withChats([updated])[0]!
     },
 
     async remove(ref) {
-      if (ref.source === 'reminders') {
-        await (await needReminders()).remove(ref.id)
-        return
-      }
-      deleteLocalTodo(ref.id)
+      if (ref.source === 'reminders') await (await needReminders()).remove(ref.id)
+      else deleteLocalTodo(ref.id)
+      removeTodoLinks(todoKey(ref))
     },
+
+    async link(ref, sessionId) {
+      if (!ref.id || !sessionId) throw new Error('Which task and chat?')
+      addTodoLink(todoKey(ref), { sessionId, kind: 'started', at: Date.now() })
+    },
+
+    async forSession(sessionId) {
+      const keys = new Set(todoKeysForSession(sessionId))
+      if (keys.size === 0) return []
+      return (await service.list({ includeCompleted: false })).filter(t => keys.has(todoKey(t)))
+    },
+  }
+  return service
+
+  async function addTodo(input: unknown): Promise<Todo> {
+    const todo = cleanNewTodo(input)
+    const settings = getTodosSettings()
+    if (await usingReminders(settings)) {
+      const listId = [todo.listId, settings.defaultList, settings.lists[0]].find(id => id && settings.lists.includes(id))
+      if (!listId) throw new Error('Pick a Reminders list in Settings › Tasks first')
+      return fromReminder(await reminders!.add({
+        listId,
+        title: todo.title,
+        ...(todo.notes ? { notes: todo.notes } : {}),
+        ...(todo.due ? { due: todo.due } : {}),
+        ...(todo.priority !== undefined ? { priority: todo.priority } : {}),
+      }))
+    }
+    return addLocalTodo(todo)
   }
 }

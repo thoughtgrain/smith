@@ -329,6 +329,26 @@ html.dark[data-scenic] .fullscreen-overlay-background {
   line-height: var(--lh-label) !important;
 }
 
+/* A toast that asks something (className "toast-question"): the question can't be cut short, so
+   its title wraps and the answers sit on their own line under it. */
+[data-sonner-toast].toast-question {
+  flex-wrap: wrap !important;
+  row-gap: 10px !important;
+}
+[data-sonner-toast].toast-question [data-content] {
+  flex: 1 1 calc(100% - 32px) !important;
+}
+[data-sonner-toast].toast-question [data-title] {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+[data-sonner-toast].toast-question [data-cancel] {
+  margin-left: 0 !important;
+}
+[data-sonner-toast].toast-question [data-button]:not([data-cancel]) {
+  margin-left: 8px !important;
+}
+
 /* Description wraps up to 2 lines, then truncates */
 [data-sonner-toast] [data-description] {
   color: var(--text-secondary) !important;

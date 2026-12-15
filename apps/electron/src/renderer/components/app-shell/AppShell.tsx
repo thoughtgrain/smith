@@ -3,6 +3,7 @@ import { useTranslation, Trans } from "react-i18next"
 import { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import { useAtomValue, useStore } from "jotai"
 import { motion, AnimatePresence } from "motion/react"
+import { ChatDoneWatcher } from "@/components/todos/ChatDoneWatcher"
 import {
   Archive,
   Settings,
@@ -221,6 +222,8 @@ export function AppShell(props: AppShellProps) {
   return (
     <EscapeInterruptProvider>
       <AppShellContent {...props} />
+      {/* A chat tied to a task marked Done asks whether the task is done too */}
+      <ChatDoneWatcher />
     </EscapeInterruptProvider>
   )
 }

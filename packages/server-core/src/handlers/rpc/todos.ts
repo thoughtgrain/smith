@@ -13,6 +13,8 @@ export const HANDLED_CHANNELS = [
   RPC_CHANNELS.todos.ADD,
   RPC_CHANNELS.todos.UPDATE,
   RPC_CHANNELS.todos.DELETE,
+  RPC_CHANNELS.todos.LINK,
+  RPC_CHANNELS.todos.FOR_SESSION,
 ] as const
 
 function ref(value: unknown): { id: string; source: TodoSource } {
@@ -32,4 +34,8 @@ export function registerTodosHandlers(server: RpcServer, deps: HandlerDeps): voi
   server.handle(RPC_CHANNELS.todos.ADD, async (_ctx, input: unknown): Promise<Todo> => todos.add(input))
   server.handle(RPC_CHANNELS.todos.UPDATE, async (_ctx, r: unknown, patch: unknown): Promise<Todo> => todos.update(ref(r), patch))
   server.handle(RPC_CHANNELS.todos.DELETE, async (_ctx, r: unknown): Promise<void> => todos.remove(ref(r)))
+  server.handle(RPC_CHANNELS.todos.LINK, async (_ctx, r: unknown, sessionId: unknown): Promise<void> =>
+    todos.link(ref(r), typeof sessionId === 'string' ? sessionId : ''))
+  server.handle(RPC_CHANNELS.todos.FOR_SESSION, async (_ctx, sessionId: unknown): Promise<Todo[]> =>
+    typeof sessionId === 'string' && sessionId ? todos.forSession(sessionId) : [])
 }

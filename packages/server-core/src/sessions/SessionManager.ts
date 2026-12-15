@@ -5229,7 +5229,7 @@ export class SessionManager implements ISessionManager {
         // workspace). A draft made here names this session, so Writing can link back to it.
         writing: buildWritingToolCallbacks({ sessionId: managed.id }),
         // Tasks (add_todo/list_todos): the same operations as the Tasks view
-        todos: buildTodoToolCallbacks(_platform?.reminders),
+        todos: buildTodoToolCallbacks(_platform?.reminders, managed.id),
         // MCP source resources & prompts (source_list_resources/source_read_resource/
         // source_list_prompts/source_get_prompt). Pool and enabled sources are read
         // at call time: getOrCreateAgent replaces the pool when it recreates the agent.

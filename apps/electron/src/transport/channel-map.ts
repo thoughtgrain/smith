@@ -276,6 +276,8 @@ export const CHANNEL_MAP = {
   addTodo: invoke(RPC_CHANNELS.todos.ADD),
   updateTodo: invoke(RPC_CHANNELS.todos.UPDATE),
   deleteTodo: invoke(RPC_CHANNELS.todos.DELETE),
+  linkTodoToSession: invoke(RPC_CHANNELS.todos.LINK),
+  todosForSession: invoke(RPC_CHANNELS.todos.FOR_SESSION),
   getFitness: invoke(RPC_CHANNELS.fitness.GET),
   setFitnessFolder: invoke(RPC_CHANNELS.fitness.SET_FOLDER),
   getSmithPrivacy: invoke(RPC_CHANNELS.privacy.GET),

@@ -412,6 +412,8 @@ const EXPECTED_CHANNELS: string[] = [
   'theme:workspaceThemeChanged',
   'todos:add',
   'todos:delete',
+  'todos:forSession',
+  'todos:link',
   'todos:list',
   'todos:requestAccess',
   'todos:setSettings',

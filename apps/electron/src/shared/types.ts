@@ -600,6 +600,10 @@ export interface ElectronAPI {
   addTodo(input: import('@smith/shared/todos/types').NewTodo): Promise<import('@smith/shared/todos/types').Todo>
   updateTodo(ref: { id: string; source: import('@smith/shared/todos/types').TodoSource }, patch: import('@smith/shared/todos/types').TodoPatch): Promise<import('@smith/shared/todos/types').Todo>
   deleteTodo(ref: { id: string; source: import('@smith/shared/todos/types').TodoSource }): Promise<void>
+  /** Ties a task to a chat started from it */
+  linkTodoToSession(ref: { id: string; source: import('@smith/shared/todos/types').TodoSource }, sessionId: string): Promise<void>
+  /** Open tasks tied to a chat */
+  todosForSession(sessionId: string): Promise<import('@smith/shared/todos/types').Todo[]>
   // Fitness on Home: day files an iPhone Shortcut saves to iCloud Drive (fitness/types.ts)
   getFitness(): Promise<import('@smith/shared/fitness/types').FitnessData>
   /** null goes back to iCloud Drive › Smith › Health */

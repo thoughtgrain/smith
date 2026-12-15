@@ -4,14 +4,22 @@
  * The tick is a real checkbox (keyboard and screen readers get it for free) drawn as a ring that
  * fills with a check. A row's details sit in small chips: when it's due (overdue says so in words,
  * not only in colour), its priority and its list. Editing opens in place under the row.
+ *
+ * Tasks and chats lead to each other: a chat that added a task, or one started from it with
+ * "Work on this", shows on the row as a link back to it (todos/links.ts keeps the ties).
  */
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { useAtomValue } from 'jotai'
 import { Glyph } from '@smith/ui'
-import type { Todo, TodoList, TodoPriority } from '@smith/shared/todos/types'
+import { todoKey, type Todo, type TodoList, type TodoPriority } from '@smith/shared/todos/types'
 import { cn } from '@/lib/utils'
+import { sessionMetaMapAtom } from '@/atoms/sessions'
+import { getSessionTitle } from '@/utils/session'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { routes } from '@/lib/navigate'
 import { todayKey, useTodos } from './useTodos'
 
 const field = 'h-9 rounded-lg border border-control bg-background px-2.5 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus'
@@ -79,6 +87,20 @@ function Tick({ checked, onChange, labelledBy, priority }: { checked: boolean; o
  * `dateShown`: the section already says the day ('today' or 'day', for Today and a day under Coming
  * up), so the row's chip only gives the time, if there is one.
  */
+/** The chats tied to a task that still exist, newest first, with their titles. */
+function useLinkedChats(todo: Todo): { sessionId: string; kind: 'from' | 'started'; title: string }[] {
+  const metas = useAtomValue(sessionMetaMapAtom)
+  return React.useMemo(() => {
+    const out: { sessionId: string; kind: 'from' | 'started'; title: string }[] = []
+    for (const link of [...(todo.chats ?? [])].reverse()) {
+      const meta = metas.get(link.sessionId)
+      if (meta) out.push({ sessionId: link.sessionId, kind: link.kind, title: getSessionTitle(meta) })
+      if (out.length === 2) break
+    }
+    return out
+  }, [todo.chats, metas])
+}
+
 export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Todo; lists: TodoList[]; compact?: boolean; dateShown?: 'today' | 'day' }) {
   const { t } = useTranslation()
   const { update, remove } = useTodos()
@@ -101,6 +123,14 @@ export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Tod
       toast.error(t('todos.saveFailed'), { description: err instanceof Error ? err.message : undefined })
     }
   }
+
+  const chats = useLinkedChats(todo)
+  const { navigate } = useNavigation()
+  const startChat = () => navigate(routes.action.newSession({
+    input: todo.notes ? `${todo.title}\n\n${todo.notes}` : todo.title,
+    name: todo.title,
+    task: todoKey(todo),
+  }))
 
   const showChips = !!due || todo.priority !== 0 || (!!list && lists.length > 1)
 
@@ -135,7 +165,36 @@ export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Tod
             </span>
           )}
           {todo.notes && !compact && !todo.completed && <span className="line-clamp-2 text-label text-secondary">{todo.notes}</span>}
+          {chats.length > 0 && (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {chats.map(c => (
+                <a
+                  key={c.sessionId}
+                  href={`#${c.sessionId}`}
+                  onClick={e => { e.preventDefault(); navigate(routes.view.allSessions(c.sessionId)) }}
+                  className="inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-sm text-label text-secondary underline decoration-[color-mix(in_oklab,var(--foreground)_30%,transparent)] underline-offset-2 outline-none hover:text-foreground hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  <Glyph name="chat" aria-hidden className="size-3.5 shrink-0" />
+                  <span className="truncate">{c.kind === 'from' ? t('todos.chat.from', { name: c.title }) : c.title === todo.title ? t('todos.chat.open') : t('todos.chat.started', { name: c.title })}</span>
+                </a>
+              ))}
+            </span>
+          )}
         </div>
+        {!compact && !todo.completed && (
+          <button
+            type="button"
+            className={cn(
+              'grid size-8 shrink-0 place-items-center rounded-full text-secondary outline-none transition-opacity hover:bg-foreground/5 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus',
+              editing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+            )}
+            aria-label={t('todos.chat.startNamed', { title: todo.title })}
+            title={t('todos.chat.start')}
+            onClick={startChat}
+          >
+            <Glyph name="chat" className="size-4" />
+          </button>
+        )}
         {!compact && (
           <button
             type="button"
@@ -158,6 +217,7 @@ export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Tod
           <TodoEditor
             todo={todo}
             onDone={() => setEditing(false)}
+            onStartChat={startChat}
             onDelete={async () => {
               try { await remove(todo) } catch (err) { toast.error(t('todos.deleteFailed'), { description: err instanceof Error ? err.message : undefined }) }
             }}
@@ -171,11 +231,12 @@ export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Tod
   )
 }
 
-function TodoEditor({ todo, onSave, onDelete, onDone }: {
+function TodoEditor({ todo, onSave, onDelete, onDone, onStartChat }: {
   todo: Todo
   onSave: (patch: { title: string; notes: string | null; due: { date: string; time?: string } | null; priority: TodoPriority }) => Promise<void>
   onDelete: () => Promise<void>
   onDone: () => void
+  onStartChat: () => void
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = React.useState(todo.title)
@@ -224,6 +285,10 @@ function TodoEditor({ todo, onSave, onDelete, onDone }: {
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className={cn(smallButton, 'bg-accent-solid text-on-accent')}>{t('todos.save')}</button>
         <button type="button" className={cn(smallButton, 'text-foreground hover:bg-foreground/5')} onClick={onDone}>{t('todos.cancel')}</button>
+        <button type="button" className={cn(smallButton, 'text-foreground hover:bg-foreground/5')} onClick={onStartChat}>
+          <Glyph name="chat" aria-hidden className="size-3.5" />
+          {t('todos.chat.start')}
+        </button>
         <button type="button" className={cn(smallButton, 'ml-auto text-destructive hover:bg-destructive-tint')} onClick={() => void onDelete()}>
           <Glyph name="trash" aria-hidden className="size-3.5" />{t('todos.delete')}
         </button>
