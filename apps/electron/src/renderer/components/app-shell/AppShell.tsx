@@ -1900,7 +1900,7 @@ function AppShellContent({
   const unifiedSidebarItems = React.useMemo((): SidebarItem[] => {
     const result: SidebarItem[] = []
 
-    // 1. Chats (expandable) with status items and Archived as children, then Flagged.
+    // 1. All Sessions (expandable) with status items and Archived as children, then Flagged.
     //    Children are only reachable while their parent is open, same as on screen.
     result.push({ id: 'nav:allSessions', type: 'nav', action: handleAllSessionsClick })
     if (isExpanded('nav:allSessions')) {
@@ -2291,7 +2291,7 @@ function AppShellContent({
         },
       ],
     },
-    // Flagged sits at the top level now, right under Chats, so it's one click away
+    // Flagged sits at the top level now, right under All Sessions, so it's one click away
     {
       id: "nav:flagged",
       title: t("sidebar.flagged"),
@@ -2530,7 +2530,7 @@ function AppShellContent({
       ],
     },
   ]
-  // Compose the visible sidebar: Chats, Flagged and Labels up top, then each
+  // Compose the visible sidebar: All Sessions, Flagged and Labels up top, then each
   // group under a foldable heading. Folded groups render only their heading.
   const sidebarLinks: SidebarNavItem[] = (() => {
     const byId = new Map(sidebarLinkPool.map(item => [item.id, item]))
