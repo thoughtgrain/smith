@@ -6,36 +6,42 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { cn } from '@/lib/utils'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 
-export interface StyleNoteButtonProps {
+export interface StyleNotePopoverProps {
   /** This draft's own note, or null when it uses the default */
   note: string | null
   defaultNote: string | null
   onSave(note: string | null): void
+  /** Opened from Writing's More menu, so the caller holds the open state */
+  open: boolean
+  onOpenChange(open: boolean): void
+  /** What the popover hangs from (the More button) */
+  children: React.ReactNode
+  /** Where focus goes back to when it closes (the More button), since an anchor isn't a trigger */
+  returnFocusRef?: React.RefObject<HTMLElement | null>
 }
 
-export function StyleNoteButton({ note, defaultNote, onSave }: StyleNoteButtonProps) {
+export function StyleNotePopover({ note, defaultNote, onSave, open, onOpenChange: setOpen, children, returnFocusRef }: StyleNotePopoverProps) {
   const { t } = useTranslation()
-  const [open, setOpen] = React.useState(false)
   const [text, setText] = React.useState(note ?? '')
   const id = React.useId()
   React.useEffect(() => { if (open) setText(note ?? '') }, [open, note])
+  // Opened from a menu: the menu closing moves focus once, which isn't the person leaving the
+  // note. Ignore focus-outside for that first moment; Escape, Cancel and clicks outside still close.
+  const openedAt = React.useRef(0)
+  React.useEffect(() => { if (open) openedAt.current = Date.now() }, [open])
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn('inline-flex h-control shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-transparent px-2 text-label text-foreground state-overlay', note && 'bg-foreground/[0.06]')}
-        >
-          <Glyph name="pen" size={14} />
-          {t('writing.style.button')}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] p-3">
+      <PopoverAnchor asChild>{children}</PopoverAnchor>
+      <PopoverContent
+        align="end"
+        className="w-[340px] p-3"
+        onFocusOutside={e => { if (Date.now() - openedAt.current < 400) e.preventDefault() }}
+        onOpenAutoFocus={e => { e.preventDefault(); document.getElementById(id)?.focus() }}
+        onCloseAutoFocus={e => { if (returnFocusRef?.current) { e.preventDefault(); returnFocusRef.current.focus() } }}
+      >
         <form onSubmit={e => { e.preventDefault(); onSave(text.trim() || null); setOpen(false) }} className="flex flex-col gap-2">
           <label htmlFor={id} className="text-label font-medium text-foreground">{t('writing.style.label')}</label>
           <textarea

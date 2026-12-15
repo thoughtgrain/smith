@@ -18,8 +18,8 @@ import { FormatBar } from './FormatBar'
 import { FromSessionLink } from '@/components/app-shell/FromSession'
 import { DailyPromptCard } from './DailyPromptCard'
 import { ProposalCard } from './ProposalCard'
-import { StyleNoteButton } from './StyleNote'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu'
+import { StyleNotePopover } from './StyleNote'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu'
 import { Margin, useMargin, type MarginIO } from './Margin'
 import { ensureFrontMatterId, parseFrontMatter } from '@craft-agent/shared/writing/front-matter'
 import type { MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
@@ -144,6 +144,10 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
   }, [marginBase])
   const margin = useMargin(editor, marginIO, docKey, defaultStyleNote)
   const [showAuthorship, setShowAuthorship] = React.useState(false)
+  // The style note's popover, opened from the More menu
+  const [styleOpen, setStyleOpen] = React.useState(false)
+  const openingStyle = React.useRef(false)
+  const moreButton = React.useRef<HTMLButtonElement>(null)
   React.useEffect(() => { editor.current?.setShowAuthorship(showAuthorship) }, [showAuthorship, docKey])
   const [showMargin, setShowMargin] = React.useState(false)
   React.useEffect(() => { if (margin.threads.some(th => !th.resolved && th.messages.length > 0)) setShowMargin(true) }, [docKey, margin.threads.length > 0]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -304,17 +308,6 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
         </span>
         {/* Proposals and their keys, read out (proposals.ts) */}
         <span aria-live="polite" className="sr-only">{spoken}</span>
-        {runQuickAction && (
-          <button
-            type="button"
-            disabled={!!busy}
-            onClick={() => void quickAction('title')}
-            className="inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay disabled:opacity-50"
-          >
-            <Glyph name="spark" size={14} />
-            {t('writing.quick.suggestTitle')}
-          </button>
-        )}
         {onToggleStar && (
           <button
             type="button"
@@ -337,45 +330,6 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
           <Glyph name="focus" size={14} />
           {t('writing.focus')}
         </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay"
-            >
-              <Glyph name="display" size={14} />
-              {t('writing.view.button')}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" onCloseAutoFocus={e => e.preventDefault()}>
-            <DropdownMenuCheckboxItem
-              checked={typewriter}
-              onCheckedChange={on => { setTypewriter(on); writeTypewriter(on); editor.current?.focus() }}
-              title={t('writing.view.typewriterHint')}
-            >
-              {t('writing.view.typewriter')}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={margin.monospace}
-              onCheckedChange={on => { margin.setMonospace(on); editor.current?.focus() }}
-              title={t('writing.view.monospaceHint')}
-            >
-              {t('writing.view.monospace')}
-            </DropdownMenuCheckboxItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {margin.enabled && (
-          <StyleNoteButton note={margin.styleNote} defaultNote={defaultStyleNote} onSave={margin.setStyleNote} />
-        )}
-        <button
-          type="button"
-          aria-pressed={showAuthorship}
-          onClick={() => setShowAuthorship(s => !s)}
-          className={cn('inline-flex h-control items-center gap-1.5 rounded-md bg-transparent px-2 text-label text-foreground state-overlay', showAuthorship && 'bg-foreground/[0.06]')}
-        >
-          <Glyph name="authorship" size={14} />
-          {t('writing.authorship.button')}
-        </button>
         {margin.enabled && (
           <button
             type="button"
@@ -387,6 +341,69 @@ export function WritingSurface({ docKey, title, text, onChange, status, starred,
             {t('writing.margin.title')}
           </button>
         )}
+        {/* The tools used now and then: a title idea, the style note, and how the page shows */}
+        <StyleNotePopover
+          open={styleOpen}
+          onOpenChange={setStyleOpen}
+          note={margin.styleNote}
+          defaultNote={defaultStyleNote}
+          onSave={margin.setStyleNote}
+          returnFocusRef={moreButton}
+        >
+          <span className="inline-flex">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  ref={moreButton}
+                  type="button"
+                  aria-label={t('writing.more')}
+                  title={t('writing.more')}
+                  className="inline-flex size-control items-center justify-center rounded-md bg-transparent text-foreground state-overlay"
+                >
+                  <Glyph name="more" size={16} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="min-w-[220px]"
+                // The style note opens right after the menu closes: keep focus for its text box
+                onCloseAutoFocus={e => { if (openingStyle.current) { e.preventDefault(); openingStyle.current = false } }}
+              >
+                {runQuickAction && (
+                  <DropdownMenuItem disabled={!!busy} onSelect={() => void quickAction('title')}>
+                    <Glyph name="spark" size={14} />
+                    {t('writing.quick.suggestTitle')}
+                  </DropdownMenuItem>
+                )}
+                {margin.enabled && (
+                  <DropdownMenuItem onSelect={() => { openingStyle.current = true; setTimeout(() => setStyleOpen(true), 0) }}>
+                    <Glyph name="pen" size={14} />
+                    {margin.styleNote ? t('writing.style.editOwn') : t('writing.style.menu')}
+                  </DropdownMenuItem>
+                )}
+                {(runQuickAction || margin.enabled) && <DropdownMenuSeparator />}
+                <DropdownMenuLabel>{t('writing.view.button')}</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem checked={showAuthorship} onCheckedChange={on => setShowAuthorship(on)}>
+                  {t('writing.authorship.button')}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={typewriter}
+                  onCheckedChange={on => { setTypewriter(on); writeTypewriter(on); editor.current?.focus() }}
+                  title={t('writing.view.typewriterHint')}
+                >
+                  {t('writing.view.typewriter')}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={margin.monospace}
+                  onCheckedChange={on => { margin.setMonospace(on); editor.current?.focus() }}
+                  title={t('writing.view.monospaceHint')}
+                >
+                  {t('writing.view.monospace')}
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+        </StyleNotePopover>
       </header>
 
       {conflict && (
