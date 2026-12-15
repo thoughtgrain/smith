@@ -188,6 +188,21 @@ interface AppShellProps {
   isFocusedMode?: boolean
 }
 
+/**
+ * Sidebar groups below Chats and Labels. Both the rendered sidebar and the
+ * keyboard list read this, so arrow keys always follow what's on screen.
+ * A group whose items are all switched off (module apps) drops its heading.
+ */
+const SIDEBAR_GROUPS = [
+  { id: 'section:work', titleKey: 'sidebar.group.work', items: ['nav:projects', 'nav:automations', 'nav:pages'] },
+  { id: 'section:create', titleKey: 'sidebar.group.create', items: ['nav:writing', 'nav:draw', 'nav:workbench'] },
+  { id: 'section:discover', titleKey: 'sidebar.group.discover', items: ['nav:feed', 'nav:shopping'] },
+  { id: 'section:agent', titleKey: 'sidebar.group.agent', items: ['nav:sources', 'nav:skills'] },
+] as const
+
+/** Folded on first run; after that the user's own choice is persisted. */
+const DEFAULT_COLLAPSED_SIDEBAR_ITEMS = ['nav:labels', 'section:agent']
+
 
 /**
  * AppShell - Main 3-panel layout container
@@ -608,7 +623,7 @@ function AppShellContent({
   const [collapsedItems, setCollapsedItems] = React.useState<Set<string>>(() => {
     const saved = storage.get<string[] | null>(storage.KEYS.collapsedSidebarItems, null)
     if (saved !== null) return new Set(saved)
-    return new Set(['nav:labels'])
+    return new Set(DEFAULT_COLLAPSED_SIDEBAR_ITEMS)
   })
   const isExpanded = React.useCallback((id: string) => !collapsedItems.has(id), [collapsedItems])
   const toggleExpanded = React.useCallback((id: string) => {
@@ -1885,15 +1900,18 @@ function AppShellContent({
   const unifiedSidebarItems = React.useMemo((): SidebarItem[] => {
     const result: SidebarItem[] = []
 
-    // 1. Sessions section: All Sessions (expandable) with status items, Flagged, Archived as children
+    // 1. Chats (expandable) with status items and Archived as children, then Flagged.
+    //    Children are only reachable while their parent is open, same as on screen.
     result.push({ id: 'nav:allSessions', type: 'nav', action: handleAllSessionsClick })
-    for (const state of effectiveSessionStatuses) {
-      result.push({ id: `nav:state:${state.id}`, type: 'nav', action: () => handleSessionStatusClick(state.id) })
+    if (isExpanded('nav:allSessions')) {
+      for (const state of effectiveSessionStatuses) {
+        result.push({ id: `nav:state:${state.id}`, type: 'nav', action: () => handleSessionStatusClick(state.id) })
+      }
+      result.push({ id: 'nav:archived', type: 'nav', action: handleArchivedClick })
     }
     result.push({ id: 'nav:flagged', type: 'nav', action: handleFlaggedClick })
-    result.push({ id: 'nav:archived', type: 'nav', action: handleArchivedClick })
 
-    // 2. Labels section header + regular label tree for keyboard nav
+    // 2. Labels header + regular label tree (only while Labels is open)
     result.push({ id: 'nav:labels', type: 'nav', action: () => handleLabelClick('__all__') })
     // Flatten regular label tree for keyboard navigation (depth-first)
     const flattenTree = (nodes: LabelTreeNode[]) => {
@@ -1904,19 +1922,39 @@ function AppShellContent({
         if (node.children.length > 0) flattenTree(node.children)
       }
     }
-    flattenTree(labelTree)
+    if (isExpanded('nav:labels')) flattenTree(labelTree)
 
-    // 3. Sources, Skills, Projects, Pages, Automations, Settings (visual order)
-    result.push({ id: 'nav:sources', type: 'nav', action: handleSourcesClick })
-    result.push({ id: 'nav:skills', type: 'nav', action: handleSkillsClick })
-    result.push({ id: 'nav:projects', type: 'nav', action: handleProjectsClick })
-    result.push({ id: 'nav:pages', type: 'nav', action: handlePagesClick })
-    result.push({ id: 'nav:automations', type: 'nav', action: handleAutomationsClick })
+    // 3. Grouped links in SIDEBAR_GROUPS order. Each heading is a stop (Enter/Space
+    //    folds it); a folded group contributes only its heading. Module apps that
+    //    are switched off are skipped, and an empty group has no heading at all.
+    const groupActions: Record<string, (() => void) | null> = {
+      'nav:projects': handleProjectsClick,
+      'nav:automations': handleAutomationsClick,
+      'nav:pages': handlePagesClick,
+      'nav:writing': smithModules.writing ? () => navigate(routes.view.writing()) : null,
+      'nav:draw': smithModules.draw ? () => navigate(routes.view.draw()) : null,
+      'nav:workbench': smithModules.workbench ? () => navigate(routes.view.workbench()) : null,
+      'nav:feed': smithModules.feed ? () => navigate(routes.view.feed()) : null,
+      'nav:shopping': smithModules.shopping ? () => navigate(routes.view.shopping()) : null,
+      'nav:sources': handleSourcesClick,
+      'nav:skills': handleSkillsClick,
+    }
+    for (const group of SIDEBAR_GROUPS) {
+      const items = group.items.flatMap(id => {
+        const action = groupActions[id]
+        return action ? [{ id, type: 'nav' as const, action }] : []
+      })
+      if (items.length === 0) continue
+      result.push({ id: group.id, type: 'nav', action: () => toggleExpanded(group.id) })
+      if (isExpanded(group.id)) result.push(...items)
+    }
+
+    // 4. Pinned footer
     result.push({ id: 'nav:settings', type: 'nav', action: () => handleSettingsClick() })
     result.push({ id: 'nav:whats-new', type: 'nav', action: handleWhatsNewClick })
 
     return result
-  }, [handleAllSessionsClick, handleFlaggedClick, handleArchivedClick, handleSessionStatusClick, effectiveSessionStatuses, handleLabelClick, labelConfigs, labelTree, viewConfigs, handleViewClick, handleSourcesClick, handleSkillsClick, handleProjectsClick, handlePagesClick, handleAutomationsClick, handleSettingsClick, handleWhatsNewClick])
+  }, [handleAllSessionsClick, handleFlaggedClick, handleArchivedClick, handleSessionStatusClick, effectiveSessionStatuses, handleLabelClick, labelTree, handleSourcesClick, handleSkillsClick, handleProjectsClick, handlePagesClick, handleAutomationsClick, handleSettingsClick, handleWhatsNewClick, isExpanded, toggleExpanded, smithModules])
 
   // Toggle folder expanded state
   const handleToggleFolder = React.useCallback((path: string) => {
@@ -2189,7 +2227,7 @@ function AppShellContent({
     ...followingWithUnread.map(f => feedLink(`nav:feed:feed:${f.url}`, f.title || hostOf(f.url), 'feed', `feed:${f.url}`, String(f.unread))),
   ]
 
-  const sidebarLinks: SidebarNavItem[] = [
+  const sidebarLinkPool: SidebarNavItem[] = [
     // --- Sessions Section ---
     // All Sessions: expandable with status children (sortable) + Flagged & Archived as trailing items
     {
@@ -2242,15 +2280,6 @@ function AppShellContent({
         })),
         // Separator: SortableStatusList splits here — items after become non-sortable trailingItems
         { id: 'separator:states-flagged', type: 'separator' as const },
-        // Flagged (trailing, non-sortable)
-        {
-          id: "nav:flagged",
-          title: t("sidebar.flagged"),
-          label: String(flaggedCount),
-          icon: <Flag className="h-3.5 w-3.5" />,
-          variant: (sessionFilter?.kind === 'flagged' ? "default" : "ghost") as "default" | "ghost",
-          onClick: handleFlaggedClick,
-        },
         // Archived (trailing, non-sortable)
         {
           id: "nav:archived",
@@ -2261,6 +2290,15 @@ function AppShellContent({
           onClick: handleArchivedClick,
         },
       ],
+    },
+    // Flagged sits at the top level now, right under Chats, so it's one click away
+    {
+      id: "nav:flagged",
+      title: t("sidebar.flagged"),
+      label: String(flaggedCount),
+      icon: <Flag className="h-3.5 w-3.5" />,
+      variant: (sessionFilter?.kind === 'flagged' ? "default" : "ghost") as "default" | "ghost",
+      onClick: handleFlaggedClick,
     },
     // Labels: navigable header (shows all labeled sessions) + hierarchical tree (drag-and-drop reorder + re-parent)
     {
@@ -2281,9 +2319,8 @@ function AppShellContent({
       },
       items: buildLabelSidebarItems(labelTree),
     },
-    // --- Workspace section ---
-    { id: "section:workspace", type: "section", title: t("sidebar.workspaceSection") },
-    // --- Sources & Skills Section ---
+    // Everything below is grouped by SIDEBAR_GROUPS when composed into sidebarLinks
+    // --- Sources & Skills ---
     {
       id: "nav:sources",
       title: t("sidebar.sources"),
@@ -2493,6 +2530,21 @@ function AppShellContent({
       ],
     },
   ]
+  // Compose the visible sidebar: Chats, Flagged and Labels up top, then each
+  // group under a foldable heading. Folded groups render only their heading.
+  const sidebarLinks: SidebarNavItem[] = (() => {
+    const byId = new Map(sidebarLinkPool.map(item => [item.id, item]))
+    const grouped = new Set<string>(SIDEBAR_GROUPS.flatMap(g => [...g.items]))
+    const result: SidebarNavItem[] = sidebarLinkPool.filter(item => !grouped.has(item.id))
+    for (const group of SIDEBAR_GROUPS) {
+      const items = group.items.flatMap(id => byId.get(id) ?? [])
+      if (items.length === 0) continue
+      const expanded = isExpanded(group.id)
+      result.push({ id: group.id, type: 'section', title: t(group.titleKey), expanded, onToggle: () => toggleExpanded(group.id) })
+      if (expanded) result.push(...items)
+    }
+    return result
+  })()
   const sidebarFooterLinks: SidebarNavItem[] = [
     // --- Settings ---
     {
@@ -2569,7 +2621,7 @@ function AppShellContent({
               getItemProps={getSidebarItemProps}
               focusedItemId={focusedSidebarItemId}
               onNewSession={(openInNewWindow) => handleNewChat(openInNewWindow)}
-              newSessionLabel={t("session.newSession")}
+              newSessionLabel={t("sidebar.newSession")}
               newSessionHotkey={newChatHotkey}
             />
           }

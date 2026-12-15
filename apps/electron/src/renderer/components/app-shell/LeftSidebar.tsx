@@ -93,11 +93,16 @@ export interface SeparatorItem {
   type: 'separator'
 }
 
-/** A quiet group heading (e.g. "Workspace") — not focusable, not part of keyboard navigation. */
+/**
+ * A group heading (Work, Create…). With `onToggle` it folds the group: a real button with
+ * aria-expanded, in keyboard navigation like any row. Without it, a quiet label nobody can focus.
+ */
 export interface SectionItem {
   id: string
   type: 'section'
   title: string
+  expanded?: boolean
+  onToggle?: () => void
 }
 
 export type SidebarItem = LinkItem | SeparatorItem | SectionItem
@@ -186,13 +191,35 @@ export function LeftSidebar({ links, isCollapsed: _isCollapsed, getItemProps, fo
           }
 
           if (isSectionItem(item)) {
+            if (!item.onToggle) {
+              return (
+                <div
+                  key={item.id}
+                  className="flex h-row-sidebar items-center px-2 mt-3 text-label-sm font-medium text-tertiary"
+                >
+                  {item.title}
+                </div>
+              )
+            }
+            const headingProps = getItemProps?.(item.id)
             return (
-              <div
+              <button
                 key={item.id}
-                className="flex h-row-sidebar items-center px-2 mt-3 text-label-sm font-medium text-tertiary"
+                type="button"
+                {...headingProps}
+                aria-expanded={!!item.expanded}
+                onClick={item.onToggle}
+                className="group mt-3 flex h-row-sidebar w-full items-center justify-between rounded-md px-2 text-left text-label-sm font-medium text-tertiary outline-none hover:text-secondary focus-visible:ring-2 focus-visible:ring-focus data-[focused=true]:text-secondary"
               >
                 {item.title}
-              </div>
+                <ChevronRight
+                  aria-hidden="true"
+                  className={cn(
+                    "size-3.5 transition-transform duration-[var(--spring-snap-dur)] ease-[var(--spring-snap)]",
+                    item.expanded && "rotate-90"
+                  )}
+                />
+              </button>
             )
           }
 
