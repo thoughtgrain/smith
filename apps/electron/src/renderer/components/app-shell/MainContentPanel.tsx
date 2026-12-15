@@ -39,6 +39,7 @@ import {
   isWorkbenchNavigation,
   isDrawNavigation,
   isShoppingNavigation,
+  isHomeNavigation,
 } from '@/contexts/NavigationContext'
 import { useSessionSelection, useIsMultiSelectActive, useSelectedIds, useSelectionCount } from '@/hooks/useSession'
 import { sourceSelection, skillSelection, automationSelection } from '@/hooks/useEntitySelection'
@@ -57,6 +58,7 @@ import { FeedPage } from '../feed/FeedPage'
 import { WorkbenchPage } from '../workbench/WorkbenchPage'
 import { DrawPage } from '../draw/DrawPage'
 import { ShoppingPage } from '../shopping/ShoppingPage'
+import { HomePage } from '../home/HomePage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -426,6 +428,15 @@ export function MainContentPanel({
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
         {smithModules.draw ? <DrawPage navState={navState} /> : <FeatureOffPanel feature="draw" />}
+      </Panel>
+    )
+  }
+
+  // Home - full width: the welcome screen over its background picture
+  if (isHomeNavigation(navState)) {
+    return wrapWithStoplight(
+      <Panel variant="grow" className={className}>
+        <HomePage />
       </Panel>
     )
   }

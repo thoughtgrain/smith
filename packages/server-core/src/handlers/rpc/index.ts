@@ -32,6 +32,7 @@ import { registerSourcesHandlers } from './sources'
 import { registerStatusesHandlers } from './statuses'
 import { registerIconsHandlers } from './icons'
 import { registerModulesHandlers } from './modules'
+import { registerHomeHandlers } from './home'
 import { registerPrivacyHandlers } from './privacy'
 import { registerSystemCoreHandlers } from './system'
 import { registerTasksHandlers } from './tasks'
@@ -72,6 +73,7 @@ export function registerCoreRpcHandlers(
   registerStatusesHandlers(server, deps)
   registerIconsHandlers(server, deps)
   registerModulesHandlers(server, deps)
+  registerHomeHandlers(server, deps)
   registerPrivacyHandlers(server, deps)
   registerSystemCoreHandlers(server, deps)
   registerTasksHandlers(server, deps)

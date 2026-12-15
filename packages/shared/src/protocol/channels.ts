@@ -298,6 +298,13 @@ export const RPC_CHANNELS = {
     GET: 'modules:get',
     SET: 'modules:set',
   },
+  // Smith: Home, the welcome screen (config/smith-home.ts, home/types.ts)
+  home: {
+    GET: 'home:get',
+    SET: 'home:set',
+    BACKGROUND: 'home:background',
+    FOLDER: 'home:folder',
+  },
   // Smith: Settings → Privacy (config/smith-privacy.ts)
   privacy: {
     GET: 'privacy:get',

@@ -41,6 +41,7 @@ export const SETTINGS_PAGES = [
   { id: 'privacy' as const, labelKey: 'settings.privacy.title', descriptionKey: 'settings.privacy.description' },
   // Smith: Writing, Workbench and Feed, each on or off (config/smith-modules.ts)
   { id: 'features' as const, labelKey: 'settings.features.title', descriptionKey: 'settings.features.description' },
+  { id: 'home' as const, labelKey: 'settings.home.title', descriptionKey: 'settings.home.description' },
   { id: 'appearance' as const, labelKey: 'settings.appearance.title', descriptionKey: 'settings.appearance.description' },
   { id: 'writing' as const, labelKey: 'settings.writing.title', descriptionKey: 'settings.writing.description' },
   // Smith: Workbench's edit and agent models (config/smith-workbench.ts)

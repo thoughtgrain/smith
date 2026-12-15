@@ -28,6 +28,8 @@ export const AppSettingsIcon = ({ className }: IconProps) => <ToggleRight classN
 export const AiSettingsIcon = ({ className }: IconProps) => <Sparkles className={className} />
 export const PrivacySettingsIcon = ({ className }: IconProps) => <Lock className={className} />
 export const AppearanceIcon = ({ className }: IconProps) => <Palette className={className} />
+const HomeGlyph = glyphIcon('today', 'HomeGlyph')
+export const HomeSettingsIcon = ({ className }: IconProps) => <HomeGlyph className={className} />
 const WritingGlyph = glyphIcon('pen', 'WritingGlyph')
 export const WritingSettingsIcon = ({ className }: IconProps) => <WritingGlyph className={className} />
 const FeaturesGlyph = glyphIcon('grid', 'FeaturesGlyph')
@@ -53,6 +55,7 @@ export const SETTINGS_ICONS: Record<SettingsSubpage, React.ComponentType<IconPro
   privacy: PrivacySettingsIcon,
   features: FeaturesSettingsIcon,
   appearance: AppearanceIcon,
+  home: HomeSettingsIcon,
   writing: WritingSettingsIcon,
   workbench: WorkbenchSettingsIcon,
   input: InputIcon,

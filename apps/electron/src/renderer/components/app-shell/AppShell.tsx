@@ -125,6 +125,7 @@ import {
   isWorkbenchNavigation,
   isDrawNavigation,
   isShoppingNavigation,
+  isHomeNavigation,
   type NavigationState,
 } from "@/contexts/NavigationContext"
 import type { SettingsSubpage } from "../../../shared/types"
@@ -368,7 +369,7 @@ function AppShellContent({
   // Pages behaves the same way: both the library grid and an open page render
   // full-width in the content area — there is no pages navigator list. So does Workbench,
   // which lays out its own layers, canvas and inspector (docs/workbench/plan.md).
-  const isPagesView = isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
+  const isPagesView = isHomeNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
 
   // Derive source filter from navigation state (only when in sources navigator)
   const sourceFilter: SourceFilter | null = isSourcesNavigation(navState) ? navState.filter ?? null : null
@@ -1900,6 +1901,9 @@ function AppShellContent({
   const unifiedSidebarItems = React.useMemo((): SidebarItem[] => {
     const result: SidebarItem[] = []
 
+    // 0. Home, above New session on screen
+    result.push({ id: 'nav:home', type: 'nav', action: () => navigate(routes.view.home()) })
+
     // 1. All Sessions (expandable) with status items and Archived as children, then Flagged.
     //    Children are only reachable while their parent is open, same as on screen.
     result.push({ id: 'nav:allSessions', type: 'nav', action: handleAllSessionsClick })
@@ -2098,6 +2102,11 @@ function AppShellContent({
       return t("sidebar.shopping")
     }
 
+    // Home: full width too
+    if (isHomeNavigation(navState)) {
+      return t("sidebar.home")
+    }
+
     // Writing navigator: the section, or the folder's own name
     if (isWritingNavigation(navState)) {
       return folderName(navState.section) ?? t(writingSectionInfo(navState.section).labelKey)
@@ -2225,6 +2234,17 @@ function AppShellContent({
     { id: 'nav:feed:following-heading', type: 'section' as const, title: t('feed.section.following') },
     feedLink('nav:feed:following', t('feed.section.allFollowing'), FOLLOWING_SECTION.glyph, 'following'),
     ...followingWithUnread.map(f => feedLink(`nav:feed:feed:${f.url}`, f.title || hostOf(f.url), 'feed', `feed:${f.url}`, String(f.unread))),
+  ]
+
+  // Home sits above New session, on its own
+  const sidebarTopLinks: SidebarNavItem[] = [
+    {
+      id: "nav:home",
+      title: t("sidebar.home"),
+      icon: <Glyph name="today" className="h-3.5 w-3.5" />,
+      variant: isHomeNavigation(navState) ? "default" : "ghost",
+      onClick: () => navigate(routes.view.home()),
+    },
   ]
 
   const sidebarLinkPool: SidebarNavItem[] = [
@@ -2616,6 +2636,7 @@ function AppShellContent({
               width={sidebarWidth}
               focused={sidebarFocused}
               onKeyDown={handleSidebarKeyDown}
+              topLinks={sidebarTopLinks}
               links={sidebarLinks}
               footerLinks={sidebarFooterLinks}
               getItemProps={getSidebarItemProps}

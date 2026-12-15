@@ -26,6 +26,7 @@
  *   navigate(routes.action.newChat())
  */
 
+import { takeLaunchHome, homeIsDefault } from '@/lib/home-launch'
 import {
   createContext,
   useContext,
@@ -77,6 +78,7 @@ import {
   isWorkbenchNavigation,
   isDrawNavigation,
   isShoppingNavigation,
+  isHomeNavigation,
   DEFAULT_NAVIGATION_STATE,
 } from '../../shared/types'
 import { sessionMetaMapAtom, updateSessionMetaAtom, type SessionMeta } from '@/atoms/sessions'
@@ -100,7 +102,7 @@ export type { Route }
 
 // Re-export navigation state types for consumers
 export type { NavigationState, SessionFilter }
-export { isSessionsNavigation, isSourcesNavigation, isSettingsNavigation, isSkillsNavigation, isAutomationsNavigation, isProjectsNavigation, isPagesNavigation, isWritingNavigation, isFeedNavigation, isWorkbenchNavigation, isDrawNavigation, isShoppingNavigation }
+export { isSessionsNavigation, isSourcesNavigation, isSettingsNavigation, isSkillsNavigation, isAutomationsNavigation, isProjectsNavigation, isPagesNavigation, isWritingNavigation, isFeedNavigation, isWorkbenchNavigation, isDrawNavigation, isShoppingNavigation, isHomeNavigation }
 
 // =============================================================================
 // Context
@@ -1079,9 +1081,12 @@ export function NavigationProvider({
     reconcileFromUrlParamsRef.current(params)
     lastSemanticHistoryKeyRef.current = getSemanticHistoryKey()
 
-    // If nothing was in the URL, navigate to default
-    if (!params.get('route') && !params.get('panels')) {
-      navigate(routes.view.allSessions())
+    // A new window or launch opens on Home (Settings › Home); a reload keeps its place.
+    // With nothing in the URL, Home is the default too, unless it's turned off.
+    if (takeLaunchHome()) {
+      navigate(routes.view.home())
+    } else if (!params.get('route') && !params.get('panels')) {
+      navigate(homeIsDefault() ? routes.view.home() : routes.view.allSessions())
     }
 
     // Initialize history with seq=0 (replaceState so we don't create an extra entry)

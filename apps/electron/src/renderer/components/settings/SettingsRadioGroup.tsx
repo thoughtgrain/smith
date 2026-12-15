@@ -55,6 +55,8 @@ export interface SettingsRadioGroupProps<T extends string = string> {
   children: React.ReactNode
   /** Additional className */
   className?: string
+  /** Names the group for screen readers (the section title it sits under) */
+  'aria-label'?: string
 }
 
 /**
@@ -71,6 +73,7 @@ export function SettingsRadioGroup<T extends string = string>({
   onValueChange,
   children,
   className,
+  'aria-label': ariaLabel,
 }: SettingsRadioGroupProps<T>) {
   const childArray = React.Children.toArray(children).filter(Boolean)
 
@@ -83,6 +86,7 @@ export function SettingsRadioGroup<T extends string = string>({
     >
       <div
         role="radiogroup"
+        aria-label={ariaLabel}
         className={cn(
           'rounded-lg bg-raised shadow-elev-1 overflow-hidden',
           className

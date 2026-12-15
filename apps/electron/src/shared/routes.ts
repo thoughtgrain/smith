@@ -223,6 +223,9 @@ export const routes = {
     shopping: (details: ShoppingNavigationState['details'] = null) =>
       buildShoppingRoute(details) as `shopping${string}`,
 
+    /** Home: the welcome screen */
+    home: () => 'home' as const,
+
     /** Kanban board view (sessions navigator, board view mode, all sessions) */
     board: () => 'board' as const,
   },

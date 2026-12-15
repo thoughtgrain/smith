@@ -577,6 +577,13 @@ export interface ElectronAPI {
   /** Smith's optional modules (Claude sign-in): what's on, and switching one */
   getSmithModules(): Promise<import('@smith/shared/config/smith-modules').SmithModulesState>
   setSmithModules(patch: import('@smith/shared/config/smith-modules').SmithModules): Promise<import('@smith/shared/config/smith-modules').SmithModulesState>
+  // Home (Settings › Home and the welcome screen)
+  getHomeSettings(): Promise<import('@smith/shared/home/types').HomeSettings>
+  setHomeSettings(patch: { openOnLaunch?: boolean; background?: Partial<import('@smith/shared/home/types').HomeBackgroundSettings> }): Promise<import('@smith/shared/home/types').HomeSettings>
+  /** The background to show; `next` moves to another picture ("Show another"). */
+  getHomeBackground(opts?: { next?: boolean }): Promise<import('@smith/shared/home/types').HomeBackground>
+  /** The chosen folder's picture count and a few small previews (Settings › Home). */
+  getHomeFolderSummary(): Promise<import('@smith/shared/home/types').HomeFolderSummary | null>
   /** Settings → Privacy: what may leave the machine */
   getSmithPrivacy(): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
   setSmithPrivacy(patch: import('@smith/shared/config/smith-privacy').SmithPrivacy): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
@@ -1253,9 +1260,22 @@ export interface ShoppingNavigationState {
 }
 
 /**
+ * Home navigation state
+ *
+ * The welcome screen Smith opens on: what needs attention, today's numbers and recent work, over
+ * a background picture. Full width like Draw, with no details of its own.
+ */
+export interface HomeNavigationState {
+  navigator: 'home'
+  details: null
+  rightSidebar?: RightSidebarPanel
+}
+
+/**
  * Unified navigation state
  */
 export type NavigationState =
+  | HomeNavigationState
   | SessionsNavigationState
   | SourcesNavigationState
   | SettingsNavigationState
@@ -1268,6 +1288,10 @@ export type NavigationState =
   | WorkbenchNavigationState
   | DrawNavigationState
   | ShoppingNavigationState
+
+export const isHomeNavigation = (
+  state: NavigationState
+): state is HomeNavigationState => state.navigator === 'home'
 
 export const isSessionsNavigation = (
   state: NavigationState
@@ -1369,6 +1393,7 @@ export const getNavigationStateKey = (state: NavigationState): string => {
   if (state.navigator === 'shopping') {
     return buildShoppingRoute(state.details)
   }
+  if (state.navigator === 'home') return 'home'
   if (state.navigator === 'settings') {
     if (state.subpage === null) return 'settings'
     return `settings:${state.subpage}`
@@ -1456,6 +1481,8 @@ export const parseNavigationStateKey = (key: string): NavigationState | null => 
     const parsed = parseShoppingRoute(key)
     return { navigator: 'shopping', details: parsed?.details ?? null }
   }
+
+  if (key === 'home') return { navigator: 'home', details: null }
 
   // Handle pages
   if (key === 'pages') return { navigator: 'pages', details: null }

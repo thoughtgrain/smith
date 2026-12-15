@@ -17,6 +17,7 @@ import type { SettingsSubpage } from '../../../shared/settings-registry'
 import AppSettingsPage from './AppSettingsPage'
 import AiSettingsPage from './AiSettingsPage'
 import AppearanceSettingsPage from './AppearanceSettingsPage'
+import HomeSettingsPage from './HomeSettingsPage'
 import InputSettingsPage from './InputSettingsPage'
 import WritingSettingsPage from './WritingSettingsPage'
 import WorkbenchSettingsPage from './WorkbenchSettingsPage'
@@ -39,6 +40,7 @@ export const SETTINGS_PAGE_COMPONENTS: Record<SettingsSubpage, ComponentType> = 
   ai: AiSettingsPage,
   privacy: PrivacySettingsPage,
   features: FeaturesSettingsPage,
+  home: HomeSettingsPage,
   appearance: AppearanceSettingsPage,
   writing: WritingSettingsPage,
   workbench: WorkbenchSettingsPage,

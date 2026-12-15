@@ -1,5 +1,5 @@
 /**
- * SidebarPane — the left sidebar's frame (design spec §7.1): New session on top, the scrolling
+ * SidebarPane — the left sidebar's frame (design spec §7.1): Home and New session on top, the scrolling
  * navigation, and a pinned footer (Settings, What's New) that stays visible at any window height.
  * Flush on the navigator canvas — no card. Presentational: AppShell owns the links and handlers.
  */
@@ -22,6 +22,8 @@ interface SidebarPaneProps {
   /** Sidebar is the active keyboard zone (roving tab stop) */
   focused: boolean
   onKeyDown: React.KeyboardEventHandler<HTMLDivElement>
+  /** Above New session (Home) */
+  topLinks?: SidebarItem[]
   /** Scrolling navigation */
   links: SidebarItem[]
   /** Pinned below the scrolling navigation */
@@ -39,6 +41,7 @@ export function SidebarPane({
   width,
   focused,
   onKeyDown,
+  topLinks = [],
   links,
   footerLinks,
   getItemProps,
@@ -57,9 +60,18 @@ export function SidebarPane({
       onKeyDown={onKeyDown}
     >
       <div className="flex h-full flex-col select-none">
+        {topLinks.length > 0 && (
+          <LeftSidebar
+            isCollapsed={false}
+            getItemProps={getItemProps}
+            focusedItemId={focusedItemId}
+            links={topLinks}
+            className="shrink-0 pt-2.5 pb-0"
+          />
+        )}
         {/* New session — a sidebar row with its shortcut shown on hover; right-click for "Open in New Window" */}
         {/* pt-2.5 centres the first row on the panel headers (48px tall, starting at the same y) */}
-        <div className="px-2 pt-2.5 pb-1.5 shrink-0">
+        <div className={topLinks.length > 0 ? "px-2 pt-0.5 pb-1.5 shrink-0" : "px-2 pt-2.5 pb-1.5 shrink-0"}>
           <ContextMenu modal={true}>
             <ContextMenuTrigger asChild>
               <button
