@@ -24,6 +24,8 @@ export interface HomeSettings {
   openOnLaunch: boolean
   /** Ask one question a day about a real moment from recent chats (learning/types.ts). */
   dailyQuestion: boolean
+  /** Take Smith's accent colour from the picture showing (home/picture-accent.ts). */
+  accentFromPicture: boolean
   background: HomeBackgroundSettings
 }
 
@@ -31,6 +33,7 @@ export interface HomeSettings {
 export interface StoredHomeSettings {
   openOnLaunch?: boolean
   dailyQuestion?: boolean
+  accentFromPicture?: boolean
   background?: Partial<HomeBackgroundSettings>
   /** The picture showing now, so 'daily' and 'manual' keep it. Maintained by the server. */
   current?: { key: string; pickedOn: string }
@@ -42,6 +45,7 @@ export const HOME_DIM_MAX = 80
 export const HOME_DEFAULTS: HomeSettings = {
   openOnLaunch: true,
   dailyQuestion: true,
+  accentFromPicture: true,
   background: { source: 'unsplash', folder: null, change: 'open', dim: 35 },
 }
 
@@ -86,6 +90,7 @@ export function normalizeHomeSettings(stored: StoredHomeSettings | null | undefi
   return {
     openOnLaunch: typeof stored?.openOnLaunch === 'boolean' ? stored.openOnLaunch : HOME_DEFAULTS.openOnLaunch,
     dailyQuestion: typeof stored?.dailyQuestion === 'boolean' ? stored.dailyQuestion : HOME_DEFAULTS.dailyQuestion,
+    accentFromPicture: typeof stored?.accentFromPicture === 'boolean' ? stored.accentFromPicture : HOME_DEFAULTS.accentFromPicture,
     background: {
       source,
       folder: typeof bg.folder === 'string' && bg.folder.trim() ? bg.folder : null,

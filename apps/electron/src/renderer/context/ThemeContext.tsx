@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { getPictureAccent, subscribePictureAccent } from '@/lib/picture-accent'
 import { MotionPreferenceProvider, isMotionPreference, type MotionPreference } from '@smith/ui/motion'
 import * as storage from '@/lib/local-storage'
 import {
@@ -265,9 +266,17 @@ export function ThemeProvider({
   }, [effectiveColorTheme])
 
   // Resolve theme (preset → theme.json overrides)
+  // Settings › Home › Take the accent from the picture: the Home picture's colour layered over
+  // the theme's accent (lib/picture-accent.ts); the solver below keeps every accent role at AA
+  const pictureAccent = useSyncExternalStore(subscribePictureAccent, getPictureAccent)
+  const pictureLayer = useMemo<ThemeOverrides | null>(
+    () => (pictureAccent ? { accent: pictureAccent.light, dark: { accent: pictureAccent.dark } } : null),
+    [pictureAccent],
+  )
+
   const resolvedTheme = useMemo(() => {
-    return resolveTheme(presetTheme, appThemeOverrides)
-  }, [presetTheme, appThemeOverrides])
+    return resolveTheme(presetTheme, appThemeOverrides, pictureLayer)
+  }, [presetTheme, appThemeOverrides, pictureLayer])
 
   // Determine scenic mode (background image with glass panels)
   const isScenic = useMemo(() => {
@@ -402,14 +411,14 @@ export function ThemeProvider({
     if (usesPreset && !presetTheme && !themeLoadError) return
 
     // Default theme without theme.json overrides: the static roles in tokens.css apply
-    if (!presetTheme && !appThemeOverrides) {
+    if (!presetTheme && !appThemeOverrides && !pictureLayer) {
       styleEl.textContent = ''
       return
     }
 
     // Base colors + contrast-solved roles for the preset and/or theme.json overrides
     styleEl.textContent = `:root {\n  ${themeToCSS(resolvedTheme, isDark)}\n}`
-  }, [effectiveColorTheme, presetTheme, appThemeOverrides, themeLoadError, resolvedTheme, isDark])
+  }, [effectiveColorTheme, presetTheme, appThemeOverrides, pictureLayer, themeLoadError, resolvedTheme, isDark])
 
   // === System preference listener ===
   useEffect(() => {

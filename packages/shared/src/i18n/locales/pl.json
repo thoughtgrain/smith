@@ -2694,6 +2694,8 @@
   "settings.fitness.title": "Kondycja",
   "settings.fitness.useDefault": "Użyj iCloud Drive › Smith › Health",
   "settings.fitness.workoutsNote": "Skróty nie odczytują pojedynczych treningów, więc zastępują je minuty ćwiczeń. Aplikacja taka jak Health Auto Export może dopisać listę \"workouts\" do tych samych plików.",
+  "settings.home.accentFromPicture": "Kolor akcentu z obrazu",
+  "settings.home.accentFromPictureDesc": "Przyciski, linki i wyróżnienia przyjmują główny kolor obrazu z ekranu głównego. Smith dopasowuje go, by tekst był czytelny; czerwienie są pomijane, by nic nie wyglądało jak błąd.",
   "settings.home.background": "Obraz tła",
   "settings.home.backgroundDesc": "Widoczny za ekranem Start. Tekst leży na matowych panelach, więc jest czytelny na każdym zdjęciu.",
   "settings.home.change": "Zmieniaj obraz",

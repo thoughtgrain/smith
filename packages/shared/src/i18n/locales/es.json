@@ -2656,6 +2656,8 @@
   "settings.fitness.title": "Actividad",
   "settings.fitness.useDefault": "Usar iCloud Drive › Smith › Health",
   "settings.fitness.workoutsNote": "Atajos no puede leer entrenamientos individuales, así que los minutos de ejercicio los sustituyen. Una app como Health Auto Export puede añadir una lista \"workouts\" a los mismos archivos.",
+  "settings.home.accentFromPicture": "Tomar el color de acento de la imagen",
+  "settings.home.accentFromPictureDesc": "Los botones, enlaces y resaltados toman el color principal de la imagen de Inicio. Smith lo ajusta para que el texto se lea bien; los rojos se omiten para que nada parezca un error.",
   "settings.home.background": "Imagen de fondo",
   "settings.home.backgroundDesc": "Se muestra detrás de Inicio. El texto va sobre paneles esmerilados, así se lee sobre cualquier imagen.",
   "settings.home.change": "Cambiar la imagen",

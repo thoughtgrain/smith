@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import { rememberHomeOnLaunch } from '@/lib/home-launch'
+import { samplePictureAccent, setPictureAccent } from '@/lib/picture-accent'
 import { unsplashPhotoUrl, type HomeBackground, type HomeSettings } from '@smith/shared/home/types'
 
 /** Dispatched by Settings › Home after a change, so an open Home picks it up. */
@@ -37,6 +38,10 @@ export function useHomeBackground(): HomeBackgroundState {
       setSettings(s)
       rememberHomeOnLaunch(s.openOnLaunch)
       setBackground(bg)
+      // The accent follows the picture; with the switch off or no picture, the theme's own returns
+      const url = s.accentFromPicture ? pictureUrl(bg) : null
+      if (!url) setPictureAccent(null)
+      else void samplePictureAccent(url).then(setPictureAccent)
     } catch (err) {
       console.warn('[Home] background unavailable:', err)
       setBackground({ source: 'none' })

@@ -26,6 +26,7 @@ export function getHomeSettings(): HomeSettings {
 export interface HomeSettingsPatch {
   openOnLaunch?: boolean;
   dailyQuestion?: boolean;
+  accentFromPicture?: boolean;
   background?: Partial<HomeBackgroundSettings>;
 }
 
@@ -38,6 +39,7 @@ export function setHomeSettings(patch: HomeSettingsPatch): HomeSettings | null {
     ...prev,
     ...(typeof patch.openOnLaunch === 'boolean' ? { openOnLaunch: patch.openOnLaunch } : {}),
     ...(typeof patch.dailyQuestion === 'boolean' ? { dailyQuestion: patch.dailyQuestion } : {}),
+    ...(typeof patch.accentFromPicture === 'boolean' ? { accentFromPicture: patch.accentFromPicture } : {}),
     background: { ...(prev.background ?? {}), ...(patch.background ?? {}) },
   };
   // A new source or folder starts fresh, so the next Home shows a picture from it.
@@ -49,7 +51,7 @@ export function setHomeSettings(patch: HomeSettingsPatch): HomeSettings | null {
 
 function normalizedStored(s: StoredHomeSettings): StoredHomeSettings {
   const n = normalizeHomeSettings(s);
-  return { openOnLaunch: n.openOnLaunch, dailyQuestion: n.dailyQuestion, background: n.background };
+  return { openOnLaunch: n.openOnLaunch, dailyQuestion: n.dailyQuestion, accentFromPicture: n.accentFromPicture, background: n.background };
 }
 
 /** Remembers the picture showing now (the server calls this after picking one). */

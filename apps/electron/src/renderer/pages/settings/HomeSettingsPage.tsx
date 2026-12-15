@@ -59,7 +59,7 @@ export default function HomeSettingsPage() {
     return () => { live = false }
   }, [loadFolder])
 
-  const save = useCallback(async (patch: { openOnLaunch?: boolean; dailyQuestion?: boolean; background?: Partial<HomeBackgroundSettings> }) => {
+  const save = useCallback(async (patch: { openOnLaunch?: boolean; dailyQuestion?: boolean; accentFromPicture?: boolean; background?: Partial<HomeBackgroundSettings> }) => {
     try {
       const next = await window.electronAPI.setHomeSettings(patch)
       setSettings(next)
@@ -138,6 +138,13 @@ export default function HomeSettingsPage() {
             description={t('settings.home.dailyQuestionDesc')}
             checked={settings.dailyQuestion}
             onCheckedChange={checked => void save({ dailyQuestion: checked })}
+          />
+          <SettingsToggle
+            inCard
+            label={t('settings.home.accentFromPicture')}
+            description={t('settings.home.accentFromPictureDesc')}
+            checked={settings.accentFromPicture}
+            onCheckedChange={checked => void save({ accentFromPicture: checked })}
           />
         </SettingsCard>
       </SettingsSection>

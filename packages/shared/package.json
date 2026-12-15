@@ -28,6 +28,7 @@
     "./config/smith-workbench": "./src/config/smith-workbench.ts",
     "./config/smith-home": "./src/config/smith-home.ts",
     "./home/types": "./src/home/types.ts",
+    "./home/picture-accent": "./src/home/picture-accent.ts",
     "./learning/types": "./src/learning/types.ts",
     "./learning/moments": "./src/learning/moments.ts",
     "./learning/prompts": "./src/learning/prompts.ts",

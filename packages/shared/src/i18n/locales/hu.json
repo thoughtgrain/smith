@@ -2656,6 +2656,8 @@
   "settings.fitness.title": "Fitnesz",
   "settings.fitness.useDefault": "iCloud Drive › Smith › Health használata",
   "settings.fitness.workoutsNote": "A Parancsok nem tudják olvasni az egyes edzéseket, ezért az edzésperc helyettesíti őket. Egy olyan app, mint a Health Auto Export, \"workouts\" listát írhat ugyanezekbe a fájlokba.",
+  "settings.home.accentFromPicture": "Kiemelőszín a képből",
+  "settings.home.accentFromPictureDesc": "A gombok, hivatkozások és kiemelések a kezdőkép fő színét veszik fel. A Smith úgy igazítja, hogy a szöveg olvasható maradjon; a vöröseket kihagyja, hogy semmi ne tűnjön hibának.",
   "settings.home.background": "Háttérkép",
   "settings.home.backgroundDesc": "A kezdőlap mögött jelenik meg. A szöveg matt paneleken van, így minden képen olvasható.",
   "settings.home.change": "Kép váltása",

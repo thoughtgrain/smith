@@ -27,7 +27,7 @@
   /* 1 ── theme input (default theme "Smith", light) */
   --background: #fcfdfe;
   --foreground: #1a1c1e;
-  --accent: oklch(0.52 0.17 255);
+  --accent: oklch(0.52 0.12 160);
   --info: oklch(0.76 0.15 72);
   --success: oklch(0.62 0.15 150);
   --destructive: oklch(0.58 0.21 27);
@@ -45,11 +45,11 @@
   --text-tertiary: #5d5f60;         /* ≥ 4.6:1 worst case: timestamps, hints, placeholders */
   --text-disabled: #a3a4a6;         /* disabled controls only (WCAG-exempt) */
   --border-control: #8a8c8d;        /* ≥ 3:1: switch-off track, checkbox, radio */
-  --accent-solid: #0267c7;          /* primary buttons, selected segmented item */
+  --accent-solid: #007d50;          /* primary buttons, selected segmented item */
   --on-accent: #ffffff;
-  --accent-text: #005cb4;           /* links, accent labels */
-  --focus-ring: #0267c7;            /* ≥ 3:1 against every surface */
-  --accent-raw: #0267c7;
+  --accent-text: #006b45;           /* links, accent labels */
+  --focus-ring: #007d50;            /* ≥ 3:1 against every surface */
+  --accent-raw: #007d50;
   --info-raw: #eb9f2c;
   --info-text: #865600;
   --info-solid: #a46a00;
@@ -166,7 +166,7 @@
   /* 1 ── theme input (default theme, dark) */
   --background: oklch(0.165 0.004 265);
   --foreground: oklch(0.945 0.003 265);
-  --accent: oklch(0.71 0.14 250);
+  --accent: oklch(0.74 0.13 160);
   --info: oklch(0.80 0.14 75);
   --success: oklch(0.74 0.15 150);
   --destructive: oklch(0.70 0.18 25);
@@ -184,11 +184,11 @@
   --text-tertiary: #9e9fa1;
   --text-disabled: #545557;
   --border-control: #6a6b6d;
-  --accent-solid: #2579c4;
+  --accent-solid: #008758;
   --on-accent: #ffffff;
-  --accent-text: #65b2ff;
-  --focus-ring: #56a6f5;
-  --accent-raw: #56a6f5;
+  --accent-text: #53c48e;
+  --focus-ring: #53c48e;
+  --accent-raw: #53c48e;
   --info-raw: #f2af48;
   --info-text: #f2af48;
   --info-solid: #f2af48;

@@ -2656,6 +2656,8 @@
   "settings.fitness.title": "Fitness",
   "settings.fitness.useDefault": "Use iCloud Drive › Smith › Health",
   "settings.fitness.workoutsNote": "Shortcuts can’t read individual workouts, so exercise minutes stand in for them. An app like Health Auto Export can add a \"workouts\" list to the same files.",
+  "settings.home.accentFromPicture": "Take the accent colour from the picture",
+  "settings.home.accentFromPictureDesc": "Buttons, links and highlights take the main colour of the Home picture. Smith adjusts it so text stays readable; reds are skipped so nothing looks like an error.",
   "settings.home.background": "Background picture",
   "settings.home.backgroundDesc": "Shown behind Home. Text sits on frosted panels, so it stays readable on any picture.",
   "settings.home.change": "Change the picture",

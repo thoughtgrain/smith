@@ -2656,6 +2656,8 @@
   "settings.fitness.title": "フィットネス",
   "settings.fitness.useDefault": "iCloud Drive › Smith › Health を使う",
   "settings.fitness.workoutsNote": "ショートカットは個々のワークアウトを読めないため、運動時間で代わりに示します。Health Auto Export などのアプリなら同じファイルに \"workouts\" を追加できます。",
+  "settings.home.accentFromPicture": "アクセントカラーを写真から取る",
+  "settings.home.accentFromPictureDesc": "ボタン、リンク、ハイライトがホームの写真のメインカラーになります。文字が読みやすいように Smith が調整し、エラーに見えないよう赤系は使いません。",
   "settings.home.background": "背景の写真",
   "settings.home.backgroundDesc": "ホームの背景に表示されます。文字はすりガラスのパネルに載るので、どの写真でも読めます。",
   "settings.home.change": "写真を変える",

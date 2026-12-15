@@ -216,20 +216,20 @@ export function getBackgroundColor(isDark: boolean): string {
 }
 
 /**
- * Default theme ("Smith"): cool neutrals from the Smith app and a blue accent (the design spec §2.2 purple until 2026-12).
+ * Default theme ("Smith"): cool neutrals from the Smith app and a green accent (the design spec §2.2 purple until 2026-12). With a Home picture, the accent comes from the picture instead (home/picture-accent.ts).
  * Its solved roles are static CSS in packages/ui/src/styles/tokens.css (asserted by theme-roles.test.ts).
  */
 export const DEFAULT_THEME: ThemeOverrides = {
   background: '#fcfdfe',
   foreground: '#1a1c1e',
-  accent: 'oklch(0.52 0.17 255)',
+  accent: 'oklch(0.52 0.12 160)',
   info: 'oklch(0.76 0.15 72)',
   success: 'oklch(0.62 0.15 150)',
   destructive: 'oklch(0.58 0.21 27)',
   dark: {
     background: 'oklch(0.165 0.004 265)',
     foreground: 'oklch(0.945 0.003 265)',
-    accent: 'oklch(0.71 0.14 250)',
+    accent: 'oklch(0.74 0.13 160)',
     info: 'oklch(0.80 0.14 75)',
     success: 'oklch(0.74 0.15 150)',
     destructive: 'oklch(0.70 0.18 25)',

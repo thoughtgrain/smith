@@ -2656,6 +2656,8 @@
   "settings.fitness.title": "Fitness",
   "settings.fitness.useDefault": "iCloud Drive › Smith › Health verwenden",
   "settings.fitness.workoutsNote": "Kurzbefehle können einzelne Trainings nicht lesen, daher stehen Trainingsminuten dafür. Eine App wie Health Auto Export kann eine \"workouts\"-Liste in dieselben Dateien schreiben.",
+  "settings.home.accentFromPicture": "Akzentfarbe aus dem Bild nehmen",
+  "settings.home.accentFromPictureDesc": "Schaltflächen, Links und Hervorhebungen übernehmen die Hauptfarbe des Startbilds. Smith passt sie an, damit Text lesbar bleibt; Rottöne werden übersprungen, damit nichts wie ein Fehler aussieht.",
   "settings.home.background": "Hintergrundbild",
   "settings.home.backgroundDesc": "Wird hinter dem Startbildschirm gezeigt. Text liegt auf mattierten Flächen und bleibt so auf jedem Bild lesbar.",
   "settings.home.change": "Bild wechseln",

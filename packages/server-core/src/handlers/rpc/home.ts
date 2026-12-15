@@ -77,9 +77,10 @@ async function scaledPicture(deps: HandlerDeps, path: string, edge: number, qual
 function sanitizePatch(patch: unknown): HomeSettingsPatch {
   const out: HomeSettingsPatch = {}
   if (!patch || typeof patch !== 'object') return out
-  const p = patch as { openOnLaunch?: unknown; dailyQuestion?: unknown; background?: Record<string, unknown> }
+  const p = patch as { openOnLaunch?: unknown; dailyQuestion?: unknown; accentFromPicture?: unknown; background?: Record<string, unknown> }
   if (typeof p.openOnLaunch === 'boolean') out.openOnLaunch = p.openOnLaunch
   if (typeof p.dailyQuestion === 'boolean') out.dailyQuestion = p.dailyQuestion
+  if (typeof p.accentFromPicture === 'boolean') out.accentFromPicture = p.accentFromPicture
   const bg = p.background
   if (bg && typeof bg === 'object') {
     const b: Partial<HomeBackgroundSettings> = {}

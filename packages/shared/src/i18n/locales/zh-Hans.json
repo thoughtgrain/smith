@@ -2656,6 +2656,8 @@
   "settings.fitness.title": "健身",
   "settings.fitness.useDefault": "使用 iCloud 云盘 › Smith › Health",
   "settings.fitness.workoutsNote": "快捷指令无法读取单次体能训练，因此用锻炼分钟代替。像 Health Auto Export 这样的 App 可以在同一文件中加入 \"workouts\" 列表。",
+  "settings.home.accentFromPicture": "从图片中取强调色",
+  "settings.home.accentFromPictureDesc": "按钮、链接和高亮使用主页图片的主色。Smith 会调整它以保证文字清晰；会跳过红色，以免看起来像错误。",
   "settings.home.background": "背景图片",
   "settings.home.backgroundDesc": "显示在主页后面。文字位于磨砂面板上，任何图片上都清晰可读。",
   "settings.home.change": "更换图片",
