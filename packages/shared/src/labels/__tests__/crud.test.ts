@@ -107,24 +107,24 @@ describe('ensureLabelsExist', () => {
 describe('ensureTaskLabel / ensureTaskItemLabel', () => {
   it('creates a plain Task root once and converges a legacy numbered root', () => {
     const first = ensureTaskLabel(workspaceRoot);
-    expect(first).toBe('task');
-    const root = loadLabelConfig(workspaceRoot).labels.find(l => l.id === 'task')!;
+    expect(first).toBe('job');
+    const root = loadLabelConfig(workspaceRoot).labels.find(l => l.id === 'job')!;
     expect(root.valueType).toBeUndefined();
 
     // Legacy shape: the earlier scheme created the root with valueType 'number'.
     root.valueType = 'number';
     saveLabelConfig(workspaceRoot, { version: 1, labels: [root] });
-    expect(ensureTaskLabel(workspaceRoot)).toBe('task');
-    const converged = loadLabelConfig(workspaceRoot).labels.find(l => l.id === 'task')!;
+    expect(ensureTaskLabel(workspaceRoot)).toBe('job');
+    const converged = loadLabelConfig(workspaceRoot).labels.find(l => l.id === 'job')!;
     expect(converged.valueType).toBeUndefined();
   });
 
-  it('mints TASK-<slug>-<N> children under the root with a never-recycled counter', () => {
+  it('mints JOB-<slug>-<N> children under the root with a never-recycled counter', () => {
     const a = ensureTaskItemLabel(workspaceRoot, 'Fix Login Crash On Startup Today');
     // Short name: slug capped to the first few words, counter appended last.
-    expect(a.name).toBe('TASK-fix-login-crash-on-1');
+    expect(a.name).toBe('JOB-fix-login-crash-on-1');
     const b = ensureTaskItemLabel(workspaceRoot, 'Fix Login Crash On Startup Today');
-    expect(b.name).toBe('TASK-fix-login-crash-on-2');
+    expect(b.name).toBe('JOB-fix-login-crash-on-2');
     expect(b.itemId).not.toBe(a.itemId);
 
     // Both live under the Task root.
@@ -135,23 +135,23 @@ describe('ensureTaskLabel / ensureTaskItemLabel', () => {
     root.children = root.children!.filter(c => c.id !== b.itemId);
     saveLabelConfig(workspaceRoot, { version: 1, labels: [root] });
     const c = ensureTaskItemLabel(workspaceRoot, 'Another');
-    expect(c.name).toBe('TASK-another-2');
+    expect(c.name).toBe('JOB-another-2');
   });
 
   it('falls back to a stable slug for unusable titles', () => {
     const item = ensureTaskItemLabel(workspaceRoot, '   ');
-    expect(item.name).toBe('TASK-task-1');
+    expect(item.name).toBe('JOB-job-1');
   });
 
   it("adopts a user's own root Task label without disturbing its shape or children", () => {
-    // A user-authored organizational label that happens to be named "Task":
+    // A user-authored organizational label that happens to be named "Job":
     // string-valued, with an existing child whose name ends in a number.
     saveLabelConfig(workspaceRoot, {
       version: 1,
       labels: [
         {
-          id: 'task',
-          name: 'Task',
+          id: 'job',
+          name: 'Job',
           valueType: 'string',
           children: [{ id: 'sprint-2026', name: 'Sprint-2026' }],
         },
@@ -159,25 +159,25 @@ describe('ensureTaskLabel / ensureTaskItemLabel', () => {
     });
 
     const item = ensureTaskItemLabel(workspaceRoot, 'Fix login');
-    const root = loadLabelConfig(workspaceRoot).labels.find(l => l.id === 'task')!;
+    const root = loadLabelConfig(workspaceRoot).labels.find(l => l.id === 'job')!;
     // Adopted, not duplicated; the user's valueType survives (only the legacy
     // 'number' shape is converged) and their child is untouched.
-    expect(loadLabelConfig(workspaceRoot).labels.filter(l => l.name === 'Task')).toHaveLength(1);
+    expect(loadLabelConfig(workspaceRoot).labels.filter(l => l.name === 'Job')).toHaveLength(1);
     expect(root.valueType).toBe('string');
     expect(root.children?.map(c => c.id)).toEqual(['sprint-2026', item.itemId]);
-    // The counter only reads our TASK-…-<N> format — "Sprint-2026" must not
-    // inflate it to TASK-fix-login-2027.
-    expect(item.name).toBe('TASK-fix-login-1');
+    // The counter only reads our JOB-…-<N> format — "Sprint-2026" must not
+    // inflate it to JOB-fix-login-2027.
+    expect(item.name).toBe('JOB-fix-login-1');
   });
 });
 
 describe('generateLabelSlug', () => {
   it('never ends in a hyphen after the 30-char cut and folds accents', () => {
-    const long = generateLabelSlug('TASK-powershell-fejlesztési-képzés-1')
+    const long = generateLabelSlug('JOB-powershell-fejlesztési-képzés-1')
     expect(long.length).toBeLessThanOrEqual(30)
     expect(long).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
-    expect(long.startsWith('task-powershell-fejlesztesi')).toBe(true)
+    expect(long.startsWith('job-powershell-fejlesztesi')).toBe(true)
     expect(generateLabelSlug('  Café & Crème  ')).toBe('cafe-creme')
-    expect(generateLabelSlug('TASK-craft-agents-pages-feature-1')).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    expect(generateLabelSlug('JOB-craft-agents-pages-feature-1')).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
   })
 })

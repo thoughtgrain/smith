@@ -25,18 +25,18 @@ export interface LabelFilterInput {
 }
 
 /**
- * Resolve the reserved "Task" ROOT label from a label tree: a root label matching
- * id `task` or case-insensitive name. THE single resolution predicate — the
+ * Resolve the reserved "Job" ROOT label from a label tree: a root label matching
+ * id `job` or case-insensitive name. THE single resolution predicate — the
  * server's ensureTaskLabel creates through it, and the board's tile-click
  * navigation resolves through it, so the two can never disagree. Plain label
  * (valueType is irrelevant; legacy roots created as `valueType: 'number'` still
  * match and are converged by ensureTaskLabel). Each individual task is a CHILD
- * label under this root (`TASK-<slug>-<N>` — see ensureTaskItemLabel), so one
+ * label under this root (`JOB-<slug>-<N>` — see ensureTaskItemLabel), so one
  * label filters one task's whole family. Returns undefined when the workspace
  * has no such label yet.
  */
 export function findTaskLabel(labels: LabelConfig[]): LabelConfig | undefined {
-  return labels.find(l => l.id === 'task' || l.name.trim().toLowerCase() === 'task');
+  return labels.find(l => l.id === 'job' || l.name.trim().toLowerCase() === 'job');
 }
 
 /**

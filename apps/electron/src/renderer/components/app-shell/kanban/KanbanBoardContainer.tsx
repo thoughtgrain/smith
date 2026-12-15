@@ -490,7 +490,7 @@ export function KanbanBoardContainer() {
 
   // Board clicks land on All Sessions with the task's scope applied as the NORMAL,
   // user-clearable header-chip filters: label filter = the session's per-task item
-  // label (`TASK-<slug>-<N>` — exactly this task's family; legacy root-only sessions
+  // label (`JOB-<slug>-<N>` — exactly this task's family; legacy root-only sessions
   // fall back to the Task root), project filter = the task's project (when bound).
   // Sessions without any task label (plain chats) fall back to plain navigation.
   // `projectFallbackId` lets subtask rows inherit the parent tile's project when

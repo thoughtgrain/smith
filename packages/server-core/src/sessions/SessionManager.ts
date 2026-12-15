@@ -8583,7 +8583,7 @@ export class SessionManager implements ISessionManager {
 
   /**
    * Apply the reserved Task labeling to a session. Every task gets its own ITEM label —
-   * a child of the root "Task" label named `TASK-<slug>-<N>` (plain boolean, no value) —
+   * a child of the root "Job" label named `JOB-<slug>-<N>` (plain boolean, no value) —
    * and the task's whole family carries that same item label, so one label filters one
    * task. Top-level sessions mint a fresh item label from their name; a session with
    * `parentSessionId` inherits the parent's item label — and a parent that lacks one (a
