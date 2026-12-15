@@ -135,7 +135,11 @@ export function TodoRow({ todo, lists, compact = false, dateShown }: { todo: Tod
   const showChips = !!due || todo.priority !== 0 || (!!list && lists.length > 1)
 
   return (
-    <li className={cn('group rounded-xl transition-colors', !compact && 'hover:bg-foreground/[0.03]', editing && 'bg-foreground/[0.03]')}>
+    <li className={cn(
+      'group rounded-xl transition-colors',
+      // Open for editing: outlined rather than tinted, so the fields' edges keep 3:1 against what's around them
+      editing ? 'shadow-[inset_0_0_0_1px_var(--border-strong)]' : !compact && 'hover:bg-foreground/[0.03]',
+    )}>
       <div className={cn('flex items-start gap-3 py-2.5', compact ? 'px-1' : 'px-3')}>
         <Tick checked={todo.completed} onChange={() => void toggle()} labelledBy={titleId} priority={todo.priority} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
