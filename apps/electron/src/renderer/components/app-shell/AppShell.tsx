@@ -2621,7 +2621,7 @@ function AppShellContent({
               getItemProps={getSidebarItemProps}
               focusedItemId={focusedSidebarItemId}
               onNewSession={(openInNewWindow) => handleNewChat(openInNewWindow)}
-              newSessionLabel={t("sidebar.newSession")}
+              newSessionLabel={t("session.newSession")}
               newSessionHotkey={newChatHotkey}
             />
           }
