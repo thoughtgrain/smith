@@ -30,9 +30,23 @@ export interface LocalModel {
   smallContext(): boolean
   /**
    * One completion. `shape` only matters on the on-device model, which fills a fixed structure
-   * through guided generation; a local connection gets the prompt as text.
+   * through guided generation; a local connection gets the prompt as text. `opts.preferModel`
+   * names a model of the connection to use instead of its mini model (the daily question uses
+   * `think`); it's ignored when the connection doesn't list it.
    */
-  ask(prompt: string, purpose: string, shape?: OnDeviceShape): Promise<{ text: string | null; model: string } | null>
+  ask(prompt: string, purpose: string, shape?: OnDeviceShape, opts?: { preferModel?: string; timeoutMs?: number }): Promise<{ text: string | null; model: string } | null>
+}
+
+/** The connection's model named `wanted` (by id or name, any case), if it lists one. */
+export function preferredModel(connection: LlmConnection, wanted: string | undefined): string | undefined {
+  if (!wanted) return undefined
+  const w = wanted.toLowerCase()
+  for (const m of connection.models ?? []) {
+    const id = typeof m === 'string' ? m : m.id
+    const name = typeof m === 'string' ? m : m.name
+    if (id.toLowerCase() === w || name?.toLowerCase() === w) return id
+  }
+  return connection.defaultModel?.toLowerCase() === w ? connection.defaultModel : undefined
 }
 
 export function createLocalModel(deps: HandlerDeps): LocalModel {
@@ -47,13 +61,14 @@ export function createLocalModel(deps: HandlerDeps): LocalModel {
     return local[0] ? { kind: 'connection', connection: local[0] } : null
   }
 
-  async function ask(prompt: string, purpose: string, shape: OnDeviceShape = 'text'): Promise<{ text: string | null; model: string } | null> {
+  async function ask(prompt: string, purpose: string, shape: OnDeviceShape = 'text', opts?: { preferModel?: string; timeoutMs?: number }): Promise<{ text: string | null; model: string } | null> {
+    const timeoutMs = opts?.timeoutMs ?? PROMPT_TIMEOUT_MS
     const current = engine()
     if (!current) return null
     if (current.kind === 'onDevice') {
       // On a timeout the request is cancelled on the model too, so it's free for the next one
       const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(new Error('The on-device model took too long to answer')), PROMPT_TIMEOUT_MS)
+      const timer = setTimeout(() => controller.abort(new Error('The on-device model took too long to answer')), timeoutMs)
       try {
         const text = await current.model.respond(prompt, { maxTokens: ON_DEVICE_MAX_TOKENS, shape, signal: controller.signal })
         return { text, model: current.model.name }
@@ -64,7 +79,7 @@ export function createLocalModel(deps: HandlerDeps): LocalModel {
     const connection = current.connection
     const workspace = getWorkspaces()[0]
     if (!workspace) return null
-    const model = getMiniModel(connection) ?? connection.defaultModel
+    const model = preferredModel(connection, opts?.preferModel) ?? getMiniModel(connection) ?? connection.defaultModel
     const { createBackendFromConnection } = await import('@smith/shared/agent/backend')
     const agent = createBackendFromConnection(connection.slug, {
       workspace,
@@ -77,7 +92,7 @@ export function createLocalModel(deps: HandlerDeps): LocalModel {
       await agent.postInit()
       const reply = await Promise.race([
         agent.runMiniCompletion(prompt),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The writing model took too long to answer')), PROMPT_TIMEOUT_MS)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The writing model took too long to answer')), timeoutMs)),
       ])
       return { text: reply, model: model ?? connection.name }
     } finally {

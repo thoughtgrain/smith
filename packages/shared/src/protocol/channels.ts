@@ -305,6 +305,16 @@ export const RPC_CHANNELS = {
     BACKGROUND: 'home:background',
     FOLDER: 'home:folder',
   },
+  // Smith: the daily question on Home (learning/types.ts)
+  learning: {
+    TODAY: 'learning:today',
+    ANSWER: 'learning:answer',
+    SAVE_LESSON: 'learning:saveLesson',
+    DISCARD_LESSON: 'learning:discardLesson',
+    SKIP: 'learning:skip',
+    LOOK_BACK: 'learning:lookBack',
+    DISMISS_LOOK_BACK: 'learning:dismissLookBack',
+  },
   // Smith: Settings → Privacy (config/smith-privacy.ts)
   privacy: {
     GET: 'privacy:get',

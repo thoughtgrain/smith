@@ -262,6 +262,13 @@ export const CHANNEL_MAP = {
   setHomeSettings: invoke(RPC_CHANNELS.home.SET),
   getHomeBackground: invoke(RPC_CHANNELS.home.BACKGROUND),
   getHomeFolderSummary: invoke(RPC_CHANNELS.home.FOLDER),
+  getTodayQuestion: invoke(RPC_CHANNELS.learning.TODAY),
+  answerQuestion: invoke(RPC_CHANNELS.learning.ANSWER),
+  saveLesson: invoke(RPC_CHANNELS.learning.SAVE_LESSON),
+  discardLesson: invoke(RPC_CHANNELS.learning.DISCARD_LESSON),
+  skipQuestion: invoke(RPC_CHANNELS.learning.SKIP),
+  getWeekLookBack: invoke(RPC_CHANNELS.learning.LOOK_BACK),
+  dismissWeekLookBack: invoke(RPC_CHANNELS.learning.DISMISS_LOOK_BACK),
   getSmithPrivacy: invoke(RPC_CHANNELS.privacy.GET),
   setSmithPrivacy: invoke(RPC_CHANNELS.privacy.SET),
 

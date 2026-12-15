@@ -579,11 +579,19 @@ export interface ElectronAPI {
   setSmithModules(patch: import('@smith/shared/config/smith-modules').SmithModules): Promise<import('@smith/shared/config/smith-modules').SmithModulesState>
   // Home (Settings › Home and the welcome screen)
   getHomeSettings(): Promise<import('@smith/shared/home/types').HomeSettings>
-  setHomeSettings(patch: { openOnLaunch?: boolean; background?: Partial<import('@smith/shared/home/types').HomeBackgroundSettings> }): Promise<import('@smith/shared/home/types').HomeSettings>
+  setHomeSettings(patch: { openOnLaunch?: boolean; dailyQuestion?: boolean; background?: Partial<import('@smith/shared/home/types').HomeBackgroundSettings> }): Promise<import('@smith/shared/home/types').HomeSettings>
   /** The background to show; `next` moves to another picture ("Show another"). */
   getHomeBackground(opts?: { next?: boolean }): Promise<import('@smith/shared/home/types').HomeBackground>
   /** The chosen folder's picture count and a few small previews (Settings › Home). */
   getHomeFolderSummary(): Promise<import('@smith/shared/home/types').HomeFolderSummary | null>
+  // The daily question on Home (learning/types.ts); days are the window's local yyyy-mm-dd
+  getTodayQuestion(day: string): Promise<import('@smith/shared/learning/types').TodayQuestion>
+  answerQuestion(day: string, answer: string): Promise<import('@smith/shared/learning/types').DailyQuestion>
+  saveLesson(day: string, text: string, scope: import('@smith/shared/learning/types').LessonScope): Promise<import('@smith/shared/learning/types').DailyQuestion>
+  discardLesson(day: string): Promise<import('@smith/shared/learning/types').DailyQuestion | null>
+  skipQuestion(day: string): Promise<import('@smith/shared/learning/types').DailyQuestion | null>
+  getWeekLookBack(day: string): Promise<import('@smith/shared/learning/types').WeekLookBack | null>
+  dismissWeekLookBack(week: string): Promise<void>
   /** Settings → Privacy: what may leave the machine */
   getSmithPrivacy(): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
   setSmithPrivacy(patch: import('@smith/shared/config/smith-privacy').SmithPrivacy): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>

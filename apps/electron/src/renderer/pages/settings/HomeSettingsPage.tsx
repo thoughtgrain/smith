@@ -58,7 +58,7 @@ export default function HomeSettingsPage() {
     return () => { live = false }
   }, [loadFolder])
 
-  const save = useCallback(async (patch: { openOnLaunch?: boolean; background?: Partial<HomeBackgroundSettings> }) => {
+  const save = useCallback(async (patch: { openOnLaunch?: boolean; dailyQuestion?: boolean; background?: Partial<HomeBackgroundSettings> }) => {
     try {
       const next = await window.electronAPI.setHomeSettings(patch)
       setSettings(next)
@@ -130,6 +130,13 @@ export default function HomeSettingsPage() {
             description={t('settings.home.openOnLaunchDesc')}
             checked={settings.openOnLaunch}
             onCheckedChange={checked => void save({ openOnLaunch: checked })}
+          />
+          <SettingsToggle
+            inCard
+            label={t('settings.home.dailyQuestion')}
+            description={t('settings.home.dailyQuestionDesc')}
+            checked={settings.dailyQuestion}
+            onCheckedChange={checked => void save({ dailyQuestion: checked })}
           />
         </SettingsCard>
       </SettingsSection>

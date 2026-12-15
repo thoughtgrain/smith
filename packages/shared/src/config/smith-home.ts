@@ -25,6 +25,7 @@ export function getHomeSettings(): HomeSettings {
 
 export interface HomeSettingsPatch {
   openOnLaunch?: boolean;
+  dailyQuestion?: boolean;
   background?: Partial<HomeBackgroundSettings>;
 }
 
@@ -36,6 +37,7 @@ export function setHomeSettings(patch: HomeSettingsPatch): HomeSettings | null {
   const next: StoredHomeSettings = {
     ...prev,
     ...(typeof patch.openOnLaunch === 'boolean' ? { openOnLaunch: patch.openOnLaunch } : {}),
+    ...(typeof patch.dailyQuestion === 'boolean' ? { dailyQuestion: patch.dailyQuestion } : {}),
     background: { ...(prev.background ?? {}), ...(patch.background ?? {}) },
   };
   // A new source or folder starts fresh, so the next Home shows a picture from it.
@@ -47,7 +49,7 @@ export function setHomeSettings(patch: HomeSettingsPatch): HomeSettings | null {
 
 function normalizedStored(s: StoredHomeSettings): StoredHomeSettings {
   const n = normalizeHomeSettings(s);
-  return { openOnLaunch: n.openOnLaunch, background: n.background };
+  return { openOnLaunch: n.openOnLaunch, dailyQuestion: n.dailyQuestion, background: n.background };
 }
 
 /** Remembers the picture showing now (the server calls this after picking one). */

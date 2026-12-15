@@ -22,12 +22,15 @@ export interface HomeBackgroundSettings {
 export interface HomeSettings {
   /** Open Home when Smith starts instead of the last chat. */
   openOnLaunch: boolean
+  /** Ask one question a day about a real moment from recent chats (learning/types.ts). */
+  dailyQuestion: boolean
   background: HomeBackgroundSettings
 }
 
 /** What config.json holds: any part may be missing. */
 export interface StoredHomeSettings {
   openOnLaunch?: boolean
+  dailyQuestion?: boolean
   background?: Partial<HomeBackgroundSettings>
   /** The picture showing now, so 'daily' and 'manual' keep it. Maintained by the server. */
   current?: { key: string; pickedOn: string }
@@ -38,6 +41,7 @@ export const HOME_DIM_MAX = 80
 
 export const HOME_DEFAULTS: HomeSettings = {
   openOnLaunch: true,
+  dailyQuestion: true,
   background: { source: 'unsplash', folder: null, change: 'open', dim: 35 },
 }
 
@@ -81,6 +85,7 @@ export function normalizeHomeSettings(stored: StoredHomeSettings | null | undefi
   const dimRaw = typeof bg.dim === 'number' && Number.isFinite(bg.dim) ? Math.round(bg.dim) : HOME_DEFAULTS.background.dim
   return {
     openOnLaunch: typeof stored?.openOnLaunch === 'boolean' ? stored.openOnLaunch : HOME_DEFAULTS.openOnLaunch,
+    dailyQuestion: typeof stored?.dailyQuestion === 'boolean' ? stored.dailyQuestion : HOME_DEFAULTS.dailyQuestion,
     background: {
       source,
       folder: typeof bg.folder === 'string' && bg.folder.trim() ? bg.folder : null,
