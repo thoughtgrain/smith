@@ -53,6 +53,8 @@ export {
   type SessionViewerMode,
   type TurnCardProps,
   type TurnCardActionsMenuProps,
+  type TurnAsset,
+  type TurnAssetKind,
   type ResponseCardProps,
   type UserMessageBubbleProps,
   type SystemMessageProps,

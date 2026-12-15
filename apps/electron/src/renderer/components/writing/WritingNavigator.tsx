@@ -20,6 +20,7 @@ import { draftsForDay, entriesForSection, localDayString, writingSectionInfo } f
 import { WritingCalendar } from './WritingCalendar'
 import { parseDay } from './calendar'
 import { useWritingLibrary } from './useWriting'
+import { FromChatsFilter, FromSessionText } from '@/components/app-shell/FromSession'
 
 export interface WritingNavigatorProps {
   navState: WritingNavigationState
@@ -31,7 +32,11 @@ export function WritingNavigator({ navState, className }: WritingNavigatorProps)
   const { navigate } = useNavigation()
   const { library, error } = useWritingLibrary()
   const info = writingSectionInfo(navState.section)
-  const entries = React.useMemo(() => library ? entriesForSection(library.entries, navState.section) : [], [library, navState.section])
+  const sectionEntries = React.useMemo(() => library ? entriesForSection(library.entries, navState.section) : [], [library, navState.section])
+  // "From chats": only drafts a chat made. Offered once the section has one.
+  const [fromChats, setFromChats] = React.useState(false)
+  const anyFromChats = sectionEntries.some(e => e.sessionId)
+  const entries = React.useMemo(() => fromChats && anyFromChats ? sectionEntries.filter(e => e.sessionId) : sectionEntries, [sectionEntries, fromChats, anyFromChats])
   const openPath = navState.details?.type === 'draft' ? navState.details.path : null
   const openDay = navState.details?.type === 'day' ? navState.details.date : null
 
@@ -105,6 +110,7 @@ export function WritingNavigator({ navState, className }: WritingNavigatorProps)
                         <span className="text-caption text-tertiary">
                           {added > 0 ? t('writing.calendar.wordsAdded', { count: added }) : t('writing.calendar.edited')}
                         </span>
+                        {entry.sessionId && <FromSessionText sessionId={entry.sessionId} className="text-caption text-tertiary" />}
                       </span>
                     }
                   />
@@ -130,7 +136,10 @@ export function WritingNavigator({ navState, className }: WritingNavigatorProps)
   const today = new Date().toDateString()
   return (
     <div className={cn('flex flex-1 min-h-0 flex-col', className)}>
-      <div className="flex items-center justify-end px-3 pb-2">{newDraftButton}</div>
+      <div className="flex items-center justify-end gap-2 px-3 pb-2">
+        {anyFromChats && <FromChatsFilter pressed={fromChats} onPressedChange={setFromChats} />}
+        {newDraftButton}
+      </div>
       <ScrollArea className="flex-1">
         <ul aria-label={t(info.labelKey)} className="pb-2">
           {entries.map(entry => {
@@ -155,6 +164,7 @@ export function WritingNavigator({ navState, className }: WritingNavigatorProps)
                         {entry.starred && <span className="sr-only">{t('writing.starred')}, </span>}
                         {t('writing.words', { count: entry.words })}
                       </span>
+                      {entry.sessionId && <FromSessionText sessionId={entry.sessionId} className="text-caption text-tertiary" />}
                     </span>
                   }
                 />

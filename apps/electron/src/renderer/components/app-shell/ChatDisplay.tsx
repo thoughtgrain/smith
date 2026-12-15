@@ -27,6 +27,7 @@ import {
   type FileChange,
   type DiffViewerSettings,
   type FileOpenHandler,
+  type TurnAsset,
   RunCommandProvider,
 } from "@craft-agent/ui"
 import { useFocusZone } from "@/hooks/keyboard"
@@ -391,6 +392,13 @@ export const ChatDisplay = React.forwardRef<ChatDisplayHandle, ChatDisplayProps>
 
   // Navigation for session branching
   const { navigate } = useNavigation()
+
+  // A drawing, page or draft this chat made opens in its app (the cards under a turn's answer)
+  const handleOpenAsset = React.useCallback((asset: TurnAsset) => {
+    if (asset.kind === 'drawing') navigate(routes.view.draw({ type: 'drawing', slug: asset.id }))
+    else if (asset.kind === 'page') navigate(routes.view.pages(asset.id))
+    else navigate(routes.view.writing('drafts', { type: 'draft', path: asset.id }))
+  }, [navigate])
 
   // Get isDark from useTheme hook for overlay theme
   // This accounts for scenic themes (like Haze) that force dark mode
@@ -1719,6 +1727,7 @@ export const ChatDisplay = React.forwardRef<ChatDisplayHandle, ChatDisplayProps>
                             title: 'Turn Details',
                           })
                         }}
+                        onOpenAsset={handleOpenAsset}
                         onOpenActivityDetails={(activity) => {
                           // Write tool for .md/.txt → Document overlay (rendered markdown)
                           // rather than multi-diff, since these are better viewed as formatted documents

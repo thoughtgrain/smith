@@ -12,6 +12,8 @@ import {
 import type { LoadedPage } from '@craft-agent/shared/pages/types'
 import { PageFreshness, PageKindBadge, PagePosterPlaceholder } from './page-visuals'
 import { useInView } from '@/hooks/useInView'
+import { Glyph } from '@craft-agent/ui'
+import { FromSessionText, useSessionSource } from '@/components/app-shell/FromSession'
 
 export interface PageTileProject {
   name: string
@@ -38,6 +40,10 @@ interface PageTileProps {
 export function PageTile({ page, project, onOpen, onDelete }: PageTileProps) {
   const { t } = useTranslation()
   const { config } = page
+  // The chat that made this page: shown as text on the tile, opened from the tile's menu
+  const source = useSessionSource(config.sessionId)
+  // The label is the name; the meta row (kind, freshness, project, source chat) is its description
+  const metaId = React.useId()
 
   const posterDigest =
     config.thumbnail && config.contentDigest && config.thumbnail.digest === config.contentDigest
@@ -82,6 +88,7 @@ export function PageTile({ page, project, onOpen, onDelete }: PageTileProps) {
           type="button"
           onClick={onOpen}
           aria-label={config.name}
+          aria-describedby={metaId}
           className={cn(
             'group relative flex min-w-0 flex-col overflow-hidden rounded-lg bg-raised text-left shadow-elev-1',
             'cursor-pointer transition-[translate,box-shadow] duration-fast ease-out',
@@ -110,9 +117,10 @@ export function PageTile({ page, project, onOpen, onDelete }: PageTileProps) {
           {/* Footer: title, then metadata (kind chip · freshness · project … shared) */}
           <div className="flex min-w-0 flex-col gap-1 px-3 pt-2.5 pb-3">
             <span className="truncate text-label-lg font-medium text-foreground">{config.name}</span>
-            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-label-sm text-tertiary">
+            <span id={metaId} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-label-sm text-tertiary">
               <PageKindBadge kind={config.kind} />
               <PageFreshness config={config} />
+              {config.sessionId && <FromSessionText sessionId={config.sessionId} />}
               {project && (
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <span
@@ -139,6 +147,12 @@ export function PageTile({ page, project, onOpen, onDelete }: PageTileProps) {
         <StyledContextMenuItem onClick={onOpen}>
           {t('common.open')}
         </StyledContextMenuItem>
+        {source?.open && (
+          <StyledContextMenuItem onClick={source.open}>
+            <Glyph name="chat" size={14} aria-hidden />
+            {t('assets.openSourceChat')}
+          </StyledContextMenuItem>
+        )}
         <StyledContextMenuItem onClick={refreshPreview}>
           <RefreshCw />
           {t('pages.refreshPreview')}

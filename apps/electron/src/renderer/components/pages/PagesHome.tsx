@@ -16,6 +16,7 @@ import {
   type ProjectFilterOption,
 } from '../app-shell/ProjectMultiSelectFilter'
 import { PageTile, type PageTileProject } from './PageTile'
+import { FromChatsFilter } from '@/components/app-shell/FromSession'
 import { DeletePageDialog } from './DeletePageDialog'
 import type { LoadedPage } from '@craft-agent/shared/pages/types'
 
@@ -65,6 +66,10 @@ export function PagesHome() {
     return map
   }, [projects])
 
+  // "From chats": only pages a chat made. Offered once at least one exists.
+  const [fromChats, setFromChats] = React.useState(false)
+  const anyFromChats = React.useMemo(() => pages.some(page => page.config.sessionId), [pages])
+
   const visiblePages = React.useMemo(() => {
     let list = pages
     if (projectFilter.length > 0) {
@@ -75,8 +80,9 @@ export function PagesHome() {
         return allow.has(projectId)
       })
     }
+    if (fromChats && anyFromChats) list = list.filter(page => page.config.sessionId)
     return [...list].sort((a, b) => b.config.updatedAt - a.config.updatedAt)
-  }, [pages, projectFilter])
+  }, [pages, projectFilter, fromChats, anyFromChats])
 
   const openPage = React.useCallback(
     (slug: string) => navigate(routes.view.pages(slug)),
@@ -144,6 +150,7 @@ export function PagesHome() {
               className="ml-1"
             />
           )}
+          {anyFromChats && <FromChatsFilter pressed={fromChats} onPressedChange={setFromChats} />}
         </div>
         <Button
           type="button"

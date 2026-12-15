@@ -15,6 +15,7 @@ import { DetailEmptyState } from '../app-shell/DetailEmptyState'
 import type { WritingNavigationState } from '../../../shared/types'
 import { WritingEditor, type WritingEditorHandle } from './WritingEditor'
 import { FormatBar } from './FormatBar'
+import { FromSessionLink } from '@/components/app-shell/FromSession'
 import { DailyPromptCard } from './DailyPromptCard'
 import { ProposalCard } from './ProposalCard'
 import { StyleNoteButton } from './StyleNote'
@@ -508,7 +509,7 @@ function DraftView({ path, day }: { path: string; day: string | null }) {
       starred={entry?.starred}
       onToggleStar={entry ? () => void window.electronAPI.setWritingFlags(path, { starred: !entry.starred }) : undefined}
       conflict={draft.status === 'conflict' ? { onKeepMine: () => void draft.keepMine(), onUseTheirs: () => void draft.useTheirs() } : null}
-      before={day ? <DailyPromptCard day={day} /> : undefined}
+      before={day ? <DailyPromptCard day={day} /> : entry?.sessionId ? <FromSessionLink sessionId={entry.sessionId} className="mb-3" /> : undefined}
       atContext={atContext}
       runQuickAction={req => window.electronAPI.runQuickAction(req)}
       margin={marginBase}

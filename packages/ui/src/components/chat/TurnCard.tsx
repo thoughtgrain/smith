@@ -17,6 +17,8 @@ import {
   buildSelectionEntryTransition,
 } from '../annotations/island-motion'
 import { TurnCardActionsMenu } from './TurnCardActionsMenu'
+import { AssetCards } from './turn/AssetCards'
+import { assetsFromActivities, type TurnAsset } from './turn/assets'
 import { computeLastChildSet, groupActivitiesByParent, deriveTurnPhase, shouldShowThinkingIndicator, type AssistantTurn } from './turn-utils'
 import { extractAnnotationSelectedText } from './follow-up-helpers'
 import {
@@ -185,6 +187,8 @@ export interface TurnCardProps {
   onOpenDetails?: () => void
   /** Callback to open individual activity details in Monaco */
   onOpenActivityDetails?: (activity: ActivityItem) => void
+  /** Opens a drawing, page or draft this turn created in its app; without it no cards show */
+  onOpenAsset?: (asset: TurnAsset) => void
   /** Callback to open all edits/writes in multi-file diff view */
   onOpenMultiFileDiff?: () => void
   /** Whether this turn has any Edit or Write activities */
@@ -1537,6 +1541,7 @@ export const TurnCard = React.memo(function TurnCard({
   onPopOut,
   onOpenDetails,
   onOpenActivityDetails,
+  onOpenAsset,
   onOpenMultiFileDiff,
   hasEditOrWriteActivities,
   todos,
@@ -1654,6 +1659,9 @@ export const TurnCard = React.memo(function TurnCard({
     () => allSortedActivities.filter(a => a.type === 'plan'),
     [allSortedActivities]
   )
+  // Drawings, pages and drafts this turn made, shown as cards under the answer
+  const assets = useMemo(() => (onOpenAsset ? assetsFromActivities(activities) : []), [activities, onOpenAsset])
+
   const sortedActivities = useMemo(
     () => allSortedActivities.filter(a => a.type !== 'plan'),
     [allSortedActivities]
@@ -1833,6 +1841,8 @@ export const TurnCard = React.memo(function TurnCard({
       {!animateResponse && response && !isBuffering && (
         <div className="select-text">{renderResponse(response)}</div>
       )}
+
+      {onOpenAsset && assets.length > 0 && <AssetCards assets={assets} onOpen={onOpenAsset} />}
     </div>
   )
 }, (prev, next) => {

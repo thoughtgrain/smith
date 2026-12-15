@@ -12,6 +12,7 @@ import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'
 import { EntityListEmptyScreen } from '@/components/ui/entity-list-empty'
+import { FromChatsFilter, FromSessionLink } from '@/components/app-shell/FromSession'
 import type { DrawNavigationState } from '../../../shared/types'
 import { DrawEditor } from './DrawEditor'
 
@@ -60,6 +61,10 @@ function DrawHome({ workspaceId }: { workspaceId: string }) {
   const [list, setList] = React.useState<DrawingSummary[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
+  // "From chats": only drawings a chat made. Offered once at least one exists.
+  const [fromChats, setFromChats] = React.useState(false)
+  const anyFromChats = !!list?.some(d => d.sessionId)
+  const shown = fromChats && anyFromChats ? (list ?? []).filter(d => d.sessionId) : list ?? []
 
   React.useEffect(() => {
     let live = true
@@ -107,9 +112,12 @@ function DrawHome({ workspaceId }: { workspaceId: string }) {
     <div className="flex h-full flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-gutter">
         <h1 className="truncate text-label-lg font-semibold">{t('sidebar.draw')}</h1>
-        <Button type="button" variant="secondary" onClick={create} disabled={busy}>
-          <Glyph name="plus" className="size-4" /> {t('draw.home.new')}
-        </Button>
+        <div className="flex items-center gap-2">
+          {anyFromChats && <FromChatsFilter pressed={fromChats} onPressedChange={setFromChats} />}
+          <Button type="button" variant="secondary" onClick={create} disabled={busy}>
+            <Glyph name="plus" className="size-4" /> {t('draw.home.new')}
+          </Button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error ? (
@@ -122,7 +130,7 @@ function DrawHome({ workspaceId }: { workspaceId: string }) {
           </EntityListEmptyScreen>
         ) : (
           <ul className="mx-auto grid w-full max-w-[1440px] grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4 px-gutter pb-8 pt-1">
-            {(list ?? []).map(d => (
+            {shown.map(d => (
               <li key={d.slug} className="flex flex-col rounded-lg bg-raised p-4 shadow-elev-1">
                 <h2 className="truncate text-label-lg font-semibold">
                   <a
@@ -134,6 +142,7 @@ function DrawHome({ workspaceId }: { workspaceId: string }) {
                   </a>
                 </h2>
                 <p className="mt-1 text-caption text-secondary">{t('draw.home.pages', { count: d.pages })} · {t('draw.home.layers', { count: d.layers })}</p>
+                {d.sessionId && <FromSessionLink sessionId={d.sessionId} className="mt-1 self-start" />}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-caption text-tertiary">{t('draw.home.edited', { when: when(d.updatedAt) })}</span>
                   <div className="flex gap-1">
