@@ -121,7 +121,7 @@ export function FitnessPanel({ className, data }: { className: string; data: Fit
           <svg role="img" aria-label={t('home.fitness.weekLabel', { days: weekSummary })} viewBox={`0 0 ${WEEK * 20} 44`} className="h-11 w-full" preserveAspectRatio="none">
             {week.map((w, i) => {
               const h = w.steps == null ? 2 : Math.max(2, Math.round((w.steps / max) * 40))
-              return <rect key={w.date} x={i * 20 + 3} y={44 - h} width={14} height={h} rx={2} className={w.date === day.date ? 'fill-[var(--accent-solid)]' : 'fill-[color-mix(in_oklab,var(--foreground)_28%,transparent)]'} />
+              return <rect key={w.date} x={i * 20 + 3} y={44 - h} width={14} height={h} rx={2} className={w.date === day.date ? 'fill-[var(--accent-solid)]' : 'fill-[var(--border-control)]'} />
             })}
           </svg>
           <figcaption className="flex justify-between text-label-sm text-secondary" aria-hidden>

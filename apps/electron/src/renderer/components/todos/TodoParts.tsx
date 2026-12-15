@@ -14,7 +14,7 @@ import type { Todo, TodoList, TodoPriority } from '@smith/shared/todos/types'
 import { cn } from '@/lib/utils'
 import { todayKey, useTodos } from './useTodos'
 
-const field = 'h-9 rounded-lg border border-subtle bg-background px-2.5 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus'
+const field = 'h-9 rounded-lg border border-control bg-background px-2.5 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus'
 const smallButton = 'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50'
 const chip = 'inline-flex h-6 items-center gap-1 rounded-full px-2 text-label-sm'
 
@@ -67,7 +67,7 @@ function Tick({ checked, onChange, labelledBy, priority }: { checked: boolean; o
           'peer size-5 cursor-pointer appearance-none rounded-full border-[1.5px] bg-background outline-none transition-colors duration-150',
           'focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
           'checked:border-accent-solid checked:bg-accent-solid',
-          priority === 1 ? 'border-destructive' : 'border-[color-mix(in_oklab,var(--foreground)_40%,transparent)] hover:border-foreground',
+          priority === 1 ? 'border-destructive' : 'border-control hover:border-foreground',
         )}
       />
       <Glyph name="check" aria-hidden className="pointer-events-none absolute size-3 text-on-accent opacity-0 transition-opacity duration-150 peer-checked:opacity-100" />
@@ -272,10 +272,12 @@ export function AddTodoForm({ lists, defaultList, compact = false, onAdded }: { 
 
   if (compact) {
     return (
-      <form onSubmit={submit} className="flex items-center gap-2">
-        <label htmlFor={ids.title} className="sr-only">{t('todos.newTask')}</label>
+      <form onSubmit={submit} className="flex flex-col gap-1">
+        <label htmlFor={ids.title} className="text-label font-semibold text-foreground">{t('todos.newTask')}</label>
+        <div className="flex items-center gap-2">
         <input id={ids.title} value={title} onChange={e => setTitle(e.target.value)} placeholder={t('todos.newTaskPlaceholder')} autoComplete="off" className={cn(field, 'flex-1 rounded-full px-3.5 placeholder:text-secondary')} />
         <button type="submit" disabled={busy || !title.trim()} className={cn(smallButton, 'h-9 bg-accent-solid text-on-accent')}>{t('todos.add')}</button>
+        </div>
       </form>
     )
   }
@@ -283,7 +285,7 @@ export function AddTodoForm({ lists, defaultList, compact = false, onAdded }: { 
   const presetChip = (value: DuePreset, label: string) => (
     <label className={cn(
       'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-label transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus',
-      preset === value ? 'border-transparent bg-foreground text-background' : 'border-subtle text-foreground hover:bg-foreground/5',
+      preset === value ? 'border-transparent bg-foreground text-background' : 'border-control text-foreground hover:bg-foreground/5',
     )}>
       <input type="radio" name={ids.when} value={value} checked={preset === value} onChange={() => setPreset(value)} className="sr-only" />
       {label}
@@ -291,17 +293,17 @@ export function AddTodoForm({ lists, defaultList, compact = false, onAdded }: { 
   )
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl border border-subtle bg-background p-3 shadow-elev-1 focus-within:border-[color-mix(in_oklab,var(--foreground)_30%,transparent)]">
+    <form onSubmit={submit} className="flex flex-col gap-2 rounded-2xl border border-subtle bg-background p-3 shadow-elev-1 focus-within:border-[color-mix(in_oklab,var(--foreground)_30%,transparent)]">
+      <label htmlFor={ids.title} className="px-1 text-label font-semibold text-foreground">{t('todos.newTask')}</label>
       <div className="flex items-center gap-2.5 px-1">
         <Glyph name="plus" aria-hidden className="size-4 text-secondary" />
-        <label htmlFor={ids.title} className="sr-only">{t('todos.newTask')}</label>
         <input
           id={ids.title}
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder={t('todos.newTaskPlaceholder')}
           autoComplete="off"
-          className="h-9 min-w-0 flex-1 bg-transparent text-copy-lg text-foreground placeholder:text-secondary outline-none"
+          className="h-9 min-w-0 flex-1 rounded-t-md border-b border-control bg-transparent text-copy-lg text-foreground placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2 px-1">

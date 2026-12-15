@@ -88,11 +88,13 @@ export function HomeBackdrop({ background, dim }: { background: HomeBackground |
           style={{ opacity: loaded ? 1 : 0 }}
         />
       )}
-      {/* The dim setting, plus a floor at the top so the greeting stays readable on any picture */}
+      {/* The dim setting, plus a floor behind the date and greeting. The floor holds at 62% until just
+          past the greeting (it sits 8vh down and is at most ~190px tall), so white text there stays
+          above 4.5:1 even on a pure white picture with the dim at zero. Only then does it fade out. */}
       <div className="absolute inset-0" style={{ background: `rgb(10 14 12 / ${dim / 100})` }} />
       <div
-        className="absolute inset-x-0 top-0 h-72"
-        style={{ background: 'linear-gradient(180deg, rgb(10 14 12 / 0.5) 0%, rgb(10 14 12 / 0) 100%)' }}
+        className="absolute inset-x-0 top-0 h-[calc(8vh+380px)]"
+        style={{ background: 'linear-gradient(180deg, rgb(10 14 12 / 0.62) 0, rgb(10 14 12 / 0.62) calc(8vh + 200px), rgb(10 14 12 / 0) 100%)' }}
       />
     </div>
   )

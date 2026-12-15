@@ -47,7 +47,7 @@ export function HomePage() {
           {/* eslint-disable-next-line smith-styles/no-raw-palette-colors */}
           <header className={cn(onPicture ? 'text-white' : 'text-foreground')}>
             {/* eslint-disable-next-line smith-styles/no-raw-palette-colors */}
-            <p className={cn('text-label', onPicture ? 'text-white/90' : 'text-secondary')}>
+            <p className={cn('text-label', onPicture ? 'text-white' : 'text-secondary')}>
               {new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(date)}
             </p>
             <h1 className="mt-1 font-serif text-[clamp(2.5rem,5vw,4rem)] leading-none tracking-[-0.01em]">
@@ -127,7 +127,7 @@ function Composer({ className }: { className: string }) {
         onChange={e => setText(e.target.value)}
         placeholder={t('home.ask.placeholder')}
         autoComplete="off"
-        className="h-11 rounded-lg bg-transparent px-1.5 text-title text-foreground placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="h-11 rounded-t-lg border-b border-control bg-transparent px-1.5 text-title text-foreground placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       />
       <div className="flex flex-wrap items-center gap-2">
         {modules.writing && (

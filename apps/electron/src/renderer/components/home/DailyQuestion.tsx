@@ -26,7 +26,7 @@ const STUB = 104
 
 const pill = 'inline-flex min-h-9 items-center rounded-full px-3.5 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60'
 const primary = cn(pill, 'bg-accent-solid text-on-accent')
-const choice = cn(pill, 'border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/60 text-foreground hover:bg-background')
+const choice = cn(pill, 'border border-control bg-background/60 text-foreground hover:bg-background')
 const quiet = 'rounded-sm text-label font-medium text-secondary underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-focus'
 
 /** Whether the check-in is open; it starts as a small tag so Home opens calm. */
@@ -242,7 +242,7 @@ function CheckInInner() {
           onChange={e => setLesson(e.target.value)}
           rows={2}
           maxLength={240}
-          className="resize-none rounded-lg border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/70 px-3 py-2 text-copy text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="resize-none rounded-lg border border-control bg-background/70 px-3 py-2 text-copy text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {question.moment.projectId ? (
@@ -292,7 +292,7 @@ function CheckInInner() {
             autoFocus
             autoComplete="off"
             placeholder={t('home.checkIn.placeholder')}
-            className="h-10 min-w-0 flex-1 rounded-full border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/70 px-4 text-copy text-foreground placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="h-10 min-w-0 flex-1 rounded-full border border-control bg-background/70 px-4 text-copy text-foreground placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
           <button type="submit" className={primary} disabled={busy !== null || !answer.trim()}>{t('home.question.send')}</button>
         </form>

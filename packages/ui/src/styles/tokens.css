@@ -76,6 +76,8 @@
   --border-subtle: color-mix(in srgb, var(--fg-base) 7%, transparent);
   --border: color-mix(in srgb, var(--fg-base) 10%, transparent);
   --border-strong: color-mix(in srgb, var(--fg-base) 16%, transparent);
+  /* Edges of things you type in or tick: 55% keeps them at 3:1 or better on every surface (WCAG 1.4.11) */
+  --border-control: color-mix(in srgb, var(--fg-base) 55%, transparent);
   --accent-tint: color-mix(in srgb, var(--accent-raw) 10%, transparent);
   --accent-tint-strong: color-mix(in srgb, var(--accent-raw) 20%, transparent);
   --info-tint: color-mix(in srgb, var(--info-raw) 10%, transparent);
@@ -214,6 +216,8 @@
   --border-subtle: color-mix(in srgb, var(--fg-base) 7%, transparent);
   --border: color-mix(in srgb, var(--fg-base) 10%, transparent);
   --border-strong: color-mix(in srgb, var(--fg-base) 16%, transparent);
+  /* Edges of things you type in or tick: 55% keeps them at 3:1 or better on every surface (WCAG 1.4.11) */
+  --border-control: color-mix(in srgb, var(--fg-base) 55%, transparent);
   --accent-tint: color-mix(in srgb, var(--accent-raw) 14%, transparent);
   --accent-tint-strong: color-mix(in srgb, var(--accent-raw) 26%, transparent);
   --info-tint: color-mix(in srgb, var(--info-raw) 14%, transparent);
@@ -375,6 +379,8 @@
   --border-color-subtle: var(--border-subtle);
   --border-color-default: var(--border);
   --border-color-strong: var(--border-strong);
+  --border-color-control: var(--border-control);
+  --color-control: var(--border-control);
   --border-color-control: var(--border-control);
   --color-focus: var(--focus-ring);
 

@@ -16,6 +16,7 @@ import { HOME_DIM_MAX, HOME_DIM_MIN } from '@smith/shared/home/types'
 import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { Button } from '@/components/ui/button'
 import { routes } from '@/lib/navigate'
+import { cn } from '@/lib/utils'
 import type { DetailsPageMeta } from '@/lib/navigation-registry'
 import {
   SettingsCard,
@@ -190,7 +191,16 @@ export default function HomeSettingsPage() {
                     onPointerUp={commitDim}
                     onKeyUp={commitDim}
                     onBlur={commitDim}
-                    className="h-6 flex-1 accent-[var(--accent-solid)]"
+                    className={cn(
+                      // Drawn by hand: the browser's own track is a pale grey that falls to about 1.1:1 on a light card.
+                      // The track takes the control edge colour (3:1 or better) and the thumb the accent (6:1 or better).
+                      'h-6 flex-1 cursor-pointer appearance-none bg-transparent outline-none',
+                      '[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[var(--border-control)]',
+                      '[&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-accent-solid',
+                      '[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[var(--border-control)]',
+                      '[&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-accent-solid',
+                      'focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-focus focus-visible:[&::-webkit-slider-thumb]:ring-offset-1',
+                    )}
                   />
                   <span className="w-10 text-right text-label tabular-nums text-secondary">{dim ?? bg.dim}%</span>
                 </div>
