@@ -35,13 +35,9 @@ function latest<K extends keyof FitnessDay>(days: FitnessDay[], key: K): { value
   return null
 }
 
-export function FitnessPanel({ className }: { className: string }) {
-  const { t, i18n } = useTranslation()
-  const { navigate } = useNavigation()
+/** The Shortcut's days, reloaded when the window gets focus (a new night's file may have synced). */
+export function useFitness(): FitnessData | null {
   const [data, setData] = React.useState<FitnessData | null>(null)
-  const headingId = React.useId()
-  const locale = i18n.resolvedLanguage
-
   React.useEffect(() => {
     let live = true
     const load = () => window.electronAPI.getFitness().then(d => { if (live) setData(d) }).catch(() => {})
@@ -49,6 +45,14 @@ export function FitnessPanel({ className }: { className: string }) {
     window.addEventListener('focus', load)
     return () => { live = false; window.removeEventListener('focus', load) }
   }, [])
+  return data
+}
+
+export function FitnessPanel({ className, data }: { className: string; data: FitnessData | null }) {
+  const { t, i18n } = useTranslation()
+  const { navigate } = useNavigation()
+  const headingId = React.useId()
+  const locale = i18n.resolvedLanguage
 
   if (!data) return null
   const settingsLink = (

@@ -1,7 +1,8 @@
 /**
- * Home: the welcome screen Smith opens on. A greeting, a box to start a chat, what needs the
- * person's attention, today's numbers and recent work, over a background picture
- * (Settings › Home). Full width, like Draw.
+ * Home: the welcome screen Smith opens on. Kept a starting point rather than a dashboard: a
+ * greeting, the day's check-in when there is one, a box to start a chat, one line of what's going
+ * on (each piece opens its detail on request), and the last few things to pick up again, over a
+ * background picture (Settings › Home). Full width, like Draw.
  */
 
 import * as React from 'react'
@@ -14,12 +15,11 @@ import { routes } from '@/lib/navigate'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { useAppShellContext } from '@/context/AppShellContext'
 import { useSmithModules } from '@/hooks/useSmithModules'
-import { useInView } from '@/hooks/useInView'
-import { PreviewWell } from '@/components/ui/preview-well'
 import { HomeBackdrop, useHomeBackground } from './HomeBackground'
 import { CheckIn } from './DailyQuestion'
 import { TasksPanel } from './TasksPanel'
-import { FitnessPanel } from './FitnessPanel'
+import { FitnessPanel, useFitness } from './FitnessPanel'
+import { todayKey, useTodos } from '@/components/todos/useTodos'
 import { agoParts, dayPart, type AttentionKind } from './home-attention'
 import { useHomeData, useMinuteClock, type AttentionRow, type RecentItem } from './useHomeData'
 
@@ -42,7 +42,7 @@ export function HomePage() {
     <div className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
       <HomeBackdrop background={bg.background} dim={bg.settings?.background.dim ?? 35} />
       <div className="relative h-full overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-6 pb-8 pt-12 sm:px-10">
+        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col gap-5 px-6 pb-8 pt-[8vh] sm:px-10">
           {/* White on a picture: it sits on the backdrop's dark floor, not on a theme surface */}
           {/* eslint-disable-next-line smith-styles/no-raw-palette-colors */}
           <header className={cn(onPicture ? 'text-white' : 'text-foreground')}>
@@ -59,17 +59,13 @@ export function HomePage() {
 
           <Composer className={panel} />
 
+          <Glance className={panel} data={data} now={now} />
 
-          <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))]">
-            <AttentionPanel className={panel} rows={data.attention} now={now} />
-            <TasksPanel className={panel} />
-            <TodayPanel className={panel} data={data} locale={locale} now={now} />
-            <FitnessPanel className={panel} />
+          <ContinueList className={panel} items={data.recent} now={now} />
+
+          <div className="mt-auto">
+            <BackgroundFooter state={bg} />
           </div>
-
-          <RecentPanel className={panel} items={data.recent} now={now} />
-
-          <BackgroundFooter state={bg} />
         </div>
       </div>
     </div>
@@ -221,146 +217,132 @@ function AttentionPanel({ className, rows, now }: { className: string; rows: Att
   )
 }
 
-function TodayPanel({ className, data, locale, now }: { className: string; data: ReturnType<typeof useHomeData>; locale?: string; now: number }) {
-  const { t } = useTranslation()
+type GlanceKey = 'attention' | 'tasks' | 'fitness'
+
+/**
+ * One quiet line of what's going on: what needs you, tasks due, yesterday's steps, unread Feed.
+ * Each piece opens its detail right below (or goes to its view), one at a time, so Home stays a
+ * starting point rather than a dashboard. Pieces with nothing to say are left out.
+ */
+function Glance({ className, data, now }: { className: string; data: ReturnType<typeof useHomeData>; now: number }) {
+  const { t, i18n } = useTranslation()
   const { navigate } = useNavigation()
-  const headingId = React.useId()
+  const { state: todoState, todos } = useTodos()
+  const fitness = useFitness()
+  const [open, setOpen] = React.useState<GlanceKey | null>(null)
+  const detailId = React.useId()
+  const locale = i18n.resolvedLanguage
 
-  const nextLabel = React.useMemo(() => {
-    if (!data.nextAutomation) return null
-    const at = data.nextAutomation.at
-    const sameDay = new Date(now).toDateString() === at.toDateString()
-    const fmt = new Intl.DateTimeFormat(locale, sameDay ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-    return fmt.format(at)
-  }, [data.nextAutomation, locale, now])
+  const today = todayKey(new Date(now))
+  const due = todos.filter(x => !x.completed && x.due && x.due.date <= today).length
+  const openTasks = todos.filter(x => !x.completed).length
+  const lastDay = fitness?.days[fitness.days.length - 1]
 
-  const tiles: { key: string; value: string; label: string; go: () => void }[] = []
-  if (data.feedUnread != null) {
-    tiles.push({ key: 'feed', value: String(data.feedUnread), label: t('home.today.feed'), go: () => navigate(routes.view.feed()) })
+  type Item = { key: string; label: string; expands?: GlanceKey; go?: () => void }
+  const items: Item[] = []
+  items.push({
+    key: 'attention',
+    label: data.attention.length ? t('home.glance.attention', { count: data.attention.length }) : t('home.glance.attentionNone'),
+    ...(data.attention.length ? { expands: 'attention' as const } : {}),
+  })
+  if (todoState) {
+    items.push({
+      key: 'tasks',
+      label: due ? t('home.glance.tasksDue', { count: due }) : openTasks ? t('home.glance.tasksOpen', { count: openTasks }) : t('home.glance.tasksNone'),
+      expands: 'tasks',
+    })
   }
-  if (data.wordsToday != null) {
-    tiles.push({ key: 'words', value: data.wordsToday.toLocaleString(locale), label: t('home.today.words'), go: () => navigate(routes.view.writing()) })
+  // Steps only while they're fresh: today's file, or last night's
+  const yesterday = todayKey(new Date(now - 86_400_000))
+  if (lastDay?.steps !== undefined && (lastDay.date === today || lastDay.date === yesterday)) {
+    const steps = lastDay.steps.toLocaleString(locale)
+    items.push({ key: 'fitness', label: lastDay.date === today ? t('home.glance.stepsToday', { steps }) : t('home.glance.steps', { steps }), expands: 'fitness' })
   }
-  if (data.nextAutomation && nextLabel) {
-    tiles.push({ key: 'next', value: nextLabel, label: t('home.today.next', { name: data.nextAutomation.name }), go: () => navigate(routes.view.automations()) })
+  if (data.feedUnread) {
+    items.push({ key: 'feed', label: t('home.glance.feed', { count: data.feedUnread }), go: () => navigate(routes.view.feed()) })
   }
-  if (tiles.length === 0) return null
+
+  const chip = 'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-label text-foreground outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-focus'
 
   return (
-    <section aria-labelledby={headingId} className={cn(className, 'px-5 pb-5 pt-4')}>
-      <h2 id={headingId} className="text-label-lg font-semibold text-foreground">{t('home.today.title')}</h2>
-      <ul className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))]">
-        {tiles.map(tile => (
-          <li key={tile.key}>
-            <button
-              type="button"
-              onClick={tile.go}
-              className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl bg-foreground/[0.04] p-3 text-left outline-none transition-colors hover:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <span className="font-serif text-[2rem] leading-tight text-foreground">{tile.value}</span>
-              <span className="text-label text-secondary">{tile.label}</span>
-            </button>
+    <section aria-label={t('home.glance.label')} className={cn(className, 'flex flex-col px-3 py-2')}>
+      <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
+        {items.map((item, i) => (
+          <li key={item.key} className="flex items-center">
+            {i > 0 && <span aria-hidden className="mx-1 text-secondary">·</span>}
+            {item.expands ? (
+              <button
+                type="button"
+                className={cn(chip, open === item.expands && 'bg-foreground/[0.06]')}
+                aria-expanded={open === item.expands}
+                aria-controls={detailId}
+                onClick={() => setOpen(cur => (cur === item.expands ? null : item.expands!))}
+              >
+                {item.label}
+                <Glyph name="chevron-down" className={cn('size-3 text-secondary transition-transform', open === item.expands && 'rotate-180')} />
+              </button>
+            ) : item.go ? (
+              <button type="button" className={chip} onClick={item.go}>{item.label}</button>
+            ) : (
+              <span className="px-3 text-label text-secondary">{item.label}</span>
+            )}
           </li>
         ))}
       </ul>
-    </section>
-  )
-}
-
-function RecentPanel({ className, items, now }: { className: string; items: RecentItem[]; now: number }) {
-  const { t } = useTranslation()
-  const { navigate } = useNavigation()
-  const headingId = React.useId()
-
-  return (
-    <section aria-labelledby={headingId} className={cn(className, 'px-5 pb-5 pt-4')}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id={headingId} className="text-label-lg font-semibold text-foreground">{t('home.recent.title')}</h2>
-        <a
-          href={`#${routes.view.allSessions()}`}
-          onClick={e => { e.preventDefault(); navigate(routes.view.allSessions()) }}
-          className="rounded-sm text-label font-medium text-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          {t('sidebar.allSessions')}
-        </a>
+      <div id={detailId}>
+        {open === 'attention' && <AttentionPanel className="px-2 pb-1" rows={data.attention} now={now} />}
+        {open === 'tasks' && <TasksPanel className="px-2 pb-1" />}
+        {open === 'fitness' && <FitnessPanel className="px-2 pb-1" data={fitness} />}
       </div>
-      {items.length === 0 ? (
-        <p className="mt-2 text-label text-secondary">{t('home.recent.empty')}</p>
-      ) : (
-        <ul className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))]">
-          {items.map(item => <RecentCard key={`${item.kind}:${item.id}`} item={item} now={now} />)}
-        </ul>
-      )}
     </section>
   )
 }
 
 const RECENT_MARK: Record<RecentItem['kind'], React.ReactNode> = {
-  chat: <Glyph name="chat" size={16} />,
-  draft: <Glyph name="pen" size={16} />,
-  drawing: <Glyph name="pen-nib" size={16} />,
+  chat: <Glyph name="chat" className="size-4" />,
+  draft: <Glyph name="pen" className="size-4" />,
+  drawing: <Glyph name="pen-nib" className="size-4" />,
   page: <PanelsTopLeft className="size-4" strokeWidth={1.75} />,
 }
 
-function RecentCard({ item, now }: { item: RecentItem; now: number }) {
+const CONTINUE_COUNT = 3
+
+/** Pick up where you left off: the last few things you worked on, as plain links. */
+function ContinueList({ className, items, now }: { className: string; items: RecentItem[]; now: number }) {
   const { t } = useTranslation()
   const { navigate } = useNavigation()
-  const { activeWorkspaceId } = useAppShellContext()
   const ago = useAgo(now)
-  const [wellRef, inView] = useInView<HTMLDivElement>()
-  const [src, setSrc] = React.useState<string | null>(null)
+  const headingId = React.useId()
+  if (items.length === 0) return null
 
-  React.useEffect(() => {
-    if (!inView || !activeWorkspaceId) return
-    let live = true
-    if (item.kind === 'drawing') {
-      window.electronAPI.getDrawingThumbnail(activeWorkspaceId, item.id)
-        .then(th => { if (live) setSrc(th.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(th.svg)}` : null) })
-        .catch(() => {})
-    } else if (item.kind === 'page') {
-      window.electronAPI.getPageThumbnail(activeWorkspaceId, item.id)
-        .then(th => { if (live) setSrc(th?.dataUrl ?? null) })
-        .catch(() => {})
-    }
-    return () => { live = false }
-  }, [inView, activeWorkspaceId, item.kind, item.id, item.at])
-
-  const route =
+  const routeOf = (item: RecentItem) =>
     item.kind === 'chat' ? routes.view.allSessions(item.id)
     : item.kind === 'draft' ? routes.view.writing('drafts', { type: 'draft', path: item.id })
     : item.kind === 'drawing' ? routes.view.draw({ type: 'drawing', slug: item.id })
     : routes.view.pages(item.id)
 
-  const meta = item.kind === 'draft' && item.words != null
-    ? t('home.recent.words', { count: item.words })
-    : ago(item.at)
-
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-xl bg-background shadow-elev-1 transition-[translate,box-shadow] duration-fast ease-out hover:translate-y-[calc(-2px*var(--motion-scale))] hover:shadow-elev-2">
-      {item.kind === 'draft' && item.excerpt ? (
-        <div aria-hidden className="relative aspect-[16/10] w-full overflow-hidden border-b border-subtle bg-sunken p-3">
-          <p className="line-clamp-5 font-serif text-[0.8rem] leading-snug text-secondary">{item.excerpt}</p>
-        </div>
-      ) : (
-        <PreviewWell
-          wellRef={wellRef}
-          src={src}
-          fit={item.kind === 'drawing' ? 'contain' : 'cover'}
-          tint="var(--accent-tint)"
-          mark={RECENT_MARK[item.kind]}
-        />
-      )}
-      <div className="flex min-w-0 flex-col px-3 pb-3 pt-2.5">
-        <a
-          href={`#${route}`}
-          onClick={e => { e.preventDefault(); navigate(route) }}
-          className="truncate rounded-sm text-label-lg font-semibold text-foreground outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-focus"
-        >
-          {item.title || t('home.untitled')}
-        </a>
-        <span className="mt-0.5 truncate text-label text-secondary">{t(`home.recent.kind.${item.kind}`)} · {meta}</span>
-      </div>
-    </li>
+    <section aria-labelledby={headingId} className={cn(className, 'px-5 pb-3 pt-4')}>
+      <h2 id={headingId} className="text-label font-semibold text-secondary">{t('home.continue.title')}</h2>
+      <ul className="mt-1">
+        {items.slice(0, CONTINUE_COUNT).map(item => {
+          const route = routeOf(item)
+          return (
+            <li key={`${item.kind}:${item.id}`}>
+              <a
+                href={`#${route}`}
+                onClick={e => { e.preventDefault(); navigate(route) }}
+                className="-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <span aria-hidden className="text-secondary">{RECENT_MARK[item.kind]}</span>
+                <span className="min-w-0 flex-1 truncate text-copy text-foreground">{item.title || t('home.untitled')}</span>
+                <span className="shrink-0 text-label text-secondary">{t(`home.recent.kind.${item.kind}`)} · {ago(item.at)}</span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
