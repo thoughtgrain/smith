@@ -163,3 +163,26 @@ export {
   type UnpublishResult,
   type DeletePageOutcome,
 } from './publisher.ts';
+
+// Smith data for pages (approved reads of chats, drafts, drawings, feed, projects)
+export {
+  PAGE_SMITH_DATASETS,
+  PAGE_SMITH_PROJECT_DATASETS,
+  PAGE_SMITH_DEFAULT_LIMIT,
+  PAGE_SMITH_MAX_LIMIT,
+  PAGE_SMITH_EXCERPT_CHARS,
+  effectiveSmithQuery,
+  smithInvocationMismatch,
+} from './smith-data.ts';
+export type {
+  PageSmithDataset,
+  PageSmithQuery,
+  PageSmithChat,
+  PageSmithTranscript,
+  PageSmithDraft,
+  PageSmithDrawing,
+  PageSmithFeedItem,
+  PageSmithProject,
+  PageSmithListResult,
+  PageSmithOpenTarget,
+} from './smith-data.ts';

@@ -21,20 +21,26 @@
  *     data          { snapshot }                              live pages only
  *     action-result { result: PageActionResult }              response to 'action'
  *     grants        { grants: PageGrantSummary[] }            reply to 'grant-request' + on grant changes
+ *     smith-changed { dataset }                               Smith data the page may read changed
+ *                                                             (sent only for its usable smith grants)
  *
  *   page → host
  *     ready         {}                                        request (re-)init
  *     action        { requestId, nonce, grantId, invocation } execute a granted action
  *     action-cancel { requestId, nonce }                      abort an in-flight action
  *     open-url      { nonce, url }                            open http(s) link externally
+ *     open-item     { nonce, target: {type, id} }             show a chat, draft, drawing,
+ *                                                             feed item or project in Smith
  *     grant-request { nonce, requests: [{key, description?, action}] }
  *                                                             ask the user to approve source
  *                                                             actions (host shows a dialog)
  *
- * Descriptors come in three kinds (see PageActionDescriptor): `api`, `mcp`, and
- * `script`. A `script` descriptor runs a workspace-relative script on the HOST
- * — its invocation is a bare trigger (script/runtime/args live in the grant,
- * never in the page message) and it always counts as mutating.
+ * Descriptors come in four kinds (see PageActionDescriptor): `api`, `mcp`,
+ * `script` and `smith`. A `script` descriptor runs a workspace-relative script on
+ * the HOST — its invocation is a bare trigger (script/runtime/args live in the
+ * grant, never in the page message) and it always counts as mutating. A `smith`
+ * descriptor reads Smith's own data (chats, transcripts, drafts, drawings, feed,
+ * projects); it can't change anything, so it never needs a click.
  *
  * This module is deliberately pure (no React/DOM) so validation is unit-testable.
  */
@@ -49,6 +55,12 @@ import type {
   PageKind,
 } from '@craft-agent/shared/pages/types'
 import { hasPathTraversal } from '@craft-agent/shared/pages/types'
+import {
+  PAGE_SMITH_DATASETS,
+  PAGE_SMITH_PROJECT_DATASETS,
+  type PageSmithDataset,
+  type PageSmithOpenTarget,
+} from '@craft-agent/shared/pages/smith-data'
 
 export const PAGE_BRIDGE_PROTOCOL = 'craft-pages/v1'
 
@@ -83,6 +95,7 @@ export type PageBridgeIncoming =
   | { type: 'action'; requestId: string; nonce: string; grantId: string; invocation: PageActionInvocation }
   | { type: 'action-cancel'; requestId: string; nonce: string }
   | { type: 'open-url'; nonce: string; url: string }
+  | { type: 'open-item'; nonce: string; target: PageSmithOpenTarget }
   | { type: 'grant-request'; nonce: string; requests: PageGrantRequestEntry[] }
 
 /**
@@ -138,6 +151,9 @@ export function descriptorEquals(a: PageActionDescriptor, b: PageActionDescripto
   }
   if (a.kind === 'mcp' && b.kind === 'mcp') {
     return a.sourceSlug === b.sourceSlug && a.toolName === b.toolName
+  }
+  if (a.kind === 'smith' && b.kind === 'smith') {
+    return a.dataset === b.dataset && (a.projectId ?? null) === (b.projectId ?? null)
   }
   if (a.kind === 'script' && b.kind === 'script') {
     return (
@@ -208,7 +224,34 @@ function parseInvocation(value: unknown): PageActionInvocation | null {
     // script/runtime/args, so there is deliberately no payload to validate.
     return { kind: 'script' }
   }
+  if (value.kind === 'smith') {
+    if (!isSmithDataset(value.dataset)) return null
+    if (value.op !== 'list' && value.op !== 'get') return null
+    // Draft ids are library paths, so ids get the path bound, not the id one
+    if (value.id !== undefined && !isBoundedString(value.id, MAX_PATH_CHARS)) return null
+    if (value.query !== undefined && (!isPlainObject(value.query) || !withinDepth(value.query, 2))) return null
+    return {
+      kind: 'smith',
+      dataset: value.dataset,
+      op: value.op,
+      ...(value.id !== undefined ? { id: value.id as string } : {}),
+      ...(value.query !== undefined ? { query: value.query as Record<string, unknown> } : {}),
+    }
+  }
   return null
+}
+
+function isSmithDataset(value: unknown): value is PageSmithDataset {
+  return typeof value === 'string' && (PAGE_SMITH_DATASETS as readonly string[]).includes(value)
+}
+
+const OPEN_ITEM_TYPES = ['chat', 'draft', 'drawing', 'feed', 'project'] as const
+
+function parseOpenTarget(value: unknown): PageSmithOpenTarget | null {
+  if (!isPlainObject(value)) return null
+  if (!(OPEN_ITEM_TYPES as readonly unknown[]).includes(value.type)) return null
+  if (!isBoundedString(value.id, MAX_PATH_CHARS)) return null
+  return { type: value.type as PageSmithOpenTarget['type'], id: value.id }
 }
 
 /** Validate an untrusted grant descriptor (what a page may ASK for). */
@@ -242,6 +285,18 @@ function parseDescriptor(value: unknown): PageActionDescriptor | null {
       script,
       ...(runtime !== undefined ? { runtime } : {}),
       ...(args !== undefined ? { args } : {}),
+    }
+  }
+  if (value.kind === 'smith') {
+    if (!isSmithDataset(value.dataset)) return null
+    if (value.projectId !== undefined) {
+      if (!isBoundedString(value.projectId, MAX_ID_CHARS)) return null
+      if (!PAGE_SMITH_PROJECT_DATASETS.includes(value.dataset)) return null
+    }
+    return {
+      kind: 'smith',
+      dataset: value.dataset,
+      ...(value.projectId !== undefined ? { projectId: value.projectId as string } : {}),
     }
   }
   return null
@@ -335,6 +390,12 @@ export function parsePageBridgeMessage(data: unknown): PageBridgeIncoming | null
       if (!isBoundedString(data.url, MAX_URL_CHARS)) return null
       return { type: 'open-url', nonce: data.nonce, url: data.url }
     }
+    case 'open-item': {
+      if (!isBoundedString(data.nonce, MAX_ID_CHARS)) return null
+      const target = parseOpenTarget(data.target)
+      if (!target) return null
+      return { type: 'open-item', nonce: data.nonce, target }
+    }
     case 'grant-request': {
       if (!isBoundedString(data.nonce, MAX_ID_CHARS)) return null
       const requests = parseGrantRequestEntries(data.requests)
@@ -363,6 +424,8 @@ export function isMutatingInvocation(invocation: PageActionInvocation): boolean 
   // may well mutate ("create issue"). Everything not provably read-only
   // requires a real click, so a page can never fire it from a timer or on load.
   if (invocation.kind === 'api') return invocation.method !== 'GET'
+  // Smith data reads can't change anything, so a view may load them on open
+  if (invocation.kind === 'smith') return false
   return true
 }
 
@@ -389,6 +452,14 @@ export function buildPageGrantsMessage(grants: PageGrantSummary[]): Record<strin
     protocol: PAGE_BRIDGE_PROTOCOL,
     type: 'grants',
     payload: { grants },
+  }
+}
+
+export function buildPageSmithChangedMessage(dataset: PageSmithDataset): Record<string, unknown> {
+  return {
+    protocol: PAGE_BRIDGE_PROTOCOL,
+    type: 'smith-changed',
+    payload: { dataset },
   }
 }
 

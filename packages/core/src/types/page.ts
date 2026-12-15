@@ -140,7 +140,44 @@ export type PageActionDescriptor =
        * approves an exact command, not a family of them.
        */
       args?: string[];
+    }
+  | {
+      kind: 'smith';
+      /** Which of Smith's own data the page may read. Read-only: no dataset can change anything. */
+      dataset: PageSmithDataset;
+      /**
+       * Narrows chats/transcripts/projects to one project, pinned at approval time. Every read
+       * through this grant is limited to it, whatever the page asks for.
+       */
+      projectId?: string;
     };
+
+/**
+ * Smith data a page can be approved to read. `chats` is titles, status, labels and a short
+ * excerpt; `transcripts` is a chat's full conversation and is its own opt-in approval, so
+ * approving `chats` never exposes what was said.
+ */
+export type PageSmithDataset = 'chats' | 'transcripts' | 'drafts' | 'drawings' | 'feed' | 'projects';
+
+/** Filters a page may add to a Smith data read; they only ever narrow it */
+export interface PageSmithQuery {
+  /** Most items to return (capped by the host) */
+  limit?: number;
+  /** Only items changed at or after this time (epoch ms) */
+  since?: number;
+  /** Case-insensitive text match on titles (and excerpts where there are any) */
+  search?: string;
+  /** Chats: only this project (must equal the grant's project when it has one) */
+  projectId?: string;
+  /** Chats: only chats with this label (descendants included) */
+  labelId?: string;
+  /** Chats: only this status id */
+  status?: string;
+  /** Drafts and feed: only starred items */
+  starred?: boolean;
+  /** Feed: only unread items */
+  unread?: boolean;
+}
 
 /**
  * A user-approved capability persisted in page.json. Mirrors the
@@ -197,6 +234,16 @@ export type PageActionInvocation =
        * grant descriptor, never from the page. There is nothing to carry here.
        */
       kind: 'script';
+    }
+  | {
+      kind: 'smith';
+      /** Must equal the grant's dataset */
+      dataset: PageSmithDataset;
+      /** `list` returns summaries; `get` returns one item in full (by `id`) */
+      op: 'list' | 'get';
+      /** Item id for `get`: a chat id, a draft path, a drawing or feed item slug/id, a project id */
+      id?: string;
+      query?: PageSmithQuery;
     };
 
 /** A page's request to execute a granted source action */

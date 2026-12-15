@@ -7,6 +7,7 @@
  */
 
 import { z } from 'zod';
+import { PAGE_SMITH_DATASETS, PAGE_SMITH_PROJECT_DATASETS, type PageSmithDataset } from './smith-data.ts';
 import { Cron } from 'croner';
 import type { ValidationIssue, ValidationResult } from '../config/validators.ts';
 
@@ -164,6 +165,14 @@ export const PageActionDescriptorSchema = z.discriminatedUnion('kind', [
     runtime: PageScriptRuntimeSchema.optional(),
     args: z.array(z.string()).optional(),
   }),
+  z.object({
+    kind: z.literal('smith'),
+    dataset: z.enum(PAGE_SMITH_DATASETS as unknown as [PageSmithDataset, ...PageSmithDataset[]]),
+    projectId: z.string().min(1).optional(),
+  }).refine(
+    action => !action.projectId || PAGE_SMITH_PROJECT_DATASETS.includes(action.dataset),
+    { message: 'Only chats, transcripts and projects can be narrowed to a project', path: ['projectId'] },
+  ),
 ]);
 
 export const PageActionGrantSchema = z.object({

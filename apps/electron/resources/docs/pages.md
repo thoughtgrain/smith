@@ -153,15 +153,50 @@ keep the page useful with buttons disabled and show what approval would unlock.
 
 What you must know about grants:
 
-- Grants are **user-approved capabilities** persisted in the page config: `{ kind: 'api', sourceSlug, method, pathPattern }` (anchored regex), `{ kind: 'mcp', sourceSlug, toolName }`, or `{ kind: 'script', script, runtime?, args? }` (see below). You cannot mint them with a session tool — the page requests them (`grant-request`) and the user approves them in the host dialog.
+- Grants are **user-approved capabilities** persisted in the page config: `{ kind: 'api', sourceSlug, method, pathPattern }` (anchored regex), `{ kind: 'mcp', sourceSlug, toolName }`, `{ kind: 'script', script, runtime?, args? }` (see below), or `{ kind: 'smith', dataset, projectId? }` (read-only Smith data, see Reading Smith's own data). You cannot mint them with a session tool — the page requests them (`grant-request`) and the user approves them in the host dialog.
 - Grants are bound to the **exact content digest** at approval time and have a hard expiry (30 days). Editing the page's HTML invalidates all grants by design — the page should simply re-request on next open.
 - The user can **remove any approval at any time** (page ⋯ menu → Approved actions, or inline in the Share dialog). Open renders receive an updated `grants` message when that happens, so drive button state from `handleGrants` instead of caching the init-time list.
 - If a granted source **loses authentication**, actions fail fast with an error starting with `source-auth-required` (e.g. `source-auth-required: reconnect "gmail" in the app`). The host shows a reconnect banner above the page. Treat it as retryable: show a "reconnect in the app" hint and let the user simply click again after reconnecting — do not permanently disable the button.
-- Only **api GET** actions may run without a user gesture. Everything else — api non-GET, **every mcp tool** (opaque: it may write), and **every script** — requires a fresh user gesture inside the page (button click): fire the action directly from the click handler, never from a timer or on load. For data that should be visible on open, render from the snapshot and make live calls button-driven.
+- Only **api GET** and **smith** reads may run without a user gesture. Everything else — api non-GET, **every mcp tool** (opaque: it may write), and **every script** — requires a fresh user gesture inside the page (button click): fire the action directly from the click handler, never from a timer or on load. For data that should be visible on open, render from the snapshot and make live calls button-driven.
 - Per-frame caps: 5 requests in flight, 1 mutating at a time, 30/minute. Cancel with `{ type: 'action-cancel', requestId, nonce }`.
 - Published (shared) copies never execute actions — viewers get `public-actions-disabled`.
 
 `get_page` lists existing grants with a `stale` flag (digest mismatch or expired).
+
+## Reading Smith's own data (views)
+
+A page can read the user's own Smith data with a **smith** grant. That's how you build a custom view: a board of drafts, a timeline of chats in one project, a gallery of drawings, an unread feed digest. It's the same grant flow as sources (`grant-request`, then the user approves), but **read-only**: no smith grant can change anything, and smith reads may run on open without a click.
+
+| `dataset` | Each item (all carry `open`) | `get` adds |
+|---|---|---|
+| `chats` | `id, title, status?, labels[], projectId?, createdAt, lastActiveAt?, flagged, archived, opening?` (first message, ≤280 chars) | `lastReply?` (≤280 chars) |
+| `transcripts` | (get only) `id, title, projectId?, messages: [{ role: 'user'\|'assistant', text, at } \| { role: 'tool', tool, at }]` | — |
+| `drafts` | `id` (library path), `title, folder, words, starred, pinned, updatedAt, excerpt?` | `text` (body, front matter removed) |
+| `drawings` | `id` (slug), `name, pages, layers, updatedAt` | `thumbnailSvg` (first page as SVG, or null) |
+| `feed` | `id, title, source, url?, publishedAt?, read, starred, excerpt?` | — |
+| `projects` | `id, name, description?, chats, pages` | — |
+
+- **Ask for the least you need.** `chats` never includes what was said beyond the opening line. `transcripts` is a separate approval for the full conversation (tool calls show by name only); only ask for it when the view really shows conversations, and say why in the request's `description`.
+- **Scope to a project when the view is about one**: `{ kind: 'smith', dataset: 'chats', projectId }` (chats, transcripts and projects only). Every read through it is limited to that project.
+- **List or get:** `invocation: { kind: 'smith', dataset, op: 'list', query? }` returns `{ dataset, items, truncated }`; `op: 'get', id` returns one item in full. Transcripts are get-only (list chats first).
+- **query** only narrows: `limit` (default 50, max 200), `since` (epoch ms), `search` (titles and excerpts), and per dataset `projectId`, `labelId`, `status` (chats), `starred` (drafts, feed), `unread` (feed). Unknown keys are ignored.
+- **Stay current:** while a page holds a usable smith grant, the host sends `{ type: 'smith-changed', payload: { dataset } }` when that data changes (debounced). Re-read on it; don't poll.
+- **Link back:** every item has `open: { type, id }`. Post it from a click to show the item in Smith:
+
+```js
+const VIEW = [{ key: 'drafts', description: 'Show your starred drafts', action: { kind: 'smith', dataset: 'drafts' } }];
+function smithGrant(dataset) { return grants.find(g => g.action.kind === 'smith' && g.action.dataset === dataset); }
+function read(dataset, op, extra) {
+  const g = smithGrant(dataset); if (!g) return;
+  window.parent.postMessage({ protocol: 'craft-pages/v1', type: 'action', requestId: crypto.randomUUID(), nonce,
+    grantId: g.id, invocation: { kind: 'smith', dataset, op, ...extra } }, '*');
+}
+// after init/grants: read('drafts', 'list', { query: { starred: true, limit: 24 } })
+// on { type: 'smith-changed', payload: { dataset: 'drafts' } }: read again
+// on a card click: window.parent.postMessage({ protocol: 'craft-pages/v1', type: 'open-item', nonce, target: item.open }, '*');
+```
+
+- **Sharing:** a published copy can't make any action, smith reads included, so it shows only what the page put in its own data snapshot. Don't copy transcript text into `write_page_data` unless the user asked for it: that's what a shared copy would carry.
 
 ### Running a host script (script grants)
 
@@ -282,4 +317,5 @@ Users publish pages from the page's **Share** button (feature-flagged): password
 - **"Make me a dashboard of X that updates every N minutes"** → `create_page` (kind `live`, content + `refresh` spec) → write the refresh script into the workspace → seed initial data with `write_page_data` so it isn't empty before the first tick.
 - **"Track this number over time"** → page with a series chart; append points with `write_page_data` whenever you learn a new value (idempotent by timestamp).
 - **"Turn this report into something I can share"** → `create_page` (kind `static`, fully inline HTML) → tell the user to use the Share button for a password-protected link.
+- **"Make me a view of my X" (chats, drafts, drawings, feed, projects)** → `create_page` (kind `interactive`) whose script requests a smith grant for exactly that dataset, reads on open and on `smith-changed`, and links each item back with `open-item`. Scope to a project when the user names one.
 - **Iterating on a page** → `update_page` with new `content`; warn the user that existing grants go stale on content changes.

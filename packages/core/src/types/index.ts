@@ -78,6 +78,8 @@ export type {
   PageDataSnapshot,
   PageActionHttpMethod,
   PageActionDescriptor,
+  PageSmithDataset,
+  PageSmithQuery,
   PageActionGrant,
   PageRenderLease,
   PageActionInvocation,

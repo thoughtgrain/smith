@@ -17,7 +17,7 @@ import { Spinner } from '@craft-agent/ui'
 import { Info_Alert } from '@/components/info'
 import type { LoadedPage, PageActionGrant } from '@craft-agent/shared/pages/types'
 import { isPageGrantUsable } from '@craft-agent/shared/pages/types'
-import { describeGrantAction, useGrantRemoval } from './grant-visuals'
+import { useDescribeGrant, useGrantRemoval } from './grant-visuals'
 
 /**
  * Share dialog: publish / republish / password management / unpublish.
@@ -434,6 +434,7 @@ function ScriptGrantsBlock({
   onRemove: (grantId: string) => Promise<void>
 }) {
   const { t } = useTranslation()
+  const describe = useDescribeGrant()
   return (
     // Blocked state: destructive tint + hairline (spec §7.7 inline marker), rows on the floating surface
     <div className="flex flex-col gap-2 rounded-lg border border-[color:var(--destructive-border)] bg-destructive-tint p-3">
@@ -451,7 +452,7 @@ function ScriptGrantsBlock({
             className="flex items-center gap-2 rounded-md bg-floating px-2.5 py-1.5 shadow-elev-0"
           >
             <span className="min-w-0 flex-1 break-words text-label-sm font-medium">
-              {describeGrantAction(grant.action, t)}
+              {describe(grant.action)}
             </span>
             <Button
               variant="secondary"

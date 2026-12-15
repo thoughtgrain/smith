@@ -30,6 +30,9 @@ import {
   type PageGrantSummary,
 } from '../../../shared/page-bridge'
 import { PageGrantRequestDialog } from './PageGrantRequestDialog'
+import { useSmithChangeNotices } from './useSmithChangeNotices'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { routes } from '@/lib/navigate'
 
 /**
  * The dedicated sandboxed Page renderer + trusted bridge host.
@@ -93,11 +96,13 @@ function hasUserActivation(): boolean {
 function descriptorSignature(d: PageActionDescriptor): string {
   if (d.kind === 'mcp') return `mcp:${d.sourceSlug}:${d.toolName}`
   if (d.kind === 'script') return `script:${d.script}:${d.runtime ?? 'bun'}:${(d.args ?? []).join('\u0000')}`
+  if (d.kind === 'smith') return `smith:${d.dataset}:${d.projectId ?? ''}`
   return `api:${d.sourceSlug}:${d.method}:${d.pathPattern}`
 }
 
 export function PageFrame({ workspaceId, page, lease, content, snapshot, className }: PageFrameProps) {
   const { t } = useTranslation()
+  const { navigate } = useNavigation()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const snapshotRef = useRef(snapshot)
   const limiterRef = useRef<PageActionRateLimiter | null>(null)
@@ -140,6 +145,9 @@ export function PageFrame({ workspaceId, page, lease, content, snapshot, classNa
       buildPageInitMessage({ slug: pageSlug, kind }, lease.nonce, snapshotRef.current, grantsRef.current),
     )
   }, [postToFrame, pageSlug, kind, lease.nonce])
+
+  // Live views: a nudge when Smith data the page may read changes
+  useSmithChangeNotices(workspaceId, grants, postToFrame)
 
   const postGrants = useCallback(
     (next: PageGrantSummary[]) => {
@@ -302,6 +310,18 @@ export function PageFrame({ workspaceId, page, lease, content, snapshot, classNa
             void window.electronAPI.openUrl(msg.url)
           }
           break
+        case 'open-item':
+          // Shows an item the page read (its `open` target) in Smith: correct nonce and a real
+          // click, so a page can't move you around on its own
+          if (msg.nonce === lease.nonce && hasUserActivation()) {
+            const { type, id } = msg.target
+            if (type === 'chat') navigate(routes.view.allSessions(id))
+            else if (type === 'draft') navigate(routes.view.writing('drafts', { type: 'draft', path: id }))
+            else if (type === 'drawing') navigate(routes.view.draw({ type: 'drawing', slug: id }))
+            else if (type === 'feed') navigate(routes.view.feed('all', { type: 'item', id }))
+            else navigate(routes.view.projects(id))
+          }
+          break
         case 'grant-request':
           handleGrantRequest(msg)
           break
@@ -309,7 +329,7 @@ export function PageFrame({ workspaceId, page, lease, content, snapshot, classNa
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
-  }, [handleAction, handleGrantRequest, postInit, lease.nonce, workspaceId])
+  }, [handleAction, handleGrantRequest, postInit, lease.nonce, workspaceId, navigate])
 
   // Abort anything still in flight when the render goes away; the lease
   // release (PageView) invalidates the rest server-side.

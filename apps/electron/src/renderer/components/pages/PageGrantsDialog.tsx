@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@craft-agent/ui'
 import type { LoadedPage } from '@craft-agent/shared/pages/types'
-import { describeGrantAction, describeGrantStatus, grantKindIcon, useGrantRemoval } from './grant-visuals'
+import { useDescribeGrant, describeGrantStatus, grantKindIcon, useGrantRemoval } from './grant-visuals'
 
 /**
  * "Approved actions" — everything the page is allowed to do, with removal.
@@ -29,6 +29,7 @@ interface PageGrantsDialogProps {
 
 export function PageGrantsDialog({ workspaceId, page, open, onOpenChange }: PageGrantsDialogProps) {
   const { t } = useTranslation()
+  const describe = useDescribeGrant()
   const { config } = page
   const grants = config.grants ?? []
   const { busyGrantId, removeGrant } = useGrantRemoval(workspaceId, config.slug)
@@ -58,7 +59,7 @@ export function PageGrantsDialog({ workspaceId, page, open, onOpenChange }: Page
                     className={isScript ? 'mt-0.5 size-4 shrink-0 text-destructive' : 'mt-0.5 size-4 shrink-0 text-tertiary'}
                   />
                   <div className="min-w-0 flex-1 text-label">
-                    <div className="break-words font-medium">{describeGrantAction(grant.action, t)}</div>
+                    <div className="break-words font-medium">{describe(grant.action)}</div>
                     {grant.description && (
                       <div className="mt-0.5 break-words text-label-sm text-secondary">{grant.description}</div>
                     )}

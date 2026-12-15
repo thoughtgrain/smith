@@ -146,6 +146,8 @@ export function registerPagesHandlers(server: RpcServer, deps: HandlerDeps): voi
     const { McpClientPool } = await import('@craft-agent/shared/mcp')
     const { createPagesMcpExecutor } = await import('../../pages/mcp-executor')
     const { createPagesScriptExecutor } = await import('../../pages/script-executor-bridge')
+    const { createPagesSmithExecutor } = await import('../../pages/smith-data-executor')
+    const { knowledgeRoot } = await import('./feed')
     let mcpPool = mcpPools.get(workspaceRootPath)
     if (!mcpPool) {
       mcpPool = new McpClientPool({
@@ -160,6 +162,19 @@ export function registerPagesHandlers(server: RpcServer, deps: HandlerDeps): voi
         executeApi: buildApiExecutor(workspaceRootPath),
         executeMcp: createPagesMcpExecutor({ workspaceRootPath, pool: mcpPool, log }),
         executeScript: createPagesScriptExecutor({ workspaceRootPath, log }),
+        executeSmith: createPagesSmithExecutor({
+          workspaceId,
+          workspaceRootPath,
+          sessions: deps.sessionManager,
+          writingRoot: async () => {
+            const [{ DEFAULT_WRITING_LIBRARY }, { getWritingLibraryPath }] = await Promise.all([
+              import('@craft-agent/shared/writing'),
+              import('@craft-agent/shared/config'),
+            ])
+            return getWritingLibraryPath() ?? DEFAULT_WRITING_LIBRARY
+          },
+          knowledgeRoot,
+        }),
       },
       permissionsContext: { workspaceRootPath, activeSourceSlugs },
     })
@@ -296,7 +311,11 @@ export function registerPagesHandlers(server: RpcServer, deps: HandlerDeps): voi
     const grant = addPageGrant(workspace.rootPath, pageSlug, input)
     deps.sessionManager.notifyConfigFileChange(workspace.rootPath, `pages/${pageSlug}/page.json`)
     await broadcastChanged(workspaceId, workspace.rootPath)
-    const target = grant.action.kind === 'script' ? grant.action.script : grant.action.sourceSlug
+    const target = grant.action.kind === 'script'
+      ? grant.action.script
+      : grant.action.kind === 'smith'
+        ? `${grant.action.dataset}${grant.action.projectId ? `@${grant.action.projectId}` : ''}`
+        : grant.action.sourceSlug
     log.info(`Issued page grant ${grant.id} on ${pageSlug} (${grant.action.kind}:${target})`)
     return grant
   })

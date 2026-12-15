@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import type { PageGrantRequestEntry } from '../../../shared/page-bridge'
-import { describeGrantAction, grantKindIcon } from './grant-visuals'
+import { useDescribeGrant, grantKindIcon } from './grant-visuals'
 
 /**
  * Approval dialog for page-initiated grant requests (`grant-request` bridge
@@ -32,6 +32,7 @@ interface PageGrantRequestDialogProps {
 
 export function PageGrantRequestDialog({ pageName, requests, busy, onApprove, onDeny }: PageGrantRequestDialogProps) {
   const { t } = useTranslation()
+  const describe = useDescribeGrant()
 
   return (
     <Dialog open={requests !== null} onOpenChange={(open) => { if (!open && !busy) onDeny() }}>
@@ -61,11 +62,14 @@ export function PageGrantRequestDialog({ pageName, requests, busy, onApprove, on
                   className={isScript ? 'mt-0.5 size-4 shrink-0 text-destructive' : 'mt-0.5 size-4 shrink-0 text-tertiary'}
                 />
                 <div className="min-w-0 text-label">
-                  <div className="break-words font-medium">{describeGrantAction(entry.action, t)}</div>
+                  <div className="break-words font-medium">{describe(entry.action)}</div>
                   {isScript && (
                     <div className="mt-0.5 break-words text-label-sm font-medium text-destructive">
                       {t('pages.grants.scriptWarning')}
                     </div>
+                  )}
+                  {entry.action.kind === 'smith' && entry.action.dataset === 'transcripts' && (
+                    <div className="mt-0.5 break-words text-label-sm text-secondary">{t('pages.grants.smith.transcriptsNote')}</div>
                   )}
                   {entry.description && (
                     <div className="mt-0.5 break-words text-label-sm text-secondary">{entry.description}</div>

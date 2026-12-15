@@ -371,3 +371,43 @@ describe('reconcileGrantSummaries', () => {
     expect(grantIdsEqual([], [])).toBe(true)
   })
 })
+
+describe('Smith data over the bridge', () => {
+  const action = (invocation: unknown) => ({ ...validAction, invocation })
+
+  test('parses a smith read, with a long draft path as its id', () => {
+    const id = `Essays/${'a'.repeat(300)}.md`
+    const msg = parsePageBridgeMessage(action({ kind: 'smith', dataset: 'drafts', op: 'get', id, query: { starred: true } }))
+    expect(msg).toMatchObject({ type: 'action', invocation: { kind: 'smith', dataset: 'drafts', op: 'get', id } })
+  })
+
+  test('drops an unknown dataset, op, or a deeply nested query', () => {
+    expect(parsePageBridgeMessage(action({ kind: 'smith', dataset: 'secrets', op: 'list' }))).toBeNull()
+    expect(parsePageBridgeMessage(action({ kind: 'smith', dataset: 'chats', op: 'delete' }))).toBeNull()
+    expect(parsePageBridgeMessage(action({ kind: 'smith', dataset: 'chats', op: 'list', query: { a: { b: { c: 1 } } } }))).toBeNull()
+  })
+
+  test('smith reads never count as mutating, so a view can load on open', () => {
+    expect(isMutatingInvocation({ kind: 'smith', dataset: 'chats', op: 'list' })).toBe(false)
+  })
+
+  test('a page may ask for a project-scoped approval only for project data', () => {
+    const ask = (actionDescriptor: unknown) => parsePageBridgeMessage({
+      protocol: PAGE_BRIDGE_PROTOCOL, type: 'grant-request', nonce: 'n', requests: [{ key: 'k', action: actionDescriptor }],
+    })
+    expect(ask({ kind: 'smith', dataset: 'chats', projectId: 'proj_1' })).not.toBeNull()
+    expect(ask({ kind: 'smith', dataset: 'drafts', projectId: 'proj_1' })).toBeNull()
+  })
+
+  test('open-item takes known item types only', () => {
+    const open = (target: unknown) => parsePageBridgeMessage({ protocol: PAGE_BRIDGE_PROTOCOL, type: 'open-item', nonce: 'n', target })
+    expect(open({ type: 'drawing', id: 'onboarding' })).toEqual({ type: 'open-item', nonce: 'n', target: { type: 'drawing', id: 'onboarding' } })
+    expect(open({ type: 'settings', id: 'x' })).toBeNull()
+    expect(open({ type: 'chat' })).toBeNull()
+  })
+
+  test('descriptors compare by dataset and project', () => {
+    expect(descriptorEquals({ kind: 'smith', dataset: 'chats' }, { kind: 'smith', dataset: 'chats' })).toBe(true)
+    expect(descriptorEquals({ kind: 'smith', dataset: 'chats', projectId: 'a' }, { kind: 'smith', dataset: 'chats' })).toBe(false)
+  })
+})

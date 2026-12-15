@@ -7,7 +7,9 @@
  */
 
 import * as React from 'react'
-import { Globe2, ShieldAlert, TerminalSquare, type LucideIcon } from 'lucide-react'
+import { Eye, Globe2, ShieldAlert, TerminalSquare, type LucideIcon } from 'lucide-react'
+import { useAtomValue } from 'jotai'
+import { projectsAtom } from '@/atoms/projects'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import type { PageActionDescriptor, PageActionGrant } from '@craft-agent/shared/pages/types'
@@ -19,11 +21,29 @@ type Translate = (key: string, opts?: Record<string, unknown>) => string
 export function grantKindIcon(kind: PageActionDescriptor['kind']): LucideIcon {
   if (kind === 'script') return ShieldAlert
   if (kind === 'mcp') return TerminalSquare
+  if (kind === 'smith') return Eye
   return Globe2
 }
 
-/** One phrasing for "what this approval allows", shared by every grant surface. */
-export function describeGrantAction(action: PageActionDescriptor, t: Translate): string {
+const SMITH_ACTION_KEYS = {
+  chats: 'pages.grants.smith.chats',
+  transcripts: 'pages.grants.smith.transcripts',
+  drafts: 'pages.grants.smith.drafts',
+  drawings: 'pages.grants.smith.drawings',
+  feed: 'pages.grants.smith.feed',
+  projects: 'pages.grants.smith.projects',
+} as const
+
+/**
+ * One phrasing for "what this approval allows", shared by every grant surface.
+ * `projectName` turns a project id into its name for project-scoped Smith reads.
+ */
+export function describeGrantAction(action: PageActionDescriptor, t: Translate, projectName?: (id: string) => string | undefined): string {
+  if (action.kind === 'smith') {
+    const what = t(SMITH_ACTION_KEYS[action.dataset])
+    if (!action.projectId) return what
+    return t('pages.grants.smith.inProject', { what, project: projectName?.(action.projectId) ?? action.projectId })
+  }
   if (action.kind === 'mcp') {
     return t('pages.grants.mcpAction', { tool: action.toolName, source: action.sourceSlug })
   }
@@ -35,6 +55,16 @@ export function describeGrantAction(action: PageActionDescriptor, t: Translate):
     path: action.pathPattern,
     source: action.sourceSlug,
   })
+}
+
+/** describeGrantAction with project names from the loaded projects */
+export function useDescribeGrant(): (action: PageActionDescriptor) => string {
+  const { t } = useTranslation()
+  const projects = useAtomValue(projectsAtom)
+  return React.useCallback(
+    (action: PageActionDescriptor) => describeGrantAction(action, t, id => projects.find(p => p.config.id === id)?.config.name),
+    [t, projects],
+  )
 }
 
 /** Lifecycle status of a persisted grant relative to the page's current content. */

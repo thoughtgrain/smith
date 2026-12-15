@@ -115,7 +115,9 @@ function toDetails(
     kind: grant.action.kind,
     ...(grant.action.kind === 'script'
       ? { script: grant.action.script }
-      : { sourceSlug: grant.action.sourceSlug }),
+      : grant.action.kind === 'smith'
+        ? { dataset: grant.action.dataset, ...(grant.action.projectId ? { projectId: grant.action.projectId } : {}) }
+        : { sourceSlug: grant.action.sourceSlug }),
     description: grant.description,
     expiresAt: grant.expiresAt,
     stale: !isPageGrantUsable(grant, config.contentDigest, now),

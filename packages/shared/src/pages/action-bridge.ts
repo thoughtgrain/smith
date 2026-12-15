@@ -28,6 +28,7 @@
  * with caller-supplied objects redacted by key name.
  */
 
+import { effectiveSmithQuery, smithInvocationMismatch, type PageSmithDataset, type PageSmithQuery } from './smith-data.ts';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -121,6 +122,14 @@ export interface PageActionExecutors {
     invocation: { pageSlug: string; script: string; runtime?: PageScriptRuntime; args?: string[] },
     options: { signal: AbortSignal },
   ) => Promise<{ exitCode: number | null; stdout: string; stderr: string }>;
+  /**
+   * Read Smith's own data for a smith-kind grant. Receives the query after
+   * effectiveSmithQuery (grant scope forced, limit clamped). Read-only.
+   */
+  executeSmith?: (
+    invocation: { dataset: PageSmithDataset; op: 'list' | 'get'; id?: string; query: PageSmithQuery },
+    options: { signal: AbortSignal },
+  ) => Promise<unknown>;
 }
 
 export interface PageActionBrokerOptions {
@@ -376,6 +385,11 @@ export class PageActionBroker {
       return null;
     }
 
+    if (grant.action.kind === 'smith' && invocation.kind === 'smith') {
+      const reason = smithInvocationMismatch(grant.action, invocation);
+      return reason ? { ok: false, code: 'grant-mismatch', reason } : null;
+    }
+
     return { ok: false, code: 'grant-mismatch', reason: 'Unsupported action kind' };
   }
 
@@ -454,9 +468,12 @@ export class PageActionBroker {
               proxyToolName(grant.action.sourceSlug, grant.action.toolName),
               (request.invocation.kind === 'mcp' ? request.invocation.args : undefined) ?? {},
             )
-          : // script: host command execution — always approval-worthy for an agent,
-            // annotated here purely for the audit trail (the grant is the approval).
-            { decision: 'requires-approval', description: `script: ${grant.action.script}` };
+          : grant.action.kind === 'smith'
+            ? // Smith data reads change nothing
+              { decision: 'allow', reason: 'read-only' }
+            : // script: host command execution — always approval-worthy for an agent,
+              // annotated here purely for the audit trail (the grant is the approval).
+              { decision: 'requires-approval', description: `script: ${grant.action.script}` };
 
     const controller = new AbortController();
     this.inFlight.set(request.requestId, controller);
@@ -528,6 +545,21 @@ export class PageActionBroker {
             ...(ok ? {} : { error: `Script exited with code ${outcome.exitCode ?? 'null'}` }),
             durationMs: this.now() - startTime,
           };
+        }
+      } else if (grant.action.kind === 'smith' && request.invocation.kind === 'smith') {
+        if (!this.executors.executeSmith) {
+          result = this.unavailableResult(request, startTime, 'Smith data reader not wired in this host');
+        } else {
+          const body = await this.executors.executeSmith(
+            {
+              dataset: grant.action.dataset,
+              op: request.invocation.op,
+              ...(request.invocation.id !== undefined ? { id: request.invocation.id } : {}),
+              query: effectiveSmithQuery(grant.action, request.invocation.query),
+            },
+            { signal },
+          );
+          result = { requestId: request.requestId, ok: true, body, durationMs: this.now() - startTime };
         }
       } else {
         // invocationMismatch() makes this unreachable; keep a safe fallback.
@@ -608,6 +640,17 @@ export class PageActionBroker {
         kind: 'mcp',
         toolName: invocation.toolName,
         ...(invocation.args ? { args: redactSensitiveValues(invocation.args) } : {}),
+      };
+    }
+    if (invocation.kind === 'smith') {
+      // Search text can be personal; the audit row keeps that a search ran, not what it was
+      const { search, ...rest } = invocation.query ?? {};
+      return {
+        kind: 'smith',
+        dataset: invocation.dataset,
+        op: invocation.op,
+        ...(invocation.id !== undefined ? { id: invocation.id } : {}),
+        query: { ...rest, ...(search !== undefined ? { search: '[text]' } : {}) },
       };
     }
     // script is a bare trigger — the resolved grantId in the same audit row

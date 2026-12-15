@@ -60,19 +60,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
   /** Everything Feed shows, read fresh */
   async function load() {
     const f = await lib()
-    const [scout, subscriptions, state] = await Promise.all([
-      f.readScoutFiles(join(knowledgeRoot(), 'Topics')),
-      f.readSubscriptions(),
-      f.readState(),
-    ])
-    const followed = scout.topics.filter(t => t.status === 'active' || t.status === 'paused')
-    const entries: Record<string, import('@craft-agent/shared/feed/types').FeedEntry[]> = {}
-    for (const slug of [...followed.map(t => t.slug), f.FOLLOWING_SLUG]) entries[slug] = await f.readCached(slug)
-    const data = {
-      topics: scout.topics, items: scout.items, entries, subscriptions, state,
-      ...(scout.lastRun ? { lastScoutRun: scout.lastRun } : {}), hasTopics: scout.present,
-    }
-    return { f, data, rows: f.buildRows(data), followed }
+    return { f, ...(await f.loadFeedData(knowledgeRoot())) }
   }
 
   function changed(kind: 'refreshed' | 'state' | 'rated'): void {
