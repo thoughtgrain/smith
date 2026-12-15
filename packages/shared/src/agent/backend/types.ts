@@ -2,20 +2,20 @@
  * Backend Abstraction Types
  *
  * Defines the core interface that all AI backends (Claude, OpenAI, etc.) must implement.
- * The CraftAgent facade delegates to these backends, enabling provider switching while
+ * The SmithAgent facade delegates to these backends, enabling provider switching while
  * maintaining a consistent API surface.
  *
  * Key design decisions:
  * - Provider-agnostic events: All backends emit the same AgentEvent types
  * - Capabilities-driven UI: Model/thinking selectors read from capabilities()
  * - Callback pattern: Facade sets callbacks after creating backend
- * - AsyncGenerator for streaming: Consistent with existing CraftAgent API
+ * - AsyncGenerator for streaming: Consistent with existing SmithAgent API
  */
 
-import type { AgentEvent } from '@craft-agent/core/types';
+import type { AgentEvent } from '@smith/core/types';
 import type { FileAttachment } from '../../utils/files.ts';
 import type { ThinkingLevel } from '../thinking-levels.ts';
-import type { AgentProfile } from '@craft-agent/session-tools-core';
+import type { AgentProfile } from '@smith/session-tools-core';
 import type { PermissionMode } from '../mode-manager.ts';
 import type { LoadedSource } from '../../sources/types.ts';
 import type { AuthRequest } from '../session-scoped-tools.ts';
@@ -343,7 +343,7 @@ export type SdkMcpServerConfig =
  *
  * The interface is designed to:
  * 1. Abstract provider differences (Claude SDK vs OpenAI Responses API)
- * 2. Enable the facade pattern in CraftAgent
+ * 2. Enable the facade pattern in SmithAgent
  * 3. Support streaming via AsyncGenerator
  * 4. Allow capability-based UI adaptation
  */

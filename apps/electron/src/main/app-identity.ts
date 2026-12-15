@@ -18,8 +18,8 @@ import { app, BrowserWindow, dialog, ipcMain, nativeImage } from 'electron'
 import { execFile } from 'child_process'
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
-import { getAppIdentity, setAppIdentity } from '@craft-agent/shared/config'
-import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { getAppIdentity, setAppIdentity } from '@smith/shared/config'
+import { CONFIG_DIR } from '@smith/shared/config/paths'
 import {
   BUILT_APP_NAME,
   BUNDLED_APP_ICONS,
@@ -27,9 +27,9 @@ import {
   isAppIconChoice,
   type AppIconChoice,
   type AppIdentity,
-} from '@craft-agent/shared/config/app-identity'
-import { setDisplayAppName } from '@craft-agent/shared/i18n'
-import { getBundledAssetsDir } from '@craft-agent/shared/utils'
+} from '@smith/shared/config/app-identity'
+import { setDisplayAppName } from '@smith/shared/i18n'
+import { getBundledAssetsDir } from '@smith/shared/utils'
 import {
   APP_IDENTITY_CHANNELS,
   CUSTOM_ICON_MIN_SIZE,

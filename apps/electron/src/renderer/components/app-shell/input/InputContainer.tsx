@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { motion, AnimatePresence, useMotionValue, useMotionValueEvent, animate } from 'motion/react'
-import { DURATION, EASE, prefersReducedMotion } from '@craft-agent/ui/motion'
+import { DURATION, EASE, prefersReducedMotion } from '@smith/ui/motion'
 import { cn } from '@/lib/utils'
 import { FreeFormInput, type FreeFormInputProps } from './FreeFormInput'
 import { StructuredInput } from './StructuredInput'
@@ -10,7 +10,7 @@ import type { StructuredInputState, StructuredResponse, InputMode } from './stru
 import { getComposerMaxHeight } from './composer-height'
 import { useInputAvailableHeight } from '@/hooks/useInputAvailableHeight'
 import { BackgroundFinishedChip } from '../BackgroundFinishedChip'
-import { CraftyGlow, useCraftyGlow } from '@/components/crafty/CraftyGlow'
+import { QuickAskGlow, useQuickAskGlow } from '@/components/quick-ask/QuickAskGlow'
 import { decisionRingClass } from './structured/DecisionCard'
 import { getDecisionTone } from './structured/decision-tone'
 
@@ -71,7 +71,7 @@ export function InputContainer({
   const [isFocused, setIsFocused] = React.useState(false)
   const hasInitializedRef = React.useRef(false)
   // Shows while this session is Quick Ask's target ("Send Quick Ask Here"), moving as it becomes it
-  const craftyGlow = useCraftyGlow(freeFormProps.sessionId, freeFormProps.workspaceId)
+  const quickAskGlow = useQuickAskGlow(freeFormProps.sessionId, freeFormProps.workspaceId)
 
   // Create a stable key for the current content
   const contentKey = mode === 'freeform' ? 'freeform' : `structured-${structuredInput?.type}`
@@ -279,7 +279,7 @@ export function InputContainer({
         }}
       >
         {/* Over the card's fill, under the content */}
-        <CraftyGlow playKey={craftyGlow.playKey} active={craftyGlow.active} />
+        <QuickAskGlow playKey={quickAskGlow.playKey} active={quickAskGlow.active} />
         {/* Crossfading content - freeform anchored to bottom (for auto-grow), others fill */}
         <AnimatePresence mode="sync" initial={false}>
           <motion.div

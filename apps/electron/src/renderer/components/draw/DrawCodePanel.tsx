@@ -7,8 +7,8 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph } from '@craft-agent/ui'
-import { exportHtml, getNode, topmostOf } from '@craft-agent/draw'
+import { Glyph } from '@smith/ui'
+import { exportHtml, getNode, topmostOf } from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import type { DrawingEditor } from './useDrawingEditor'
 

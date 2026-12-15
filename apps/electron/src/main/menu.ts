@@ -1,11 +1,11 @@
 import { Menu, app, shell, BrowserWindow } from 'electron'
-import { i18n, getDisplayAppName } from '@craft-agent/shared/i18n'
-import { APP_UPDATES_ENABLED } from '@craft-agent/shared/branding'
+import { i18n, getDisplayAppName } from '@smith/shared/i18n'
+import { APP_UPDATES_ENABLED } from '@smith/shared/branding'
 import { RPC_CHANNELS, type BroadcastEventMap } from '../shared/types'
 import { EDIT_MENU, VIEW_MENU, WINDOW_MENU } from '../shared/menu-schema'
 import type { MenuItem } from '../shared/menu-schema'
 import type { WindowManager } from './window-manager'
-import type { EventSink } from '@craft-agent/server-core/transport'
+import type { EventSink } from '@smith/server-core/transport'
 import { mainLog, isDebugMode } from './logger'
 import { resetZoomOfFocusedWindow } from './zoom'
 
@@ -85,7 +85,7 @@ export async function rebuildMenu(): Promise<void> {
       // elsewhere (accessibility, menu search). Settings → Appearance writes the bundle name.
       label: getDisplayAppName(),
       submenu: [
-        { role: 'about' as const, label: i18n.t('menu.aboutCraftAgents') },
+        { role: 'about' as const, label: i18n.t('menu.aboutSmith') },
         // Smith: no update feed, so no update item (APP_UPDATES_ENABLED)
         ...(APP_UPDATES_ENABLED ? [updateMenuItem] : []),
         { type: 'separator' as const },
@@ -96,11 +96,11 @@ export async function rebuildMenu(): Promise<void> {
           click: () => sendToRenderer(RPC_CHANNELS.menu.OPEN_SETTINGS)
         },
         { type: 'separator' as const },
-        { role: 'hide' as const, label: i18n.t('menu.hideCraftAgents') },
+        { role: 'hide' as const, label: i18n.t('menu.hideSmith') },
         { role: 'hideOthers' as const },
         { role: 'unhide' as const },
         { type: 'separator' as const },
-        { role: 'quit' as const, label: i18n.t('menu.quitCraftAgents') }
+        { role: 'quit' as const, label: i18n.t('menu.quitSmith') }
       ]
     }] : []),
 

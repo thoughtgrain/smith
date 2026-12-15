@@ -9,8 +9,8 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { DrawPage } from '@/components/draw/DrawPage'
 import type { DrawNavigationState } from '../../../shared/types'
-import { applyOps, createDrawing, make, networkFromSubpaths, parseDrawing, type Drawing, type DrawNode, type Op } from '@craft-agent/draw'
-import type { DrawingSummary } from '@craft-agent/shared/drawings/types'
+import { applyOps, createDrawing, make, networkFromSubpaths, parseDrawing, type Drawing, type DrawNode, type Op } from '@smith/draw'
+import type { DrawingSummary } from '@smith/shared/drawings/types'
 
 interface Stored {
   drawing: Drawing

@@ -12,7 +12,7 @@ import {
   buildControls, buildCssControls, changeControl, changeCssControl, createMerge, cssValue, currentValue, layerName,
   type ComponentDefinition, type Control, type CssControl, type CssToken, type DeclarationOp, type IRNode,
   type NodeCssState, type PatchOp, type StylingKind, type TailwindTheme, type WorkbenchTurn,
-} from '@craft-agent/workbench/canvas'
+} from '@smith/workbench/canvas'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'

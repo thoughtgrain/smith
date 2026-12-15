@@ -33,16 +33,16 @@ describe('buildPiSubprocessEnv', () => {
     process.env.OPENAI_API_KEY = 'sk-users-own-shell-key'
 
     const env = buildPiSubprocessEnv({
-      envOverrides: { CRAFT_WORKSPACE_PATH: '/ws' },
+      envOverrides: { SMITH_WORKSPACE_PATH: '/ws' },
       awsEnv: { AWS_ACCESS_KEY_ID: 'AKIA_BEDROCK_CONNECTION' },
       sessionDir: '/ws/sessions/s1',
     })
 
     expect(env.OPENAI_API_KEY).toBe('sk-users-own-shell-key')
     expect(env.PATH).toBe(process.env.PATH)
-    expect(env.CRAFT_WORKSPACE_PATH).toBe('/ws')
+    expect(env.SMITH_WORKSPACE_PATH).toBe('/ws')
     // A Bedrock connection's own IAM keys go in after the reset.
     expect(env.AWS_ACCESS_KEY_ID).toBe('AKIA_BEDROCK_CONNECTION')
-    expect(env.CRAFT_SESSION_DIR).toBe('/ws/sessions/s1')
+    expect(env.SMITH_SESSION_DIR).toBe('/ws/sessions/s1')
   })
 })

@@ -40,27 +40,27 @@ export type BridgeMode = (typeof BRIDGE_MODES)[number]
 // ---------------------------------------------------------------------------
 
 /** The part of CliRpcClient the bridge uses, so tests can hand it a fake. */
-export interface CraftRpc {
+export interface SmithRpc {
   invoke(channel: string, ...args: unknown[]): Promise<unknown>
   on(channel: string, callback: (...args: unknown[]) => void): () => void
 }
 
-export interface CraftConnection {
-  rpc: CraftRpc
+export interface SmithConnection {
+  rpc: SmithRpc
   workspaceId: string
 }
 
-export type Connect = () => Promise<CraftConnection>
+export type Connect = () => Promise<SmithConnection>
 
 /**
  * One connection to Smith, opened on first use and opened again if Smith restarted since.
  * Without a workspace ID it uses Smith's first workspace, like the rest of smith-cli.
  */
-export function craftConnector(url: string, token: string | undefined, workspace?: string): Connect {
+export function smithConnector(url: string, token: string | undefined, workspace?: string): Connect {
   let current: { client: CliRpcClient; workspaceId: string } | null = null
-  let pending: Promise<CraftConnection> | null = null
+  let pending: Promise<SmithConnection> | null = null
 
-  const open = async (): Promise<CraftConnection> => {
+  const open = async (): Promise<SmithConnection> => {
     const client = new CliRpcClient(url, { token, workspaceId: workspace, requestTimeout: 30_000 })
     try {
       await client.connect()
@@ -156,7 +156,7 @@ export class NodBridge {
     return this.result(rpc, sessionId, outcome)
   }
 
-  private async nodSession(rpc: CraftRpc, sessionId: string): Promise<StoredSession> {
+  private async nodSession(rpc: SmithRpc, sessionId: string): Promise<StoredSession> {
     const session = (await rpc.invoke('sessions:getMessages', sessionId).catch(() => null)) as StoredSession | null
     // Same answer whether it doesn't exist or isn't Nod's, so Nod can't probe for other sessions
     if (!session || !session.name?.startsWith(NOD_PREFIX)) {
@@ -166,7 +166,7 @@ export class NodBridge {
   }
 
   /** Listens before sending, so a quick answer can't finish before we're watching. */
-  private async sendAndWait(rpc: CraftRpc, sessionId: string, text: string, waitSeconds: number): Promise<WaitOutcome> {
+  private async sendAndWait(rpc: SmithRpc, sessionId: string, text: string, waitSeconds: number): Promise<WaitOutcome> {
     let outcome: WaitOutcome = 'working'
     let settle: () => void = () => {}
     const finished = new Promise<void>(resolve => { settle = resolve })
@@ -192,7 +192,7 @@ export class NodBridge {
     return outcome
   }
 
-  private async result(rpc: CraftRpc, sessionId: string, outcome: WaitOutcome): Promise<string> {
+  private async result(rpc: SmithRpc, sessionId: string, outcome: WaitOutcome): Promise<string> {
     if (outcome === 'working') {
       return 'Smith is still working on it (or waiting for approval in Smith). Read the session later with smith_read_session.'
     }

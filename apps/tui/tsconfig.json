@@ -25,19 +25,19 @@
     "noUnusedParameters": false,
     "baseUrl": ".",
     "paths": {
-      "@craft-agent/shared": [
+      "@smith/shared": [
         "../../packages/shared/src/index.ts"
       ],
-      "@craft-agent/shared/*": [
+      "@smith/shared/*": [
         "../../packages/shared/src/*"
       ],
-      "@craft-agent/server-core": [
+      "@smith/server-core": [
         "../../packages/server-core/src/index.ts"
       ],
-      "@craft-agent/server-core/*": [
+      "@smith/server-core/*": [
         "../../packages/server-core/src/*"
       ],
-      "@craft-agent/cli/*": [
+      "@smith/cli/*": [
         "../cli/src/*"
       ]
     },

@@ -80,11 +80,11 @@ describe('buildClaudeSubprocessEnv', () => {
     delete process.env.ENABLE_TOOL_SEARCH;
     delete process.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK;
 
-    const oauth = buildClaudeSubprocessEnv({ CRAFT_WORKSPACE_PATH: '/ws' }, { CLAUDE_CODE_OAUTH_TOKEN: 'own-account' });
+    const oauth = buildClaudeSubprocessEnv({ SMITH_WORKSPACE_PATH: '/ws' }, { CLAUDE_CODE_OAUTH_TOKEN: 'own-account' });
     expect(oauth.CLAUDE_CODE_OAUTH_TOKEN).toBe('own-account');
     expect(oauth.ANTHROPIC_API_KEY).toBeUndefined();
     expect(oauth.ANTHROPIC_BASE_URL).toBeUndefined();
-    expect(oauth.CRAFT_WORKSPACE_PATH).toBe('/ws');
+    expect(oauth.SMITH_WORKSPACE_PATH).toBe('/ws');
     // Settings that follow the endpoint follow the session's own one.
     expect(oauth.ENABLE_TOOL_SEARCH).toBeUndefined();
     expect(oauth.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK).toBeUndefined();

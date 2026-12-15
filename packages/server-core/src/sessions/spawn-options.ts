@@ -4,8 +4,8 @@
  */
 
 import { resolve } from 'node:path'
-import type { ThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
-import type { CreateSessionOptions } from '@craft-agent/shared/protocol'
+import type { ThinkingLevel } from '@smith/shared/agent/thinking-levels'
+import type { CreateSessionOptions } from '@smith/shared/protocol'
 
 /** The spawn_session fields that override what the child inherits. */
 export interface SpawnOverrides {

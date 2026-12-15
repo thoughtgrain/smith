@@ -8,9 +8,9 @@ import type { ComponentEntry } from './types'
 import { WritingSurface } from '@/components/writing/WritingPage'
 import { WritingCalendar } from '@/components/writing/WritingCalendar'
 import { DailyPromptCard } from '@/components/writing/DailyPromptCard'
-import type { DailyPromptResult } from '@craft-agent/shared/writing/types'
-import { DEFAULT_STYLE_NOTE, type MarginSidecar } from '@craft-agent/shared/writing/sidecar-types'
-import type { MarginTurnRequest, MarginTurnResult } from '@craft-agent/shared/writing/margin'
+import type { DailyPromptResult } from '@smith/shared/writing/types'
+import { DEFAULT_STYLE_NOTE, type MarginSidecar } from '@smith/shared/writing/sidecar-types'
+import type { MarginTurnRequest, MarginTurnResult } from '@smith/shared/writing/margin'
 import WritingSettingsPage from '@/pages/settings/WritingSettingsPage'
 
 const SAMPLE = `# A lighter Today

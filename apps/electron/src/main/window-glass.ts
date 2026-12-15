@@ -32,7 +32,7 @@ interface WindowGlassAddon {
 /** Pushed to the renderer on every change; the preload listens on the same string */
 export const WINDOW_APPEARANCE_CHANNEL = 'window:appearance'
 /** Launch argument for the first paint: `<reduceTransparency>,<increaseContrast>` as 0/1 */
-export const WINDOW_APPEARANCE_ARG = '--craft-window-appearance='
+export const WINDOW_APPEARANCE_ARG = '--smith-window-appearance='
 
 let addon: WindowGlassAddon | null | undefined
 
@@ -41,7 +41,7 @@ function loadAddon(): WindowGlassAddon | null {
   addon = null
   if (process.platform !== 'darwin') return addon
   try {
-    // A computed path, so esbuild leaves it to Node's require (same as crafty-input.node)
+    // A computed path, so esbuild leaves it to Node's require (same as quick-ask-input.node)
     const addonPath = join(__dirname, 'native', 'window-glass.node')
     addon = require(addonPath) as WindowGlassAddon
   } catch (error) {

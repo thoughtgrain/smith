@@ -9,7 +9,7 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { FeedNavigator } from '@/components/feed/FeedNavigator'
 import { FeedPage } from '@/components/feed/FeedPage'
-import type { ArticleResult, DeviceRating, FeedOverview, FeedRow, FeedTopicDetail } from '@craft-agent/shared/feed/types'
+import type { ArticleResult, DeviceRating, FeedOverview, FeedRow, FeedTopicDetail } from '@smith/shared/feed/types'
 import type { FeedNavigationState, FeedSection } from '../../../shared/types'
 
 const TODAY = new Date()

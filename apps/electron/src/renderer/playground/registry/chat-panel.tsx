@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { X } from 'lucide-react'
-import type { Message } from '@craft-agent/core/types'
+import type { Message } from '@smith/core/types'
 import { ChatDisplay } from '@/components/app-shell/ChatDisplay'
 import { ChatHeader } from '@/components/app-shell/chat-header/ChatHeader'
 import { PanelHeaderCenterButton } from '@/components/ui/PanelHeaderCenterButton'
@@ -25,7 +25,7 @@ import type { ComponentEntry } from './types'
 const WORKSPACE_ID = 'playground-workspace'
 const WORKSPACE_SLUG = 'playground'
 const SESSION_ID = 'playground-coding-panel'
-const WORKING_DIRECTORY = '/Users/demo/craft-agents'
+const WORKING_DIRECTORY = '/Users/demo/smith-agents'
 const SESSION_FOLDER = `/mock/workspaces/${WORKSPACE_ID}/sessions/${SESSION_ID}`
 
 const SHORT_TITLE = 'PR watcher in the chat header'

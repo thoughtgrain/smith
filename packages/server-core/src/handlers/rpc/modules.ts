@@ -1,8 +1,8 @@
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { SMITH_MODULE_DEFAULTS, getSmithModules, setSmithModules, type SmithModuleId, type SmithModules, type SmithModulesState } from '@craft-agent/shared/config/smith-modules'
-import { resolveBackendRuntimePaths } from '@craft-agent/shared/agent/backend/internal/runtime-resolver'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { SMITH_MODULE_DEFAULTS, getSmithModules, setSmithModules, type SmithModuleId, type SmithModules, type SmithModulesState } from '@smith/shared/config/smith-modules'
+import { resolveBackendRuntimePaths } from '@smith/shared/agent/backend/internal/runtime-resolver'
 import { getHostRuntime } from '../../model-fetchers/runtime'
-import type { RpcServer } from '@craft-agent/server-core/transport'
+import type { RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
 /**

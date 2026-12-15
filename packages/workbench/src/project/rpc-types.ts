@@ -1,6 +1,6 @@
 /**
  * What the `workbench:*` channels send back (packages/server-core/src/handlers/rpc/workbench.ts).
- * Types only, so the renderer can import them through `@craft-agent/workbench/canvas`.
+ * Types only, so the renderer can import them through `@smith/workbench/canvas`.
  */
 
 import type { ModelEditOutcome } from '../agent/types'

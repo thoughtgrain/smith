@@ -185,7 +185,7 @@ const PAGE_HELPERS = `
 `
 
 /** Scroll the element to the viewport centre, instantly, unless it is fully visible; then let it paint. */
-const SCROLL_INTO_VIEW_FN = `function() { /* craft:scroll-into-view */ ${PAGE_HELPERS}
+const SCROLL_INTO_VIEW_FN = `function() { /* smith:scroll-into-view */ ${PAGE_HELPERS}
   const el = elementOf(this)
   if (!el) return false
   const rect = el.getBoundingClientRect()
@@ -201,7 +201,7 @@ const SCROLL_INTO_VIEW_FN = `function() { /* craft:scroll-into-view */ ${PAGE_HE
 }`
 
 /** Whether a click at (x, y) lands on the element (or the control it sits in), or what covers it. */
-const HIT_TEST_FN = `function(x, y) { /* craft:hit-test */ ${PAGE_HELPERS}
+const HIT_TEST_FN = `function(x, y) { /* smith:hit-test */ ${PAGE_HELPERS}
   const el = elementOf(this)
   // Frame coordinates differ from the viewport's: trust the mouse path and its probe there.
   if (!el || window !== window.top) return { ok: true }
@@ -220,7 +220,7 @@ const HIT_TEST_FN = `function(x, y) { /* craft:hit-test */ ${PAGE_HELPERS}
 }`
 
 /** Record whether the next pointerdown/mousedown/click reaches the element (capture phase, so the page can't hide it). */
-const ARM_CLICK_PROBE_FN = `function() { /* craft:arm-click-probe */ ${PAGE_HELPERS}
+const ARM_CLICK_PROBE_FN = `function() { /* smith:arm-click-probe */ ${PAGE_HELPERS}
   const el = elementOf(this)
   if (!el) return false
   const receiver = el.closest(RECEIVERS) || el
@@ -232,16 +232,16 @@ const ARM_CLICK_PROBE_FN = `function() { /* craft:arm-click-probe */ ${PAGE_HELP
   }
   const types = ['pointerdown', 'mousedown', 'click']
   for (const type of types) window.addEventListener(type, onEvent, true)
-  el.__craftClickProbe = { seen, stop: () => { for (const type of types) window.removeEventListener(type, onEvent, true) } }
+  el.__smithClickProbe = { seen, stop: () => { for (const type of types) window.removeEventListener(type, onEvent, true) } }
   return true
 }`
 
-const READ_CLICK_PROBE_FN = `function() { /* craft:read-click-probe */ ${PAGE_HELPERS}
+const READ_CLICK_PROBE_FN = `function() { /* smith:read-click-probe */ ${PAGE_HELPERS}
   const el = elementOf(this)
-  const probe = el && el.__craftClickProbe
+  const probe = el && el.__smithClickProbe
   if (!probe) return null
   probe.stop()
-  delete el.__craftClickProbe
+  delete el.__smithClickProbe
   return probe.seen
 }`
 
@@ -250,7 +250,7 @@ const READ_CLICK_PROBE_FN = `function() { /* craft:read-click-probe */ ${PAGE_HE
  * a mouse-type pointerdown), then element.click() for the activation itself. A cancelled pointerdown
  * suppresses the mouse events, as in a real click.
  */
-const SCRIPT_CLICK_FN = `function(x, y) { /* craft:script-click */ ${PAGE_HELPERS}
+const SCRIPT_CLICK_FN = `function(x, y) { /* smith:script-click */ ${PAGE_HELPERS}
   const el = elementOf(this)
   if (!el) return false
   const rect = el.getBoundingClientRect()
@@ -274,7 +274,7 @@ const SCRIPT_CLICK_FN = `function(x, y) { /* craft:script-click */ ${PAGE_HELPER
 }`
 
 /** Empty an input through the native value setter, so React's value tracker sees the change. */
-const CLEAR_VALUE_FN = `function() { /* craft:clear-value */
+const CLEAR_VALUE_FN = `function() { /* smith:clear-value */
   const proto = this instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : this instanceof HTMLInputElement ? HTMLInputElement.prototype : null
   if (!proto) return false
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(this, '')
@@ -286,7 +286,7 @@ const CLEAR_VALUE_FN = `function() { /* craft:clear-value */
  * After typing: if the input does not hold the value (a controlled input re-rendered over the
  * keystrokes, or some went elsewhere), set it through the native setter so React picks it up.
  */
-const SETTLE_VALUE_FN = `function(value) { /* craft:settle-value */
+const SETTLE_VALUE_FN = `function(value) { /* smith:settle-value */
   const proto = this instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : this instanceof HTMLInputElement ? HTMLInputElement.prototype : null
   const isPassword = this instanceof HTMLInputElement && this.type === 'password'
   if (proto && this.value !== value) {
@@ -298,7 +298,7 @@ const SETTLE_VALUE_FN = `function(value) { /* craft:settle-value */
 }`
 
 /** Native <select>: choose by value, else by visible text. null = not a native select. */
-const SELECT_NATIVE_FN = `function(value) { /* craft:select-native */ ${PAGE_HELPERS}
+const SELECT_NATIVE_FN = `function(value) { /* smith:select-native */ ${PAGE_HELPERS}
   if (!(this instanceof HTMLSelectElement)) return null
   const wanted = normalize(value)
   const label = (option) => normalize(option.label || option.textContent)
@@ -316,20 +316,20 @@ const SELECT_NATIVE_FN = `function(value) { /* craft:select-native */ ${PAGE_HEL
 }`
 
 /** Remember which popups were already open, so a newly opened one can be told apart. Returns whether the trigger is expanded. */
-const POPUP_BASELINE_FN = `function() { /* craft:popup-baseline */ ${PAGE_HELPERS}
-  window.__craftPopupBaseline = new WeakSet(Array.from(document.querySelectorAll(POPUPS)).filter(isVisible))
+const POPUP_BASELINE_FN = `function() { /* smith:popup-baseline */ ${PAGE_HELPERS}
+  window.__smithPopupBaseline = new WeakSet(Array.from(document.querySelectorAll(POPUPS)).filter(isVisible))
   return this.getAttribute && this.getAttribute('aria-expanded') === 'true'
 }`
 
 /** The listbox or menu the trigger opened: aria-controls/owns, else an open (data-state) or newly shown popup. */
-const FIND_POPUP_FN = `function() { /* craft:find-popup */ ${PAGE_HELPERS}
+const FIND_POPUP_FN = `function() { /* smith:find-popup */ ${PAGE_HELPERS}
   const trigger = elementOf(this)
   if (!trigger) return null
   for (const id of [trigger.getAttribute('aria-controls'), trigger.getAttribute('aria-owns')]) {
     const linked = id ? document.getElementById(id) : null
     if (isVisible(linked) && (linked.matches(POPUPS) || linked.querySelector(ITEMS))) return linked
   }
-  const baseline = window.__craftPopupBaseline
+  const baseline = window.__smithPopupBaseline
   const candidates = Array.from(document.querySelectorAll(POPUPS)).filter((el) => isVisible(el) && !el.contains(trigger))
   return candidates.find((el) => el.getAttribute('data-state') === 'open')
     || candidates.find((el) => !(baseline && baseline.has(el)))
@@ -337,7 +337,7 @@ const FIND_POPUP_FN = `function() { /* craft:find-popup */ ${PAGE_HELPERS}
 }`
 
 /** The enabled, visible option whose text or value matches: exact, then prefix, then substring. */
-const FIND_OPTION_FN = `function(value) { /* craft:find-option */ ${PAGE_HELPERS}
+const FIND_OPTION_FN = `function(value) { /* smith:find-option */ ${PAGE_HELPERS}
   const wanted = normalize(value)
   if (!wanted) return null
   const items = Array.from(this.querySelectorAll(ITEMS)).filter((el) => isVisible(el)
@@ -349,23 +349,23 @@ const FIND_OPTION_FN = `function(value) { /* craft:find-option */ ${PAGE_HELPERS
     || null
 }`
 
-const LIST_OPTIONS_FN = `function() { /* craft:list-options */ ${PAGE_HELPERS}
+const LIST_OPTIONS_FN = `function() { /* smith:list-options */ ${PAGE_HELPERS}
   return Array.from(this.querySelectorAll(ITEMS)).filter(isVisible).slice(0, 20).map((el) => normalize(el.textContent)).filter(Boolean)
 }`
 
-const OPTION_TEXT_FN = `function() { /* craft:option-text */
+const OPTION_TEXT_FN = `function() { /* smith:option-text */
   return String(this.textContent ?? '').replace(/\\s+/g, ' ').trim()
 }`
 
 /** A search box that filters the list: the trigger itself (combobox input) or one in the popup's container. */
-const FIND_SEARCH_INPUT_FN = `function(trigger) { /* craft:find-search-input */ ${PAGE_HELPERS}
+const FIND_SEARCH_INPUT_FN = `function(trigger) { /* smith:find-search-input */ ${PAGE_HELPERS}
   const TEXT_INPUTS = 'input:not([type]), input[type="text"], input[type="search"], [cmdk-input]'
   if (trigger && trigger.matches && trigger.matches(TEXT_INPUTS)) return trigger
   const scope = this.closest('[cmdk-root], [role="dialog"], [data-radix-popper-content-wrapper]') || this
   return Array.from(scope.querySelectorAll(TEXT_INPUTS)).find(isVisible) || null
 }`
 
-const TYPE_SEARCH_FN = `function(value) { /* craft:type-search */
+const TYPE_SEARCH_FN = `function(value) { /* smith:type-search */
   if (typeof this.focus === 'function') this.focus()
   const proto = this instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(this, value)
@@ -374,7 +374,7 @@ const TYPE_SEARCH_FN = `function(value) { /* craft:type-search */
 }`
 
 /** The choice took: the trigger shows it, the option is marked selected, or the popup closed. */
-const VERIFY_SELECTION_FN = `function(popup, option, text) { /* craft:verify-selection */ ${PAGE_HELPERS}
+const VERIFY_SELECTION_FN = `function(popup, option, text) { /* smith:verify-selection */ ${PAGE_HELPERS}
   const trigger = elementOf(this)
   const shown = normalize([trigger && trigger.value, trigger && trigger.getAttribute('aria-valuetext'), trigger && trigger.textContent].filter(Boolean).join(' '))
   const reflects = !!text && shown.includes(normalize(text))
@@ -777,11 +777,11 @@ export class BrowserCDP {
 
     await this.send('Runtime.evaluate', {
       expression: `(() => {
-        const existing = document.getElementById('__craft_agent_screenshot_overlay__');
+        const existing = document.getElementById('__smith_agent_screenshot_overlay__');
         if (existing) existing.remove();
 
         const root = document.createElement('div');
-        root.id = '__craft_agent_screenshot_overlay__';
+        root.id = '__smith_agent_screenshot_overlay__';
         root.style.position = 'fixed';
         root.style.inset = '0';
         root.style.pointerEvents = 'none';
@@ -854,7 +854,7 @@ export class BrowserCDP {
   async clearTemporaryOverlay(): Promise<void> {
     await this.send('Runtime.evaluate', {
       expression: `(() => {
-        const existing = document.getElementById('__craft_agent_screenshot_overlay__');
+        const existing = document.getElementById('__smith_agent_screenshot_overlay__');
         if (existing) existing.remove();
       })()`,
     })
@@ -1340,7 +1340,7 @@ export class BrowserCDP {
       let verdict = await this.callValue<{ ok: boolean }>(triggerId, VERIFY_SELECTION_FN, verifyArgs).catch(() => ({ ok: true }))
       if (!verdict?.ok) {
         // Keyboard fallback: listboxes and menus all choose the focused item on Enter.
-        await this.callValue(optionId, 'function() { /* craft:focus */ if (typeof this.focus === "function") this.focus(); return true }')
+        await this.callValue(optionId, 'function() { /* smith:focus */ if (typeof this.focus === "function") this.focus(); return true }')
         await this.pressKey('Enter')
         verdict = await this.callValue<{ ok: boolean }>(triggerId, VERIFY_SELECTION_FN, verifyArgs).catch(() => ({ ok: true }))
       }

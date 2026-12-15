@@ -19,12 +19,12 @@
     "noUnusedParameters": false,
     "baseUrl": ".",
     "paths": {
-      "@craft-agent/shared": ["../shared/src/index.ts"],
-      "@craft-agent/shared/*": ["../shared/src/*"],
-      "@craft-agent/server-core": ["../server-core/src/index.ts"],
-      "@craft-agent/server-core/*": ["../server-core/src/*"],
-      "@craft-agent/core": ["../core/src/index.ts"],
-      "@craft-agent/core/*": ["../core/src/*"]
+      "@smith/shared": ["../shared/src/index.ts"],
+      "@smith/shared/*": ["../shared/src/*"],
+      "@smith/server-core": ["../server-core/src/index.ts"],
+      "@smith/server-core/*": ["../server-core/src/*"],
+      "@smith/core": ["../core/src/index.ts"],
+      "@smith/core/*": ["../core/src/*"]
     }
   },
   "include": ["src/**/*", "../shared/src/agent/bash-parser.d.ts"],

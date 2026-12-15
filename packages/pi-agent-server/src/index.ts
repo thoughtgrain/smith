@@ -75,8 +75,8 @@ import {
 import { pickProviderAppropriateMiniModel } from './pick-mini-model.ts';
 import { queryMiniModel } from './mini-model-query.ts';
 import {
-  CRAFT_PI_EPHEMERAL_QUERY_DEADLINE_MS,
-  createCraftSettingsManager,
+  SMITH_PI_EPHEMERAL_QUERY_DEADLINE_MS,
+  createSmithSettingsManager,
 } from './session-settings.ts';
 import {
   EphemeralQueryCancelledError,
@@ -105,9 +105,9 @@ import { getDefaultSummarizationModel } from '../../shared/src/config/models.ts'
 import { createWebFetchTool } from './tools/web-fetch.ts';
 import { createLiveSearchProvider } from './tools/search/resolve-provider.ts';
 import { createSearchTool } from './tools/search/create-search-tool.ts';
-import { allowCraftMetadataProperties, stripCraftMetadata } from './craft-metadata-schema.ts';
+import { allowSmithMetadataProperties, stripSmithMetadata } from './smith-metadata-schema.ts';
 import {
-  createCraftResourceLoader,
+  createSmithResourceLoader,
   createSystemPromptOverride,
   type SystemPromptOverride,
 } from './system-prompt-override.ts';
@@ -116,7 +116,7 @@ import { waitForCompaction, MANUAL_COMPACT_WAIT_MS, PROMPT_COMPACT_WAIT_MS } fro
 import type { PiCompactResult, PiContextUsagePayload, PiLargeResultGateRequest, PiLargeResultGateResponse } from '../../shared/src/agent/backend/pi/protocol.ts';
 import { createLargeResultGateClient } from './large-result-gate.ts';
 import type { PiCredential } from './adapt-credential.ts';
-import { resolveCraftAgentDir } from './agent-dir.ts';
+import { resolveSmithAgentDir } from './agent-dir.ts';
 import { regionalProviderBaseUrl, toPiProviderId } from '../../shared/src/config/pi-provider-ids.ts';
 import { providerEndpointEnv } from './provider-endpoint-env.ts';
 
@@ -442,18 +442,18 @@ function resolvedCwd(): string {
  */
 function setInterceptorApiHints(model: { api?: string; provider?: string; baseUrl?: string } | undefined): void {
   if (!model) {
-    delete process.env.CRAFT_PI_MODEL_API;
-    delete process.env.CRAFT_PI_MODEL_PROVIDER;
-    delete process.env.CRAFT_PI_MODEL_BASE_URL;
+    delete process.env.SMITH_PI_MODEL_API;
+    delete process.env.SMITH_PI_MODEL_PROVIDER;
+    delete process.env.SMITH_PI_MODEL_BASE_URL;
     return;
   }
 
-  process.env.CRAFT_PI_MODEL_API = model.api || '';
-  process.env.CRAFT_PI_MODEL_PROVIDER = model.provider || '';
-  process.env.CRAFT_PI_MODEL_BASE_URL = model.baseUrl || '';
+  process.env.SMITH_PI_MODEL_API = model.api || '';
+  process.env.SMITH_PI_MODEL_PROVIDER = model.provider || '';
+  process.env.SMITH_PI_MODEL_BASE_URL = model.baseUrl || '';
 
   debugLog(
-    `[interceptor-hint] api=${process.env.CRAFT_PI_MODEL_API || '-'} provider=${process.env.CRAFT_PI_MODEL_PROVIDER || '-'} baseUrl=${process.env.CRAFT_PI_MODEL_BASE_URL || '-'}`,
+    `[interceptor-hint] api=${process.env.SMITH_PI_MODEL_API || '-'} provider=${process.env.SMITH_PI_MODEL_PROVIDER || '-'} baseUrl=${process.env.SMITH_PI_MODEL_BASE_URL || '-'}`,
   );
 }
 
@@ -689,9 +689,9 @@ async function ensureSession(): Promise<AgentSession> {
   // settingsManager: explicit in-memory settings (retry policy, compaction)
   // instead of the SDK default that merges `<cwd>/.pi/settings.json` from the
   // user's working directory and writes to `<agentDir>/settings.json`.
-  const settingsManager = createCraftSettingsManager('main', { autoCompactWindow: initConfig.autoCompactWindow });
+  const settingsManager = createSmithSettingsManager('main', { autoCompactWindow: initConfig.autoCompactWindow });
   // Resource isolation: never resolve extensions/skills from ~/.pi/agent.
-  const agentDir = resolveCraftAgentDir(initConfig);
+  const agentDir = resolveSmithAgentDir(initConfig);
   const sessionOptions: CreateAgentSessionOptions = {
     cwd,
     agentDir,
@@ -735,7 +735,7 @@ async function ensureSession(): Promise<AgentSession> {
         // branch() moves the leaf in memory only: the file reopened before the branch's first
         // message would take its last entry, the parent's latest, as the leaf. An entry under the
         // anchor (not part of the model's context) keeps the cutoff in the file.
-        forkedSessionManager.appendCustomEntry('craft-branch-point', { anchorId });
+        forkedSessionManager.appendCustomEntry('smith-branch-point', { anchorId });
         debugLog(`Applied Pi branch cutoff at entry: ${anchorId}`);
       }
 
@@ -796,7 +796,7 @@ async function ensureSession(): Promise<AgentSession> {
   // registered on the resource loader (see system-prompt-override.ts). The
   // loader otherwise mirrors the one createAgentSession would build itself.
   const systemPromptOverride = createSystemPromptOverride();
-  sessionOptions.resourceLoader = await createCraftResourceLoader({
+  sessionOptions.resourceLoader = await createSmithResourceLoader({
     cwd,
     agentDir,
     settingsManager,
@@ -874,7 +874,7 @@ function wrapToolsWithHooks(tools: ToolDefinition<any, any>[]): ToolDefinition<a
 
 function wrapSingleTool(tool: ToolDefinition<any, any>): ToolDefinition<any, any> {
   const originalExecute = tool.execute;
-  const parameters = allowCraftMetadataProperties(tool.parameters);
+  const parameters = allowSmithMetadataProperties(tool.parameters);
 
   const wrappedExecute: ToolDefinition<any, any>['execute'] = async (
     toolCallId,
@@ -901,7 +901,7 @@ function wrapSingleTool(tool: ToolDefinition<any, any>): ToolDefinition<any, any
     // Metadata is for Smith UI only. Keep a final defensive strip here so the
     // upstream Pi tool implementation always receives clean executable args,
     // even if a future pre-tool-use path returns `allow` without modification.
-    inputObj = stripCraftMetadata(inputObj);
+    inputObj = stripSmithMetadata(inputObj);
 
     // Execute original tool with (potentially modified) input
     const result = await originalExecute(toolCallId, inputObj, signal, onUpdate, ctx);
@@ -1112,9 +1112,9 @@ async function queryLlm(
     // Create minimal ephemeral session: no tools (an empty allowlist also keeps
     // extension and MCP tools out), and the same isolated agentDir as the main
     // session plus the system-prompt override.
-    const ephemeralSettings = createCraftSettingsManager('ephemeral');
+    const ephemeralSettings = createSmithSettingsManager('ephemeral');
     const ephemeralPromptOverride = createSystemPromptOverride();
-    const ephemeralAgentDir = resolveCraftAgentDir(initConfig!);
+    const ephemeralAgentDir = resolveSmithAgentDir(initConfig!);
     const ephemeralOptions: CreateAgentSessionOptions = {
       cwd: resolvedCwd(),
       agentDir: ephemeralAgentDir,
@@ -1123,7 +1123,7 @@ async function queryLlm(
       sessionManager: PiSessionManager.inMemory(),
       settingsManager: ephemeralSettings,
       model: piModel,
-      resourceLoader: await createCraftResourceLoader({
+      resourceLoader: await createSmithResourceLoader({
         cwd: resolvedCwd(),
         agentDir: ephemeralAgentDir,
         settingsManager: ephemeralSettings,
@@ -1228,7 +1228,7 @@ function runEphemeralLlmQuery(
 ): Promise<LLMQueryResult> {
   return ephemeralQueries.run(
     id,
-    CRAFT_PI_EPHEMERAL_QUERY_DEADLINE_MS,
+    SMITH_PI_EPHEMERAL_QUERY_DEADLINE_MS,
     lifecycle => queryLlm(request, lifecycle),
   );
 }
@@ -1458,10 +1458,10 @@ async function handleInit(msg: Extract<InboundMessage, { type: 'init' }>): Promi
   // A regional preset's requests, search included, go to the region's API whatever base URL
   // the connection has stored. Not a custom endpoint's, whatever its credential is labelled
   // with: its key goes to the endpoint alone.
-  const craftProvider = msg.piAuth?.provider ?? msg.piAuthProvider;
-  const regionalBaseUrl = hasCustomEndpoint(msg) ? undefined : regionalProviderBaseUrl(craftProvider);
-  pinnedProviderEndpoint = craftProvider && regionalBaseUrl
-    ? { provider: toPiProviderId(craftProvider), baseUrl: regionalBaseUrl }
+  const smithProvider = msg.piAuth?.provider ?? msg.piAuthProvider;
+  const regionalBaseUrl = hasCustomEndpoint(msg) ? undefined : regionalProviderBaseUrl(smithProvider);
+  pinnedProviderEndpoint = smithProvider && regionalBaseUrl
+    ? { provider: toPiProviderId(smithProvider), baseUrl: regionalBaseUrl }
     : null;
 
   // Smith's stored provider ids → Pi SDK ids, once, so every consumer below

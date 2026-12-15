@@ -6,7 +6,7 @@
 import { spawn } from "bun";
 import { existsSync, readFileSync, statSync, mkdirSync } from "fs";
 import { join } from "path";
-import { compileCraftyInput } from "./build/crafty-input";
+import { compileQuickAskInput } from "./build/quick-ask-input";
 import { compileWindowGlass } from "./build/window-glass";
 import { compileOnDeviceModel } from "./build/on-device-model";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
@@ -20,8 +20,8 @@ const SESSION_TOOLS_CORE_DIR = join(ROOT_DIR, "packages/session-tools-core");
 const WA_WORKER_DIR = join(ROOT_DIR, "packages/messaging-whatsapp-worker");
 const WA_WORKER_SOURCE = join(WA_WORKER_DIR, "src/worker.ts");
 const WA_WORKER_OUTPUT = join(WA_WORKER_DIR, "dist/worker.cjs");
-const CRAFTY_NATIVE_SOURCE = join(ROOT_DIR, "apps/electron/src/crafty-native/host.ts");
-const CRAFTY_NATIVE_OUTPUT = join(DIST_DIR, "crafty-native.cjs");
+const QUICK_ASK_NATIVE_SOURCE = join(ROOT_DIR, "apps/electron/src/quick-ask-native/host.ts");
+const QUICK_ASK_NATIVE_OUTPUT = join(DIST_DIR, "quick-ask-native.cjs");
 
 // Load .env file if it exists
 function loadEnvFile(): void {
@@ -58,7 +58,7 @@ function getBuildDefines(): string[] {
     "MICROSOFT_OAUTH_CLIENT_ID",
     "MICROSOFT_OAUTH_CLIENT_SECRET",
     "SENTRY_ELECTRON_INGEST_URL",
-    "CRAFT_DEV_RUNTIME",
+    "SMITH_DEV_RUNTIME",
   ];
 
   return definedVars.map((varName) => {
@@ -240,7 +240,7 @@ async function buildWhatsAppWorker(): Promise<void> {
 // module. The module stays external; electron-builder.yml ships it (and node-gyp-build, which
 // loads its prebuild) from the root node_modules into app/node_modules on macOS. It's declared in
 // the root package.json, not the app's, so @electron/rebuild never compiles it.
-async function buildCraftyNative(): Promise<void> {
+async function buildQuickAskNative(): Promise<void> {
   console.log("🖱️  Building Quick Ask native host...");
 
   for (const pkg of ["selection-hook", "node-gyp-build"]) {
@@ -253,11 +253,11 @@ async function buildCraftyNative(): Promise<void> {
   const proc = spawn({
     cmd: [
       "bun", "run", "esbuild",
-      CRAFTY_NATIVE_SOURCE,
+      QUICK_ASK_NATIVE_SOURCE,
       "--bundle",
       "--platform=node",
       "--format=cjs",
-      `--outfile=${CRAFTY_NATIVE_OUTPUT}`,
+      `--outfile=${QUICK_ASK_NATIVE_OUTPUT}`,
       "--external:electron",
       "--external:selection-hook",
     ],
@@ -272,8 +272,8 @@ async function buildCraftyNative(): Promise<void> {
     process.exit(exitCode);
   }
 
-  if (!existsSync(CRAFTY_NATIVE_OUTPUT)) {
-    console.error("❌ Quick Ask native host output not found at", CRAFTY_NATIVE_OUTPUT);
+  if (!existsSync(QUICK_ASK_NATIVE_OUTPUT)) {
+    console.error("❌ Quick Ask native host output not found at", QUICK_ASK_NATIVE_OUTPUT);
     process.exit(1);
   }
 
@@ -282,11 +282,11 @@ async function buildCraftyNative(): Promise<void> {
 
 // Quick Ask's native input addon (spike: the double-tap trigger), loaded by the native host. Without it
 // the double-tap is gone, so a Mac build fails rather than ship without it.
-async function buildCraftyInput(): Promise<void> {
+async function buildQuickAskInput(): Promise<void> {
   if (process.platform !== "darwin") return;
   console.log("⌘  Building Quick Ask native input addon...");
   try {
-    await compileCraftyInput(ROOT_DIR);
+    await compileQuickAskInput(ROOT_DIR);
   } catch (error) {
     console.error("❌ Quick Ask native input addon build failed:", error instanceof Error ? error.message : error);
     process.exit(1);
@@ -342,8 +342,8 @@ async function main(): Promise<void> {
   await buildWhatsAppWorker();
 
   // Build Quick Ask's native host (utility process with the selection-hook module)
-  await buildCraftyNative();
-  await buildCraftyInput();
+  await buildQuickAskNative();
+  await buildQuickAskInput();
   await buildWindowGlass();
   await buildOnDeviceModel();
 

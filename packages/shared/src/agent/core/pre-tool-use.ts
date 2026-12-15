@@ -30,8 +30,8 @@ import {
 } from '../../config/validators.ts';
 import {
   CLI_DOMAIN_POLICIES,
-  CRAFT_AGENTS_CLI_BASH_GUARD_SCOPE_ENTRIES,
-  CRAFT_AGENTS_CLI_WORKSPACE_SCOPE_ENTRIES,
+  SMITH_CLI_BASH_GUARD_SCOPE_ENTRIES,
+  SMITH_CLI_WORKSPACE_SCOPE_ENTRIES,
   type CliDomainNamespace,
 } from '../../config/cli-domains.ts';
 import { FEATURE_FLAGS } from '../../feature-flags.ts';
@@ -226,7 +226,7 @@ export function qualifySkillName(
   const skill = input.skill as string | undefined;
   if (!skill) return { modified: false, input };
 
-  // Extract the bare slug — strip any existing qualifier (e.g. "CraftAgentWS:commit" → "commit")
+  // Extract the bare slug — strip any existing qualifier (e.g. "SmithAgentWS:commit" → "commit")
   const bareSlug = skill.includes(':') ? skill.split(':').pop()! : skill;
   if (!bareSlug) return { modified: false, input };
 
@@ -490,7 +490,7 @@ export function getConfigCliRedirect(
   if (filePath && LABELS_BLOCKED_FILE_TOOLS.has(toolName)) {
     const relativePath = getWorkspaceRelativePath(filePath, workspaceRootPath, workingDirectory)
     if (relativePath) {
-      const labelsScopeMatch = CRAFT_AGENTS_CLI_WORKSPACE_SCOPE_ENTRIES.find(
+      const labelsScopeMatch = SMITH_CLI_WORKSPACE_SCOPE_ENTRIES.find(
         entry => entry.namespace === 'label' && matchesPathScope(relativePath, entry.scope)
       )
       if (labelsScopeMatch) {
@@ -551,7 +551,7 @@ export function getConfigDomainBashRedirect(
     candidates.push(candidate);
   }
 
-  const bashGuardEntries: Array<{ namespace: CliDomainNamespace; scope: string }> = CRAFT_AGENTS_CLI_BASH_GUARD_SCOPE_ENTRIES
+  const bashGuardEntries: Array<{ namespace: CliDomainNamespace; scope: string }> = SMITH_CLI_BASH_GUARD_SCOPE_ENTRIES
 
   for (const candidate of candidates) {
     const relativePath = getWorkspaceRelativePath(candidate, workspaceRootPath, baseDir);
@@ -815,7 +815,7 @@ export function runPreToolUseChecks(ctx: PreToolUseInput): PreToolUseCheckResult
   }
 
   // 5b. Config-domain Bash guard (block direct labels/automations path operations unless using smith-agent)
-  if (FEATURE_FLAGS.craftAgentsCli && toolName === 'Bash') {
+  if (FEATURE_FLAGS.smithAgentsCli && toolName === 'Bash') {
     const configDomainBashRedirect = getConfigDomainBashRedirect(currentInput, workspaceRootPath, workingDirectory);
     if (configDomainBashRedirect) {
       return { type: 'block', reason: configDomainBashRedirect.message };
@@ -829,7 +829,7 @@ export function runPreToolUseChecks(ctx: PreToolUseInput): PreToolUseCheckResult
   }
 
   // 5d. Config file CLI redirect (labels + automations)
-  if (FEATURE_FLAGS.craftAgentsCli) {
+  if (FEATURE_FLAGS.smithAgentsCli) {
     const cliRedirect = getConfigCliRedirect(toolName, currentInput, workspaceRootPath, workingDirectory);
     if (cliRedirect) {
       return { type: 'block', reason: cliRedirect.message };

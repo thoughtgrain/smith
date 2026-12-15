@@ -18,7 +18,7 @@ import {
 import { PageTile, type PageTileProject } from './PageTile'
 import { FromChatsFilter } from '@/components/app-shell/FromSession'
 import { DeletePageDialog } from './DeletePageDialog'
-import type { LoadedPage } from '@craft-agent/shared/pages/types'
+import type { LoadedPage } from '@smith/shared/pages/types'
 
 /**
  * Pages library — the full-width home grid (mirrors the Kanban board pane).

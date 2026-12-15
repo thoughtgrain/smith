@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import * as config from '@craft-agent/shared/config'
-import * as credentials from '@craft-agent/shared/credentials'
+import * as config from '@smith/shared/config'
+import * as credentials from '@smith/shared/credentials'
 import { SessionManager, createManagedSession } from './SessionManager.ts'
 
 const ENV_KEYS = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_BASE_URL']

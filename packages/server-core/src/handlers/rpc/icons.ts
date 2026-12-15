@@ -1,7 +1,7 @@
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWorkspaceByNameOrId } from '@craft-agent/shared/config'
-import type { IconTarget } from '@craft-agent/shared/icons/set-entity-icon'
-import type { RpcServer } from '@craft-agent/server-core/transport'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { getWorkspaceByNameOrId } from '@smith/shared/config'
+import type { IconTarget } from '@smith/shared/icons/set-entity-icon'
+import type { RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
 export const HANDLED_CHANNELS = [
@@ -20,7 +20,7 @@ export function registerIconsHandlers(server: RpcServer, _deps: HandlerDeps): vo
     if (!target || !KINDS.has(target.kind) || typeof target.id !== 'string' || !target.id) {
       throw new Error('Icon target must be { kind: source | skill | status, id }')
     }
-    const { setEntityIcon } = await import('@craft-agent/shared/icons/set-entity-icon')
+    const { setEntityIcon } = await import('@smith/shared/icons/set-entity-icon')
     return setEntityIcon(workspace.rootPath, target, icon ?? null)
   })
 }

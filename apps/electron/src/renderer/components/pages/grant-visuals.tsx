@@ -12,8 +12,8 @@ import { useAtomValue } from 'jotai'
 import { projectsAtom } from '@/atoms/projects'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
-import type { PageActionDescriptor, PageActionGrant } from '@craft-agent/shared/pages/types'
-import { isPageGrantUsable } from '@craft-agent/shared/pages/types'
+import type { PageActionDescriptor, PageActionGrant } from '@smith/shared/pages/types'
+import { isPageGrantUsable } from '@smith/shared/pages/types'
 import { formatShortAge } from '@/utils/session'
 
 type Translate = (key: string, opts?: Record<string, unknown>) => string

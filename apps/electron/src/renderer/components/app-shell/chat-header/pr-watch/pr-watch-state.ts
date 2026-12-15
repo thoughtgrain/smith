@@ -3,13 +3,13 @@
  * renders it by. The watcher never involves a model: the data comes from GitHub (a GitHub source's
  * token, else `gh auth token`) and local git, fetched on the workspace server.
  *
- * The data shapes are the server contract in `@craft-agent/shared/protocol` (`pr-watch.ts`). The
- * action/status rules and prompt templates live in `@craft-agent/shared/pr-watch` (the server's
+ * The data shapes are the server contract in `@smith/shared/protocol` (`pr-watch.ts`). The
+ * action/status rules and prompt templates live in `@smith/shared/pr-watch` (the server's
  * auto-fix sends the same Fix template), re-exported here; this file adds the UI-only helpers.
  */
 
-import type { PrState, ChecksRollup, ReviewDecision, MergeState, PrCheck, PrSummary, PrWatchState } from '@craft-agent/shared/protocol'
-import { prChipStatus, type PrChipStatus } from '@craft-agent/shared/pr-watch'
+import type { PrState, ChecksRollup, ReviewDecision, MergeState, PrCheck, PrSummary, PrWatchState } from '@smith/shared/protocol'
+import { prChipStatus, type PrChipStatus } from '@smith/shared/pr-watch'
 
 export type {
   PrState,
@@ -30,7 +30,7 @@ export type {
   PrAutoMergeBlock,
   PrEntry,
   PrWatchSessionState,
-} from '@craft-agent/shared/protocol'
+} from '@smith/shared/protocol'
 
 export {
   AUTO_FIX_INTERVAL_MS,
@@ -47,7 +47,7 @@ export {
   resolveConflictsMessage,
   type PrCardAction,
   type PrChipStatus,
-} from '@craft-agent/shared/pr-watch'
+} from '@smith/shared/pr-watch'
 
 /** Semantic tone; the components map it to role tokens (`merged` to GitHub's fixed purple). */
 export type PrTone = 'success' | 'merged' | 'destructive' | 'info' | 'neutral'

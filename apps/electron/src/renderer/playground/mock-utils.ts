@@ -241,7 +241,7 @@ export const mockElectronAPI = {
     await new Promise(resolve => setTimeout(resolve, 500))
     return {
       local: [
-        { kind: 'local' as const, name: 'craft-agents', nameWithOwner: 'craft-ai-agents/craft-agents', gitDir: '/Users/demo/Workspace/CraftAgentsDev/.bare', worktreeParent: '/Users/demo/Workspace/CraftAgentsDev', worktrees: 31, origin: 'recent' as const },
+        { kind: 'local' as const, name: 'smith-agents', nameWithOwner: 'craft-ai-agents/smith-agents', gitDir: '/Users/demo/Workspace/SmithDev/.bare', worktreeParent: '/Users/demo/Workspace/SmithDev', worktrees: 31, origin: 'recent' as const },
         { kind: 'local' as const, name: 'blurhash-rs', nameWithOwner: 'demo/blurhash-rs', gitDir: '/Users/demo/Workspace/blurhash-rs/.git', worktreeParent: '/Users/demo/Workspace', worktrees: 1, origin: 'workspace' as const },
       ],
       github: [
@@ -258,7 +258,7 @@ export const mockElectronAPI = {
     if (request.branch.endsWith('taken')) throw new Error(`a branch named '${request.branch}' already exists`)
     const slug = request.branch.split('/').pop()
     const path = request.gitDir?.endsWith('/.bare')
-      ? `/Users/demo/Workspace/CraftAgentsDev/${slug}`
+      ? `/Users/demo/Workspace/SmithDev/${slug}`
       : `/Users/demo/Workspace/${(request.cloneNameWithOwner ?? request.gitDir ?? 'repo').split('/').filter(p => p && p !== '.git').pop()}-${slug}`
     return { path, branch: request.branch, base: 'origin/main', cloned: !!request.cloneNameWithOwner }
   },

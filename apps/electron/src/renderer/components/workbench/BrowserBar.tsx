@@ -13,8 +13,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import type { CaptureMatch } from '@craft-agent/workbench/canvas'
+import { Glyph } from '@smith/ui'
+import type { CaptureMatch } from '@smith/workbench/canvas'
 import { Button } from '@/components/ui/button'
 
 export const PICK_POLL_MS = 700

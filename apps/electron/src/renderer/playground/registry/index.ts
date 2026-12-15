@@ -33,7 +33,7 @@ import { taskEditorComponents } from './task-editor'
 import { primitivesComponents } from './primitives'
 import { chatStartersComponents } from './chat-starters'
 import { fileLinkOpenMenuComponents } from './file-link-open-menu'
-import { craftyComponents } from './crafty'
+import { quickAskComponents } from './quick-ask'
 import { writingComponents } from './writing'
 import { feedComponents } from './feed'
 import { workbenchComponents } from './workbench'
@@ -66,7 +66,7 @@ export const componentRegistry: ComponentEntry[] = [
   ...fullscreenOverlayComponents,
   ...messagesComponents,
   ...inputComponents,
-  ...craftyComponents,
+  ...quickAskComponents,
   ...toastsComponents,
   ...slashCommandComponents,
   ...markdownComponents,

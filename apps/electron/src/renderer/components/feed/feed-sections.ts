@@ -6,8 +6,8 @@
  * folded count, so it's there when I want it and quiet when I don't.
  */
 
-import type { FeedOverview, FeedRow } from '@craft-agent/shared/feed/types'
-import type { GlyphName } from '@craft-agent/ui'
+import type { FeedOverview, FeedRow } from '@smith/shared/feed/types'
+import type { GlyphName } from '@smith/ui'
 import type { FeedSection } from '../../../shared/types'
 
 export interface FeedSectionInfo {

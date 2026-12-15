@@ -27,7 +27,7 @@
 #import <objc/message.h>
 #include <node_api.h>
 
-static NSString *const GLASS_ID = @"craft.window-glass";
+static NSString *const GLASS_ID = @"smith.window-glass";
 
 static Class glassClass(void) {
   return NSClassFromString(@"NSGlassEffectView");

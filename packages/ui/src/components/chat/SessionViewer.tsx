@@ -9,7 +9,7 @@
 
 import type { ReactNode } from 'react'
 import { useMemo, useState, useCallback } from 'react'
-import type { StoredSession } from '@craft-agent/core'
+import type { StoredSession } from '@smith/core'
 import { cn } from '../../lib/utils'
 import { CHAT_LAYOUT, CHAT_CLASSES } from '../../lib/layout'
 import { PlatformProvider, type PlatformActions } from '../../context'
@@ -49,9 +49,9 @@ export interface SessionViewerProps {
 }
 
 /**
- * CraftAgentLogo - The Smith "C" logo for branding
+ * SmithAgentLogo - The Smith "C" logo for branding
  */
-function CraftAgentLogo({ className }: { className?: string }) {
+function SmithAgentLogo({ className }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -227,7 +227,7 @@ export function SessionViewer({
 
             {/* Bottom branding */}
             <div className={CHAT_CLASSES.brandingContainer}>
-              <CraftAgentLogo className="size-8 text-accent/40" />
+              <SmithAgentLogo className="size-8 text-accent/40" />
             </div>
             </div>
           </div>

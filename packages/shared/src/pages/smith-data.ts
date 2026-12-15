@@ -10,9 +10,9 @@
  * given the grant's project.
  */
 
-import type { PageActionDescriptor, PageActionInvocation, PageSmithDataset, PageSmithQuery } from '@craft-agent/core';
+import type { PageActionDescriptor, PageActionInvocation, PageSmithDataset, PageSmithQuery } from '@smith/core';
 
-export type { PageSmithDataset, PageSmithQuery } from '@craft-agent/core';
+export type { PageSmithDataset, PageSmithQuery } from '@smith/core';
 
 export const PAGE_SMITH_DATASETS: readonly PageSmithDataset[] = ['chats', 'transcripts', 'drafts', 'drawings', 'feed', 'projects'];
 

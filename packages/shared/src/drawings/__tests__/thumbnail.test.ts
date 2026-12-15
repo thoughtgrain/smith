@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { applyOps, make } from '@craft-agent/draw';
+import { applyOps, make } from '@smith/draw';
 import { createDrawing, loadDrawing, saveDrawing } from '../storage.ts';
 import { drawingThumbnail } from '../thumbnail.ts';
 

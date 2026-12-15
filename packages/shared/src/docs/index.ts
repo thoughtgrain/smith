@@ -122,7 +122,7 @@ export const DOC_REFS = {
   llmTool: `${APP_ROOT}/docs/llm-tool.md`,
   browserTools: `${APP_ROOT}/docs/browser-tools.md`,
   decisions: `${APP_ROOT}/docs/decisions.md`,
-  craftCli: `${APP_ROOT}/docs/smith-cli.md`,
+  smithCli: `${APP_ROOT}/docs/smith-cli.md`,
   docsDir: `${APP_ROOT}/docs/`,
 } as const;
 

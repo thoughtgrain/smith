@@ -3,13 +3,13 @@
  *
  * Handles workspace setup and configuration persistence.
  */
-import { getAuthState, getSetupNeeds } from '@craft-agent/shared/auth'
-import { isSetupDeferred, setSetupDeferred } from '@craft-agent/shared/config/storage'
-import { getCredentialManager } from '@craft-agent/shared/credentials'
-import { prepareClaudeOAuth, exchangeClaudeCode, hasValidOAuthState, clearOAuthState, prepareMcpOAuth } from '@craft-agent/shared/auth'
-import { validateMcpConnection } from '@craft-agent/shared/mcp'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import type { RpcServer } from '@craft-agent/server-core/transport'
+import { getAuthState, getSetupNeeds } from '@smith/shared/auth'
+import { isSetupDeferred, setSetupDeferred } from '@smith/shared/config/storage'
+import { getCredentialManager } from '@smith/shared/credentials'
+import { prepareClaudeOAuth, exchangeClaudeCode, hasValidOAuthState, clearOAuthState, prepareMcpOAuth } from '@smith/shared/auth'
+import { validateMcpConnection } from '@smith/shared/mcp'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import type { RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from './handlers/handler-deps'
 
 // ============================================

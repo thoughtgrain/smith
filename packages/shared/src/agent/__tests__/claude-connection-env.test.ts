@@ -29,7 +29,7 @@ afterEach(() => {
 
 function agentFor(connectionSlug: string) {
   const agent = Object.create(ClaudeAgent.prototype) as any;
-  agent.config = { connectionSlug, envOverrides: { CRAFT_WORKSPACE_PATH: '/ws' } };
+  agent.config = { connectionSlug, envOverrides: { SMITH_WORKSPACE_PATH: '/ws' } };
   agent.authFailure = null;
   agent.connectionEnv = null;
   return agent;
@@ -87,8 +87,8 @@ describe('ClaudeAgent connection env', () => {
     await expect(work.queryLlm({ prompt: 'Say ok' })).rejects.toThrow('stopped before the CLI');
     await expect(work.runMiniCompletion('Say ok')).rejects.toThrow('stopped before the CLI');
     expect(calls).toEqual([
-      { envOverrides: { CRAFT_WORKSPACE_PATH: '/ws' }, connectionEnv: { CLAUDE_CODE_OAUTH_TOKEN: 'token-work' } },
-      { envOverrides: { CRAFT_WORKSPACE_PATH: '/ws' }, connectionEnv: { CLAUDE_CODE_OAUTH_TOKEN: 'token-work' } },
+      { envOverrides: { SMITH_WORKSPACE_PATH: '/ws' }, connectionEnv: { CLAUDE_CODE_OAUTH_TOKEN: 'token-work' } },
+      { envOverrides: { SMITH_WORKSPACE_PATH: '/ws' }, connectionEnv: { CLAUDE_CODE_OAUTH_TOKEN: 'token-work' } },
     ]);
   });
 

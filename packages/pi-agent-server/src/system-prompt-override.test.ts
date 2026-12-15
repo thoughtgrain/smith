@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SettingsManager, type ExtensionAPI, type InlineExtension } from '@earendil-works/pi-coding-agent';
-import { resolveCraftAgentDir } from './agent-dir.ts';
-import { createCraftSettingsManager } from './session-settings.ts';
+import { resolveSmithAgentDir } from './agent-dir.ts';
+import { createSmithSettingsManager } from './session-settings.ts';
 import {
-  CRAFT_SYSTEM_PROMPT_EXTENSION_NAME,
-  createCraftResourceLoader,
+  SMITH_SYSTEM_PROMPT_EXTENSION_NAME,
+  createSmithResourceLoader,
   createSystemPromptOverride,
 } from './system-prompt-override.ts';
 
@@ -46,7 +46,7 @@ function invoke(handlers: Map<string, Handler[]>): unknown {
 describe('createSystemPromptOverride', () => {
   it('registers a single hidden before_agent_start handler under a stable inline name', () => {
     const override = createSystemPromptOverride();
-    expect(override.extension).toMatchObject({ name: CRAFT_SYSTEM_PROMPT_EXTENSION_NAME, hidden: true });
+    expect(override.extension).toMatchObject({ name: SMITH_SYSTEM_PROMPT_EXTENSION_NAME, hidden: true });
     const handlers = loadInline(override.extension);
     expect([...handlers.keys()]).toEqual(['before_agent_start']);
   });
@@ -61,10 +61,10 @@ describe('createSystemPromptOverride', () => {
   it('forces the exact Smith prompt once set, on every run', () => {
     const override = createSystemPromptOverride();
     const handlers = loadInline(override.extension);
-    override.set('CRAFT_PROMPT');
-    expect(invoke(handlers)).toEqual({ systemPrompt: 'CRAFT_PROMPT' });
-    expect(invoke(handlers)).toEqual({ systemPrompt: 'CRAFT_PROMPT' });
-    expect(override.current()).toBe('CRAFT_PROMPT');
+    override.set('SMITH_PROMPT');
+    expect(invoke(handlers)).toEqual({ systemPrompt: 'SMITH_PROMPT' });
+    expect(invoke(handlers)).toEqual({ systemPrompt: 'SMITH_PROMPT' });
+    expect(override.current()).toBe('SMITH_PROMPT');
   });
 
   it('a later set() replaces the forced prompt for the next run', () => {
@@ -76,7 +76,7 @@ describe('createSystemPromptOverride', () => {
   });
 });
 
-describe('createCraftResourceLoader', () => {
+describe('createSmithResourceLoader', () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -85,7 +85,7 @@ describe('createCraftResourceLoader', () => {
   it('loads the override as an inline extension through the SDK loader', async () => {
     const root = mkdtempSync(join(tmpdir(), 'craft-pi-loader-'));
     dirs.push(root);
-    const loader = await createCraftResourceLoader({
+    const loader = await createSmithResourceLoader({
       cwd: root,
       agentDir: join(root, '.pi-agent'),
       settingsManager: SettingsManager.inMemory(),
@@ -93,7 +93,7 @@ describe('createCraftResourceLoader', () => {
     });
     const { extensions, errors } = loader.getExtensions();
     expect(errors).toEqual([]);
-    expect(extensions.some(ext => ext.path === `<inline:${CRAFT_SYSTEM_PROMPT_EXTENSION_NAME}>`)).toBe(true);
+    expect(extensions.some(ext => ext.path === `<inline:${SMITH_SYSTEM_PROMPT_EXTENSION_NAME}>`)).toBe(true);
   });
 
   /** A working directory whose `.pi/extensions` would leave a marker file when loaded. */
@@ -112,25 +112,25 @@ describe('createCraftResourceLoader', () => {
 
   it('loads nothing but the override for Smith sessions (no project, global or built-in extensions)', async () => {
     const { cwd, marker } = repoWithProjectExtension();
-    const sessionPath = mkdtempSync(join(tmpdir(), 'craft-pi-session-'));
+    const sessionPath = mkdtempSync(join(tmpdir(), 'smith-pi-session-'));
     dirs.push(sessionPath);
     for (const purpose of ['main', 'ephemeral'] as const) {
-      const loader = await createCraftResourceLoader({
+      const loader = await createSmithResourceLoader({
         cwd,
-        agentDir: resolveCraftAgentDir({ sessionPath }),
-        settingsManager: createCraftSettingsManager(purpose),
+        agentDir: resolveSmithAgentDir({ sessionPath }),
+        settingsManager: createSmithSettingsManager(purpose),
         systemPromptOverride: createSystemPromptOverride(),
       });
       const { extensions, errors } = loader.getExtensions();
       expect(errors).toEqual([]);
-      expect(extensions.map(ext => ext.path)).toEqual([`<inline:${CRAFT_SYSTEM_PROMPT_EXTENSION_NAME}>`]);
+      expect(extensions.map(ext => ext.path)).toEqual([`<inline:${SMITH_SYSTEM_PROMPT_EXTENSION_NAME}>`]);
     }
     expect(existsSync(marker)).toBe(false);
   });
 
   it('control: a trusted project (the SDK default) would run the repository extension', async () => {
     const { cwd, marker } = repoWithProjectExtension();
-    const loader = await createCraftResourceLoader({
+    const loader = await createSmithResourceLoader({
       cwd,
       agentDir: join(cwd, '.pi-agent'),
       settingsManager: SettingsManager.inMemory(),

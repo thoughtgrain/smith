@@ -4,7 +4,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
-import type { FeatureModuleId } from '@craft-agent/shared/config/smith-modules'
+import type { FeatureModuleId } from '@smith/shared/config/smith-modules'
 import { Button } from '@/components/ui/button'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'

@@ -141,7 +141,7 @@ describe('scanRoots', () => {
   })
 
   it('drops roots inside workspace data folders', () => {
-    expect(scanRoots({ workspaceFolder: '/Users/me/Workspace/CraftAgentWS', recentGitDirs: [], skipDirs: ['/Users/me/Workspace/CraftAgentWS'], home })).toEqual([])
+    expect(scanRoots({ workspaceFolder: '/Users/me/Workspace/SmithAgentWS', recentGitDirs: [], skipDirs: ['/Users/me/Workspace/SmithAgentWS'], home })).toEqual([])
     expect(scanRoots({ workspaceFolder: '/Users/me/ws/sessions', recentGitDirs: [], skipDirs: ['/Users/me/ws'], home })).toEqual([])
     expect(scanRoots({ workspaceFolder: '/Users/me/ws-other', recentGitDirs: [], skipDirs: ['/Users/me/ws'], home })).toEqual([{ dir: '/Users/me/ws-other', depth: SCAN_DEPTH }])
   })

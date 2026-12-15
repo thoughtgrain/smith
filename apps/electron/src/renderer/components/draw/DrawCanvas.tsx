@@ -22,7 +22,7 @@ import {
   type Drawing, type EdgeEndName, type Face, type Guide, type Handle, type NodeProps, type Op, type PathNode, type TextNode, type Vec,
   type VectorNetwork, arrowSubpaths, brushedStroke, freehandSubpath, measureBetween, polygonPoints, starPoints, worldBounds,
   textDecorationValue, textOffsetY, sortedStops,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { PageContent, type RenderContext } from './NodeView'
 import { HANDLE_DRAWN, HANDLE_REACH, ROTATE_REACH, deeperPick, hitAt, pickFromHit, toPage, toScreen } from './gestures'
 import { cssFont, layoutText } from './text-layout'

@@ -49,9 +49,9 @@ function createMockWebContents(sendCommandImpl?: (method: string, params?: any) 
   }
 }
 
-/** Name of the page function in a Runtime.callFunctionOn call (its `craft:` marker comment). */
+/** Name of the page function in a Runtime.callFunctionOn call (its `smith:` marker comment). */
 function pageFunction(params: any): string | undefined {
-  return /craft:([a-z-]+)/.exec(String(params?.functionDeclaration ?? ''))?.[1]
+  return /smith:([a-z-]+)/.exec(String(params?.functionDeclaration ?? ''))?.[1]
 }
 
 type PageAnswers = Record<string, (params: any, call: number) => unknown>

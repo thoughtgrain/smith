@@ -134,11 +134,11 @@ export const UserPreferencesSchema = z.object({
   // Internal: Appearance → Default zoom, in percent. Not user-editable.
   defaultZoomLevel: z.number().positive().optional(),
   // Internal: Settings → App → Quick Ask (per device). Not user-editable.
-  craftyEnabled: z.boolean().optional(),
-  craftyTarget: z.object({ workspaceId: z.string(), sessionId: z.string() }).optional(),
-  craftyDoubleTap: z.enum(['command', 'option', 'control', 'off']).optional(),
-  craftyOpenWith: z.enum(['pie', 'panel']).optional(),
-  craftyRecentLanguages: z.array(z.string()).optional(),
+  quickAskEnabled: z.boolean().optional(),
+  quickAskTarget: z.object({ workspaceId: z.string(), sessionId: z.string() }).optional(),
+  quickAskDoubleTap: z.enum(['command', 'option', 'control', 'off']).optional(),
+  quickAskOpenWith: z.enum(['pie', 'panel']).optional(),
+  quickAskRecentLanguages: z.array(z.string()).optional(),
   // Internal: Settings → Appearance → App name and icon (per device). Not user-editable.
   appIdentity: z.object({
     appName: z.string().max(200).optional(),

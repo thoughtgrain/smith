@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { SpawnSessionSchema } from '@craft-agent/session-tools-core';
+import { SpawnSessionSchema } from '@smith/session-tools-core';
 import type { SpawnSessionRequest, SpawnSessionResult } from '../base-agent.ts';
 import { TestAgent, createMockBackendConfig } from './test-utils.ts';
 

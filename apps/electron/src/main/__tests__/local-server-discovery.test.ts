@@ -6,7 +6,7 @@ import { localServerPath, removeLocalServerInfo, writeLocalServerInfo } from '..
 
 describe('local-server.json', () => {
   it('writes the loopback address, readable only by me', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'craft-ls-'))
+    const dir = mkdtempSync(join(tmpdir(), 'smith-ls-'))
     writeLocalServerInfo({ port: 4321, token: 'tok', version: '1.0', tls: false }, dir)
     const info = JSON.parse(readFileSync(localServerPath(dir), 'utf8'))
     expect(info).toMatchObject({ url: 'ws://127.0.0.1:4321', token: 'tok', pid: process.pid })
@@ -14,7 +14,7 @@ describe('local-server.json', () => {
   })
 
   it("only removes the file if it's still this Smith's", () => {
-    const dir = mkdtempSync(join(tmpdir(), 'craft-ls-'))
+    const dir = mkdtempSync(join(tmpdir(), 'smith-ls-'))
     writeFileSync(localServerPath(dir), JSON.stringify({ url: 'ws://127.0.0.1:1', token: 'x', pid: process.pid + 1 }))
     removeLocalServerInfo(dir)
     expect(existsSync(localServerPath(dir))).toBe(true)

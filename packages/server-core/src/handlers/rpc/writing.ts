@@ -1,7 +1,7 @@
 /**
  * The writing library over RPC (`writing:*`). The library is one folder on this machine
  * (Settings, default ~/Knowledge/Writing), so these channels are local-only and take no
- * workspace. All file work is in @craft-agent/shared/writing; this file only resolves the root,
+ * workspace. All file work is in @smith/shared/writing; this file only resolves the root,
  * watches it, and turns path errors into readable ones.
  *
  * The watcher starts on the first request, follows a root change, and pushes `writing:changed`
@@ -11,12 +11,12 @@
 
 import { watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, isLocalConnection } from '@craft-agent/shared/config'
-import type { DailyPromptResult, WritingConnectionSetting } from '@craft-agent/shared/writing/types'
-import type { QuickActionRequest, QuickActionResult } from '@craft-agent/shared/writing/quick-actions'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { getWritingLibraryPath, setWritingLibraryPath, getWritingConnection, setWritingConnection, getLlmConnections, isLocalConnection } from '@smith/shared/config'
+import type { DailyPromptResult, WritingConnectionSetting } from '@smith/shared/writing/types'
+import type { QuickActionRequest, QuickActionResult } from '@smith/shared/writing/quick-actions'
 import { createLocalModel, ON_DEVICE_SLUG } from './local-model'
-import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
+import { pushTyped, type RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
 export const HANDLED_CHANNELS = [
@@ -52,7 +52,7 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   let timer: ReturnType<typeof setTimeout> | null = null
 
   async function lib() {
-    return import('@craft-agent/shared/writing')
+    return import('@smith/shared/writing')
   }
 
   async function currentRoot(): Promise<string> {
@@ -276,14 +276,14 @@ export function registerWritingHandlers(server: RpcServer, deps: HandlerDeps): v
   server.handle(RPC_CHANNELS.writing.GET_SIDECAR, async (_ctx, id: string) =>
     withRoot(async root => (await lib()).readSidecar(root, String(id))))
 
-  server.handle(RPC_CHANNELS.writing.SAVE_SIDECAR, async (_ctx, id: string, sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null) => {
+  server.handle(RPC_CHANNELS.writing.SAVE_SIDECAR, async (_ctx, id: string, sidecar: import('@smith/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null) => {
     if (!sidecar || !Array.isArray(sidecar.threads) || !Array.isArray(sidecar.proposals)) throw new Error('Not a Margin sidecar')
     return withRoot(async root => (await lib()).writeSidecar(root, String(id), sidecar, baseHash ?? null))
   })
 
   // One Margin turn: the Writing view's own bounded loop on the local writing model (writing/margin.ts).
   // The model can search the library (we run it) and then reply or propose; nothing can write.
-  server.handle(RPC_CHANNELS.writing.MARGIN_TURN, async (_ctx, req: import('@craft-agent/shared/writing/margin').MarginTurnRequest): Promise<import('@craft-agent/shared/writing/margin').MarginTurnResult> => {
+  server.handle(RPC_CHANNELS.writing.MARGIN_TURN, async (_ctx, req: import('@smith/shared/writing/margin').MarginTurnRequest): Promise<import('@smith/shared/writing/margin').MarginTurnResult> => {
     const w = await lib()
     if (!req || typeof req.document !== 'string' || !req.passage || !Array.isArray(req.messages) || req.messages.length === 0) {
       throw new Error('A Margin turn needs the document, the passage and the thread')

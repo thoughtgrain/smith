@@ -1,14 +1,14 @@
-import type { EventSink, RpcServer } from '@craft-agent/server-core/transport'
-import { CLIENT_BROWSER_INVOKE } from '@craft-agent/server-core/transport'
-import type { ISessionManager, IBrowserPaneManager, ExecutePromptAutomationInput, AdmittedMessage, MessageAdmission } from '@craft-agent/server-core/handlers'
+import type { EventSink, RpcServer } from '@smith/server-core/transport'
+import { CLIENT_BROWSER_INVOKE } from '@smith/server-core/transport'
+import type { ISessionManager, IBrowserPaneManager, ExecutePromptAutomationInput, AdmittedMessage, MessageAdmission } from '@smith/server-core/handlers'
 import { RemoteBrowserPaneManager } from './RemoteBrowserPaneManager'
-import { validateFilePath, getWorkspaceAllowedDirs } from '@craft-agent/server-core/handlers'
-import { createScopedLogger, CONSOLE_LOGGER, type PlatformServices, type Logger } from '@craft-agent/server-core/runtime'
+import { validateFilePath, getWorkspaceAllowedDirs } from '@smith/server-core/handlers'
+import { createScopedLogger, CONSOLE_LOGGER, type PlatformServices, type Logger } from '@smith/server-core/runtime'
 import { basename, dirname, join } from 'path'
 import { existsSync } from 'fs'
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
-import { type AgentEvent, type ChatOptions, getPermissionMode, setPermissionMode, setGuardedModeActiveResolver, clampPermissionMode, planExecutionMode, parsePermissionMode, hydratePreviousPermissionMode, getPermissionModeDiagnostics, type PermissionMode, unregisterSessionScopedToolCallbacks, mergeSessionScopedToolCallbacks, AbortReason, type AuthRequest, type AuthResult, type CredentialAuthRequest, type BrowserPaneFns, generateConversationSummary, resolveKeepBackgroundTasksAlive } from '@craft-agent/shared/agent'
+import { type AgentEvent, type ChatOptions, getPermissionMode, setPermissionMode, setGuardedModeActiveResolver, clampPermissionMode, planExecutionMode, parsePermissionMode, hydratePreviousPermissionMode, getPermissionModeDiagnostics, type PermissionMode, unregisterSessionScopedToolCallbacks, mergeSessionScopedToolCallbacks, AbortReason, type AuthRequest, type AuthResult, type CredentialAuthRequest, type BrowserPaneFns, generateConversationSummary, resolveKeepBackgroundTasksAlive } from '@smith/shared/agent'
 import {
   resolveSessionConnection,
   createBackendFromConnection,
@@ -19,13 +19,13 @@ import {
   type AgentBackend,
   type BackendHostRuntimeContext,
   type PostInitResult,
-} from '@craft-agent/shared/agent/backend'
-import { getLlmConnection, getLlmConnections, getDefaultThinkingLevel, canSwitchClaudeAccount, resetManagedAnthropicAuthEnvVars, resolveMidStreamBehavior, getPersistedUiLanguage, resolveTitleLanguageName } from '@craft-agent/shared/config'
-import type { MidStreamBehavior } from '@craft-agent/shared/config'
-import { PrivilegedExecutionBroker } from '@craft-agent/server-core/services'
+} from '@smith/shared/agent/backend'
+import { getLlmConnection, getLlmConnections, getDefaultThinkingLevel, canSwitchClaudeAccount, resetManagedAnthropicAuthEnvVars, resolveMidStreamBehavior, getPersistedUiLanguage, resolveTitleLanguageName } from '@smith/shared/config'
+import type { MidStreamBehavior } from '@smith/shared/config'
+import { PrivilegedExecutionBroker } from '@smith/server-core/services'
 import { isValidWorkingDirectory } from '../utils/path-validation'
-import { InitGate } from '@craft-agent/server-core/domain'
-import { i18n } from '@craft-agent/shared/i18n'
+import { InitGate } from '@smith/server-core/domain'
+import { i18n } from '@smith/shared/i18n'
 import {
   getWorkspaces,
   getWorkspaceByNameOrId,
@@ -37,9 +37,9 @@ import {
   MODEL_REGISTRY,
   type Workspace,
   type WorkspaceInfo,
-} from '@craft-agent/shared/config'
-import type { ActiveSessionInfo, ContextUsageSnapshot, PermissionRisk, SessionProcessingStatus } from '@craft-agent/core/types'
-import { loadWorkspaceConfig } from '@craft-agent/shared/workspaces'
+} from '@smith/shared/config'
+import type { ActiveSessionInfo, ContextUsageSnapshot, PermissionRisk, SessionProcessingStatus } from '@smith/core/types'
+import { loadWorkspaceConfig } from '@smith/shared/workspaces'
 import {
   // Session persistence functions
   listSessionsAsync as listStoredSessionsAsync,
@@ -73,56 +73,56 @@ import {
   type SessionStatus,
   type SessionHeader,
   pickSessionFields,
-} from '@craft-agent/shared/sessions'
-import { serializeHeaderCredential, loadWorkspaceSources, loadAllSources, getSourcesBySlugs, isSourceUsable, type LoadedSource, type McpServerConfig, getSourcesNeedingAuth, getSourceCredentialManager, TokenRefreshManager } from '@craft-agent/shared/sources'
-import { buildTaskSessionContext, listTaskSlugs, loadTaskSpec, parseTaskSpec, taskSubtasks, taskYamlPath, uniqueTaskSlug, type TaskSpec } from '@craft-agent/shared/tasks'
-import type { SessionTaskInfo } from '@craft-agent/session-tools-core'
+} from '@smith/shared/sessions'
+import { serializeHeaderCredential, loadWorkspaceSources, loadAllSources, getSourcesBySlugs, isSourceUsable, type LoadedSource, type McpServerConfig, getSourcesNeedingAuth, getSourceCredentialManager, TokenRefreshManager } from '@smith/shared/sources'
+import { buildTaskSessionContext, listTaskSlugs, loadTaskSpec, parseTaskSpec, taskSubtasks, taskYamlPath, uniqueTaskSlug, type TaskSpec } from '@smith/shared/tasks'
+import type { SessionTaskInfo } from '@smith/session-tools-core'
 import { createTaskFromSpec, resolveCreateTaskProjectId } from '../tasks'
 import { buildPagesToolCallbacks } from '../pages/tool-callbacks'
 import { buildDrawToolCallbacks } from '../draw/tool-callbacks'
 import { buildWritingToolCallbacks } from '../writing/tool-callbacks'
 import { buildPrWatchToolCallbacks } from '../pr-watch/tool-callbacks'
-import { prEntryId } from '@craft-agent/shared/pr-watch'
+import { prEntryId } from '@smith/shared/pr-watch'
 import { getPrAutoFixMonitor, getPrWatchRegistry } from '../handlers/rpc/pr-watch'
 import { buildDecisionToolCallbacks } from '../decisions/tool-callbacks'
 import { buildServersFromSources as buildServersFromSourcesShared } from '../sources/build-servers'
 import { buildMcpSourceToolCallbacks } from '../sources/mcp-source-tool-callbacks'
-import { ConfigWatcher, type ConfigWatcherCallbacks } from '@craft-agent/shared/config'
-import { toolMetadataStore, getLastApiError } from '@craft-agent/shared/interceptor'
-import { isParentTaskTool } from '@craft-agent/shared/utils/toolNames'
-import { redactBrowserPasswordFills } from '@craft-agent/shared/agent'
-import { restoreFiles } from '@craft-agent/shared/utils/bundle-files'
-import { getCredentialManager } from '@craft-agent/shared/credentials'
-import { CraftMcpClient, McpClientPool, McpPoolServer } from '@craft-agent/shared/mcp'
-import { type Session, type SessionEvent, type FileAttachment, type SendMessageOptions, type UnreadSummary, type RemoteSessionTransferPayload, type ImportRemoteSessionTransferResult, type BackgroundTaskOutput, type StopBackgroundTaskResult, type BoundPr, type PrMonitorState, type ProjectMoveEntry, type ProjectMoveResult, type SessionProjectState, RPC_CHANNELS, generateMessageId } from '@craft-agent/shared/protocol'
+import { ConfigWatcher, type ConfigWatcherCallbacks } from '@smith/shared/config'
+import { toolMetadataStore, getLastApiError } from '@smith/shared/interceptor'
+import { isParentTaskTool } from '@smith/shared/utils/toolNames'
+import { redactBrowserPasswordFills } from '@smith/shared/agent'
+import { restoreFiles } from '@smith/shared/utils/bundle-files'
+import { getCredentialManager } from '@smith/shared/credentials'
+import { SmithMcpClient, McpClientPool, McpPoolServer } from '@smith/shared/mcp'
+import { type Session, type SessionEvent, type FileAttachment, type SendMessageOptions, type UnreadSummary, type RemoteSessionTransferPayload, type ImportRemoteSessionTransferResult, type BackgroundTaskOutput, type StopBackgroundTaskResult, type BoundPr, type PrMonitorState, type ProjectMoveEntry, type ProjectMoveResult, type SessionProjectState, RPC_CHANNELS, generateMessageId } from '@smith/shared/protocol'
 import { launchOutputFile, readBackgroundTaskOutput } from './background-task-output'
-import { messageToStored, storedToMessage, withoutRetractedMessages, type Message, type StoredAttachment, type ToolDisplayMeta, type TokenUsage } from '@craft-agent/core/types'
-import { formatPathsToRelative, formatToolInputPaths, perf, encodeIconToDataUrlAsync, getEmojiIcon, resetSummarizationClient, resolveToolIcon, readFileAttachment, selectSpreadMessages, normalizePath, mapWithConcurrency } from '@craft-agent/shared/utils'
-import { loadAllSkills, loadSkillBySlug, invalidateSkillsCache, type LoadedSkill } from '@craft-agent/shared/skills'
-import { invalidateContextFileCache } from '@craft-agent/shared/prompts/system'
-import { getToolIconsDir, getMiniModel } from '@craft-agent/shared/config'
-import { getDefaultSummarizationModel } from '@craft-agent/shared/config/models'
-import type { SummarizeCallback } from '@craft-agent/shared/sources'
-import { type ThinkingLevel, DEFAULT_THINKING_LEVEL, normalizeThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
-import { evaluateAutoLabels, autoLabelMatchToEntry, newAutoLabelEntries, type AutoLabelMatch } from '@craft-agent/shared/labels/auto'
+import { messageToStored, storedToMessage, withoutRetractedMessages, type Message, type StoredAttachment, type ToolDisplayMeta, type TokenUsage } from '@smith/core/types'
+import { formatPathsToRelative, formatToolInputPaths, perf, encodeIconToDataUrlAsync, getEmojiIcon, resetSummarizationClient, resolveToolIcon, readFileAttachment, selectSpreadMessages, normalizePath, mapWithConcurrency } from '@smith/shared/utils'
+import { loadAllSkills, loadSkillBySlug, invalidateSkillsCache, type LoadedSkill } from '@smith/shared/skills'
+import { invalidateContextFileCache } from '@smith/shared/prompts/system'
+import { getToolIconsDir, getMiniModel } from '@smith/shared/config'
+import { getDefaultSummarizationModel } from '@smith/shared/config/models'
+import type { SummarizeCallback } from '@smith/shared/sources'
+import { type ThinkingLevel, DEFAULT_THINKING_LEVEL, normalizeThinkingLevel } from '@smith/shared/agent/thinking-levels'
+import { evaluateAutoLabels, autoLabelMatchToEntry, newAutoLabelEntries, type AutoLabelMatch } from '@smith/shared/labels/auto'
 import { evaluateSemanticLabelsForMessage } from '../decisions/semantic-labels'
 import { classifyTurnOutcome, TURN_OUTCOME_ATTENTION_STATUS } from '../decisions/turn-outcome'
 import { isSmallTalk, titleNoLongerFits, TITLE_DRIFT_RECENT_MESSAGES } from '../decisions/smart-titles'
 import { pickTurnThinkingLevel, recordThinkingFollowUp } from '../decisions/adaptive-thinking'
 import { decideMidTurnDelivery, isContinuation } from '../decisions/mid-turn-messages'
 import { candidatesUsedBy, collectSuggestionCandidates, formatSuggestionHint, pickSuggestion, suggestionFollowUp, wantsSuggestion, type SuggestionTrace } from '../decisions/suggestions'
-import { isDecisionFeatureActive, type DecisionLayerFeature, type DecisionResult } from '@craft-agent/shared/decisions'
-import { setLargeResultFilter } from '@craft-agent/shared/utils'
+import { isDecisionFeatureActive, type DecisionLayerFeature, type DecisionResult } from '@smith/shared/decisions'
+import { setLargeResultFilter } from '@smith/shared/utils'
 import { buildLargeResultFilter, finishLargeResultExcerpts, noteLargeResultFileUse } from '../decisions/large-results'
 import { buildGuardedModeCheck } from '../decisions/guarded-mode'
 import { buildSubagentModelPicker } from '../decisions/subagent-models'
 import { assessPermissionRisks } from '../decisions/permission-risks'
 import { checkAutomationCondition } from '../decisions/automation-condition'
-import { listLabels, loadLabelConfig } from '@craft-agent/shared/labels/storage'
-import { extractLabelId, resolveSessionLabels, findTaskItemLabelId, LabelEntrySet, canonicalizeSessionLabels, foldsValueCase, type LabelConfig } from '@craft-agent/shared/labels'
-import { ensureLabelsExist, ensureTaskItemLabel } from '@craft-agent/shared/labels/crud'
-import { loadStatusConfig } from '@craft-agent/shared/statuses/storage'
-import { AutomationSystem, createPromptHistoryEntry, appendAutomationHistoryEntry, type AutomationSystemMetadataSnapshot, type PendingPrompt } from '@craft-agent/shared/automations'
+import { listLabels, loadLabelConfig } from '@smith/shared/labels/storage'
+import { extractLabelId, resolveSessionLabels, findTaskItemLabelId, LabelEntrySet, canonicalizeSessionLabels, foldsValueCase, type LabelConfig } from '@smith/shared/labels'
+import { ensureLabelsExist, ensureTaskItemLabel } from '@smith/shared/labels/crud'
+import { loadStatusConfig } from '@smith/shared/statuses/storage'
+import { AutomationSystem, createPromptHistoryEntry, appendAutomationHistoryEntry, type AutomationSystemMetadataSnapshot, type PendingPrompt } from '@smith/shared/automations'
 import { buildBackendRuntimeSignature, buildRestartRequiredSignature, filterAttachmentsForModelInput } from './runtime-config'
 import { validateArchiveTarget } from './archive-guards'
 import { spawnedSessionOptions, spawnRequestError } from './spawn-options'
@@ -131,8 +131,8 @@ import { runGit } from '../services/git'
 import { addTurnUsage, branchStartTotals, type BranchParent } from './turn-usage'
 
 // Import from server-core domain utilities
-import { sanitizeForTitle, shouldActivateBrowserOverlay, normalizeBrowserToolName, rollbackFailedBranchCreation, releaseBrowserOwnershipOnForcedStop } from '@craft-agent/server-core/domain'
-import { resizeImageForAPI, resizeIconBuffer } from '@craft-agent/server-core/services'
+import { sanitizeForTitle, shouldActivateBrowserOverlay, normalizeBrowserToolName, rollbackFailedBranchCreation, releaseBrowserOwnershipOnForcedStop } from '@smith/server-core/domain'
+import { resizeImageForAPI, resizeIconBuffer } from '@smith/server-core/services'
 export { sanitizeForTitle }
 
 // Module-level platform ref — set once during init via setSessionPlatform()
@@ -219,7 +219,7 @@ const PROJECT_MOVE_WRITE_CONCURRENCY = 4
  */
 const PLAN_APPROVAL_MESSAGE = 'Plan approved, please execute.'
 
-// validateSpawnAttachmentPath removed — use shared validateFilePath from @craft-agent/server-core/handlers
+// validateSpawnAttachmentPath removed — use shared validateFilePath from @smith/server-core/handlers
 
 const PI_TURN_ANCHORS_VERSION = 1
 const PI_TURN_ANCHORS_FILE = 'pi-turn-anchors.json'
@@ -738,7 +738,7 @@ interface ManagedSession {
   // Used to detect if a follow-up message has superseded the current one (stale-request guard).
   processingGeneration: number
   // NOTE: Parent-child tracking state (pendingTools, parentToolStack, toolToParentMap,
-  // pendingTextParent) has been removed. CraftAgent now provides parentToolUseId
+  // pendingTextParent) has been removed. SmithAgent now provides parentToolUseId
   // directly on all events using the SDK's authoritative parent_tool_use_id field.
   // See: packages/shared/src/agent/tool-matching.ts
   // Session name (user-defined or AI-generated)
@@ -976,7 +976,7 @@ interface ManagedSession {
    * so the SDK's session-manager has updated its leaf — see craft-agents-oss#782).
    * Capped at PI_SDK_MESSAGE_ID_CACHE_LIMIT to bound memory in long sessions.
    */
-  piSdkMessageToCraftMessage?: Map<string, string>
+  piSdkMessageToSmithMessage?: Map<string, string>
   // Source-activation auto-retry (craft-agents-oss#804). When a source activates
   // mid-turn, we re-send the original message with a "[<slug> activated]" suffix
   // after a short delay. The pending slot lets `sendMessage` dedup a duplicate
@@ -1083,7 +1083,7 @@ export const MAX_AUTOMATION_CHAIN_DEPTH = 3
 
 /**
  * Whether someone can answer a prompt in this session: not an automation, task-run, hidden, mini
- * or unattended session. `unattended` marks `craft run` sessions and is inherited by sessions an
+ * or unattended session. `unattended` marks `smith-cli run` sessions and is inherited by sessions an
  * unattended session spawns (not by subtasks a user adds under it).
  */
 export function isAttendedSession(managed: ManagedSession): boolean {
@@ -1355,7 +1355,7 @@ export class SessionManager implements ISessionManager {
   // Automation systems for workspace event automations - one per workspace (includes scheduler, diffing, and handlers)
   private automationSystems: Map<string, AutomationSystem> = new Map()
   // Pending credential request resolvers (keyed by requestId)
-  private pendingCredentialResolvers: Map<string, (response: import('@craft-agent/shared/protocol').CredentialResponse) => void> = new Map()
+  private pendingCredentialResolvers: Map<string, (response: import('@smith/shared/protocol').CredentialResponse) => void> = new Map()
   // Permission request metadata tracking (keyed by requestId)
   private pendingPermissionRequests: Map<string, {
     sessionId: string
@@ -1383,10 +1383,10 @@ export class SessionManager implements ISessionManager {
   private initGate = new InitGate()
   /** Coordinates waiters for the background session-disk load, which runs off
    *  the critical path (so cloud-evicted files can't block the first window —
-   *  craft-agents#1113). List endpoints await this via waitForSessionsLoaded. */
+   *  smith-agents#1113). List endpoints await this via waitForSessionsLoaded. */
   private sessionsGate = new InitGate()
   /**
-   * WS2 keep-alive flag (default ON, opt-out via `CRAFT_KEEP_BG_AGENTS_ALIVE=0`).
+   * WS2 keep-alive flag (default ON, opt-out via `SMITH_KEEP_BG_AGENTS_ALIVE=0`).
    * When true, a persistent streaming query keeps the subprocess alive across
    * turns so background sub-agents survive, and orphaning is suppressed. When
    * false (kill-switch), sub-agents are bound to a single turn's subprocess and
@@ -2346,7 +2346,7 @@ export class SessionManager implements ISessionManager {
       onSkillChange: async (slug, skill) => {
         sessionLog.info(`Skill '${slug}' changed:`, skill ? 'updated' : 'deleted')
         // Broadcast updated list to UI
-        const { loadAllSkills } = await import('@craft-agent/shared/skills')
+        const { loadAllSkills } = await import('@smith/shared/skills')
         const skills = loadAllSkills(workspaceRootPath)
         this.broadcastSkillsChanged(workspaceId, skills)
       },
@@ -2470,7 +2470,7 @@ export class SessionManager implements ISessionManager {
     this.eventSink(RPC_CHANNELS.automations.CHANGED, { to: 'workspace', workspaceId }, workspaceId)
   }
 
-  private broadcastAppThemeChanged(theme: import('@craft-agent/shared/config').ThemeOverrides | null): void {
+  private broadcastAppThemeChanged(theme: import('@smith/shared/config').ThemeOverrides | null): void {
     if (!this.eventSink) return
     sessionLog.info(`Broadcasting app theme changed`)
     this.eventSink(RPC_CHANNELS.theme.APP_CHANGED, { to: 'all' }, theme)
@@ -2482,21 +2482,21 @@ export class SessionManager implements ISessionManager {
     this.eventSink(RPC_CHANNELS.llmConnections.CHANGED, { to: 'all' })
   }
 
-  private broadcastSkillsChanged(workspaceId: string, skills: import('@craft-agent/shared/skills').LoadedSkill[]): void {
+  private broadcastSkillsChanged(workspaceId: string, skills: import('@smith/shared/skills').LoadedSkill[]): void {
     if (!this.eventSink) return
     sessionLog.info(`Broadcasting skills changed (${skills.length} skills)`)
     this.eventSink(RPC_CHANNELS.skills.CHANGED, { to: 'workspace', workspaceId }, workspaceId, skills)
   }
 
-  private broadcastPagesChanged(workspaceId: string, pages: import('@craft-agent/shared/pages').LoadedPage[]): void {
+  private broadcastPagesChanged(workspaceId: string, pages: import('@smith/shared/pages').LoadedPage[]): void {
     if (!this.eventSink) return
     sessionLog.info(`Broadcasting pages changed (${pages.length} pages)`)
     this.eventSink(RPC_CHANNELS.pages.CHANGED, { to: 'workspace', workspaceId }, workspaceId, pages)
   }
 
-  private async broadcastDrawingsChanged(workspaceId: string, rootPath: string, slug: string, change: import('@craft-agent/shared/drawings').DrawingChange | null): Promise<void> {
+  private async broadcastDrawingsChanged(workspaceId: string, rootPath: string, slug: string, change: import('@smith/shared/drawings').DrawingChange | null): Promise<void> {
     if (!this.eventSink) return
-    const { listDrawings } = await import('@craft-agent/shared/drawings')
+    const { listDrawings } = await import('@smith/shared/drawings')
     this.eventSink(RPC_CHANNELS.draw.CHANGED, { to: 'workspace', workspaceId }, workspaceId, listDrawings(rootPath), slug, change)
   }
 
@@ -2627,7 +2627,7 @@ export class SessionManager implements ISessionManager {
   /**
    * Load all existing sessions from disk into memory (metadata only — messages
    * are lazy-loaded). Runs off the critical path so a cloud-evicted session file
-   * can't block the first window (craft-agents#1113): listStoredSessionsAsync
+   * can't block the first window (smith-agents#1113): listStoredSessionsAsync
    * reads headers on the libuv threadpool and skips offloaded/unreadable files.
    * Settles sessionsGate in `finally` so list handlers (getSessions, unread,
    * badge) resolve against a populated map even if a workspace fails.
@@ -3008,7 +3008,7 @@ export class SessionManager implements ISessionManager {
   async handleCredentialInput(
     sessionId: string,
     requestId: string,
-    response: import('@craft-agent/shared/protocol').CredentialResponse
+    response: import('@smith/shared/protocol').CredentialResponse
   ): Promise<void> {
     const managed = this.sessions.get(sessionId)
     if (!managed?.pendingAuthRequest) {
@@ -3066,7 +3066,7 @@ export class SessionManager implements ISessionManager {
       }
 
       // Update source config to mark as authenticated
-      const { markSourceAuthenticated } = await import('@craft-agent/shared/sources')
+      const { markSourceAuthenticated } = await import('@smith/shared/sources')
       markSourceAuthenticated(managed.workspace.rootPath, request.sourceSlug)
 
       // Mark source as unseen so fresh guide is injected on next message
@@ -3331,7 +3331,7 @@ export class SessionManager implements ISessionManager {
 
   async createSession(
     workspaceId: string,
-    options?: import('@craft-agent/shared/protocol').CreateSessionOptions,
+    options?: import('@smith/shared/protocol').CreateSessionOptions,
     // Transport concern, deliberately NOT on the wire DTO: by default every created session is
     // announced to the renderer (see notifySessionCreated). Callers that announce it themselves
     // pass `{ emitCreatedEvent: false }`: the `sessions:create` RPC tells every client but the
@@ -3350,7 +3350,7 @@ export class SessionManager implements ISessionManager {
     const globalDefaults = loadConfigDefaults()
 
     // Read permission mode from workspace config, fallback to global defaults
-    // Callers may pass canonical names (`craft run --mode execute`); an unknown mode would
+    // Callers may pass canonical names (`smith-cli run --mode execute`); an unknown mode would
     // otherwise fall through to Explore's checks, so it is rejected.
     const requestedPermissionMode = options?.permissionMode ? parsePermissionMode(options.permissionMode) : undefined
     if (options?.permissionMode && !requestedPermissionMode) {
@@ -3429,7 +3429,7 @@ export class SessionManager implements ISessionManager {
     const requestedProjectId = options?.projectId ?? inheritedProjectId
     let resolvedProjectId: string | undefined
     if (requestedProjectId) {
-      const { loadProjectById } = await import('@craft-agent/shared/projects')
+      const { loadProjectById } = await import('@smith/shared/projects')
       const project = loadProjectById(workspaceRootPath, requestedProjectId)
       if (!project) {
         // An EXPLICIT binding to a missing project is a caller bug; an inherited one
@@ -4144,10 +4144,10 @@ export class SessionManager implements ISessionManager {
       }
 
       // Set session directory for tool metadata cross-process sharing.
-      // The SDK subprocess reads CRAFT_SESSION_DIR to write tool-metadata.json;
+      // The SDK subprocess reads SMITH_SESSION_DIR to write tool-metadata.json;
       // the main process reads it via toolMetadataStore.setSessionDir().
       const sessionDirForMetadata = getSessionStoragePath(managed.workspace.rootPath, managed.id)
-      process.env.CRAFT_SESSION_DIR = sessionDirForMetadata
+      process.env.SMITH_SESSION_DIR = sessionDirForMetadata
       toolMetadataStore.setSessionDir(sessionDirForMetadata)
 
       // Set up agentReady promise so title generation can await agent creation
@@ -4182,7 +4182,7 @@ export class SessionManager implements ISessionManager {
       // Per-session env overrides
       const miniModel = connection ? (getMiniModel(connection) ?? connection.defaultModel) : undefined
       const envOverrides: Record<string, string> = {
-        CRAFT_WORKSPACE_PATH: managed.workspace.rootPath,
+        SMITH_WORKSPACE_PATH: managed.workspace.rootPath,
         // Pass mini model to SDK subprocess so built-in tools like WebFetch
         // use the correct model for summarization (instead of hardcoded Haiku)
         ...(miniModel ? { ANTHROPIC_DEFAULT_HAIKU_MODEL: miniModel } : {}),
@@ -4339,8 +4339,8 @@ export class SessionManager implements ISessionManager {
         systemPromptPreset: managed.systemPromptPreset,
         agentProfile: managed.codingMode ? 'coding' : undefined,
         debugMode: _platform?.isDebugMode ? { enabled: true, logFilePath: _platform.getLogFilePath?.() } : undefined,
-        enable1MContext: await (async () => { const { getEnable1MContext } = await import('@craft-agent/shared/config/storage'); return getEnable1MContext(); })(),
-        autoCompactWindow: await (async () => { const { getAutoCompactWindow } = await import('@craft-agent/shared/config/storage'); return getAutoCompactWindow(); })(),
+        enable1MContext: await (async () => { const { getEnable1MContext } = await import('@smith/shared/config/storage'); return getEnable1MContext(); })(),
+        autoCompactWindow: await (async () => { const { getAutoCompactWindow } = await import('@smith/shared/config/storage'); return getAutoCompactWindow(); })(),
         // Image resize callback — prevents oversized images from entering conversation history
         onImageResize: async (filePath: string, maxSizeBytes: number): Promise<string | null> => {
           try {
@@ -4878,7 +4878,7 @@ export class SessionManager implements ISessionManager {
       }
 
       // Note: Credential requests now flow through onAuthRequest (unified auth flow)
-      // The legacy onCredentialRequest callback has been removed from CraftAgent
+      // The legacy onCredentialRequest callback has been removed from SmithAgent
       // Auth refresh for mid-session token expiry is handled by the error handler in sendMessage
       // which destroys/recreates the agent to get fresh credentials
 
@@ -5137,7 +5137,7 @@ export class SessionManager implements ISessionManager {
         },
         // create_task — create a Task (board card + task.yaml + orchestrator session)
         // WITHOUT running it. Spec building happens here (not in session-tools-core,
-        // which must stay dependency-free of @craft-agent/shared); the creation flow
+        // which must stay dependency-free of @smith/shared); the creation flow
         // itself is createTaskFromSpec, shared verbatim with the tasks:create RPC.
         createTaskFn: async (input) => {
           const ws = managed.workspace
@@ -5191,7 +5191,7 @@ export class SessionManager implements ISessionManager {
         // session-start snapshot did). The project is read at call time.
         appendProjectMemoryFn: async (input) => {
           if (!managed.projectId) throw new Error('This session is not bound to a project.')
-          const { loadProjectById, appendProjectMemoryEntry } = await import('@craft-agent/shared/projects')
+          const { loadProjectById, appendProjectMemoryEntry } = await import('@smith/shared/projects')
           const project = loadProjectById(managed.workspace.rootPath, managed.projectId)
           if (!project) throw new Error(`Project ${managed.projectId} not found.`)
           const who = (managed.name || managed.id).replace(/\s+/g, ' ').trim()
@@ -5210,7 +5210,7 @@ export class SessionManager implements ISessionManager {
           log: (message: string) => sessionLog.info(message),
           onPagesMutated: async (pageSlug: string) => {
             this.notifyConfigFileChange(managed.workspace.rootPath, `pages/${pageSlug}/page.json`)
-            const { loadWorkspacePages } = await import('@craft-agent/shared/pages')
+            const { loadWorkspacePages } = await import('@smith/shared/pages')
             this.broadcastPagesChanged(managed.workspace.id, loadWorkspacePages(managed.workspace.rootPath))
           },
           onContentChanged: (pageSlug: string) => {
@@ -5743,7 +5743,7 @@ export class SessionManager implements ISessionManager {
 
   /** The connection's own Claude sign-in, refreshed when expired (a test seam). */
   private async getClaudeAccountToken(connectionSlug: string): Promise<{ accessToken: string | null; transientRefreshError?: string }> {
-    const { getValidClaudeOAuthToken } = await import('@craft-agent/shared/auth')
+    const { getValidClaudeOAuthToken } = await import('@smith/shared/auth')
     return getValidClaudeOAuthToken(connectionSlug)
   }
 
@@ -5899,8 +5899,8 @@ export class SessionManager implements ISessionManager {
    * Share session to the web viewer
    * Uploads session data and returns shareable URL
    */
-  async shareToViewer(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {
-    const { SESSION_SHARING_ENABLED } = await import('@craft-agent/shared/branding')
+  async shareToViewer(sessionId: string): Promise<import('@smith/shared/protocol').ShareResult> {
+    const { SESSION_SHARING_ENABLED } = await import('@smith/shared/branding')
     if (!SESSION_SHARING_ENABLED) return { success: false, error: 'Sharing sessions is turned off in Smith.' }
     const managed = this.sessions.get(sessionId)
     if (!managed) {
@@ -5918,7 +5918,7 @@ export class SessionManager implements ISessionManager {
         return { success: false, error: 'Session file not found' }
       }
 
-      const { VIEWER_URL } = await import('@craft-agent/shared/branding')
+      const { VIEWER_URL } = await import('@smith/shared/branding')
       const response = await fetch(`${VIEWER_URL}/s/api`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5962,8 +5962,8 @@ export class SessionManager implements ISessionManager {
    * Update an existing shared session
    * Re-uploads session data to the same URL
    */
-  async updateShare(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {
-    const { SESSION_SHARING_ENABLED } = await import('@craft-agent/shared/branding')
+  async updateShare(sessionId: string): Promise<import('@smith/shared/protocol').ShareResult> {
+    const { SESSION_SHARING_ENABLED } = await import('@smith/shared/branding')
     if (!SESSION_SHARING_ENABLED) return { success: false, error: 'Sharing sessions is turned off in Smith.' }
     const managed = this.sessions.get(sessionId)
     if (!managed) {
@@ -5984,7 +5984,7 @@ export class SessionManager implements ISessionManager {
         return { success: false, error: 'Session file not found' }
       }
 
-      const { VIEWER_URL } = await import('@craft-agent/shared/branding')
+      const { VIEWER_URL } = await import('@smith/shared/branding')
       const response = await fetch(`${VIEWER_URL}/s/api/${managed.sharedId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -6015,7 +6015,7 @@ export class SessionManager implements ISessionManager {
    * Revoke a shared session
    * Deletes from viewer and clears local shared state
    */
-  async revokeShare(sessionId: string): Promise<import('@craft-agent/shared/protocol').ShareResult> {
+  async revokeShare(sessionId: string): Promise<import('@smith/shared/protocol').ShareResult> {
     const managed = this.sessions.get(sessionId)
     if (!managed) {
       return { success: false, error: 'Session not found' }
@@ -6029,7 +6029,7 @@ export class SessionManager implements ISessionManager {
     this.sendEvent({ type: 'async_operation', sessionId, isOngoing: true }, managed.workspace.id)
 
     try {
-      const { VIEWER_URL } = await import('@craft-agent/shared/branding')
+      const { VIEWER_URL } = await import('@smith/shared/branding')
       const response = await fetch(
         `${VIEWER_URL}/s/api/${managed.sharedId}`,
         { method: 'DELETE' }
@@ -6723,7 +6723,7 @@ export class SessionManager implements ISessionManager {
     // Revoke share if session was shared (prevent orphaned viewer copies)
     if (managed.sharedId) {
       try {
-        const { VIEWER_URL } = await import('@craft-agent/shared/branding')
+        const { VIEWER_URL } = await import('@smith/shared/branding')
         const response = await fetch(
           `${VIEWER_URL}/s/api/${managed.sharedId}`,
           { method: 'DELETE', signal: AbortSignal.timeout(5000) }
@@ -8369,7 +8369,7 @@ export class SessionManager implements ISessionManager {
     requestId: string,
     allowed: boolean,
     alwaysAllow: boolean,
-    options?: import('@craft-agent/shared/protocol').PermissionResponseOptions,
+    options?: import('@smith/shared/protocol').PermissionResponseOptions,
   ): boolean {
     const managed = this.sessions.get(sessionId)
     if (managed?.agent) {
@@ -8415,7 +8415,7 @@ export class SessionManager implements ISessionManager {
    * - New unified auth flow (via handleCredentialInput)
    * - Legacy callback flow (via pendingCredentialResolvers)
    */
-  async respondToCredential(sessionId: string, requestId: string, response: import('@craft-agent/shared/protocol').CredentialResponse): Promise<boolean> {
+  async respondToCredential(sessionId: string, requestId: string, response: import('@smith/shared/protocol').CredentialResponse): Promise<boolean> {
     // First, check if this is a new unified auth flow request
     const managed = this.sessions.get(sessionId)
     if (managed?.pendingAuthRequest && managed.pendingAuthRequest.requestId === requestId) {
@@ -8646,7 +8646,7 @@ export class SessionManager implements ISessionManager {
     if (!root) return { moved: [] }
     const { workspace } = root
     if (projectId !== null) {
-      const { loadProjectById } = await import('@craft-agent/shared/projects')
+      const { loadProjectById } = await import('@smith/shared/projects')
       if (!loadProjectById(workspace.rootPath, projectId)) {
         throw new Error(`Project ${projectId} not found in workspace ${workspace.id}`)
       }
@@ -8678,7 +8678,7 @@ export class SessionManager implements ISessionManager {
     const root = this.sessions.get(sessionId) ?? states.map(state => this.sessions.get(state.id)).find(session => session !== undefined)
     if (!root) return { moved: [] }
     const { workspace } = root
-    const { loadProjectById } = await import('@craft-agent/shared/projects')
+    const { loadProjectById } = await import('@smith/shared/projects')
     const existing = new Map<string, boolean>()
     const projectExists = (id: string) => {
       if (!existing.has(id)) existing.set(id, !!loadProjectById(workspace.rootPath, id))
@@ -8967,7 +8967,7 @@ export class SessionManager implements ISessionManager {
    */
   private async moveTaskToProject(managed: ManagedSession, projectId: string | undefined): Promise<void> {
     if (projectId === undefined || projectId === managed.projectId) return
-    const { loadProjectById } = await import('@craft-agent/shared/projects')
+    const { loadProjectById } = await import('@smith/shared/projects')
     if (!loadProjectById(managed.workspace.rootPath, projectId)) {
       sessionLog.warn('Task project not found, the orchestrator keeps its project', { sessionId: managed.id, projectId })
       return
@@ -9395,10 +9395,10 @@ export class SessionManager implements ISessionManager {
           // separate `pi_turn_anchor` event one microtask later — the SDK
           // updates its leaf only AFTER firing message_end (see #782).
           if (event.sdkMessageId) {
-            let cache = managed.piSdkMessageToCraftMessage
+            let cache = managed.piSdkMessageToSmithMessage
             if (!cache) {
               cache = new Map()
-              managed.piSdkMessageToCraftMessage = cache
+              managed.piSdkMessageToSmithMessage = cache
             }
             cache.set(event.sdkMessageId, assistantMessage.id)
             // Prune oldest entries when over the cap. Map preserves insertion
@@ -9423,15 +9423,15 @@ export class SessionManager implements ISessionManager {
         // (the synchronous `message_end` listener could not see it — #782).
         // Look up the Smith assistant message id by SDK message id and
         // persist the anchor to the sidecar.
-        const cache = managed.piSdkMessageToCraftMessage
-        const craftMessageId = cache?.get(event.sdkMessageId)
-        if (!craftMessageId) {
+        const cache = managed.piSdkMessageToSmithMessage
+        const smithMessageId = cache?.get(event.sdkMessageId)
+        if (!smithMessageId) {
           sessionLog.debug(`pi_turn_anchor for unknown sdkMessageId=${event.sdkMessageId}; ignoring`)
           break
         }
         const sessionPath = getSessionStoragePath(managed.workspace.rootPath, sessionId)
         try {
-          await savePiTurnAnchor(sessionPath, craftMessageId, event.sdkTurnAnchor)
+          await savePiTurnAnchor(sessionPath, smithMessageId, event.sdkTurnAnchor)
         } catch (error) {
           sessionLog.warn(`Failed to persist Pi turn anchor for session ${sessionId}:`, error)
         }
@@ -9472,7 +9472,7 @@ export class SessionManager implements ISessionManager {
         const existingStartMsg = managed.messages.find(m => m.toolUseId === event.toolUseId)
         const isDuplicateEvent = !!existingStartMsg
 
-        // Use parentToolUseId directly from the event — CraftAgent resolves this
+        // Use parentToolUseId directly from the event — SmithAgent resolves this
         // from SDK's parent_tool_use_id (authoritative, handles parallel Tasks correctly).
         // No stack or map needed; the event carries the correct parent from the start.
         const parentToolUseId = event.parentToolUseId
@@ -9571,7 +9571,7 @@ export class SessionManager implements ISessionManager {
       }
 
       case 'tool_result': {
-        // toolName comes directly from CraftAgent (resolved via ToolIndex)
+        // toolName comes directly from SmithAgent (resolved via ToolIndex)
         const toolName = event.toolName || 'unknown'
 
         // Format absolute paths to relative paths for better readability
@@ -9594,7 +9594,7 @@ export class SessionManager implements ISessionManager {
 
         sessionLog.info(`RESULT MATCH: toolUseId=${event.toolUseId}, found=${!!existingToolMsg}, toolName=${existingToolMsg?.toolName || toolName}, wasComplete=${wasAlreadyComplete}`)
 
-        // parentToolUseId comes from CraftAgent (SDK-authoritative) or existing message
+        // parentToolUseId comes from SmithAgent (SDK-authoritative) or existing message
         const parentToolUseId = existingToolMsg?.parentToolUseId || event.parentToolUseId
 
         // A browser_tool fill's input still holds the typed value; once the result says the
@@ -10186,7 +10186,7 @@ export class SessionManager implements ISessionManager {
         break
 
       case 'complete':
-        // Complete event from CraftAgent - accumulate usage from this turn
+        // Complete event from SmithAgent - accumulate usage from this turn
         // Actual 'complete' sent to renderer comes from the finally block in sendMessage
         if (event.usage) {
           // Initialize tokenUsage if not set
@@ -10572,7 +10572,7 @@ export class SessionManager implements ISessionManager {
       : getDefaultSummarizationModel()
 
     const envOverrides: Record<string, string> = {
-      CRAFT_WORKSPACE_PATH: workspaceRootPath,
+      SMITH_WORKSPACE_PATH: workspaceRootPath,
       ...(miniModel ? { ANTHROPIC_DEFAULT_HAIKU_MODEL: miniModel } : {}),
     }
 

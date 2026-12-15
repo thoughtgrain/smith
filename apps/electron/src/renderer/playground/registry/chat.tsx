@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { ComponentEntry } from './types'
 import { AttachmentPreview } from '@/components/app-shell/AttachmentPreview'
 import { SetupAuthBanner } from '@/components/app-shell/SetupAuthBanner'
-import { TurnCard, type ActivityItem } from '@craft-agent/ui'
+import { TurnCard, type ActivityItem } from '@smith/ui'
 import type { BackgroundTask } from '@/components/app-shell/ActiveTasksBar'
 import { ActiveOptionBadges } from '@/components/app-shell/ActiveOptionBadges'
 import { ChatInputZone, InputContainer } from '@/components/app-shell/input'
@@ -16,11 +16,11 @@ import { TaskBrief } from '@/components/app-shell/chat-display/TaskBrief'
 import { taskBriefFromSpec } from '@/components/app-shell/chat-display/task-brief'
 import { CHAT_LAYOUT } from '@/config/layout'
 import { TASK_SPEC_SAMPLES, TASK_SPEC_SAMPLE_OPTIONS, type TaskSpecSample } from './samples/task-specs'
-import type { LoadedSource } from '@craft-agent/shared/sources/types'
+import type { LoadedSource } from '@smith/shared/sources/types'
 import { Button } from '@/components/ui/button'
 import { motion } from 'motion/react'
 import { ArrowUp, Paperclip, ChevronDown, Circle, Sparkles } from 'lucide-react'
-import type { LabelConfig } from '@craft-agent/shared/labels'
+import type { LabelConfig } from '@smith/shared/labels'
 import type { SessionStatus } from '@/config/session-status-config'
 import type { FileAttachment, PermissionRequest, PermissionMode } from '../../../shared/types'
 import { cn } from '@/lib/utils'
@@ -601,7 +601,7 @@ function InputContainerPlayground({
   placeholder = 'Message Smith...',
   currentModel = 'claude-sonnet-4-6',
   permissionMode = 'ask',
-  workingDirectory = '/Users/demo/projects/craft-agent',
+  workingDirectory = '/Users/demo/projects/smith-agent',
   inputMode = 'freeform',
   compactMode = false,
   showOptionBadges = true,
@@ -744,7 +744,7 @@ function InputContainerPlayground({
     if (!showAttachments || attachmentFiles.length === 0) return
 
     const timer = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('craft:paste-files', {
+      window.dispatchEvent(new CustomEvent('smith:paste-files', {
         detail: {
           files: attachmentFiles,
           sessionId: playgroundSessionId,
@@ -891,7 +891,7 @@ function ActiveTasksBarContext({ tasks = sampleBackgroundTasks }: ActiveTasksBar
           onPermissionModeChange={setPermissionMode}
           sources={mockSources}
           enabledSourceSlugs={['github-api', 'local-files']}
-          workingDirectory="/Users/demo/projects/craft-agent"
+          workingDirectory="/Users/demo/projects/smith-agent"
           sessionId="playground-session"
           onSubmit={mockInputCallbacks.onSubmit}
           onModelChange={mockInputCallbacks.onModelChange}
@@ -994,7 +994,7 @@ function PermissionInputToggle({ autoToggle = false, autoToggleInterval = 3000, 
         onPermissionModeChange={setPermissionMode}
         sources={mockSources}
         enabledSourceSlugs={['github-api', 'local-files']}
-        workingDirectory="/Users/demo/projects/craft-agent"
+        workingDirectory="/Users/demo/projects/smith-agent"
         sessionId="playground-session"
         structuredInput={structuredInput}
         onStructuredResponse={handlePermissionResponse}
@@ -1539,7 +1539,7 @@ export const chatComponents: ComponentEntry[] = [
         name: 'workingDirectory',
         description: 'Current working directory',
         control: { type: 'string', placeholder: '/path/to/project' },
-        defaultValue: '/Users/demo/projects/craft-agent',
+        defaultValue: '/Users/demo/projects/smith-agent',
       },
       {
         name: 'seedRecentDirs',

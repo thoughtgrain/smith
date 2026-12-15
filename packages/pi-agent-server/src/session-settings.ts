@@ -25,14 +25,14 @@ import { LLM_QUERY_TIMEOUT_MS } from '../../shared/src/agent/llm-tool.ts';
 
 type PiSettings = NonNullable<Parameters<typeof SettingsManager.inMemory>[0]>;
 
-export type CraftPiSessionPurpose = 'main' | 'ephemeral';
+export type SmithPiSessionPurpose = 'main' | 'ephemeral';
 
 /**
  * Finish inside the host RPC timeout so the subprocess has time to serialize a
  * targeted result and the host can clear its pending request before its own
  * deadline fires.
  */
-export const CRAFT_PI_EPHEMERAL_QUERY_DEADLINE_MS = LLM_QUERY_TIMEOUT_MS - 5_000;
+export const SMITH_PI_EPHEMERAL_QUERY_DEADLINE_MS = LLM_QUERY_TIMEOUT_MS - 5_000;
 
 /**
  * Main-chat retry policy for transient provider/transport errors.
@@ -45,7 +45,7 @@ export const CRAFT_PI_EPHEMERAL_QUERY_DEADLINE_MS = LLM_QUERY_TIMEOUT_MS - 5_000
  * 408/409/429/5xx honoring `retry-after` up to `maxRetryDelayMs`, mirroring the
  * OpenAI/Anthropic SDK default of 2. (Pi SDK default: 0.)
  */
-export const CRAFT_PI_RETRY_SETTINGS = {
+export const SMITH_PI_RETRY_SETTINGS = {
   enabled: true,
   maxRetries: 4,
   baseDelayMs: 2_000,
@@ -68,7 +68,7 @@ export const CRAFT_PI_RETRY_SETTINGS = {
  * agent backoff consumes another 6 seconds, leaving headroom for request and
  * cleanup latency.
  */
-export const CRAFT_PI_EPHEMERAL_RETRY_SETTINGS = {
+export const SMITH_PI_EPHEMERAL_RETRY_SETTINGS = {
   enabled: true,
   maxRetries: 2,
   baseDelayMs: 2_000,
@@ -79,18 +79,18 @@ export const CRAFT_PI_EPHEMERAL_RETRY_SETTINGS = {
   },
 } as const;
 
-export const CRAFT_PI_EPHEMERAL_MAX_BACKOFF_MS =
-  CRAFT_PI_EPHEMERAL_RETRY_SETTINGS.provider.maxRetries *
-    CRAFT_PI_EPHEMERAL_RETRY_SETTINGS.provider.maxRetryDelayMs *
-    (CRAFT_PI_EPHEMERAL_RETRY_SETTINGS.maxRetries + 1) +
-  CRAFT_PI_EPHEMERAL_RETRY_SETTINGS.baseDelayMs *
-    (2 ** CRAFT_PI_EPHEMERAL_RETRY_SETTINGS.maxRetries - 1);
+export const SMITH_PI_EPHEMERAL_MAX_BACKOFF_MS =
+  SMITH_PI_EPHEMERAL_RETRY_SETTINGS.provider.maxRetries *
+    SMITH_PI_EPHEMERAL_RETRY_SETTINGS.provider.maxRetryDelayMs *
+    (SMITH_PI_EPHEMERAL_RETRY_SETTINGS.maxRetries + 1) +
+  SMITH_PI_EPHEMERAL_RETRY_SETTINGS.baseDelayMs *
+    (2 ** SMITH_PI_EPHEMERAL_RETRY_SETTINGS.maxRetries - 1);
 
 /** Settings applied to one Pi session, isolated from project/global Pi files. */
-export function buildCraftPiSettings(purpose: CraftPiSessionPurpose = 'main'): PiSettings {
+export function buildSmithPiSettings(purpose: SmithPiSessionPurpose = 'main'): PiSettings {
   const retry = purpose === 'ephemeral'
-    ? CRAFT_PI_EPHEMERAL_RETRY_SETTINGS
-    : CRAFT_PI_RETRY_SETTINGS;
+    ? SMITH_PI_EPHEMERAL_RETRY_SETTINGS
+    : SMITH_PI_RETRY_SETTINGS;
 
   return {
     // Deliver all steers pending at a turn boundary in one model call.
@@ -135,7 +135,7 @@ export function compactionReserveFor(
   return Math.max(baseReserve, contextWindow - autoCompactWindow);
 }
 
-export interface CraftSettingsManagerOptions {
+export interface SmithSettingsManagerOptions {
   /** Compact once context reaches this many tokens (config.json `autoCompactWindow`). */
   autoCompactWindow?: number;
 }
@@ -145,11 +145,11 @@ export interface CraftSettingsManagerOptions {
  * shared between the main session and `queryLlm` ephemeral sessions so a
  * `setModel` on one can never leak a "default model" into the other.
  */
-export function createCraftSettingsManager(
-  purpose: CraftPiSessionPurpose = 'main',
-  { autoCompactWindow }: CraftSettingsManagerOptions = {},
+export function createSmithSettingsManager(
+  purpose: SmithPiSessionPurpose = 'main',
+  { autoCompactWindow }: SmithSettingsManagerOptions = {},
 ): SettingsManager {
-  const manager = SettingsManager.inMemory(buildCraftPiSettings(purpose), { projectTrusted: false });
+  const manager = SettingsManager.inMemory(buildSmithPiSettings(purpose), { projectTrusted: false });
   if (!isPositiveInt(autoCompactWindow)) return manager;
 
   // The reserve depends on the active model's window, which can change mid-session.

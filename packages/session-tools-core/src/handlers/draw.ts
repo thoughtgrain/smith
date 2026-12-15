@@ -1,7 +1,7 @@
 /**
  * Draw tool handlers: draw_list, draw_get, draw_create, draw_add, draw_update, draw_remove, draw_tokens.
  *
- * Drawings are read as outlines and changed with layer specs (@craft-agent/draw's NodeSpec). All
+ * Drawings are read as outlines and changed with layer specs (@smith/draw's NodeSpec). All
  * the work is behind ctx.draw, so a chat's edits are the same edits the editor makes: one undo
  * step each, checked before they're saved, and shown in an open editor straight away.
  */

@@ -14,7 +14,7 @@ import {
   StyledDropdownMenuSubTrigger,
   StyledDropdownMenuSubContent,
 } from "@/components/ui/styled-dropdown"
-import { CraftAgentsSymbol } from "../icons/CraftAgentsSymbol"
+import { SmithSymbol } from "../icons/SmithSymbol"
 import { SquarePenRounded } from "../icons/SquarePenRounded"
 import { SETTINGS_ICONS } from "../icons/SettingsIcons"
 import { settingsPageVisible, useSmithModules } from "@/hooks/useSmithModules"
@@ -169,8 +169,8 @@ export function DesktopAppMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <TopBarButton aria-label={t("menu.craftMenu")}>
-          <CraftAgentsSymbol className="h-4 text-accent" />
+        <TopBarButton aria-label={t("menu.smithMenu")}>
+          <SmithSymbol className="h-4 text-accent" />
         </TopBarButton>
       </DropdownMenuTrigger>
       <StyledDropdownMenuContent align="start" minWidth="min-w-48">

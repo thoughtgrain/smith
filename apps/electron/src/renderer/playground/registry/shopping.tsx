@@ -9,8 +9,8 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { ShoppingPage } from '@/components/shopping/ShoppingPage'
 import type { ShoppingNavigationState, ShoppingSection } from '../../../shared/types'
-import { freeze, unfreeze } from '@craft-agent/shared/shopping/data'
-import type { QuinceStatus, ShoppingJobEvent, ShoppingOverview, ShoppingPageSummary, ShoppingProduct } from '@craft-agent/shared/shopping/types'
+import { freeze, unfreeze } from '@smith/shared/shopping/data'
+import type { QuinceStatus, ShoppingJobEvent, ShoppingOverview, ShoppingPageSummary, ShoppingProduct } from '@smith/shared/shopping/types'
 
 const DAY = 86_400_000
 const now = Date.now()

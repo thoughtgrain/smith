@@ -1,7 +1,7 @@
 // =============================================================================
 // Protocol re-exports (channels, DTOs, events, wire types)
 // =============================================================================
-export * from '@craft-agent/shared/protocol'
+export * from '@smith/shared/protocol'
 import { buildWritingRoute, parseWritingRoute } from './writing-route'
 import { buildFeedRoute, parseFeedRoute } from './feed-route'
 import { buildWorkbenchRoute, parseWorkbenchRoute } from './workbench-route'
@@ -25,17 +25,17 @@ import type {
   ContentBadge,
   ToolDisplayMeta,
   AnnotationV1,
-} from '@craft-agent/core/types';
+} from '@smith/core/types';
 
 // Mode types from dedicated subpath export (avoids pulling in SDK)
-import type { PermissionMode } from '@craft-agent/shared/agent/modes';
+import type { PermissionMode } from '@smith/shared/agent/modes';
 export type { PermissionMode };
-export { PERMISSION_MODE_CONFIG } from '@craft-agent/shared/agent/modes';
+export { PERMISSION_MODE_CONFIG } from '@smith/shared/agent/modes';
 
 // Thinking level types
-import type { ThinkingLevel } from '@craft-agent/shared/agent/thinking-levels';
+import type { ThinkingLevel } from '@smith/shared/agent/thinking-levels';
 export type { ThinkingLevel };
-export { THINKING_LEVELS, DEFAULT_THINKING_LEVEL } from '@craft-agent/shared/agent/thinking-levels';
+export { THINKING_LEVELS, DEFAULT_THINKING_LEVEL } from '@smith/shared/agent/thinking-levels';
 
 export type {
   CoreMessage as Message,
@@ -52,28 +52,28 @@ export type {
 };
 
 // Auth types for onboarding
-import type { AuthState, SetupNeeds } from '@craft-agent/shared/auth/types';
-import type { AuthType } from '@craft-agent/shared/config/types';
+import type { AuthState, SetupNeeds } from '@smith/shared/auth/types';
+import type { AuthType } from '@smith/shared/config/types';
 export type { AuthState, SetupNeeds, AuthType };
 
 // Credential health types
-import type { CredentialHealthStatus, CredentialHealthIssue, CredentialHealthIssueType } from '@craft-agent/shared/credentials/types';
+import type { CredentialHealthStatus, CredentialHealthIssue, CredentialHealthIssueType } from '@smith/shared/credentials/types';
 export type { CredentialHealthStatus, CredentialHealthIssue, CredentialHealthIssueType };
 
 // Source types for session source selection
-import type { LoadedSource, FolderSourceConfig, SourceConnectionStatus } from '@craft-agent/shared/sources/types';
+import type { LoadedSource, FolderSourceConfig, SourceConnectionStatus } from '@smith/shared/sources/types';
 export type { LoadedSource, FolderSourceConfig, SourceConnectionStatus };
 
 // Skill types
-import type { LoadedSkill, SkillMetadata } from '@craft-agent/shared/skills/types';
+import type { LoadedSkill, SkillMetadata } from '@smith/shared/skills/types';
 export type { LoadedSkill, SkillMetadata };
 
 // Resource bundle types (cross-workspace export/import)
-import type { ExportResourcesOptions, ExportResult, ResourceImportMode, ResourceBundle, ResourceImportResult } from '@craft-agent/shared/resources';
+import type { ExportResourcesOptions, ExportResult, ResourceImportMode, ResourceBundle, ResourceImportResult } from '@smith/shared/resources';
 export type { ExportResourcesOptions, ExportResult, ResourceImportMode, ResourceBundle, ResourceImportResult };
 
 // LLM connection types
-import type { LlmConnection, LlmConnectionWithStatus, LlmAuthType, LlmProviderType, NetworkProxySettings } from '@craft-agent/shared/config';
+import type { LlmConnection, LlmConnectionWithStatus, LlmAuthType, LlmProviderType, NetworkProxySettings } from '@smith/shared/config';
 export type { LlmConnection, LlmConnectionWithStatus, LlmAuthType, LlmProviderType, NetworkProxySettings };
 import type {
   DecisionLayerFeature,
@@ -84,7 +84,7 @@ import type {
   DecisionServerProbe,
   DecisionTestResult,
   DecisionToggleUsage,
-} from '@craft-agent/shared/decisions';
+} from '@smith/shared/decisions';
 export type { DecisionLayerFeature, DecisionLayerSettings, DecisionLayerSettingsPatch, DecisionLayerStatus, DecisionProviderId, DecisionServerProbe, DecisionTestResult, DecisionToggleUsage };
 
 // =============================================================================
@@ -191,7 +191,7 @@ export interface TransportConnectionState {
 // =============================================================================
 
 // Re-import types for ElectronAPI
-import type { WorkspaceInfo, Workspace, SessionMetadata, StoredAttachment as StoredAttachmentType } from '@craft-agent/core/types';
+import type { WorkspaceInfo, Workspace, SessionMetadata, StoredAttachment as StoredAttachmentType } from '@smith/core/types';
 
 // Import protocol types used by ElectronAPI (they come through the `export *` above,
 // but we need them in scope for the interface definition)
@@ -242,7 +242,7 @@ import type {
   ImportRemoteSessionTransferResult,
   BackgroundTaskOutput,
   StopBackgroundTaskResult,
-} from '@craft-agent/shared/protocol'
+} from '@smith/shared/protocol'
 
 /**
  * Native window material the renderer may paint translucently over (see ThemeContext data-vibrancy).
@@ -306,9 +306,9 @@ export interface ElectronAPI {
   getServerHomeDir(): Promise<string>
 
   // Server mode configuration
-  getServerConfig(): Promise<import('@craft-agent/shared/config/server-config').ServerConfig>
-  setServerConfig(config: import('@craft-agent/shared/config/server-config').ServerConfig): Promise<void>
-  getServerStatus(): Promise<import('@craft-agent/shared/config/server-config').ServerStatus>
+  getServerConfig(): Promise<import('@smith/shared/config/server-config').ServerConfig>
+  setServerConfig(config: import('@smith/shared/config/server-config').ServerConfig): Promise<void>
+  getServerStatus(): Promise<import('@smith/shared/config/server-config').ServerStatus>
 
   // App lifecycle
   relaunchApp(): Promise<void>
@@ -317,8 +317,8 @@ export interface ElectronAPI {
   getDefaultZoomLevel?(): Promise<number>
   /** Saves and applies the default zoom; resolves to the stored (snapped) level. */
   setDefaultZoomLevel?(level: number): Promise<number>
-  /** Quick Ask, the system-wide helper (Electron on macOS only; see `shared/crafty.ts`). */
-  crafty?: import('./crafty').CraftyApi
+  /** Quick Ask, the system-wide helper (Electron on macOS only; see `shared/quick-ask.ts`). */
+  quickAsk?: import('./quick-ask').QuickAskApi
   /** App name and icon (Settings → Appearance; Electron only, see `shared/app-identity.ts`). */
   appIdentity?: import('./app-identity').AppIdentityApi
   invokeOnServer(url: string, token: string, channel: string, ...args: any[]): Promise<any>
@@ -521,10 +521,10 @@ export interface ElectronAPI {
   writePreferences(content: string): Promise<{ success: boolean; error?: string }>
 
   // Session Drafts (persisted composer state — text + attachment refs)
-  getDraft(sessionId: string): Promise<import('@craft-agent/shared/config').SessionDraft | null>
-  setDraft(sessionId: string, draft: import('@craft-agent/shared/config').SessionDraft): Promise<void>
+  getDraft(sessionId: string): Promise<import('@smith/shared/config').SessionDraft | null>
+  setDraft(sessionId: string, draft: import('@smith/shared/config').SessionDraft): Promise<void>
   deleteDraft(sessionId: string): Promise<void>
-  getAllDrafts(): Promise<Record<string, import('@craft-agent/shared/config').SessionDraft>>
+  getAllDrafts(): Promise<Record<string, import('@smith/shared/config').SessionDraft>>
 
   // Session Info Panel
   getSessionFiles(sessionId: string): Promise<SessionFile[]>
@@ -540,9 +540,9 @@ export interface ElectronAPI {
   deleteSource(workspaceId: string, sourceSlug: string): Promise<void>
   startSourceOAuth(workspaceId: string, sourceSlug: string): Promise<{ success: boolean; error?: string }>
   saveSourceCredentials(workspaceId: string, sourceSlug: string, credential: string): Promise<void>
-  getSourcePermissionsConfig(workspaceId: string, sourceSlug: string): Promise<import('@craft-agent/shared/agent').PermissionsConfigFile | null>
-  getWorkspacePermissionsConfig(workspaceId: string): Promise<import('@craft-agent/shared/agent').PermissionsConfigFile | null>
-  getDefaultPermissionsConfig(): Promise<{ config: import('@craft-agent/shared/agent').PermissionsConfigFile | null; path: string }>
+  getSourcePermissionsConfig(workspaceId: string, sourceSlug: string): Promise<import('@smith/shared/agent').PermissionsConfigFile | null>
+  getWorkspacePermissionsConfig(workspaceId: string): Promise<import('@smith/shared/agent').PermissionsConfigFile | null>
+  getDefaultPermissionsConfig(): Promise<{ config: import('@smith/shared/agent').PermissionsConfigFile | null; path: string }>
   getMcpTools(workspaceId: string, sourceSlug: string): Promise<McpToolsResult>
 
   // OAuth (server-owned credentials, client-orchestrated flow). One flow per workspace + source:
@@ -571,21 +571,21 @@ export interface ElectronAPI {
   onSkillsChanged(callback: (workspaceId: string, skills: LoadedSkill[]) => void): () => void
 
   // Statuses (workspace-scoped)
-  listStatuses(workspaceId: string): Promise<import('@craft-agent/shared/statuses').StatusConfig[]>
+  listStatuses(workspaceId: string): Promise<import('@smith/shared/statuses').StatusConfig[]>
   reorderStatuses(workspaceId: string, orderedIds: string[]): Promise<void>
   /** Glyph picker: set a source's, skill's or status's icon to glyph:<name>, or clear it with null */
   /** Smith's optional modules (Claude sign-in): what's on, and switching one */
-  getSmithModules(): Promise<import('@craft-agent/shared/config/smith-modules').SmithModulesState>
-  setSmithModules(patch: import('@craft-agent/shared/config/smith-modules').SmithModules): Promise<import('@craft-agent/shared/config/smith-modules').SmithModulesState>
+  getSmithModules(): Promise<import('@smith/shared/config/smith-modules').SmithModulesState>
+  setSmithModules(patch: import('@smith/shared/config/smith-modules').SmithModules): Promise<import('@smith/shared/config/smith-modules').SmithModulesState>
   /** Settings → Privacy: what may leave the machine */
-  getSmithPrivacy(): Promise<import('@craft-agent/shared/config/smith-privacy').SmithPrivacyState>
-  setSmithPrivacy(patch: import('@craft-agent/shared/config/smith-privacy').SmithPrivacy): Promise<import('@craft-agent/shared/config/smith-privacy').SmithPrivacyState>
-  setEntityIcon(workspaceId: string, target: import('@craft-agent/shared/icons/set-entity-icon').IconTarget, icon: string | null): Promise<string | null>
+  getSmithPrivacy(): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
+  setSmithPrivacy(patch: import('@smith/shared/config/smith-privacy').SmithPrivacy): Promise<import('@smith/shared/config/smith-privacy').SmithPrivacyState>
+  setEntityIcon(workspaceId: string, target: import('@smith/shared/icons/set-entity-icon').IconTarget, icon: string | null): Promise<string | null>
   onStatusesChanged(callback: (workspaceId: string) => void): () => void
 
   // Labels (workspace-scoped)
-  listLabels(workspaceId: string): Promise<import('@craft-agent/shared/labels').LabelConfig[]>
-  createLabel(workspaceId: string, input: import('@craft-agent/shared/labels').CreateLabelInput): Promise<import('@craft-agent/shared/labels').LabelConfig>
+  listLabels(workspaceId: string): Promise<import('@smith/shared/labels').LabelConfig[]>
+  createLabel(workspaceId: string, input: import('@smith/shared/labels').CreateLabelInput): Promise<import('@smith/shared/labels').LabelConfig>
   deleteLabel(workspaceId: string, labelId: string): Promise<{ stripped: number }>
   onLabelsChanged(callback: (workspaceId: string) => void): () => void
 
@@ -593,8 +593,8 @@ export interface ElectronAPI {
   onLlmConnectionsChanged(callback: () => void): () => void
 
   // Views (workspace-scoped, stored in views.json)
-  listViews(workspaceId: string): Promise<import('@craft-agent/shared/views').ViewConfig[]>
-  saveViews(workspaceId: string, views: import('@craft-agent/shared/views').ViewConfig[]): Promise<void>
+  listViews(workspaceId: string): Promise<import('@smith/shared/views').ViewConfig[]>
+  saveViews(workspaceId: string, views: import('@smith/shared/views').ViewConfig[]): Promise<void>
 
   // Generic workspace image loading/saving
   readWorkspaceImage(workspaceId: string, relativePath: string): Promise<string>
@@ -691,25 +691,25 @@ export interface ElectronAPI {
   // Git operations
   getGitBranch(dirPath: string): Promise<string | null>
   /** Coding mode worktree picker: local repos (workspace folder + these recent folders) and `gh repo list` */
-  listCodingRepos(workspaceId: string, recentDirs: string[], options?: { refreshGitHub?: boolean }): Promise<import('@craft-agent/shared/protocol').RepoListing>
+  listCodingRepos(workspaceId: string, recentDirs: string[], options?: { refreshGitHub?: boolean }): Promise<import('@smith/shared/protocol').RepoListing>
   /** Creates a new session's worktree (cloning a GitHub-only repo first); rejects with git's reason */
-  createCodingWorktree(workspaceId: string, request: import('@craft-agent/shared/protocol').CreateWorktreeRequest, recentDirs: string[]): Promise<import('@craft-agent/shared/protocol').CreateWorktreeResult>
+  createCodingWorktree(workspaceId: string, request: import('@smith/shared/protocol').CreateWorktreeRequest, recentDirs: string[]): Promise<import('@smith/shared/protocol').CreateWorktreeResult>
 
   // PR watcher (Coding mode): subscribe per session, then receive pushes; see protocol/pr-watch.ts
-  prWatchSubscribe(sessionId: string): Promise<{ subscriptionId: string | null; state: import('@craft-agent/shared/protocol').PrWatchSessionState }>
+  prWatchSubscribe(sessionId: string): Promise<{ subscriptionId: string | null; state: import('@smith/shared/protocol').PrWatchSessionState }>
   prWatchUnsubscribe(subscriptionId: string): Promise<void>
   prWatchRefresh(sessionId: string): Promise<void>
   /** Card details for one carousel entry (by its stable PR id) */
-  prWatchGetDetails(sessionId: string, prId: string): Promise<import('@craft-agent/shared/protocol').PrDetails | null>
+  prWatchGetDetails(sessionId: string, prId: string): Promise<import('@smith/shared/protocol').PrDetails | null>
   /** Pin a PR to the session by URL or number (verifies before persisting) */
-  prWatchBind(sessionId: string, ref: string): Promise<import('@craft-agent/session-tools-core').PrBindToolResult>
+  prWatchBind(sessionId: string, ref: string): Promise<import('@smith/session-tools-core').PrBindToolResult>
   /** Remove a pinned PR from the session */
-  prWatchUnbind(sessionId: string, ref: string): Promise<import('@craft-agent/session-tools-core').PrUnbindToolResult>
+  prWatchUnbind(sessionId: string, ref: string): Promise<import('@smith/session-tools-core').PrUnbindToolResult>
   /** Enable/disable GitHub auto-merge for one of the session's PRs */
-  prWatchSetAutoMerge(sessionId: string, ref: string, enabled: boolean, method?: import('@craft-agent/shared/protocol').PrMergeMethod): Promise<import('@craft-agent/session-tools-core').PrAutoMergeToolResult>
+  prWatchSetAutoMerge(sessionId: string, ref: string, enabled: boolean, method?: import('@smith/shared/protocol').PrMergeMethod): Promise<import('@smith/session-tools-core').PrAutoMergeToolResult>
   /** Turn auto-fix (the card's Fix toggle) on/off for one of the session's PRs, by its entry id */
-  prWatchSetAutoFix(sessionId: string, prId: string, enabled: boolean): Promise<import('@craft-agent/shared/protocol').PrAutoFixResult>
-  onPrWatchChanged(callback: (sessionId: string, state: import('@craft-agent/shared/protocol').PrWatchSessionState) => void): () => void
+  prWatchSetAutoFix(sessionId: string, prId: string, enabled: boolean): Promise<import('@smith/shared/protocol').PrAutoFixResult>
+  onPrWatchChanged(callback: (sessionId: string, state: import('@smith/shared/protocol').PrWatchSessionState) => void): () => void
 
   // Git Bash (Windows)
   checkGitBash(): Promise<GitBashStatus>
@@ -771,160 +771,160 @@ export interface ElectronAPI {
   // Projects (workspace-scoped)
   getProjects(workspaceId: string): Promise<unknown>
   getProject(workspaceId: string, projectIdOrSlug: string): Promise<unknown | null>
-  createProject(workspaceId: string, input: import('@craft-agent/shared/projects/types').CreateProjectInput): Promise<import('@craft-agent/shared/projects/types').ProjectConfig>
-  updateProject(workspaceId: string, projectSlug: string, patch: Partial<Omit<import('@craft-agent/shared/projects/types').ProjectConfig, 'id' | 'slug' | 'createdAt'>>): Promise<import('@craft-agent/shared/projects/types').ProjectConfig>
+  createProject(workspaceId: string, input: import('@smith/shared/projects/types').CreateProjectInput): Promise<import('@smith/shared/projects/types').ProjectConfig>
+  updateProject(workspaceId: string, projectSlug: string, patch: Partial<Omit<import('@smith/shared/projects/types').ProjectConfig, 'id' | 'slug' | 'createdAt'>>): Promise<import('@smith/shared/projects/types').ProjectConfig>
   deleteProject(workspaceId: string, projectSlug: string): Promise<void>
   listProjectAssets(workspaceId: string, projectSlug: string): Promise<unknown>
-  uploadProjectAsset(workspaceId: string, projectSlug: string, input: { filename: string; base64?: string; text?: string; sourcePath?: string }): Promise<import('@craft-agent/shared/projects/types').ProjectAsset>
+  uploadProjectAsset(workspaceId: string, projectSlug: string, input: { filename: string; base64?: string; text?: string; sourcePath?: string }): Promise<import('@smith/shared/projects/types').ProjectAsset>
   deleteProjectAsset(workspaceId: string, projectSlug: string, filename: string): Promise<void>
   onProjectsChanged(callback: (workspaceId: string, projects: unknown) => void): () => void
 
   // Pages (workspace-scoped mini dashboards)
-  getPages(workspaceId: string): Promise<import('@craft-agent/shared/pages/types').LoadedPage[]>
-  getPage(workspaceId: string, pageIdOrSlug: string): Promise<import('@craft-agent/shared/pages/types').LoadedPage | null>
-  createPage(workspaceId: string, input: import('@craft-agent/shared/pages/types').CreatePageInput): Promise<import('@craft-agent/shared/pages/types').PageConfig>
+  getPages(workspaceId: string): Promise<import('@smith/shared/pages/types').LoadedPage[]>
+  getPage(workspaceId: string, pageIdOrSlug: string): Promise<import('@smith/shared/pages/types').LoadedPage | null>
+  createPage(workspaceId: string, input: import('@smith/shared/pages/types').CreatePageInput): Promise<import('@smith/shared/pages/types').PageConfig>
   /** Optional fields (projectId, description, refresh) accept explicit null = clear (undefined is dropped by the JSON transport). */
-  updatePage(workspaceId: string, pageSlug: string, patch: Partial<Omit<import('@craft-agent/shared/pages/types').PageConfig, 'id' | 'slug' | 'createdAt' | 'contentDigest' | 'lastRefresh' | 'grants' | 'share' | 'projectId' | 'description' | 'refresh'>> & { projectId?: string | null; description?: string | null; refresh?: import('@craft-agent/shared/pages/types').PageRefreshSpec | null }): Promise<import('@craft-agent/shared/pages/types').PageConfig>
+  updatePage(workspaceId: string, pageSlug: string, patch: Partial<Omit<import('@smith/shared/pages/types').PageConfig, 'id' | 'slug' | 'createdAt' | 'contentDigest' | 'lastRefresh' | 'grants' | 'share' | 'projectId' | 'description' | 'refresh'>> & { projectId?: string | null; description?: string | null; refresh?: import('@smith/shared/pages/types').PageRefreshSpec | null }): Promise<import('@smith/shared/pages/types').PageConfig>
   deletePage(workspaceId: string, pageSlug: string): Promise<{ publicCopyMayRemain: boolean }>
   getPageContent(workspaceId: string, pageSlug: string): Promise<{ content: string | null; contentDigest?: string }>
-  setPageContent(workspaceId: string, pageSlug: string, content: string): Promise<import('@craft-agent/shared/pages/types').PageConfig>
-  getPageData(workspaceId: string, pageSlug: string): Promise<import('@craft-agent/shared/pages/types').PageDataSnapshot | null>
-  listPageGrants(workspaceId: string, pageSlug: string): Promise<import('@craft-agent/shared/pages/types').PageActionGrant[]>
-  issuePageGrant(workspaceId: string, pageSlug: string, input: { action: import('@craft-agent/shared/pages/types').PageActionDescriptor; description?: string; ttlMs?: number }): Promise<import('@craft-agent/shared/pages/types').PageActionGrant>
+  setPageContent(workspaceId: string, pageSlug: string, content: string): Promise<import('@smith/shared/pages/types').PageConfig>
+  getPageData(workspaceId: string, pageSlug: string): Promise<import('@smith/shared/pages/types').PageDataSnapshot | null>
+  listPageGrants(workspaceId: string, pageSlug: string): Promise<import('@smith/shared/pages/types').PageActionGrant[]>
+  issuePageGrant(workspaceId: string, pageSlug: string, input: { action: import('@smith/shared/pages/types').PageActionDescriptor; description?: string; ttlMs?: number }): Promise<import('@smith/shared/pages/types').PageActionGrant>
   revokePageGrant(workspaceId: string, pageSlug: string, grantId: string): Promise<boolean>
-  createPageLease(workspaceId: string, pageSlug: string): Promise<{ lease: import('@craft-agent/shared/pages/types').PageRenderLease; content: string }>
+  createPageLease(workspaceId: string, pageSlug: string): Promise<{ lease: import('@smith/shared/pages/types').PageRenderLease; content: string }>
   releasePageLease(workspaceId: string, leaseId: string): Promise<void>
-  executePageAction(workspaceId: string, request: import('@craft-agent/shared/pages/types').PageActionRequest): Promise<import('@craft-agent/shared/pages/types').PageActionResult>
+  executePageAction(workspaceId: string, request: import('@smith/shared/pages/types').PageActionRequest): Promise<import('@smith/shared/pages/types').PageActionResult>
   cancelPageAction(workspaceId: string, requestId: string): Promise<boolean>
   getPageShareCapabilities(): Promise<{ sharingEnabled: boolean }>
   /** What `includeData` would publish + key paths that look credential-bearing (warn-only). */
   getPageShareDataScan(workspaceId: string, pageSlug: string): Promise<{ snapshotBytes: number | null; secretCandidates: string[] }>
-  publishPage(workspaceId: string, pageSlug: string, options: { includeData: boolean; password?: string; viewOnlyAcknowledged?: boolean }): Promise<import('@craft-agent/shared/pages/types').PageConfig>
-  setPagePublicationPassword(workspaceId: string, pageSlug: string, password: string | null): Promise<import('@craft-agent/shared/pages/types').PageConfig>
-  unpublishPage(workspaceId: string, pageSlug: string): Promise<{ config: import('@craft-agent/shared/pages/types').PageConfig; warning?: 'remote-copy-may-remain' }>
-  publishPageAsClaudeArtifact(workspaceId: string, pageSlug: string): Promise<import('@craft-agent/shared/pages/types').PageConfig>
+  publishPage(workspaceId: string, pageSlug: string, options: { includeData: boolean; password?: string; viewOnlyAcknowledged?: boolean }): Promise<import('@smith/shared/pages/types').PageConfig>
+  setPagePublicationPassword(workspaceId: string, pageSlug: string, password: string | null): Promise<import('@smith/shared/pages/types').PageConfig>
+  unpublishPage(workspaceId: string, pageSlug: string): Promise<{ config: import('@smith/shared/pages/types').PageConfig; warning?: 'remote-copy-may-remain' }>
+  publishPageAsClaudeArtifact(workspaceId: string, pageSlug: string): Promise<import('@smith/shared/pages/types').PageConfig>
   /** Read a page's cached poster as a data URL — only returns when fresh (digest matches current content). */
   getPageThumbnail(workspaceId: string, pageSlug: string): Promise<{ dataUrl: string; digest: string } | null>
   /** Request a (re)capture of a page's poster (no-op on hosts without a capturer). */
   regeneratePageThumbnail(workspaceId: string, pageSlug: string): Promise<boolean>
-  onPagesChanged(callback: (workspaceId: string, pages: import('@craft-agent/shared/pages/types').LoadedPage[]) => void): () => void
+  onPagesChanged(callback: (workspaceId: string, pages: import('@smith/shared/pages/types').LoadedPage[]) => void): () => void
 
   // Writing — the library is one folder on this machine; paths are library-relative
-  getWritingLibrary(): Promise<import('@craft-agent/shared/writing/types').WritingLibrary>
-  readWritingFile(path: string): Promise<import('@craft-agent/shared/writing/types').WritingFile | null>
+  getWritingLibrary(): Promise<import('@smith/shared/writing/types').WritingLibrary>
+  readWritingFile(path: string): Promise<import('@smith/shared/writing/types').WritingFile | null>
   /** Saves against the hash the edit started from (null for a new file); refused on a disk change */
-  writeWritingFile(path: string, content: string, baseHash: string | null): Promise<import('@craft-agent/shared/writing/types').WriteResult>
+  writeWritingFile(path: string, content: string, baseHash: string | null): Promise<import('@smith/shared/writing/types').WriteResult>
   /** Creates a draft titled `title` in `folder` (library root by default); returns its path */
   createWritingDraft(title: string, folder?: string): Promise<string>
   createWritingFolder(folder: string): Promise<void>
   /** Moves or renames a draft, keeping its flags; returns the new path */
   moveWritingFile(fromPath: string, toPath: string): Promise<string>
-  setWritingFlags(path: string, flags: import('@craft-agent/shared/writing/types').WritingFlags): Promise<void>
+  setWritingFlags(path: string, flags: import('@smith/shared/writing/types').WritingFlags): Promise<void>
   /** Moves a draft to the Trash; returns where it went */
   trashWritingFile(path: string): Promise<string>
   getWritingRoot(): Promise<string>
   /** Picks the library folder (absolute), or null for the default ~/Knowledge/Writing */
   setWritingRoot(path: string | null): Promise<string>
   /** the writing model: what's picked (null = Automatic) and what's used */
-  getWritingConnection(): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
+  getWritingConnection(): Promise<import('@smith/shared/writing/types').WritingConnectionSetting>
   /** Picks the writing model (a local connection's slug), or null for Automatic */
-  setWritingConnection(slug: string | null): Promise<import('@craft-agent/shared/writing/types').WritingConnectionSetting>
+  setWritingConnection(slug: string | null): Promise<import('@smith/shared/writing/types').WritingConnectionSetting>
   /** Today's daily prompt; `refresh` asks the local model for another one */
-  getDailyPrompt(day: string, options?: { refresh?: boolean; attempt?: string }): Promise<import('@craft-agent/shared/writing/types').DailyPromptResult>
+  getDailyPrompt(day: string, options?: { refresh?: boolean; attempt?: string }): Promise<import('@smith/shared/writing/types').DailyPromptResult>
   /** Hide the day's prompt (or show it again), or set what prompts should be about */
   setDailyPrompt(day: string, change: { hidden?: boolean; instructions?: string | null }): Promise<void>
   /** A draft's Margin (threads, pending proposals) by its front-matter id */
-  getWritingSidecar(id: string): Promise<{ sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
+  getWritingSidecar(id: string): Promise<{ sidecar: import('@smith/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
   /** Saves it unless it changed since `baseHash` */
-  saveWritingSidecar(id: string, sidecar: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null): Promise<{ ok: true; hash: string } | { ok: false; current: import('@craft-agent/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
+  saveWritingSidecar(id: string, sidecar: import('@smith/shared/writing/sidecar-types').MarginSidecar, baseHash: string | null): Promise<{ ok: true; hash: string } | { ok: false; current: import('@smith/shared/writing/sidecar-types').MarginSidecar; hash: string | null }>
   /** The library's default style note, and setting it (empty goes back to the seed from my rules) */
   getWritingStyle(): Promise<string>
   setWritingStyle(note: string): Promise<string>
   /** One Margin turn on the local writing model: a reply, or a proposal for the passage */
-  runMarginTurn(req: import('@craft-agent/shared/writing/margin').MarginTurnRequest): Promise<import('@craft-agent/shared/writing/margin').MarginTurnResult>
+  runMarginTurn(req: import('@smith/shared/writing/margin').MarginTurnRequest): Promise<import('@smith/shared/writing/margin').MarginTurnResult>
   /** A quick action on the local writing model; the text comes back as a proposal, never written */
-  runQuickAction(req: import('@craft-agent/shared/writing/quick-actions').QuickActionRequest): Promise<import('@craft-agent/shared/writing/quick-actions').QuickActionResult>
-  onWritingChanged(callback: (event: import('@craft-agent/shared/writing/types').WritingChangedEvent) => void): () => void
+  runQuickAction(req: import('@smith/shared/writing/quick-actions').QuickActionRequest): Promise<import('@smith/shared/writing/quick-actions').QuickActionResult>
+  onWritingChanged(callback: (event: import('@smith/shared/writing/types').WritingChangedEvent) => void): () => void
 
   // Draw (docs/draw/plan.md): drawings in the workspace
-  listDrawings(workspaceId: string): Promise<import('@craft-agent/shared/drawings/types').DrawingSummary[]>
+  listDrawings(workspaceId: string): Promise<import('@smith/shared/drawings/types').DrawingSummary[]>
   /** The drawing's first page as SVG markup for a library tile, or null when it's empty */
-  getDrawingThumbnail(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings').DrawingThumbnail>
-  createDrawing(workspaceId: string, name: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
-  getDrawing(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
-  saveDrawing(workspaceId: string, slug: string, drawing: import('@craft-agent/draw').Drawing, version: string): Promise<import('@craft-agent/shared/drawings/types').SavedDrawing>
-  duplicateDrawing(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/drawings/types').LoadedDrawing>
+  getDrawingThumbnail(workspaceId: string, slug: string): Promise<import('@smith/shared/drawings').DrawingThumbnail>
+  createDrawing(workspaceId: string, name: string): Promise<import('@smith/shared/drawings/types').LoadedDrawing>
+  getDrawing(workspaceId: string, slug: string): Promise<import('@smith/shared/drawings/types').LoadedDrawing>
+  saveDrawing(workspaceId: string, slug: string, drawing: import('@smith/draw').Drawing, version: string): Promise<import('@smith/shared/drawings/types').SavedDrawing>
+  duplicateDrawing(workspaceId: string, slug: string): Promise<import('@smith/shared/drawings/types').LoadedDrawing>
   trashDrawing(workspaceId: string, slug: string): Promise<void>
   /** Stores an image (base64) in the drawing's assets and returns its file name */
   addDrawingAsset(workspaceId: string, slug: string, base64: string): Promise<string>
   /** An asset as a data URL */
   readDrawingAsset(workspaceId: string, slug: string, asset: string): Promise<string>
   /** The AI panel: a request about the open drawing, carried out by a chat with Draw's tools */
-  askDraw(workspaceId: string, slug: string, req: import('@craft-agent/shared/drawings/types').DrawAskRequest): Promise<import('@craft-agent/shared/drawings/types').DrawAskResult>
+  askDraw(workspaceId: string, slug: string, req: import('@smith/shared/drawings/types').DrawAskRequest): Promise<import('@smith/shared/drawings/types').DrawAskResult>
   onDrawAskDone(callback: (event: { workspaceId: string; slug: string; sessionId: string }) => void): () => void
-  onDrawingsChanged(callback: (workspaceId: string, drawings: import('@craft-agent/shared/drawings/types').DrawingSummary[], slug: string | null, change?: import('@craft-agent/shared/drawings/types').DrawingChange | null) => void): () => void
+  onDrawingsChanged(callback: (workspaceId: string, drawings: import('@smith/shared/drawings/types').DrawingSummary[], slug: string | null, change?: import('@smith/shared/drawings/types').DrawingChange | null) => void): () => void
 
   // Shopping (docs/shopping/plan.md): pickers and watches (pages), and the Quince outfit maker
-  listShopping(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').ShoppingOverview>
-  freezeShoppingPicker(workspaceId: string, slug: string, schedule: import('@craft-agent/shared/shopping/types').WatchSchedule): Promise<import('@craft-agent/shared/shopping/types').ShoppingPageSummary>
-  unfreezeShoppingWatch(workspaceId: string, slug: string): Promise<import('@craft-agent/shared/shopping/types').ShoppingPageSummary>
+  listShopping(workspaceId: string): Promise<import('@smith/shared/shopping/types').ShoppingOverview>
+  freezeShoppingPicker(workspaceId: string, slug: string, schedule: import('@smith/shared/shopping/types').WatchSchedule): Promise<import('@smith/shared/shopping/types').ShoppingPageSummary>
+  unfreezeShoppingWatch(workspaceId: string, slug: string): Promise<import('@smith/shared/shopping/types').ShoppingPageSummary>
   recheckShoppingWatch(workspaceId: string, slug: string): Promise<{ started: boolean }>
-  getQuinceStatus(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').QuinceStatus & { defaultFolder: string }>
-  setUpQuince(workspaceId: string, folder: string): Promise<import('@craft-agent/shared/shopping/types').QuinceStatus>
-  runQuinceTask(workspaceId: string, task: import('@craft-agent/shared/shopping/types').QuinceTask): Promise<{ jobId: string }>
-  previewQuincePublish(workspaceId: string): Promise<import('@craft-agent/shared/shopping/types').QuincePublishPreview>
+  getQuinceStatus(workspaceId: string): Promise<import('@smith/shared/shopping/types').QuinceStatus & { defaultFolder: string }>
+  setUpQuince(workspaceId: string, folder: string): Promise<import('@smith/shared/shopping/types').QuinceStatus>
+  runQuinceTask(workspaceId: string, task: import('@smith/shared/shopping/types').QuinceTask): Promise<{ jobId: string }>
+  previewQuincePublish(workspaceId: string): Promise<import('@smith/shared/shopping/types').QuincePublishPreview>
   publishQuince(workspaceId: string, message: string): Promise<{ jobId: string }>
   createQuinceRepo(workspaceId: string, name: string, visibility: 'private' | 'public'): Promise<{ jobId: string }>
-  onShoppingJob(callback: (event: import('@craft-agent/shared/shopping/types').ShoppingJobEvent) => void): () => void
+  onShoppingJob(callback: (event: import('@smith/shared/shopping/types').ShoppingJobEvent) => void): () => void
 
   // Workbench (docs/workbench/plan.md): projects on this Mac and the canvas
-  listWorkbenchProjects(): Promise<import('@craft-agent/workbench/canvas').WorkbenchProjectListing[]>
-  openWorkbenchFolder(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
-  getWorkbenchProject(id: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject>
+  listWorkbenchProjects(): Promise<import('@smith/workbench/canvas').WorkbenchProjectListing[]>
+  openWorkbenchFolder(folder: string): Promise<import('@smith/workbench/canvas').WorkbenchProject>
+  getWorkbenchProject(id: string): Promise<import('@smith/workbench/canvas').WorkbenchProject>
   removeWorkbenchProject(id: string): Promise<void>
-  openWorkbenchFile(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').CanvasDocument>
-  writeWorkbenchEdits(id: string, file: string, version: string, ops: import('@craft-agent/workbench/canvas').WorkbenchOp[]): Promise<import('@craft-agent/workbench/canvas').WorkbenchWriteResult>
+  openWorkbenchFile(id: string, file: string): Promise<import('@smith/workbench/canvas').CanvasDocument>
+  writeWorkbenchEdits(id: string, file: string, version: string, ops: import('@smith/workbench/canvas').WorkbenchOp[]): Promise<import('@smith/workbench/canvas').WorkbenchWriteResult>
   // Settings → Workbench: the edit model and the agent model, local connections only
-  getWorkbenchModels(): Promise<import('@craft-agent/shared/config/smith-workbench').WorkbenchModels>
-  setWorkbenchModel(role: 'edit' | 'agent', slug: string | null): Promise<import('@craft-agent/shared/config/smith-workbench').WorkbenchModels>
+  getWorkbenchModels(): Promise<import('@smith/shared/config/smith-workbench').WorkbenchModels>
+  setWorkbenchModel(role: 'edit' | 'agent', slug: string | null): Promise<import('@smith/shared/config/smith-workbench').WorkbenchModels>
   // The ask bar: a turn in a Coding-mode chat, then keep or skip what it changed
-  askWorkbench(id: string, scope: import('@craft-agent/workbench/canvas').AskScope, text: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchAskResult>
-  listWorkbenchTurns(id: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn[]>
-  getWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
-  keepWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
-  skipWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  askWorkbench(id: string, scope: import('@smith/workbench/canvas').AskScope, text: string): Promise<import('@smith/workbench/canvas').WorkbenchAskResult>
+  listWorkbenchTurns(id: string): Promise<import('@smith/workbench/canvas').WorkbenchTurn[]>
+  getWorkbenchTurn(turnId: string): Promise<import('@smith/workbench/canvas').WorkbenchTurn | null>
+  keepWorkbenchTurn(turnId: string): Promise<import('@smith/workbench/canvas').WorkbenchTurn | null>
+  skipWorkbenchTurn(turnId: string): Promise<import('@smith/workbench/canvas').WorkbenchTurn | null>
   // History: take back a kept turn, the turns tied to layers in a file, attach a lost one to a layer
-  revertWorkbenchTurn(turnId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
-  getWorkbenchFileHistory(id: string, file: string): Promise<import('@craft-agent/workbench/canvas').ResolvedAnchor[]>
-  reattachWorkbenchAnchor(turnId: string, index: number, file: string, nodeId: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchTurn | null>
+  revertWorkbenchTurn(turnId: string): Promise<import('@smith/workbench/canvas').WorkbenchTurn | null>
+  getWorkbenchFileHistory(id: string, file: string): Promise<import('@smith/workbench/canvas').ResolvedAnchor[]>
+  reattachWorkbenchAnchor(turnId: string, index: number, file: string, nodeId: string): Promise<import('@smith/workbench/canvas').WorkbenchTurn | null>
   initWorkbenchJj(id: string): Promise<{ jj: boolean }>
-  newWorkbenchProject(folder: string): Promise<import('@craft-agent/workbench/canvas').WorkbenchProject & { page: string }>
+  newWorkbenchProject(folder: string): Promise<import('@smith/workbench/canvas').WorkbenchProject & { page: string }>
   installWorkbenchDependencies(id: string): Promise<{ ok: boolean; tool: string; output: string }>
-  findWorkbenchComponent(id: string, name: string): Promise<import('@craft-agent/workbench/canvas').ComponentDefinition | null>
+  findWorkbenchComponent(id: string, name: string): Promise<import('@smith/workbench/canvas').ComponentDefinition | null>
   // The browser round trip: the project's dev server in a browser pane, and picking an element on it
   openWorkbenchBrowser(id: string): Promise<{ url: string; instanceId: string }>
   getWorkbenchBrowserStatus(id: string): Promise<{ url: string | null }>
   stopWorkbenchBrowser(id: string): Promise<boolean>
   startWorkbenchPick(id: string): Promise<void>
-  readWorkbenchPick(id: string): Promise<{ status: 'none' | 'waiting' | 'cancelled' } | ({ status: 'picked'; tag: string; text: string } & import('@craft-agent/workbench/canvas').CaptureResult)>
+  readWorkbenchPick(id: string): Promise<{ status: 'none' | 'waiting' | 'cancelled' } | ({ status: 'picked'; tag: string; text: string } & import('@smith/workbench/canvas').CaptureResult)>
   stopWorkbenchPick(id: string): Promise<void>
 
   // Feed (docs/feed/plan.md): feeds, Scout's topics, on-device ratings
-  getFeedOverview(): Promise<import('@craft-agent/shared/feed/types').FeedOverview>
-  listFeed(section: import('@craft-agent/shared/feed/types').FeedSection): Promise<import('@craft-agent/shared/feed/types').FeedList>
-  refreshFeed(options?: { force?: boolean }): Promise<import('@craft-agent/shared/feed/types').FeedOverview>
-  getFeedArticle(url: string): Promise<import('@craft-agent/shared/feed/types').ArticleResult>
+  getFeedOverview(): Promise<import('@smith/shared/feed/types').FeedOverview>
+  listFeed(section: import('@smith/shared/feed/types').FeedSection): Promise<import('@smith/shared/feed/types').FeedList>
+  refreshFeed(options?: { force?: boolean }): Promise<import('@smith/shared/feed/types').FeedOverview>
+  getFeedArticle(url: string): Promise<import('@smith/shared/feed/types').ArticleResult>
   setFeedRead(ids: string[], read: boolean): Promise<void>
   setFeedStarred(id: string, starred: boolean): Promise<void>
-  getFeedTopic(slug: string): Promise<import('@craft-agent/shared/feed/types').FeedTopicDetail | null>
-  getFeedRating(id: string): Promise<import('@craft-agent/shared/feed/types').DeviceRating | null>
+  getFeedTopic(slug: string): Promise<import('@smith/shared/feed/types').FeedTopicDetail | null>
+  getFeedRating(id: string): Promise<import('@smith/shared/feed/types').DeviceRating | null>
   /** Rates one item on the local model: hype or signal, and for signal the pattern search */
-  rateFeedItem(id: string): Promise<import('@craft-agent/shared/feed/types').RateResult>
+  rateFeedItem(id: string): Promise<import('@smith/shared/feed/types').RateResult>
   /** My correction of an on-device rating: keep it, or make it signal or hype */
   correctFeedRating(id: string, rating: 'keep' | 'signal' | 'hype'): Promise<void>
   /** A Writing draft or a knowledge note from an item (a project session is started in the renderer) */
-  saveFeedItem(id: string, target: 'draft' | 'knowledge'): Promise<import('@craft-agent/shared/feed/types').SaveResult>
-  onFeedChanged(callback: (event: import('@craft-agent/shared/feed/types').FeedChangedEvent) => void): () => void
+  saveFeedItem(id: string, target: 'draft' | 'knowledge'): Promise<import('@smith/shared/feed/types').SaveResult>
+  onFeedChanged(callback: (event: import('@smith/shared/feed/types').FeedChangedEvent) => void): () => void
 
   // Automations
   getAutomations(workspaceId: string): Promise<unknown>
@@ -1007,7 +1007,7 @@ export interface MessagingPlatformRuntimeInfo {
 
 /**
  * Workspace-level access policy for a messaging platform.
- * Mirrors the canonical type in `@craft-agent/messaging-gateway`.
+ * Mirrors the canonical type in `@smith/messaging-gateway`.
  */
 export type MessagingPlatformAccessMode = 'open' | 'owner-only'
 
@@ -1197,7 +1197,7 @@ export interface WritingNavigationState {
  * Feed's sections (docs/feed/plan.md): Topics, Unread, Starred, All, Following, one topic
  * (its Scout slug) or one feed (its URL).
  */
-export type FeedSection = import('@craft-agent/shared/feed/types').FeedSection
+export type FeedSection = import('@smith/shared/feed/types').FeedSection
 
 /**
  * Feed navigation state

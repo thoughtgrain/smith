@@ -68,9 +68,9 @@ ${checkProducts.toString()}
 
 ${applyOutcomes.toString()}
 
-const DATA_DIR = process.env.CRAFT_PAGE_DATA_DIR;
+const DATA_DIR = process.env.SMITH_PAGE_DATA_DIR;
 if (!DATA_DIR) {
-  console.error('CRAFT_PAGE_DATA_DIR is not set: run this as a page refresh');
+  console.error('SMITH_PAGE_DATA_DIR is not set: run this as a page refresh');
   process.exit(1);
 }
 const INPUT = { dbPath: join(DATA_DIR, 'store.sqlite'), snapshotPath: join(DATA_DIR, 'snapshot.json'), ...${caps} };

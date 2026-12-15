@@ -5,7 +5,7 @@
  */
 
 import * as React from 'react'
-import { Markdown, type FileLinkClick } from '@craft-agent/ui'
+import { Markdown, type FileLinkClick } from '@smith/ui'
 import type { ComponentEntry } from './types'
 import { FileLinkActionMenu } from '@/components/app-shell/FileLinkActionMenu'
 import { routeFileOpen, type FileLinkMenuState } from '@/components/app-shell/file-link-menu'

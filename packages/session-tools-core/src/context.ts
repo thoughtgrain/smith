@@ -412,7 +412,7 @@ export interface SessionToolContext {
   /**
    * Decision-layer callback for the `decide` tool (Jev / System One typed
    * judgments over text or JSON). Injected by the backend (SessionManager)
-   * from @craft-agent/shared/decisions; undefined in backends that don't run
+   * from @smith/shared/decisions; undefined in backends that don't run
    * alongside it — the handler tells the agent how the user can enable it.
    * Answers are hints for the agent and never grant authority.
    */
@@ -510,7 +510,7 @@ export interface ResolvedLabelsResult {
   available: string[];
   /**
    * Optional per-input rejection reason, keyed by the original input string.
-   * Populated by `resolveSessionLabels()` from `@craft-agent/shared/labels`.
+   * Populated by `resolveSessionLabels()` from `@smith/shared/labels`.
    * Handlers use this to build clearer errors (e.g. "label X doesn't accept a value").
    */
   reasons?: Record<string, string>;
@@ -582,7 +582,7 @@ export interface CreateTaskResult {
 // ============================================================
 // Pages Types
 // ============================================================
-// Plain JSON shapes mirroring @craft-agent/core page types — duplicated here
+// Plain JSON shapes mirroring @smith/core page types — duplicated here
 // on purpose so this package stays dependency-free (same rule as
 // CreateTaskInput). The backend maps real PageConfig/LoadedPage onto these.
 
@@ -799,7 +799,7 @@ export interface McpSourceToolCallbacks {
 }
 
 // ============================================================
-// Decision Tool Types (mirror @craft-agent/shared/decisions — this package
+// Decision Tool Types (mirror @smith/shared/decisions — this package
 // must stay free of that dependency, same rule as pages)
 // ============================================================
 
@@ -898,7 +898,7 @@ export interface SessionTaskInfo {
 }
 
 // ============================================================
-// PR Watcher Tool Types (mirror @craft-agent/shared/protocol pr-watch — this
+// PR Watcher Tool Types (mirror @smith/shared/protocol pr-watch — this
 // package stays dependency-free, same rule as pages)
 // ============================================================
 
@@ -1180,7 +1180,7 @@ export interface DrawToolChange {
 
 /**
  * Draw tool callbacks, injected by the backend (SessionManager). Layers are written as specs
- * (@craft-agent/draw's NodeSpec, passed through as plain JSON): this package never touches
+ * (@smith/draw's NodeSpec, passed through as plain JSON): this package never touches
  * drawings directly.
  */
 export interface DrawToolCallbacks {

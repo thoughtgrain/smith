@@ -7,7 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeImage, nativeTheme, shell } 
 import { createHash, randomUUID } from 'crypto'
 import { hostname, homedir } from 'os'
 import * as Sentry from '@sentry/electron/main'
-import { redactSensitiveHeadersInPlace, redactSensitiveKeysInPlace } from '@craft-agent/shared/utils'
+import { redactSensitiveHeadersInPlace, redactSensitiveKeysInPlace } from '@smith/shared/utils'
 
 // Initialize Sentry error tracking as early as possible after app import.
 // Only enabled in production (packaged) builds to avoid noise during development.
@@ -29,7 +29,7 @@ Sentry.init({
   enabled: !!process.env.SENTRY_ELECTRON_INGEST_URL && privacyAllows('crashReports'),
 
   // Scrub sensitive data before sending to Sentry.
-  // Shared logic in @craft-agent/shared/utils redaction.ts (also used by the
+  // Shared logic in @smith/shared/utils redaction.ts (also used by the
   // renderer hook and the Pages action audit log) — keep semantics there.
   beforeSend(event) {
     // Scrub request headers (authorization, cookies)
@@ -59,10 +59,10 @@ Sentry.init({
 // renderer would restore its language from localStorage on every restart while
 // the main process silently stayed at English — breaking session title language,
 // the system prompt's "Preferred language" line, and the native menu.
-import { setupI18n, i18n, getDisplayAppName, SUPPORTED_LANGUAGE_CODES, type LanguageCode } from '@craft-agent/shared/i18n'
-import { getPersistedUiLanguage, setPersistedUiLanguage } from '@craft-agent/shared/config'
-import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
-import { privacyAllows } from '@craft-agent/shared/config/smith-privacy'
+import { setupI18n, i18n, getDisplayAppName, SUPPORTED_LANGUAGE_CODES, type LanguageCode } from '@smith/shared/i18n'
+import { getPersistedUiLanguage, setPersistedUiLanguage } from '@smith/shared/config'
+import { CONFIG_DIR } from '@smith/shared/config/paths'
+import { privacyAllows } from '@smith/shared/config/smith-privacy'
 import { removeLocalServerInfo, writeLocalServerInfo } from './local-server-discovery'
 import { registerDefaultZoomIpc } from './zoom'
 import { chosenDockIconPath, initAppIdentityName, registerAppIdentity } from './app-identity'
@@ -82,44 +82,44 @@ Sentry.setUser({ id: machineId })
 
 import { join, delimiter } from 'path'
 import { existsSync, readFileSync } from 'fs'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { SessionManager, setSessionPlatform, setSessionRuntimeHooks } from '@craft-agent/server-core/sessions'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { SessionManager, setSessionPlatform, setSessionRuntimeHooks } from '@smith/server-core/sessions'
 import { PageThumbnailer } from './page-thumbnailer'
 import { registerAllRpcHandlers } from './handlers/index'
-import { registerCoreRpcHandlers, cleanupRpcClientResources } from '@craft-agent/server-core/handlers/rpc'
+import { registerCoreRpcHandlers, cleanupRpcClientResources } from '@smith/server-core/handlers/rpc'
 import type { PlatformServices } from '../runtime/platform'
 import { createElectronPlatform } from './platform'
 import type { HandlerDeps } from './handlers/handler-deps'
-import { bootstrapServer, releaseServerLock } from '@craft-agent/server-core/bootstrap'
-import { createMessagingBootstrap, type MessagingBootstrapHandle } from '@craft-agent/messaging-gateway'
-import { getCredentialManager } from '@craft-agent/shared/credentials'
-import { initModelRefreshService, getModelRefreshService, setFetcherPlatform } from '@craft-agent/server-core/model-fetchers'
-import { setSearchPlatform, setImageProcessor } from '@craft-agent/server-core/services'
+import { bootstrapServer, releaseServerLock } from '@smith/server-core/bootstrap'
+import { createMessagingBootstrap, type MessagingBootstrapHandle } from '@smith/messaging-gateway'
+import { getCredentialManager } from '@smith/shared/credentials'
+import { initModelRefreshService, getModelRefreshService, setFetcherPlatform } from '@smith/server-core/model-fetchers'
+import { setSearchPlatform, setImageProcessor } from '@smith/server-core/services'
 import { createApplicationMenu } from './menu'
 import { WindowManager } from './window-manager'
 import { loadWindowState, saveWindowState } from './window-state'
-import { getWorkspaces, getWorkspaceByNameOrId, loadStoredConfig, addWorkspace, saveConfig } from '@craft-agent/shared/config'
-import { getDefaultWorkspacesDir } from '@craft-agent/shared/workspaces'
-import { initializeDocs } from '@craft-agent/shared/docs'
-import { initializeReleaseNotes } from '@craft-agent/shared/release-notes'
-import { ensureDefaultPermissions } from '@craft-agent/shared/agent/permissions-config'
-import { ensureToolIcons, ensurePresetThemes } from '@craft-agent/shared/config'
-import { setBundledAssetsRoot } from '@craft-agent/shared/utils'
-import { initializeBackendHostRuntime } from '@craft-agent/shared/agent/backend'
-import { setPowerShellValidatorRoot } from '@craft-agent/shared/agent'
+import { getWorkspaces, getWorkspaceByNameOrId, loadStoredConfig, addWorkspace, saveConfig } from '@smith/shared/config'
+import { getDefaultWorkspacesDir } from '@smith/shared/workspaces'
+import { initializeDocs } from '@smith/shared/docs'
+import { initializeReleaseNotes } from '@smith/shared/release-notes'
+import { ensureDefaultPermissions } from '@smith/shared/agent/permissions-config'
+import { ensureToolIcons, ensurePresetThemes } from '@smith/shared/config'
+import { setBundledAssetsRoot } from '@smith/shared/utils'
+import { initializeBackendHostRuntime } from '@smith/shared/agent/backend'
+import { setPowerShellValidatorRoot } from '@smith/shared/agent'
 import { handleDeepLink } from './deep-link'
-import { initCrafty, type CraftyController } from './crafty'
+import { initQuickAsk, type QuickAskController } from './quick-ask'
 import { BrowserPaneManager } from './browser-pane-manager'
-import { OAuthFlowStore } from '@craft-agent/shared/auth'
+import { OAuthFlowStore } from '@smith/shared/auth'
 import { registerThumbnailScheme, registerThumbnailHandler } from './thumbnail-protocol'
 import log, { isDebugMode, mainLog, getLogFilePath, getMessagingGatewayLogFilePath, messagingGatewayLog, autoUpdateLog } from './logger'
-import { setPerfEnabled, enableDebug } from '@craft-agent/shared/utils'
-import { registerPiModelResolver } from '@craft-agent/shared/config'
-import { getPiModelsForAuthProvider, getAllPiModels } from '@craft-agent/shared/config'
+import { setPerfEnabled, enableDebug } from '@smith/shared/utils'
+import { registerPiModelResolver } from '@smith/shared/config'
+import { getPiModelsForAuthProvider, getAllPiModels } from '@smith/shared/config'
 import { initNotificationService, initBadgeIcon, initInstanceBadge, updateBadgeCount } from './notifications'
 import { checkForUpdatesOnLaunch, setAutoUpdateEventSink, isUpdating, setBeforeUpdateQuitHook, setBeforeUpdateInstallHook, setInstallQuitFailedHook } from './auto-update'
-import type { EventSink } from '@craft-agent/server-core/transport'
-import { validateGitBashPath, checkVCRedistInstalled } from '@craft-agent/server-core/services'
+import type { EventSink } from '@smith/server-core/transport'
+import { validateGitBashPath, checkVCRedistInstalled } from '@smith/server-core/services'
 
 // Initialize electron-log for renderer process support
 log.initialize()
@@ -133,13 +133,13 @@ mainLog.info('[i18n] startup hydration', {
 
 // Enable debug/perf in dev mode (running from source)
 if (isDebugMode) {
-  process.env.CRAFT_DEBUG = '1'
+  process.env.SMITH_DEBUG = '1'
   enableDebug()
   setPerfEnabled(true)
 }
 
 // Bundle CLI tools: resolve platform-specific uv binary and wrapper scripts.
-// These are available to all agent Bash sessions via CRAFT_UV, CRAFT_SCRIPTS env vars
+// These are available to all agent Bash sessions via SMITH_UV, SMITH_SCRIPTS env vars
 // and PATH prepend. uv auto-downloads Python 3.12 on first use (~5s, then cached).
 {
   // In packaged app: resources are at process.resourcesPath/app/resources/
@@ -157,30 +157,30 @@ if (isDebugMode) {
   const fallbackUv = bundledUvExists ? null : 'uv'
 
   // Runtime resolver hints for shared session tools
-  process.env.CRAFT_IS_PACKAGED = app.isPackaged ? '1' : '0'
-  process.env.CRAFT_RESOURCES_BASE = resourcesBase
-  process.env.CRAFT_APP_ROOT = app.isPackaged ? app.getAppPath() : process.cwd()
+  process.env.SMITH_IS_PACKAGED = app.isPackaged ? '1' : '0'
+  process.env.SMITH_RESOURCES_BASE = resourcesBase
+  process.env.SMITH_APP_ROOT = app.isPackaged ? app.getAppPath() : process.cwd()
 
-  process.env.CRAFT_UV = bundledUvExists ? uvBinary : (fallbackUv ?? uvBinary)
+  process.env.SMITH_UV = bundledUvExists ? uvBinary : (fallbackUv ?? uvBinary)
 
   // Bun runtime (packaged builds should prefer bundled runtime over PATH)
   const bunBinary = join(resourcesBase, 'vendor', 'bun', process.platform === 'win32' ? 'bun.exe' : 'bun')
   if (existsSync(bunBinary)) {
-    process.env.CRAFT_BUN = bunBinary
+    process.env.SMITH_BUN = bunBinary
   }
 
-  process.env.CRAFT_SCRIPTS = scriptsDir
-  process.env.CRAFT_COMMANDS_ENTRY = app.isPackaged
-    ? join(app.getAppPath(), 'packages', 'craft-agents-commands', 'src', 'main.ts')
-    : join(process.cwd(), 'packages', 'craft-agents-commands', 'src', 'main.ts')
-  process.env.CRAFT_CLI_ENTRY = app.isPackaged
+  process.env.SMITH_SCRIPTS = scriptsDir
+  process.env.SMITH_COMMANDS_ENTRY = app.isPackaged
+    ? join(app.getAppPath(), 'packages', 'smith-agents-commands', 'src', 'main.ts')
+    : join(process.cwd(), 'packages', 'smith-agents-commands', 'src', 'main.ts')
+  process.env.SMITH_CLI_ENTRY = app.isPackaged
     ? join(app.getAppPath(), 'packages', 'smith-cli', 'src', 'cli.ts')
     : join(process.cwd(), 'packages', 'smith-cli', 'src', 'cli.ts')
-  process.env.CRAFT_COMMANDS_DOC_PATH = app.isPackaged
+  process.env.SMITH_COMMANDS_DOC_PATH = app.isPackaged
     ? join(resourcesBase, 'resources', 'docs', 'smith-cli.md')
     : join(process.cwd(), 'apps', 'electron', 'resources', 'docs', 'smith-cli.md')
-  process.env.CRAFT_CLI_DOC_PATH = process.env.CRAFT_COMMANDS_DOC_PATH
-  process.env.CRAFT_AGENT_VERSION = app.getVersion()
+  process.env.SMITH_CLI_DOC_PATH = process.env.SMITH_COMMANDS_DOC_PATH
+  process.env.SMITH_AGENT_VERSION = app.getVersion()
   // Prepend both generic wrappers dir and platform uv dir:
   // - binDir exposes wrapper commands (pdf-tool, docx-tool, ...)
   // - uvPlatformDir exposes raw `uv` for direct shell usage / debugging
@@ -189,12 +189,12 @@ if (isDebugMode) {
   if (!bundledUvExists) {
     mainLog.warn('Bundled uv binary missing, CLI document tools may fail unless uv is available on PATH.', {
       expectedUvPath: uvBinary,
-      usingCraftUv: process.env.CRAFT_UV,
+      usingSmithUv: process.env.SMITH_UV,
     })
   }
 
   if (isDebugMode) {
-    mainLog.info('CLI tools configured:', { uvBinary: process.env.CRAFT_UV, binDir, scriptsDir, bundledUvExists })
+    mainLog.info('CLI tools configured:', { uvBinary: process.env.SMITH_UV, binDir, scriptsDir, bundledUvExists })
   }
 }
 
@@ -205,8 +205,8 @@ registerPiModelResolver((piAuthProvider) =>
 )
 
 // Custom URL scheme for deeplinks (e.g., smith://auth-complete)
-// Supports multi-instance dev: CRAFT_DEEPLINK_SCHEME env var (craftagents1, craftagents2, etc.)
-const DEEPLINK_SCHEME = process.env.CRAFT_DEEPLINK_SCHEME || 'smith'
+// Supports multi-instance dev: SMITH_DEEPLINK_SCHEME env var (smith1, smith2, etc.)
+const DEEPLINK_SCHEME = process.env.SMITH_DEEPLINK_SCHEME || 'smith'
 
 let windowManager: WindowManager | null = null
 let sessionManager: SessionManager | null = null
@@ -214,7 +214,7 @@ let browserPaneManager: BrowserPaneManager | null = null
 let oauthFlowStore: OAuthFlowStore | null = null
 let moduleSink: EventSink | null = null
 let moduleClientResolver: ((webContentsId: number) => string | undefined) | null = null
-let craftyController: CraftyController | null = null
+let quickAskController: QuickAskController | null = null
 
 // Messaging gateway: the bootstrap handle is created once sessionManager is
 // available (inside createHandlerDeps) and populated with the WS publisher
@@ -227,8 +227,8 @@ let messagingHandle: MessagingBootstrapHandle | null = null
 let pendingDeepLink: string | null = null
 
 // Set app name early (before app.whenReady) to ensure correct macOS menu bar title
-// Supports multi-instance dev: CRAFT_APP_NAME env var (e.g., "Smith [1]")
-app.setName(process.env.CRAFT_APP_NAME || 'Smith')
+// Supports multi-instance dev: SMITH_APP_NAME env var (e.g., "Smith [1]")
+app.setName(process.env.SMITH_APP_NAME || 'Smith')
 
 // Register as default protocol client for smith:// URLs
 // This must be done before app.whenReady() on some platforms
@@ -247,7 +247,7 @@ import { applyConfiguredProxySettings } from './network-proxy'
 void applyConfiguredProxySettings()
 
 // Accept self-signed / untrusted certificates when connecting to a user-configured remote server.
-// Only bypasses cert validation for the exact CRAFT_SERVER_URL origin — all other connections
+// Only bypasses cert validation for the exact SMITH_SERVER_URL origin — all other connections
 // use standard certificate verification. Without this, wss:// to self-signed servers fails with
 // ERR_CERT_AUTHORITY_INVALID because Chromium's WebSocket rejects untrusted certs.
 //
@@ -260,10 +260,10 @@ function normalizeOriginForCert(urlStr: string): string {
   return u.origin
 }
 
-if (process.env.CRAFT_SERVER_URL) {
+if (process.env.SMITH_SERVER_URL) {
   let serverOrigin: string | undefined
   try {
-    serverOrigin = normalizeOriginForCert(process.env.CRAFT_SERVER_URL)
+    serverOrigin = normalizeOriginForCert(process.env.SMITH_SERVER_URL)
   } catch {
     // Invalid URL — will fail later during connection, no need to handle here
   }
@@ -383,7 +383,7 @@ async function createInitialWindows(): Promise<void> {
 
 app.whenReady().then(async () => {
   // Export packaged state as env var so logger.ts (and headless Bun) don't need 'electron'
-  process.env.CRAFT_IS_PACKAGED = app.isPackaged ? 'true' : 'false'
+  process.env.SMITH_IS_PACKAGED = app.isPackaged ? 'true' : 'false'
 
   // Register bundled assets root so all seeding functions can find their files
   // (docs, permissions, themes, tool-icons resolve via getBundledAssetsDir)
@@ -446,8 +446,8 @@ app.whenReady().then(async () => {
     }
 
     // Multi-instance dev: show instance number badge on dock icon
-    // CRAFT_INSTANCE_NUMBER is set by detect-instance.sh for numbered folders
-    const instanceNum = process.env.CRAFT_INSTANCE_NUMBER
+    // SMITH_INSTANCE_NUMBER is set by detect-instance.sh for numbered folders
+    const instanceNum = process.env.SMITH_INSTANCE_NUMBER
     if (instanceNum) {
       const num = parseInt(instanceNum, 10)
       if (!isNaN(num) && num > 0) {
@@ -473,14 +473,14 @@ app.whenReady().then(async () => {
     // Create the application menu (needs windowManager for New Window action)
     createApplicationMenu(windowManager)
 
-    // When CRAFT_SERVER_URL is set, this Electron instance is a thin client —
+    // When SMITH_SERVER_URL is set, this Electron instance is a thin client —
     // it only creates windows whose preload connects to the remote server.
     // Skip server-side initialization (SessionManager, model refresh, platform injection).
-    const isClientOnly = !!process.env.CRAFT_SERVER_URL
-    const isHeadless = !!process.env.CRAFT_HEADLESS
+    const isClientOnly = !!process.env.SMITH_SERVER_URL
+    const isHeadless = !!process.env.SMITH_HEADLESS
 
     if (isClientOnly) {
-      mainLog.info(`Client-only mode: CRAFT_SERVER_URL=${process.env.CRAFT_SERVER_URL} (server initialization skipped)`)
+      mainLog.info(`Client-only mode: SMITH_SERVER_URL=${process.env.SMITH_SERVER_URL} (server initialization skipped)`)
     }
 
     // Initialize notification service (always — triggered by server push events)
@@ -511,7 +511,7 @@ app.whenReady().then(async () => {
     ipcMain.on('__get-workspace-id', (e) => {
       // The Quick Ask window isn't a managed window; its controller names its target workspace.
       e.returnValue = windowManager?.getWorkspaceForWindow(e.sender.id)
-        ?? craftyController?.workspaceForWebContents(e.sender.id)
+        ?? quickAskController?.workspaceForWebContents(e.sender.id)
         ?? ''
     })
 
@@ -570,7 +570,7 @@ app.whenReady().then(async () => {
     if (!isClientOnly) {
       // Restore persisted Git Bash path on Windows (must happen before any SDK subprocess spawn)
       if (process.platform === 'win32') {
-        const { getGitBashPath, clearGitBashPath } = await import('@craft-agent/shared/config')
+        const { getGitBashPath, clearGitBashPath } = await import('@smith/shared/config')
         const gitBashPath = getGitBashPath()
         if (gitBashPath) {
           const validation = await validateGitBashPath(gitBashPath)
@@ -591,9 +591,9 @@ app.whenReady().then(async () => {
         const vcCheck = checkVCRedistInstalled()
         if (!vcCheck.installed) {
           mainLog.warn('[vcredist]', vcCheck.message)
-          process.env.CRAFT_VCREDIST_MISSING = '1'
+          process.env.SMITH_VCREDIST_MISSING = '1'
           if (vcCheck.downloadUrl) {
-            process.env.CRAFT_VCREDIST_URL = vcCheck.downloadUrl
+            process.env.SMITH_VCREDIST_URL = vcCheck.downloadUrl
           }
         } else if (isDebugMode) {
           mainLog.info('[vcredist]', vcCheck.message)
@@ -608,7 +608,7 @@ app.whenReady().then(async () => {
       const resolveClientId = (wcId: number) => clientMap.get(wcId)
 
       // Read embedded server config (Server settings page)
-      const { getServerConfig } = await import('@craft-agent/shared/config')
+      const { getServerConfig } = await import('@smith/shared/config')
       const embeddedServerConfig = getServerConfig()
       const serverModeEnabled = embeddedServerConfig.enabled && !isClientOnly
 
@@ -616,14 +616,14 @@ app.whenReady().then(async () => {
       const serverToken = serverModeEnabled && embeddedServerConfig.token
         ? embeddedServerConfig.token
         : randomUUID()
-      const rpcHost = process.env.CRAFT_RPC_HOST
+      const rpcHost = process.env.SMITH_RPC_HOST
         ?? (serverModeEnabled ? '0.0.0.0' : '127.0.0.1')
-      const rpcPort = process.env.CRAFT_RPC_PORT
-        ? parseInt(process.env.CRAFT_RPC_PORT, 10)
+      const rpcPort = process.env.SMITH_RPC_PORT
+        ? parseInt(process.env.SMITH_RPC_PORT, 10)
         : (serverModeEnabled ? embeddedServerConfig.port : 0)
 
       // Load TLS certificates if configured
-      let tls: import('@craft-agent/server-core/transport').WsRpcTlsOptions | undefined
+      let tls: import('@smith/server-core/transport').WsRpcTlsOptions | undefined
       if (serverModeEnabled && embeddedServerConfig.tlsCertPath && embeddedServerConfig.tlsKeyPath) {
         try {
           tls = {
@@ -730,7 +730,7 @@ app.whenReady().then(async () => {
         setSessionEventSink: (sm, sink) => sm.setEventSink(sink),
         initializeSessionManager: (sm) => sm.initialize(),
         initModelRefreshService: () => initModelRefreshService(async (slug: string) => {
-          const { getCredentialManager } = await import('@craft-agent/shared/credentials')
+          const { getCredentialManager } = await import('@smith/shared/credentials')
           const manager = getCredentialManager()
           const [apiKey, oauth] = await Promise.all([
             manager.getLlmApiKey(slug).catch(() => null),
@@ -801,7 +801,7 @@ app.whenReady().then(async () => {
 
       // Remove workspace from config (cleanup stale entries)
       ipcMain.handle('workspace:remove', async (_event, workspaceId: string) => {
-        const { removeWorkspace: remove } = await import('@craft-agent/shared/config')
+        const { removeWorkspace: remove } = await import('@smith/shared/config')
         return remove(workspaceId)
       })
 
@@ -825,7 +825,7 @@ app.whenReady().then(async () => {
       ipcMain.handle('session:transferToWorkspace', async (_event, sessionId: string, targetWorkspaceId: string, sessionIndex?: number, sessionCount?: number) => {
         const idx = sessionIndex ?? 0
         const count = sessionCount ?? 1
-        const { getWorkspaceByNameOrId } = await import('@craft-agent/shared/config')
+        const { getWorkspaceByNameOrId } = await import('@smith/shared/config')
         const { connectToRemote } = await import('./handlers/workspace')
         const { CHUNKED_TRANSFER_THRESHOLD, getChunkCount, invokeChunked, prepareChunkedPayload } = await import('./chunked-rpc')
 
@@ -981,7 +981,7 @@ app.whenReady().then(async () => {
         // As for __get-workspace-id: the Quick Ask window isn't a managed window, its controller names
         // its workspace, so its preload connects to a remote workspace's server like a main window's
         const wsId = windowManager?.getWorkspaceForWindow(e.sender.id)
-          || craftyController?.workspaceForWebContents(e.sender.id)
+          || quickAskController?.workspaceForWebContents(e.sender.id)
         if (!wsId) { e.returnValue = null; return }
         const ws = getWorkspaceByNameOrId(wsId)
         e.returnValue = ws?.remoteServer ?? null
@@ -997,13 +997,13 @@ app.whenReady().then(async () => {
       }
 
       instance.wsServer.handle(RPC_CHANNELS.settings.GET_SERVER_CONFIG, async () => {
-        const { getServerConfig: getConfig } = await import('@craft-agent/shared/config')
+        const { getServerConfig: getConfig } = await import('@smith/shared/config')
         return getConfig()
       })
 
       instance.wsServer.handle(RPC_CHANNELS.settings.SET_SERVER_CONFIG, async (_ctx: unknown, config: unknown) => {
-        const { setServerConfig: setConfig } = await import('@craft-agent/shared/config')
-        const cfg = config as import('@craft-agent/shared/config/server-config').ServerConfig
+        const { setServerConfig: setConfig } = await import('@smith/shared/config')
+        const cfg = config as import('@smith/shared/config/server-config').ServerConfig
         // Validate port range
         if (cfg.port < 1024 || cfg.port > 65535) {
           throw new Error(`Port must be between 1024 and 65535, got ${cfg.port}`)
@@ -1019,7 +1019,7 @@ app.whenReady().then(async () => {
       })
 
       instance.wsServer.handle(RPC_CHANNELS.settings.GET_SERVER_STATUS, async () => {
-        const { getServerConfig: getConfig } = await import('@craft-agent/shared/config')
+        const { getServerConfig: getConfig } = await import('@smith/shared/config')
         const saved = getConfig()
         const protocol = runningServerState.tls ? 'wss' : 'ws'
 
@@ -1084,8 +1084,8 @@ app.whenReady().then(async () => {
 
       // Headless: print connection details
       if (isHeadless) {
-        console.log(`CRAFT_SERVER_URL=${instance.protocol}://${instance.host}:${instance.port}`)
-        console.log(`CRAFT_SERVER_TOKEN=${instance.token}`)
+        console.log(`SMITH_SERVER_URL=${instance.protocol}://${instance.host}:${instance.port}`)
+        console.log(`SMITH_SERVER_TOKEN=${instance.token}`)
       }
     }
 
@@ -1098,7 +1098,7 @@ app.whenReady().then(async () => {
     // Quick Ask (spike): the system-wide helper, macOS desktop only. Registers its IPC either way so
     // Settings can show why it's unavailable; starts only when its setting is on.
     if (!isHeadless && process.platform === 'darwin') {
-      craftyController = initCrafty({
+      quickAskController = initQuickAsk({
         windowManager: windows,
         sessionManager,
         openSession: async (workspaceId, sessionId) => {
@@ -1106,12 +1106,12 @@ app.whenReady().then(async () => {
           app.focus({ steal: true })
           const url = `${DEEPLINK_SCHEME}://workspace/${workspaceId}/allSessions/session/${sessionId}`
           const result = await handleDeepLink(url, windows, moduleSink ?? undefined, moduleClientResolver ?? undefined)
-          if (!result.success) mainLog.warn('[crafty] could not open the session', { sessionId, error: result.error })
+          if (!result.success) mainLog.warn('[quickAsk] could not open the session', { sessionId, error: result.error })
         },
-        openCraft: async (workspaceId) => {
+        openSmith: async (workspaceId) => {
           const window = workspaceId ? windows.focusOrCreateWindow(workspaceId) : windows.getLastActiveWindow()
           if (!window || window.isDestroyed()) {
-            mainLog.warn('[crafty] no Smith window to open', { workspaceId })
+            mainLog.warn('[quickAsk] no Smith window to open', { workspaceId })
             return
           }
           if (window.isMinimized()) window.restore()
@@ -1127,7 +1127,7 @@ app.whenReady().then(async () => {
     // Skip in thin-client mode — credentials are managed by the remote server.
     if (!isClientOnly) {
       try {
-        const { getCredentialManager } = await import('@craft-agent/shared/credentials')
+        const { getCredentialManager } = await import('@smith/shared/credentials')
         const credentialManager = getCredentialManager()
         const health = await credentialManager.checkHealth()
         if (!health.healthy) {
@@ -1152,7 +1152,7 @@ app.whenReady().then(async () => {
     // Runs after init so config and auth state are available.
     // Derives values from the default LLM connection instead of legacy config fields.
     try {
-      const { getLlmConnection, getDefaultLlmConnection } = await import('@craft-agent/shared/config')
+      const { getLlmConnection, getDefaultLlmConnection } = await import('@smith/shared/config')
       const workspaces = getWorkspaces()
       const defaultConnSlug = getDefaultLlmConnection()
       const defaultConn = defaultConnSlug ? getLlmConnection(defaultConnSlug) : null
@@ -1241,7 +1241,7 @@ app.whenReady().then(async () => {
 })
 
 app.on('window-all-closed', () => {
-  if (process.env.CRAFT_HEADLESS) return  // headless server stays alive
+  if (process.env.SMITH_HEADLESS) return  // headless server stays alive
   // On macOS, apps typically stay active until explicitly quit
   if (process.platform !== 'darwin') {
     app.quit()
@@ -1298,7 +1298,7 @@ async function performQuitCleanup(): Promise<void> {
   }
 
   // Release Quick Ask's global shortcut, window and native host
-  craftyController?.dispose()
+  quickAskController?.dispose()
 
   // Clean up browser pane instances
   if (browserPaneManager) {

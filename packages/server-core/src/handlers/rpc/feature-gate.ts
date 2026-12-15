@@ -1,5 +1,5 @@
-import { assertFeatureEnabled, type FeatureModuleId } from '@craft-agent/shared/config/smith-modules'
-import type { HandlerFn, RpcServer } from '@craft-agent/server-core/transport'
+import { assertFeatureEnabled, type FeatureModuleId } from '@smith/shared/config/smith-modules'
+import type { HandlerFn, RpcServer } from '@smith/server-core/transport'
 
 /**
  * Smith: a feature module's channels (Settings → Features). Registering through this server makes

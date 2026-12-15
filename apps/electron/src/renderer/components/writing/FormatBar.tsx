@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph, Tooltip, TooltipContent, TooltipTrigger, type GlyphName } from '@craft-agent/ui'
+import { Glyph, Tooltip, TooltipContent, TooltipTrigger, type GlyphName } from '@smith/ui'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -21,7 +21,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { QuickAction, QuickTone } from '@craft-agent/shared/writing/quick-actions'
+import type { QuickAction, QuickTone } from '@smith/shared/writing/quick-actions'
 import {
   blockStyleAt,
   insertBlock,

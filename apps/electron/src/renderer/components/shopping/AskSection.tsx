@@ -5,8 +5,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import type { ShoppingOverview } from '@craft-agent/shared/shopping/types'
+import { Glyph } from '@smith/ui'
+import type { ShoppingOverview } from '@smith/shared/shopping/types'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'

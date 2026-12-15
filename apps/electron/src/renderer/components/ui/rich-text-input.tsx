@@ -10,8 +10,8 @@ import {
   getSkillIconSync,
   EMOJI_ICON_PREFIX,
 } from '@/lib/icon-cache'
-import { glyphSvg } from '@craft-agent/ui'
-import { glyphNameFromIcon } from '@craft-agent/shared/utils/icon-constants'
+import { glyphSvg } from '@smith/ui'
+import { glyphNameFromIcon } from '@smith/shared/utils/icon-constants'
 import type { LoadedSkill, LoadedSource } from '../../../shared/types'
 import type { MentionItemType } from './mention-menu'
 

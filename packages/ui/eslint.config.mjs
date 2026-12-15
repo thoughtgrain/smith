@@ -35,7 +35,7 @@ export default [
       },
     },
     plugins: {
-      'craft-styles': {
+      'smith-styles': {
         rules: {
           'no-hardcoded-z-index': noHardcodedZIndex,
           'no-floating-z-tokens-in-island': noFloatingZTokensInIsland,
@@ -57,13 +57,13 @@ export default [
       }],
 
       // Enforce centralized z-index token scale
-      'craft-styles/no-hardcoded-z-index': 'error',
+      'smith-styles/no-hardcoded-z-index': 'error',
 
       // Enforce dedicated island z-index tokens in island components
-      'craft-styles/no-floating-z-tokens-in-island': 'error',
+      'smith-styles/no-floating-z-tokens-in-island': 'error',
 
       // Enforce approved shadow utility classes/tokens only
-      'craft-styles/no-nonstandard-shadows': ['error', {
+      'smith-styles/no-nonstandard-shadows': ['error', {
         allowedClasses: [
           'shadow-none',
           'shadow-xs',
@@ -86,8 +86,8 @@ export default [
       }],
 
       // Design-system guardrails (implementation plan A0): warn until the class codemod (A3–B9) lands
-      'craft-styles/no-motion-antipatterns': 'warn',
-      'craft-styles/no-raw-palette-colors': 'warn',
+      'smith-styles/no-motion-antipatterns': 'warn',
+      'smith-styles/no-raw-palette-colors': 'warn',
     },
   },
 
@@ -99,7 +99,7 @@ export default [
       'src/components/ui/__tests__/styled-dropdown.test.ts',
     ],
     rules: {
-      'craft-styles/no-nonstandard-shadows': 'off',
+      'smith-styles/no-nonstandard-shadows': 'off',
     },
   },
 

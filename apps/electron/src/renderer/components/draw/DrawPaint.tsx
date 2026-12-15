@@ -6,11 +6,11 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import {
   BLEND_MODES, IMAGE_FILL_MODES, PATTERNS, imagePlacement, linearAngle, linearAtAngle, makeMesh, meshPoint, patternTileMarkup, representativeColor, sortedStops,
   type BlendMode, type GradientStop, type Hex, type ImagePaint, type MeshPaint, type Paint, type PatternPaint,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import { ColorField, NumberField } from './DrawInspector'
 

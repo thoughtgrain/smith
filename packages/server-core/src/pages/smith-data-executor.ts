@@ -11,7 +11,7 @@
  */
 
 import { resolve } from 'path'
-import type { Session } from '@craft-agent/shared/protocol'
+import type { Session } from '@smith/shared/protocol'
 import type {
   PageSmithChat,
   PageSmithDataset,
@@ -22,7 +22,7 @@ import type {
   PageSmithProject,
   PageSmithQuery,
   PageSmithTranscript,
-} from '@craft-agent/shared/pages'
+} from '@smith/shared/pages'
 
 export interface SmithDataExecutorDeps {
   workspaceId: string
@@ -103,8 +103,8 @@ export function createPagesSmithExecutor(deps: SmithDataExecutorDeps) {
     if (q.status) list = list.filter(s => s.sessionStatus === q.status)
     if (q.since !== undefined) list = list.filter(s => (s.lastMessageAt ?? s.createdAt) >= q.since!)
     if (q.labelId) {
-      const { matchesLabelFilter } = await import('@craft-agent/shared/labels')
-      const { listLabels } = await import('@craft-agent/shared/labels/storage')
+      const { matchesLabelFilter } = await import('@smith/shared/labels')
+      const { listLabels } = await import('@smith/shared/labels/storage')
       const configs = listLabels(root)
       list = list.filter(s => matchesLabelFilter(s, { labelId: q.labelId! }, configs))
     }
@@ -139,7 +139,7 @@ export function createPagesSmithExecutor(deps: SmithDataExecutorDeps) {
   // MARK: drafts
 
   async function drafts(inv: SmithInvocation) {
-    const { loadWritingLibrary, readWritingFile } = await import('@craft-agent/shared/writing')
+    const { loadWritingLibrary, readWritingFile } = await import('@smith/shared/writing')
     const writingRoot = resolve(await deps.writingRoot())
     const library = await loadWritingLibrary(writingRoot)
     const toDraft = (e: (typeof library.entries)[number]): PageSmithDraft => ({
@@ -159,7 +159,7 @@ export function createPagesSmithExecutor(deps: SmithDataExecutorDeps) {
       if (!entry) throw new NotFoundError('There is no such draft')
       const file = await readWritingFile(writingRoot, entry.path)
       if (!file) throw new NotFoundError('There is no such draft')
-      const { parseFrontMatter } = await import('@craft-agent/shared/writing')
+      const { parseFrontMatter } = await import('@smith/shared/writing')
       return { ...toDraft(entry), text: parseFrontMatter(file.content).body.slice(0, DRAFT_TEXT_MAX) }
     }
     const q = inv.query
@@ -173,7 +173,7 @@ export function createPagesSmithExecutor(deps: SmithDataExecutorDeps) {
   // MARK: drawings
 
   async function drawings(inv: SmithInvocation) {
-    const { listDrawings, drawingThumbnail } = await import('@craft-agent/shared/drawings')
+    const { listDrawings, drawingThumbnail } = await import('@smith/shared/drawings')
     // Draw keeps updatedAt as an ISO string; pages get epoch ms like every other dataset
     const all = listDrawings(root).map(d => ({ ...d, updatedMs: Date.parse(d.updatedAt) || 0 }))
     const toDrawing = (d: (typeof all)[number]): PageSmithDrawing => ({
@@ -199,7 +199,7 @@ export function createPagesSmithExecutor(deps: SmithDataExecutorDeps) {
   // MARK: feed
 
   async function feed(inv: SmithInvocation) {
-    const { loadFeedData } = await import('@craft-agent/shared/feed')
+    const { loadFeedData } = await import('@smith/shared/feed')
     const { rows } = await loadFeedData(deps.knowledgeRoot())
     const toItem = (r: (typeof rows)[number]): PageSmithFeedItem => {
       const published = r.published ? Date.parse(r.published) : NaN
@@ -234,8 +234,8 @@ export function createPagesSmithExecutor(deps: SmithDataExecutorDeps) {
   // MARK: projects
 
   async function projects(inv: SmithInvocation) {
-    const { loadWorkspaceProjects } = await import('@craft-agent/shared/projects')
-    const { loadWorkspacePages } = await import('@craft-agent/shared/pages')
+    const { loadWorkspaceProjects } = await import('@smith/shared/projects')
+    const { loadWorkspacePages } = await import('@smith/shared/pages')
     const sessions = visibleSessions()
     const pages = loadWorkspacePages(root)
     const toProject = (p: ReturnType<typeof loadWorkspaceProjects>[number]): PageSmithProject => ({

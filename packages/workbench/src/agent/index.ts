@@ -2,7 +2,7 @@
  * Workbench's agent side (docs/workbench/plan.md → The agent): the ask's message, the project
  * snapshot a turn can be skipped back to, what a turn changed, the checks its changes go through,
  * and the edit model's guarded search-and-replace. Server side; the renderer imports the types
- * through `@craft-agent/workbench/canvas`.
+ * through `@smith/workbench/canvas`.
  */
 
 export * from './types'

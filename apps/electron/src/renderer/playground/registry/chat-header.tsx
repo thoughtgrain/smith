@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { ChevronLeft, Circle, CircleCheck, CircleDot, X } from 'lucide-react'
-import type { LabelConfig } from '@craft-agent/shared/labels'
+import type { LabelConfig } from '@smith/shared/labels'
 import { AppShellProvider } from '@/context/AppShellContext'
 import { ChatHeader } from '@/components/app-shell/chat-header/ChatHeader'
 import { PanelHeaderCenterButton } from '@/components/ui/PanelHeaderCenterButton'
@@ -48,7 +48,7 @@ interface ChatHeaderDemoProps {
   prScenario?: PrScenario
 }
 
-const DEMO_FOLDER = '/Users/demo/craft-agents'
+const DEMO_FOLDER = '/Users/demo/smith-agents'
 /** The session's own folder: the header names the working folder only when it differs from this one */
 const DEMO_SESSION_FOLDER = '/mock/workspaces/playground-workspace/sessions/playground-chat-header'
 

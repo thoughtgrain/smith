@@ -11,11 +11,11 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import {
   getNode, layerCss, paintCss, rgba, topmostOf,
   type DrawNode, type Paint, gridTemplate,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import type { DrawingEditor } from './useDrawingEditor'
 import { TYPE_GLYPH } from './DrawLayers'

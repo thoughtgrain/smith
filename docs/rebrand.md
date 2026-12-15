@@ -4,6 +4,20 @@ Smith is my fork of [Craft Agents](https://github.com/craft-ai-agents/craft-agen
 
 `docs/smith-rename-audit.md` is the audit I did first. It lists every "Craft" in the tree and sorts them by what renaming each one would do. This page covers how the rename works and how to keep it working.
 
+## December 2026: Smith on its own
+
+I stopped taking upstream releases. Smith had drifted far enough (Writing, Draw, Feed, Workbench, Shopping, the local-first defaults) that each merge cost more than it brought, so I made the internal names Smith's as well. That's the second pass, `scripts/rebrand/internals.py`:
+
+- **Packages:** `@craft-agent/*` became `@smith/*`, and the workspace root is `smith`.
+- **Environment variables:** every `CRAFT_*` is `SMITH_*` (`SMITH_CONFIG_DIR`, `SMITH_DEBUG`, the automation variables scripts and prompts see, page refresh scripts' `SMITH_WORKSPACE_PATH` and friends). Nothing reads the old names.
+- **Quick Ask's old name:** "Crafty" is gone from the code too: `quick-ask/` folders, `QuickAsk*` types, `quickAsk:*` IPC channels, `settings.app.quickAsk.*` keys and the `quick-ask-native` helpers.
+- **Craft in code names:** `SmithAgent`, `SmithMcpClient`, `SmithSymbol`, `createSmithSettingsManager` and so on, plus the eslint plugins, DOM event names (`smith:focus-input`), the browser tool's script markers and the coding-session branch prefix (`smith/<session id>`).
+- **Saved-data markers:** the credential key (`smith-v2`), the encrypted file header (`SMITH01`), the page bridge protocol (`smith-pages/v1`) and Pi's branch-point entry. These were the reason the first pass left them alone: changing them stops saved sign-ins and old pages from opening. I did it anyway, because I'm installing clean, and I didn't keep the old names readable.
+
+`internals.py` works like `rules.py`: a list of rules, each with its reason, a dry run by default (counts per rule, the paths it'll move, and every "craft" still left so I can see nothing slipped through) and `--apply`. What it leaves alone is masked before any rule runs, so no rule can reach it: Craft Docs (the source slug `craft`, `mcp.craft.do`, its tool names and sign-in screen), links to upstream, the OAuth relay host `thecraftagents.com` (an outside service the Web UI still signs in through), made-up test values that happen to say "craft", and English ("crafted leather", "craft" in the design critique).
+
+Everything below is how the first pass worked. The upstream-merge steps are history now; I've left them because they explain why the code looked the way it did.
+
 ## The pieces
 
 | File | What it is |
@@ -78,9 +92,9 @@ Each rule ends up in one of four states:
 | `done` | Already applied. |
 | `STALE` | On a fresh upstream tree, the rule found nothing to change. Upstream moved or reworded that spot, so the rule needs a look before I trust the result. The script exits with 1. |
 
-## Taking a new upstream release
+## Taking a new upstream release (history)
 
-This is how I took 0.16.2. Instead of replaying my 99 commits, I let git do a three-way merge with both sides already rebranded, so the merge only sees what upstream changed:
+I don't do this any more (see the top). This is how I took 0.16.2. Instead of replaying my 99 commits, I let git do a three-way merge with both sides already rebranded, so the merge only sees what upstream changed:
 
 1. In a scratch worktree, check out the release Smith is on (the first commit, plus `PORTED.md`), copy in today's `scripts/rebrand/`, run `rebrand.py --apply` and commit. That's the merge base, rebranded with today's rules.
 2. Replace the worktree's files with the new release (`git archive <tag>` from a clone of upstream), keeping `scripts/rebrand/` and `PORTED.md`. Commit that raw copy first: the rules that `git rm` a file need it tracked. Then run `rebrand.py` (the dry run for `STALE` rules, `--leftovers` for new "Craft" text) and `--apply`.

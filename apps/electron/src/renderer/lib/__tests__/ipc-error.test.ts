@@ -3,7 +3,7 @@ import { ipcErrorMessage } from '../ipc-error'
 
 describe('ipcErrorMessage', () => {
   it('drops the wrapper Electron puts around an error thrown in main', () => {
-    const error = new Error("Error invoking remote method 'crafty:createSession': Error: Couldn't reach the server of “Work”: Connection failed")
+    const error = new Error("Error invoking remote method 'quickAsk:createSession': Error: Couldn't reach the server of “Work”: Connection failed")
     expect(ipcErrorMessage(error)).toBe("Couldn't reach the server of “Work”: Connection failed")
   })
 

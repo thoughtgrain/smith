@@ -90,11 +90,11 @@ mock.module('../../../skills/storage.ts', () => ({
   PROJECT_AGENT_SKILLS_DIR: '.agents/skills',
 }));
 
-let mockCraftAgentsCliFlag = false;
+let mockSmithCliFlag = false;
 mock.module('../../../feature-flags.ts', () => ({
   FEATURE_FLAGS: {
-    get craftAgentsCli() {
-      return mockCraftAgentsCliFlag;
+    get smithAgentsCli() {
+      return mockSmithCliFlag;
     },
     get developerFeedback() {
       return false;
@@ -173,7 +173,7 @@ describe('runPreToolUseChecks', () => {
     mockValidateConfigFileContent.mockImplementation(() => null);
     mockReadOnlyBashPatterns = [];
     mockAllowedWritePaths = [];
-    mockCraftAgentsCliFlag = false;
+    mockSmithCliFlag = false;
   });
 
   // ============================================================
@@ -449,7 +449,7 @@ describe('runPreToolUseChecks', () => {
 
   describe('step 5: input transforms', () => {
     beforeEach(() => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
     });
 
     it('expands tilde paths and returns modify', () => {
@@ -533,7 +533,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks direct label folder reads and suggests smith-agent label help when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
 
       const result = runPreToolUseChecks(createInput({
         toolName: 'Read',
@@ -549,7 +549,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks direct label config writes and suggests smith-agent label help when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
       mockDetectConfigFileType.mockImplementation(() => ({ type: 'labels', displayFile: 'labels/config.json' }));
 
       const result = runPreToolUseChecks(createInput({
@@ -565,7 +565,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('does not apply config-file CLI redirect when feature is disabled', () => {
-      mockCraftAgentsCliFlag = false;
+      mockSmithCliFlag = false;
       mockDetectConfigFileType.mockImplementation(() => ({ type: 'labels', displayFile: 'labels/config.json' }));
 
       const result = runPreToolUseChecks(createInput({
@@ -577,7 +577,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('does not block label config writes when feature is disabled', () => {
-      mockCraftAgentsCliFlag = false;
+      mockSmithCliFlag = false;
       mockDetectConfigFileType.mockImplementation(() => ({ type: 'labels', displayFile: 'labels/config.json' }));
 
       const result = runPreToolUseChecks(createInput({
@@ -589,7 +589,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('does not block bash commands touching automations files when feature is disabled', () => {
-      mockCraftAgentsCliFlag = false;
+      mockSmithCliFlag = false;
 
       const result = runPreToolUseChecks(createInput({
         toolName: 'Bash',
@@ -601,7 +601,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks direct automations config edits and suggests smith-agent automation commands when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
       mockDetectConfigFileType.mockImplementation(() => ({ type: 'automations', displayFile: 'automations.json' }));
 
       const result = runPreToolUseChecks(createInput({
@@ -621,7 +621,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks direct source config edits and suggests smith-agent source commands when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
       mockDetectConfigFileType.mockImplementation(() => ({
         type: 'source',
         slug: 'linear',
@@ -645,7 +645,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks direct skill file edits and suggests smith-agent skill commands when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
       mockDetectConfigFileType.mockImplementation(() => ({
         type: 'skill',
         slug: 'commit-helper',
@@ -669,7 +669,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks bash commands touching labels paths and points to smith-agent label --help when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
 
       const result = runPreToolUseChecks(createInput({
         toolName: 'Bash',
@@ -695,7 +695,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('blocks bash commands touching automations files and points to smith-agent automation --help when feature is enabled', () => {
-      mockCraftAgentsCliFlag = true;
+      mockSmithCliFlag = true;
 
       const result = runPreToolUseChecks(createInput({
         toolName: 'Bash',
@@ -721,7 +721,7 @@ describe('runPreToolUseChecks', () => {
     });
 
     it('does not apply config-domain bash guard when feature is disabled', () => {
-      mockCraftAgentsCliFlag = false;
+      mockSmithCliFlag = false;
 
       const result = runPreToolUseChecks(createInput({
         toolName: 'Bash',
@@ -996,7 +996,7 @@ describe('shouldPromptInAskMode', () => {
     mockValidateConfigFileContent.mockImplementation(() => null);
     mockReadOnlyBashPatterns = [];
     mockAllowedWritePaths = [];
-    mockCraftAgentsCliFlag = false;
+    mockSmithCliFlag = false;
   });
 
   // --- File writes ---

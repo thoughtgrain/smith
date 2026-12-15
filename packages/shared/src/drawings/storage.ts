@@ -1,7 +1,7 @@
 /**
  * Draw's storage (docs/draw/plan.md): one folder per drawing in the workspace.
  *
- *   {workspace}/drawings/{slug}/drawing.json   the document (@craft-agent/draw's format)
+ *   {workspace}/drawings/{slug}/drawing.json   the document (@smith/draw's format)
  *   {workspace}/drawings/{slug}/assets/         images it uses, named by content hash
  *   {workspace}/drawings/.trash/                deleted drawings, recoverable by hand
  *
@@ -16,7 +16,7 @@
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { applyOps, createDrawing as newDrawing, parseDrawing, reflow, syncVariables, type Drawing } from '@craft-agent/draw';
+import { applyOps, createDrawing as newDrawing, parseDrawing, reflow, syncVariables, type Drawing } from '@smith/draw';
 import { atomicWriteFileSync } from '../utils/files.ts';
 import { generateUniqueSlug } from '../utils/slug.ts';
 import type { DrawingChange, DrawingSummary, LoadedDrawing } from './types.ts';
@@ -254,7 +254,7 @@ export type { DrawingChange } from './types.ts';
  * Applies ops to the drawing on disk (then reflows auto layout around what they touched), checks the
  * result and saves it in one go. Throws when an op doesn't apply, so a chat hears why.
  */
-export function applyDrawingOps(workspaceRoot: string, slug: string, ops: import('@craft-agent/draw').Op[], label: string): { drawing: Drawing; change: DrawingChange } {
+export function applyDrawingOps(workspaceRoot: string, slug: string, ops: import('@smith/draw').Op[], label: string): { drawing: Drawing; change: DrawingChange } {
   const loaded = loadDrawing(workspaceRoot, slug);
   const first = applyOps(loaded.drawing, ops);
   const touched = new Set<string>();

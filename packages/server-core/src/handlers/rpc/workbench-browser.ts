@@ -16,9 +16,9 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { packageManager, type ProjectRecord, type ScanResult } from '@craft-agent/workbench'
-import { DevServers, PAGE_CHECK_SCRIPT, PICKER_SCRIPT, READ_PICK, STOP_PICK, matchCapture, pageCheckResult, parseCapture, parsePageCheck, type CaptureResult } from '@craft-agent/workbench/browser'
-import type { CheckResult } from '@craft-agent/workbench/agent'
+import { packageManager, type ProjectRecord, type ScanResult } from '@smith/workbench'
+import { DevServers, PAGE_CHECK_SCRIPT, PICKER_SCRIPT, READ_PICK, STOP_PICK, matchCapture, pageCheckResult, parseCapture, parsePageCheck, type CaptureResult } from '@smith/workbench/browser'
+import type { CheckResult } from '@smith/workbench/agent'
 import type { HandlerDeps } from '../handler-deps'
 
 export interface BrowserOpenResult {

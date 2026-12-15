@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { Key, Monitor } from "lucide-react"
-import { CraftAgentsSymbol } from "@/components/icons/CraftAgentsSymbol"
+import { SmithSymbol } from "@/components/icons/SmithSymbol"
 import { StepFormLayout } from "./primitives"
 import { ProviderMark } from "./ProviderMark"
 
@@ -90,7 +90,7 @@ export function ProviderSelectStep({ onSelect, onSkip }: ProviderSelectStepProps
 
   return (
     <StepFormLayout
-      iconElement={<CraftAgentsSymbol className="h-7 text-accent" />}
+      iconElement={<SmithSymbol className="h-7 text-accent" />}
       title={t("onboarding.providerSelect.title")}
       description={t("onboarding.providerSelect.description")}
     >

@@ -1,5 +1,5 @@
 /**
- * @craft-agent/messaging-gateway
+ * @smith/messaging-gateway
  *
  * Messaging gateway for Smith — Telegram & WhatsApp.
  */

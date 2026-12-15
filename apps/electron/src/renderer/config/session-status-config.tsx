@@ -1,9 +1,9 @@
 import * as React from 'react'
 import type { CSSProperties } from 'react'
-import type { StatusConfig } from '@craft-agent/shared/statuses'
-import { isEmoji } from '@craft-agent/shared/utils/icon-constants'
-import { resolveEntityColor, getDefaultStatusColor } from '@craft-agent/shared/colors'
-import type { EntityColor } from '@craft-agent/shared/colors'
+import type { StatusConfig } from '@smith/shared/statuses'
+import { isEmoji } from '@smith/shared/utils/icon-constants'
+import { resolveEntityColor, getDefaultStatusColor } from '@smith/shared/colors'
+import type { EntityColor } from '@smith/shared/colors'
 import { StatusIcon } from '@/components/ui/status-icon'
 import { iconCache } from '@/lib/icon-cache'
 

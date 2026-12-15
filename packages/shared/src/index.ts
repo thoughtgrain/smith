@@ -1,20 +1,20 @@
 /**
- * @craft-agent/shared
+ * @smith/shared
  *
  * Shared business logic for Smith.
  * Used by the Electron app.
  *
  * Import specific modules via subpath exports:
- *   import { CraftAgent } from '@craft-agent/shared/agent';
- *   import { loadStoredConfig } from '@craft-agent/shared/config';
- *   import { getCredentialManager } from '@craft-agent/shared/credentials';
- *   import { CraftMcpClient } from '@craft-agent/shared/mcp';
- *   import { debug } from '@craft-agent/shared/utils';
- *   import { loadSource, createSource, getSourceCredentialManager } from '@craft-agent/shared/sources';
- *   import { createWorkspace, loadWorkspace } from '@craft-agent/shared/workspaces';
+ *   import { SmithAgent } from '@smith/shared/agent';
+ *   import { loadStoredConfig } from '@smith/shared/config';
+ *   import { getCredentialManager } from '@smith/shared/credentials';
+ *   import { SmithMcpClient } from '@smith/shared/mcp';
+ *   import { debug } from '@smith/shared/utils';
+ *   import { loadSource, createSource, getSourceCredentialManager } from '@smith/shared/sources';
+ *   import { createWorkspace, loadWorkspace } from '@smith/shared/workspaces';
  *
  * Available modules:
- *   - agent: CraftAgent SDK wrapper, plan tools
+ *   - agent: SmithAgent SDK wrapper, plan tools
  *   - auth: OAuth, token management, auth state
  *   - clients: Smith API client
  *   - config: Storage, models, preferences

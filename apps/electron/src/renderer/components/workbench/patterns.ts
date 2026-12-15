@@ -1,4 +1,4 @@
-import type { Pattern } from '@craft-agent/workbench/canvas'
+import type { Pattern } from '@smith/workbench/canvas'
 
 /** The order patterns are listed in the component map (the kit's build order) */
 export const PATTERN_ORDER: readonly Pattern[] = [

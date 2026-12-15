@@ -1,2 +1,2 @@
 @echo off
-"%CRAFT_UV%" run --python 3.12 "%CRAFT_SCRIPTS%\doc_diff.py" %*
+"%SMITH_UV%" run --python 3.12 "%SMITH_SCRIPTS%\doc_diff.py" %*

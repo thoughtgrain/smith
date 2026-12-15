@@ -6,7 +6,7 @@
 import {
   apply as applyMatrix, endsAt, handleOf,
   type EdgeEndName, type Face, type Matrix, type Vec, type VectorNetwork,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { toScreen } from './gestures'
 
 type Viewport = { x: number; y: number; zoom: number }

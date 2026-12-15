@@ -3,7 +3,7 @@ import {
   type ProjectMoveEntry,
   type ProjectMoveResult,
   type SessionCommand,
-} from '@craft-agent/shared/protocol'
+} from '@smith/shared/protocol'
 
 /** Sends a project command for a session (`window.electronAPI.sessionCommand`). */
 export type ProjectCommandSender = (

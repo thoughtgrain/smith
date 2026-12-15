@@ -14,13 +14,13 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import {
   SLOT_KIND, VARIABLE_TYPES, aliasWouldLoop, applyStyleOps, bindOps, bindablePaths, exportTokens, findStyle, findVariable,
   importTokens, layersUsing, layersUsingStyle, modeFor, randomId, setModeOps, setStylesOps, setVariablesOps, splitColor, styleFromLayer,
   styleSlots, variableFits,
   type DrawNode, type Style, type StyleRefs, type Variable, type VariableCollection, type VariableType, type VariableValue, representativeColor,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'

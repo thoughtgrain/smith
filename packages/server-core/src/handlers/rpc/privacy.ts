@@ -1,4 +1,4 @@
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
 import {
   getSmithPrivacy,
   privacyAllows,
@@ -6,9 +6,9 @@ import {
   SMITH_PRIVACY_IDS,
   type SmithPrivacy,
   type SmithPrivacyState,
-} from '@craft-agent/shared/config/smith-privacy'
-import { setPagesSharingDefault } from '@craft-agent/shared/feature-flags'
-import type { RpcServer } from '@craft-agent/server-core/transport'
+} from '@smith/shared/config/smith-privacy'
+import { setPagesSharingDefault } from '@smith/shared/feature-flags'
+import type { RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
 /**

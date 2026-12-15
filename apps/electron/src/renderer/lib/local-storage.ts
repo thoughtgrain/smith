@@ -63,7 +63,7 @@ export const KEYS = {
   workspaceUrl: 'workspace-url',
 
   // Quick Ask: the model menu's last pick (connection, model, thinking level) for the next question
-  craftyModelChoice: 'crafty-model-choice',
+  quickAskModelChoice: 'quick-ask-model-choice',
 } as const
 
 export type StorageKey = typeof KEYS[keyof typeof KEYS]

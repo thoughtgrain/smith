@@ -1,0 +1,226 @@
+/*
+ * Quick Ask (spike): companion and panel motion. Transform and opacity only, on the repo's tokens:
+ * the companion pops in on --spring-snap, the panel blooms out of it from the companion's point,
+ * and both leave on the exit tween.
+ */
+
+.quick-ask-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Positioned by transform (updated every frame while following). The state's opacity lives here,
+   not on the dot: the dot's pop animation fills forwards, and a filled animation outranks any
+   opacity rule on the same element. Opacities multiply, so the parent can still dim or hide it. */
+.quick-ask-companion {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.quick-ask-companion[data-state='idle'] {
+  opacity: 0.55;
+}
+
+.quick-ask-companion[data-state='bloomed'] {
+  opacity: 0;
+}
+
+.quick-ask-companion-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  animation: quick-ask-pop var(--spring-snap-dur) var(--spring-snap) both;
+}
+
+@keyframes quick-ask-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* The anchor places the panel (a translate); the panel inside blooms from the companion's point. */
+.quick-ask-panel-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.quick-ask-panel {
+  pointer-events: auto;
+  transform-origin: var(--quick-ask-origin-x, 0px) var(--quick-ask-origin-y, 0px);
+  animation: quick-ask-bloom var(--spring-snap-dur) var(--spring-snap) both;
+}
+
+.quick-ask-panel[data-state='closing'] {
+  animation: quick-ask-wilt var(--dur-exit) var(--ease-exit) both;
+}
+
+@keyframes quick-ask-bloom {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes quick-ask-wilt {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.94); }
+}
+
+/*
+ * The pie. The anchor sits at the hub (a translate); everything inside is placed around 0,0, so
+ * the pie scales and turns about its hub. Before it draws, only the dot shows. A pick fades it
+ * fast (or flashes the slot at the hub when it never drew), a cancel shrinks it away.
+ */
+.quick-ask-pie-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.quick-ask-pie-anchor[data-state='cancel'] {
+  animation: quick-ask-fade-out var(--dur-exit) var(--ease-exit) both;
+}
+
+.quick-ask-pie {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: quick-ask-pie-in var(--spring-base-dur) var(--spring-base) both;
+}
+
+.quick-ask-pie[data-state='pick'] {
+  animation: quick-ask-pie-pick 140ms var(--ease-exit) both;
+}
+
+.quick-ask-pie[data-state='cancel'] {
+  animation: quick-ask-pie-out var(--dur-exit) var(--ease-exit) both;
+}
+
+.quick-ask-pie-dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  animation: quick-ask-pop var(--spring-snap-dur) var(--spring-snap) both;
+}
+
+.quick-ask-pie-flash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: quick-ask-pie-flash 160ms var(--ease-out) both;
+}
+
+/* Typing in the pie asks: a focused input at the hub (so an input method's window opens there). */
+.quick-ask-pie-input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  pointer-events: none;
+}
+
+/* A one-line notice at the hub after the pie (Sent to …, Replaced · ⌘Z undoes it). */
+.quick-ask-notice {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.quick-ask-notice > * {
+  transform: translate(-50%, -50%);
+  animation: quick-ask-notice-in var(--spring-snap-dur) var(--spring-snap) both;
+}
+
+.quick-ask-notice[data-state='closing'] > * {
+  animation: quick-ask-fade-out var(--dur-exit) var(--ease-exit) both;
+}
+
+@keyframes quick-ask-pie-in {
+  from { opacity: 0; transform: scale(0.6) rotate(-24deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes quick-ask-pie-pick {
+  from { opacity: 1; }
+  to { opacity: 0; transform: scale(1.04); }
+}
+
+@keyframes quick-ask-pie-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes quick-ask-pie-flash {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+}
+
+@keyframes quick-ask-notice-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes quick-ask-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes quick-ask-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Debug: where the app said the selection is (spike item 2: within ~10 px). */
+.quick-ask-bounds {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  border: 1.5px dashed var(--accent);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-ask-companion-dot,
+  .quick-ask-panel,
+  .quick-ask-panel[data-state='closing'] {
+    animation-duration: 1ms;
+  }
+
+  /* The pie fades, without scaling or turning */
+  .quick-ask-pie,
+  .quick-ask-pie-dot,
+  .quick-ask-notice > * {
+    animation: quick-ask-fade-in var(--dur-fast) var(--ease-out) both;
+  }
+
+  .quick-ask-pie[data-state='pick'],
+  .quick-ask-pie[data-state='cancel'],
+  .quick-ask-pie-flash,
+  .quick-ask-notice[data-state='closing'] > * {
+    animation: quick-ask-fade-out var(--dur-exit) var(--ease-exit) both;
+  }
+
+  .quick-ask-pie-dot,
+  .quick-ask-notice > * {
+    transform: translate(-50%, -50%);
+  }
+
+  .quick-ask-pie-flash {
+    transform: translate(-50%, -50%);
+  }
+}

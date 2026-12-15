@@ -10,7 +10,7 @@ let _resetConfigCacheForTesting: typeof import('../interceptor-common.ts')._rese
 
 describe('unified-network-interceptor schema metadata injection', () => {
   beforeAll(async () => {
-    process.env.CRAFT_INTERCEPTOR_DISABLE_AUTO_INSTALL = '1';
+    process.env.SMITH_INTERCEPTOR_DISABLE_AUTO_INSTALL = '1';
     ({ injectMetadataIntoToolSchema, sanitizeEmptyTextCacheControl, upgradePromptCacheTtl } = await import('../unified-network-interceptor.ts'));
     ({ _resetConfigCacheForTesting } = await import('../interceptor-common.ts'));
   });
@@ -382,7 +382,7 @@ describe('adapters keep tool schemas valid after injecting metadata', () => {
 
   let adapters: Record<Api, { addMetadataToTools(body: Record<string, unknown>): Record<string, unknown> }>;
   beforeAll(async () => {
-    process.env.CRAFT_INTERCEPTOR_DISABLE_AUTO_INSTALL = '1';
+    process.env.SMITH_INTERCEPTOR_DISABLE_AUTO_INSTALL = '1';
     const mod = await import('../unified-network-interceptor.ts');
     adapters = { anthropic: mod.anthropicAdapter, chat: mod.openAiAdapter, responses: mod.openAiResponsesAdapter };
   });

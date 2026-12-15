@@ -1,6 +1,6 @@
 /**
  * Quick Ask's launcher (docs/lookout/plan.md, phase 1): the Electron side of LauncherHost, and the
- * service with every provider. Registered on the Quick Ask window's channels in main/crafty.
+ * service with every provider. Registered on the Quick Ask window's channels in main/quick-ask.
  */
 
 import { execFile } from 'node:child_process'
@@ -8,7 +8,7 @@ import { access, readdir, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { app, clipboard, shell } from 'electron'
-import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { CONFIG_DIR } from '@smith/shared/config/paths'
 import {
   applicationsProvider, calculatorProvider, filesProvider, projectsProvider, systemProvider, webProvider,
   type LauncherHost,

@@ -13,8 +13,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import type { FeedOverview, FeedRow } from '@craft-agent/shared/feed/types'
+import { Glyph } from '@smith/ui'
+import type { FeedOverview, FeedRow } from '@smith/shared/feed/types'
 import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { EntityRow } from '@/components/ui/entity-row'

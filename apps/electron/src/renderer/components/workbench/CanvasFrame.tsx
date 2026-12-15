@@ -12,7 +12,7 @@
 import * as React from 'react'
 import {
   buildSrcdoc, createNonce, hostMessage, parseFrameMessage, type HostToFrame, type NodeBox,
-} from '@craft-agent/workbench/canvas'
+} from '@smith/workbench/canvas'
 
 export interface FrameLayout {
   nodes: NodeBox[]

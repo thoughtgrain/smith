@@ -20,8 +20,8 @@
  */
 
 import { useState, useEffect, useMemo } from 'react'
-import { glyphNameFromIcon, isEmoji } from '@craft-agent/shared/utils/icon-constants'
-import type { ResolvedEntityIcon } from '@craft-agent/shared/icons'
+import { glyphNameFromIcon, isEmoji } from '@smith/shared/utils/icon-constants'
+import type { ResolvedEntityIcon } from '@smith/shared/icons'
 
 // ============================================================================
 // Types

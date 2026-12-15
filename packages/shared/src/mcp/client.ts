@@ -95,10 +95,10 @@ function toRequestOptions(options?: PoolRequestOptions): RequestOptions {
 
 /**
  * Interface for clients managed by McpClientPool.
- * Both CraftMcpClient (remote MCP sources) and ApiSourcePoolClient (API sources) implement this.
+ * Both SmithMcpClient (remote MCP sources) and ApiSourcePoolClient (API sources) implement this.
  *
  * The optional members expose what an MCP server offers beyond tools (resources,
- * prompts, its instructions). Only CraftMcpClient implements them; API sources are
+ * prompts, its instructions). Only SmithMcpClient implements them; API sources are
  * tools-only, and the pool reports that instead of calling them.
  */
 export interface PoolClient {
@@ -116,7 +116,7 @@ export interface PoolClient {
   getPrompt?(name: string, args?: Record<string, string>, options?: PoolRequestOptions): Promise<GetPromptResult>;
 }
 
-export class CraftMcpClient implements PoolClient {
+export class SmithMcpClient implements PoolClient {
   private client: Client;
   private transport: Transport;
   private connected = false;

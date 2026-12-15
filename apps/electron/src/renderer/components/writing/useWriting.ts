@@ -8,7 +8,7 @@
  */
 
 import * as React from 'react'
-import type { WritingChangedEvent, WritingLibrary } from '@craft-agent/shared/writing/types'
+import type { WritingChangedEvent, WritingLibrary } from '@smith/shared/writing/types'
 
 export const AUTOSAVE_DELAY_MS = 800
 

@@ -84,7 +84,7 @@ async function main() {
 
   let controller: SessionController
   try {
-    controller = await SessionController.connect(findEndpoint({ url: args.url, token: args.token ?? process.env.CRAFT_SERVER_TOKEN }), args.workspace)
+    controller = await SessionController.connect(findEndpoint({ url: args.url, token: args.token ?? process.env.SMITH_SERVER_TOKEN }), args.workspace)
   } catch (e) {
     console.error(e instanceof NotRunningError || e instanceof Error ? e.message : String(e))
     process.exit(1)

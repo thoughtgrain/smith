@@ -23,7 +23,7 @@ import {
   DropdownMenuSub,
 } from '@/components/ui/styled-dropdown'
 import type { SessionStatusId, SessionStatus } from '@/config/session-status-config'
-import type { LabelConfig } from '@craft-agent/shared/labels'
+import type { LabelConfig } from '@smith/shared/labels'
 import { LabelMenuItems, StatusMenuItems } from './SessionMenuParts'
 import { ProjectMenuItems, type SessionMenuProjectOption } from './ProjectMenuItems'
 

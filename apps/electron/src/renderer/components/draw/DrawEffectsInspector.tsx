@@ -9,11 +9,11 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import {
   BLEND_MODES, SCATTER_BRUSHES, STRETCH_BRUSHES, defaultGrid,
   type BlendMode, type DrawNode, type Effect, type FrameNode, type LayoutGrid, type Op, type ShadowEffect, type Stroke, type StrokeBrush,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'

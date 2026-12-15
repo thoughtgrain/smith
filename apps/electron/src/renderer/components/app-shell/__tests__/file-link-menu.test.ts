@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { FileLinkClick } from '@craft-agent/ui'
+import type { FileLinkClick } from '@smith/ui'
 import { fileLinkMenuHeader, opensInBrowser, routeFileOpen } from '../file-link-menu'
 
 const anchor = { x: 40, y: 300, width: 220, height: 18 }

@@ -1,2 +1,2 @@
 @echo off
-"%CRAFT_UV%" run --python 3.12 "%CRAFT_SCRIPTS%\pdf_tool.py" %*
+"%SMITH_UV%" run --python 3.12 "%SMITH_SCRIPTS%\pdf_tool.py" %*

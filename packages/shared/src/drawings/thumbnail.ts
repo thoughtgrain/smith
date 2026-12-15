@@ -1,5 +1,5 @@
 /**
- * Thumbnails for Draw's library: a drawing's first page as one small SVG (@craft-agent/draw's
+ * Thumbnails for Draw's library: a drawing's first page as one small SVG (@smith/draw's
  * exportPageSvg). Built on request from the saved file, so there's nothing to keep in step on
  * disk; the RPC caches the result per file version.
  *
@@ -8,7 +8,7 @@
  * backdrop shows through where they'd be.
  */
 
-import { exportPageSvg, usedAssets } from '@craft-agent/draw';
+import { exportPageSvg, usedAssets } from '@smith/draw';
 import { drawingAssetBytes, loadDrawing, readDrawingAsset } from './storage.ts';
 
 /** Images up to this size are embedded in a thumbnail */

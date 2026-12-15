@@ -2,25 +2,25 @@
 # Smith Server — multi-platform Docker image
 #
 # Build:
-#   docker buildx build -f Dockerfile.server -t craft-agent-server .
+#   docker buildx build -f Dockerfile.server -t smith-agent-server .
 #
 # Run (use --user to match host UID/GID for volume permissions):
 #   docker run --rm -p 9100:9100 \
 #     --user $(id -u):$(id -g) \
 #     -e HOME=/home/smith \
-#     -e CRAFT_SERVER_TOKEN=<secret> \
-#     craft-agent-server
+#     -e SMITH_SERVER_TOKEN=<secret> \
+#     smith-agent-server
 #
 # Run with TLS + mounted config:
 #   docker run --rm -p 9100:9100 \
 #     --user $(id -u):$(id -g) \
 #     -e HOME=/home/smith \
-#     -e CRAFT_SERVER_TOKEN=<secret> \
-#     -e CRAFT_RPC_TLS_CERT=/certs/cert.pem \
-#     -e CRAFT_RPC_TLS_KEY=/certs/key.pem \
+#     -e SMITH_SERVER_TOKEN=<secret> \
+#     -e SMITH_RPC_TLS_CERT=/certs/cert.pem \
+#     -e SMITH_RPC_TLS_KEY=/certs/key.pem \
 #     -v /path/to/certs:/certs:ro \
 #     -v ~/.smith:/home/smith/.smith \
-#     craft-agent-server
+#     smith-agent-server
 # =============================================================================
 
 FROM oven/bun:1.3-slim
@@ -59,7 +59,7 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/core/package.json packages/core/
 COPY packages/session-tools-core/package.json packages/session-tools-core/
 COPY packages/pi-agent-server/package.json packages/pi-agent-server/
-COPY packages/craft-agents-commands/package.json packages/craft-agents-commands/
+COPY packages/smith-agents-commands/package.json packages/smith-agents-commands/
 COPY packages/smith-cli/package.json packages/smith-cli/
 COPY packages/ui/package.json packages/ui/
 COPY packages/messaging-gateway/package.json packages/messaging-gateway/
@@ -100,16 +100,16 @@ RUN find /app -not -perm -o=r -exec chmod o+r {} + && \
 
 USER smith
 
-ENV CRAFT_RPC_HOST=0.0.0.0
-ENV CRAFT_RPC_PORT=9100
-ENV CRAFT_WEBUI_DIR=/app/apps/webui/dist
-ENV CRAFT_BUNDLED_ASSETS_ROOT=/app/apps/electron
+ENV SMITH_RPC_HOST=0.0.0.0
+ENV SMITH_RPC_PORT=9100
+ENV SMITH_WEBUI_DIR=/app/apps/webui/dist
+ENV SMITH_BUNDLED_ASSETS_ROOT=/app/apps/electron
 # WhatsApp worker — Bun cannot run the CJS worker, so we point the adapter at
-# system `node` (installed above). If CRAFT_BUNDLED_ASSETS_ROOT changes, update
-# CRAFT_MESSAGING_WA_WORKER to match; the default in packages/server resolves
-# against CRAFT_BUNDLED_ASSETS_ROOT, but the layout above flattens to /app.
-ENV CRAFT_MESSAGING_WA_WORKER=/app/packages/messaging-whatsapp-worker/dist/worker.cjs
-ENV CRAFT_MESSAGING_NODE_BIN=node
+# system `node` (installed above). If SMITH_BUNDLED_ASSETS_ROOT changes, update
+# SMITH_MESSAGING_WA_WORKER to match; the default in packages/server resolves
+# against SMITH_BUNDLED_ASSETS_ROOT, but the layout above flattens to /app.
+ENV SMITH_MESSAGING_WA_WORKER=/app/packages/messaging-whatsapp-worker/dist/worker.cjs
+ENV SMITH_MESSAGING_NODE_BIN=node
 
 EXPOSE 9100
 

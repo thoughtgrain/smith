@@ -1,5 +1,5 @@
 /**
- * @craft-agent/core
+ * @smith/core
  *
  * Core types and utilities for Smith.
  *

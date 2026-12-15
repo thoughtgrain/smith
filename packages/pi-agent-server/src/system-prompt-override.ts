@@ -19,7 +19,7 @@ import {
  * is registered on the session's resource loader at creation time.
  */
 export interface SystemPromptOverride {
-  /** Inline extension to register via `createCraftResourceLoader`. */
+  /** Inline extension to register via `createSmithResourceLoader`. */
   readonly extension: InlineExtension;
   /** Replace the prompt forced onto the next and every later run. */
   set(prompt: string): void;
@@ -27,7 +27,7 @@ export interface SystemPromptOverride {
   current(): string | undefined;
 }
 
-export const CRAFT_SYSTEM_PROMPT_EXTENSION_NAME = 'craft-system-prompt';
+export const SMITH_SYSTEM_PROMPT_EXTENSION_NAME = 'craft-system-prompt';
 
 export function createSystemPromptOverride(): SystemPromptOverride {
   let current: string | undefined;
@@ -35,7 +35,7 @@ export function createSystemPromptOverride(): SystemPromptOverride {
     pi.on('before_agent_start', () => (current === undefined ? undefined : { systemPrompt: current }));
   };
   return {
-    extension: { name: CRAFT_SYSTEM_PROMPT_EXTENSION_NAME, factory, hidden: true },
+    extension: { name: SMITH_SYSTEM_PROMPT_EXTENSION_NAME, factory, hidden: true },
     set(prompt: string): void {
       current = prompt;
     },
@@ -50,7 +50,7 @@ export function createSystemPromptOverride(): SystemPromptOverride {
  * (`agent-dir.ts`) and settings that never trust the working directory
  * (`session-settings.ts`), so no on-disk extension, skill or prompt loads.
  */
-export async function createCraftResourceLoader(options: {
+export async function createSmithResourceLoader(options: {
   cwd: string;
   agentDir: string;
   settingsManager: SettingsManager;

@@ -13,7 +13,7 @@ import { join } from 'node:path';
  * under its own session path. A host-provided `agentDir` wins; sessionless agents
  * (no session path) get a per-process temporary folder.
  */
-export function resolveCraftAgentDir(options: { agentDir?: string; sessionPath?: string }): string {
+export function resolveSmithAgentDir(options: { agentDir?: string; sessionPath?: string }): string {
   const dir = options.agentDir
     || (options.sessionPath ? join(options.sessionPath, '.pi-agent') : processScratchAgentDir());
   mkdirSync(dir, { recursive: true });

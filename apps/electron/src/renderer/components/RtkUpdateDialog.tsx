@@ -27,7 +27,7 @@ export interface RtkStatusInfo {
 }
 
 /** A dismissed version is not prompted again (a newer outdated one would be). */
-const DISMISSED_KEY = 'craft:rtk-update-dismissed'
+const DISMISSED_KEY = 'smith:rtk-update-dismissed'
 
 interface RtkUpdateDialogProps {
   open: boolean

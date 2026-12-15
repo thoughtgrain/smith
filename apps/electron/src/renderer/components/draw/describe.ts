@@ -4,7 +4,7 @@
  */
 
 import type { TFunction } from 'i18next'
-import { worldBounds, type Drawing, type DrawNode } from '@craft-agent/draw'
+import { worldBounds, type Drawing, type DrawNode } from '@smith/draw'
 
 const r = (n: number) => Math.round(n)
 

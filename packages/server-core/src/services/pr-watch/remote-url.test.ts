@@ -3,16 +3,16 @@ import { graphqlEndpoint, parseRemoteUrl } from './remote-url'
 
 describe('parseRemoteUrl', () => {
   it('parses the forms git accepts', () => {
-    const expected = { host: 'github.com', owner: 'craft-ai-agents', repo: 'craft-agents' }
-    expect(parseRemoteUrl('git@github.com:craft-ai-agents/craft-agents.git')).toEqual(expected)
-    expect(parseRemoteUrl('git@github.com:craft-ai-agents/craft-agents')).toEqual(expected)
-    expect(parseRemoteUrl('https://github.com/craft-ai-agents/craft-agents.git')).toEqual(expected)
-    expect(parseRemoteUrl('https://github.com/craft-ai-agents/craft-agents')).toEqual(expected)
-    expect(parseRemoteUrl('https://x-access-token:abc@github.com/craft-ai-agents/craft-agents.git')).toEqual(expected)
-    expect(parseRemoteUrl('ssh://git@github.com/craft-ai-agents/craft-agents.git')).toEqual(expected)
-    expect(parseRemoteUrl('ssh://git@github.com:22/craft-ai-agents/craft-agents.git')).toEqual(expected)
-    expect(parseRemoteUrl('git://github.com/craft-ai-agents/craft-agents.git')).toEqual(expected)
-    expect(parseRemoteUrl('  https://GitHub.com/craft-ai-agents/craft-agents/  ')).toEqual(expected)
+    const expected = { host: 'github.com', owner: 'craft-ai-agents', repo: 'smith-agents' }
+    expect(parseRemoteUrl('git@github.com:craft-ai-agents/smith-agents.git')).toEqual(expected)
+    expect(parseRemoteUrl('git@github.com:craft-ai-agents/smith-agents')).toEqual(expected)
+    expect(parseRemoteUrl('https://github.com/craft-ai-agents/smith-agents.git')).toEqual(expected)
+    expect(parseRemoteUrl('https://github.com/craft-ai-agents/smith-agents')).toEqual(expected)
+    expect(parseRemoteUrl('https://x-access-token:abc@github.com/craft-ai-agents/smith-agents.git')).toEqual(expected)
+    expect(parseRemoteUrl('ssh://git@github.com/craft-ai-agents/smith-agents.git')).toEqual(expected)
+    expect(parseRemoteUrl('ssh://git@github.com:22/craft-ai-agents/smith-agents.git')).toEqual(expected)
+    expect(parseRemoteUrl('git://github.com/craft-ai-agents/smith-agents.git')).toEqual(expected)
+    expect(parseRemoteUrl('  https://GitHub.com/craft-ai-agents/smith-agents/  ')).toEqual(expected)
   })
 
   it('keeps enterprise hosts and repo names with dots', () => {

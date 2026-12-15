@@ -21,7 +21,7 @@ function run(script: string, on: string[] = []): { out: any; dir: string } {
     privacy.setSmithPrivacy(Object.fromEntries(${JSON.stringify(on)}.map((id) => [id, true])));
     ${script}
   `], {
-    env: { ...process.env, CRAFT_CONFIG_DIR: dir, CRAFT_FEATURE_PAGES_SHARING: '' },
+    env: { ...process.env, SMITH_CONFIG_DIR: dir, SMITH_FEATURE_PAGES_SHARING: '' },
     stdout: 'pipe',
     stderr: 'pipe',
   });

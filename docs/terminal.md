@@ -52,7 +52,7 @@ Smith always runs its RPC server. Without server mode it listens on 127.0.0.1 on
 - the address is always the loopback one, even in server mode, so the terminal never talks to Smith over the network;
 - Smith removes it when it quits, and only if the file is still its own.
 
-`smith` reads that file, checks the process in it is still running and that the address is this Mac, and connects. `--url`/`--token` or `$CRAFT_SERVER_URL`/`$CRAFT_SERVER_TOKEN` point it at a headless server instead.
+`smith` reads that file, checks the process in it is still running and that the address is this Mac, and connects. `--url`/`--token` or `$SMITH_SERVER_URL`/`$SMITH_SERVER_TOKEN` point it at a headless server instead.
 
 This means the terminal doesn't need server mode at all, which matters: server mode listens on every network the Mac is on.
 

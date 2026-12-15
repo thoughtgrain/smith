@@ -80,7 +80,7 @@ export function ChatHeaderStatusButton({
         onCloseAutoFocus={(e) => {
           // Like the composer chip this replaces: typing continues in the composer.
           e.preventDefault()
-          window.dispatchEvent(new CustomEvent('craft:focus-input', { detail: { sessionId } }))
+          window.dispatchEvent(new CustomEvent('smith:focus-input', { detail: { sessionId } }))
         }}
       >
         <SessionStatusMenu

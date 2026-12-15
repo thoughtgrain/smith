@@ -4,7 +4,7 @@
  * Appearance page. Direct IPC only: a per-device choice that never reaches a server.
  */
 
-import type { AppIconChoice, BundledAppIcon } from '@craft-agent/shared/config/app-identity'
+import type { AppIconChoice, BundledAppIcon } from '@smith/shared/config/app-identity'
 
 export type { AppIconChoice, BundledAppIcon }
 

@@ -4,7 +4,7 @@
  */
 
 import * as React from 'react'
-import type { ShoppingOverview, ShoppingJobEvent } from '@craft-agent/shared/shopping/types'
+import type { ShoppingOverview, ShoppingJobEvent } from '@smith/shared/shopping/types'
 
 export function useShoppingOverview(workspaceId: string) {
   const [overview, setOverview] = React.useState<ShoppingOverview | null>(null)

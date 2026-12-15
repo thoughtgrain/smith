@@ -22,7 +22,7 @@ import { cn } from '../../lib/utils'
 import { CodeBlock } from './CodeBlock'
 import { ensureUnifiedDiffFormat } from './diff-normalize'
 import { countDiffRows, summarizePatch } from './diff-summary'
-import { registerCraftShikiThemes } from '../code-viewer/registerShikiThemes'
+import { registerSmithShikiThemes } from '../code-viewer/registerShikiThemes'
 
 // ── Custom element + theme registration (same as ShikiDiffViewer) ──────────
 // Idempotent: safe to run even if ShikiDiffViewer already registered these.
@@ -39,7 +39,7 @@ if (typeof HTMLElement !== 'undefined' && !customElements.get(DIFFS_TAG_NAME)) {
 }
 
 // Register custom themes once per runtime.
-registerCraftShikiThemes()
+registerSmithShikiThemes()
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -123,7 +123,7 @@ export interface MarkdownDiffBlockProps {
 
 export function MarkdownDiffBlock({ code, className }: MarkdownDiffBlockProps) {
   const dark = isDarkMode()
-  const themeName = dark ? 'craft-dark' : 'craft-light'
+  const themeName = dark ? 'smith-dark' : 'smith-light'
 
   // Same renderer options as ShikiDiffViewer, with classic +/− indicators (sign column)
   const options: PatchDiffProps<undefined>['options'] = React.useMemo(() => ({

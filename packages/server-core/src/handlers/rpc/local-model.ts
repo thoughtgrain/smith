@@ -8,8 +8,8 @@
  * quick actions, with the same budgets and timeouts.
  */
 
-import { getLlmConnections, getMiniModel, getWorkspaces, getWritingConnection, isLocalConnection, type LlmConnection } from '@craft-agent/shared/config'
-import { ON_DEVICE_WRITING_MODEL } from '@craft-agent/shared/writing/types'
+import { getLlmConnections, getMiniModel, getWorkspaces, getWritingConnection, isLocalConnection, type LlmConnection } from '@smith/shared/config'
+import { ON_DEVICE_WRITING_MODEL } from '@smith/shared/writing/types'
 import type { OnDeviceModel, OnDeviceShape } from '../../runtime/platform'
 import { buildBackendHostRuntimeContext } from '../utils'
 import type { HandlerDeps } from '../handler-deps'
@@ -65,7 +65,7 @@ export function createLocalModel(deps: HandlerDeps): LocalModel {
     const workspace = getWorkspaces()[0]
     if (!workspace) return null
     const model = getMiniModel(connection) ?? connection.defaultModel
-    const { createBackendFromConnection } = await import('@craft-agent/shared/agent/backend')
+    const { createBackendFromConnection } = await import('@smith/shared/agent/backend')
     const agent = createBackendFromConnection(connection.slug, {
       workspace,
       model,

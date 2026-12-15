@@ -7,8 +7,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import type { FeedRating, RatingSource } from '@craft-agent/shared/feed/types'
+import { Glyph } from '@smith/ui'
+import type { FeedRating, RatingSource } from '@smith/shared/feed/types'
 import { cn } from '@/lib/utils'
 
 export interface RatingChipProps {

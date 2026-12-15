@@ -10,7 +10,7 @@
  */
 
 import { tool } from '@anthropic-ai/claude-agent-sdk';
-import { SpawnSessionSchema, TOOL_DESCRIPTIONS } from '@craft-agent/session-tools-core';
+import { SpawnSessionSchema, TOOL_DESCRIPTIONS } from '@smith/session-tools-core';
 import type { SpawnSessionResult, SpawnSessionHelpResult } from './base-agent.ts';
 
 export type SpawnSessionFn = (input: Record<string, unknown>) => Promise<SpawnSessionResult | SpawnSessionHelpResult>;

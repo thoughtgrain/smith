@@ -19,18 +19,18 @@ import path from 'node:path'
 import {
   getLlmConnections, getWorkbenchModels, getWorkspaces, setWorkbenchModel, workbenchConnection,
   type LlmConnection, type WorkbenchModelRole, type WorkbenchModels,
-} from '@craft-agent/shared/config'
+} from '@smith/shared/config'
 import {
   CssProject, SidecarError, isDeclarationOp, locate, openDocument, parseJsx, patchJsx, loadProjectTheme, stylingFromScan, writeEdits as writeDocumentEdits, writeSource,
   type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult, type StylingContext, type WorkbenchOp, type WorkbenchWriteResult,
-} from '@craft-agent/workbench'
+} from '@smith/workbench'
 import {
   TurnStore, applyModelEdit, buildAskMessage, buildEditPrompt, changesSince, newTurnId, parseEditReply,
   readCurrent, restoreChanges, runChecks, takeSnapshot, SnapshotTooLarge,
   anchorsFor, keepJjTurn, loadKeptFiles, manualAnchor, projectJj, resolveFileAnchors, revertFiles, saveKeptFiles, startJjTurn,
   type CheckResult, type ResolvedAnchor, type AskScope, type ClassChangeOp, type ModelEditOutcome, type WorkbenchAskResult, type WorkbenchTurn,
-} from '@craft-agent/workbench/agent'
-import { createMerge } from '@craft-agent/workbench/canvas'
+} from '@smith/workbench/agent'
+import { createMerge } from '@smith/workbench/canvas'
 import type { HandlerDeps } from '../handler-deps'
 
 /** Under the transport's 30 s request timeout, so the edit queue always hears back */
@@ -169,7 +169,7 @@ export function createWorkbenchAgent(deps: HandlerDeps, store: TurnStore, projec
     }
 
     // The ask's context: for a layer, the element and its file; the theme for every scope
-    let layer: { node: import('@craft-agent/workbench').IRNode; source: string } | undefined
+    let layer: { node: import('@smith/workbench').IRNode; source: string } | undefined
     if (scope.kind === 'layer') {
       const rel = path.relative(record.root, path.resolve(record.root, scope.file)).split(path.sep).join('/')
       const source = snapshot.files[rel]

@@ -4,7 +4,7 @@
  * on what a client sends. Pure, so the rules are testable without a SessionManager.
  */
 
-import { MAX_PROJECT_MOVE_SESSIONS, type SessionProjectState } from '@craft-agent/shared/protocol'
+import { MAX_PROJECT_MOVE_SESSIONS, type SessionProjectState } from '@smith/shared/protocol'
 
 /** What a move needs to know about a session of the workspace. */
 export interface ProjectMoveNode {

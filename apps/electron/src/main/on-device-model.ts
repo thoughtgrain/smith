@@ -9,7 +9,7 @@
  */
 
 import { join } from 'path'
-import type { OnDeviceModel, OnDeviceAvailability, OnDeviceShape } from '@craft-agent/server-core/runtime'
+import type { OnDeviceModel, OnDeviceAvailability, OnDeviceShape } from '@smith/server-core/runtime'
 import { mainLog } from './logger'
 
 export interface OnDeviceAddon {

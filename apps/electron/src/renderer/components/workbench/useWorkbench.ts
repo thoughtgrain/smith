@@ -10,7 +10,7 @@
 import * as React from 'react'
 import type {
   AskScope, CanvasDocument, ResolvedAnchor, WorkbenchOp, WorkbenchAskResult, WorkbenchProject, WorkbenchProjectListing, WorkbenchTurn,
-} from '@craft-agent/workbench/canvas'
+} from '@smith/workbench/canvas'
 
 export interface Loaded<T> {
   value: T | null

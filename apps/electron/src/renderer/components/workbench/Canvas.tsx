@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import {
   editableText, hitTest, indexBoxes, toCanvas, toScreen, zoomAt, clampZoom, siblingOf, describeLayer, layerName,
   type CanvasFrame as FrameData, type HostToFrame, type Layer, type NodeBox, type Viewport,
-} from '@craft-agent/workbench/canvas'
+} from '@smith/workbench/canvas'
 import { cn } from '@/lib/utils'
 import { CanvasFrame, type CanvasFrameHandle, type FrameLayout } from './CanvasFrame'
 

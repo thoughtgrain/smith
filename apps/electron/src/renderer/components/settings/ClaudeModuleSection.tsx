@@ -9,7 +9,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SmithModulesState } from '@craft-agent/shared/config/smith-modules'
+import type { SmithModulesState } from '@smith/shared/config/smith-modules'
 import { notifySmithModulesChanged } from '@/hooks/useSmithModules'
 import { SettingsCard } from './SettingsCard'
 import { SettingsSection } from './SettingsSection'

@@ -8,7 +8,7 @@ import { existsSync, rmSync, cpSync, readFileSync, statSync, mkdirSync } from "f
 import { join, basename } from "path";
 import * as esbuild from "esbuild";
 import { downloadUv, type Platform, type Arch } from "./build/common";
-import { compileCraftyInput } from "./build/crafty-input";
+import { compileQuickAskInput } from "./build/quick-ask-input";
 import { compileWindowGlass } from "./build/window-glass";
 import { compileOnDeviceModel } from "./build/on-device-model";
 import { buildPiAgentServer as bundlePiAgentServer } from "../packages/pi-agent-server/build.ts";
@@ -72,22 +72,22 @@ async function ensureBundledUvForCurrentPlatform(): Promise<void> {
 }
 
 // Multi-instance detection (matches detect-instance.sh logic)
-// Detects instance number from folder name suffix (e.g., craft-agents-1 → instance 1)
+// Detects instance number from folder name suffix (e.g., smith-agents-1 → instance 1)
 function detectInstance(): void {
   // Don't override if already set (e.g., by sourcing detect-instance.sh first)
-  if (process.env.CRAFT_VITE_PORT) return;
+  if (process.env.SMITH_VITE_PORT) return;
 
   const folderName = basename(ROOT_DIR);
   const match = folderName.match(/-(\d+)$/);
 
   if (match) {
     const instanceNum = match[1];
-    process.env.CRAFT_INSTANCE_NUMBER = instanceNum;
-    process.env.CRAFT_VITE_PORT = `${instanceNum}173`;
-    process.env.CRAFT_APP_NAME = `Smith [${instanceNum}]`;
-    process.env.CRAFT_CONFIG_DIR = join(process.env.HOME || "", `.craft-agent-${instanceNum}`);
-    process.env.CRAFT_DEEPLINK_SCHEME = `smith${instanceNum}`;
-    console.log(`🔢 Instance ${instanceNum} detected: port=${process.env.CRAFT_VITE_PORT}, config=${process.env.CRAFT_CONFIG_DIR}`);
+    process.env.SMITH_INSTANCE_NUMBER = instanceNum;
+    process.env.SMITH_VITE_PORT = `${instanceNum}173`;
+    process.env.SMITH_APP_NAME = `Smith [${instanceNum}]`;
+    process.env.SMITH_CONFIG_DIR = join(process.env.HOME || "", `.smith-${instanceNum}`);
+    process.env.SMITH_DEEPLINK_SCHEME = `smith${instanceNum}`;
+    console.log(`🔢 Instance ${instanceNum} detected: port=${process.env.SMITH_VITE_PORT}, config=${process.env.SMITH_CONFIG_DIR}`);
   }
 }
 
@@ -245,15 +245,15 @@ function getOAuthDefines(): Record<string, string> {
 
 // Get environment variables for electron process
 function getElectronEnv(): Record<string, string> {
-  const vitePort = process.env.CRAFT_VITE_PORT || "5173";
+  const vitePort = process.env.SMITH_VITE_PORT || "5173";
 
   return {
     ...process.env as Record<string, string>,
     VITE_DEV_SERVER_URL: `http://localhost:${vitePort}`,
-    CRAFT_CONFIG_DIR: process.env.CRAFT_CONFIG_DIR || "",
-    CRAFT_APP_NAME: process.env.CRAFT_APP_NAME || "Smith",
-    CRAFT_DEEPLINK_SCHEME: process.env.CRAFT_DEEPLINK_SCHEME || "smith",
-    CRAFT_INSTANCE_NUMBER: process.env.CRAFT_INSTANCE_NUMBER || "",
+    SMITH_CONFIG_DIR: process.env.SMITH_CONFIG_DIR || "",
+    SMITH_APP_NAME: process.env.SMITH_APP_NAME || "Smith",
+    SMITH_DEEPLINK_SCHEME: process.env.SMITH_DEEPLINK_SCHEME || "smith",
+    SMITH_INSTANCE_NUMBER: process.env.SMITH_INSTANCE_NUMBER || "",
   };
 }
 
@@ -270,14 +270,14 @@ function getElectronEnv(): Record<string, string> {
 const MAIN_BUNDLE_EXTERNALS = ["electron", "@anthropic-ai/claude-agent-sdk"];
 
 // Quick Ask's native host (spike): a utility process that loads the selection-hook N-API module,
-// which stays external (resolved from the root node_modules). Mirror of `buildCraftyNative` in
+// which stays external (resolved from the root node_modules). Mirror of `buildQuickAskNative` in
 // `scripts/electron-build-main.ts`.
-const CRAFTY_NATIVE_BUILD: esbuild.BuildOptions = {
-  entryPoints: [join(ELECTRON_DIR, "src/crafty-native/host.ts")],
+const QUICK_ASK_NATIVE_BUILD: esbuild.BuildOptions = {
+  entryPoints: [join(ELECTRON_DIR, "src/quick-ask-native/host.ts")],
   bundle: true,
   platform: "node",
   format: "cjs",
-  outfile: join(DIST_DIR, "crafty-native.cjs"),
+  outfile: join(DIST_DIR, "quick-ask-native.cjs"),
   external: ["electron", "selection-hook"],
 };
 
@@ -392,7 +392,7 @@ async function main(): Promise<void> {
   // Build WhatsApp worker bundle so the adapter can spawn it on demand
   await buildWaWorker();
 
-  const vitePort = process.env.CRAFT_VITE_PORT || "5173";
+  const vitePort = process.env.SMITH_VITE_PORT || "5173";
   const oauthDefines = getOAuthDefines();
 
   // Kill any existing process on the Vite port
@@ -483,14 +483,14 @@ async function main(): Promise<void> {
 
   // Only loaded while Quick Ask is on, so a failure here doesn't stop the app from starting
   try {
-    await esbuild.build({ ...CRAFTY_NATIVE_BUILD, logLevel: "warning" });
+    await esbuild.build({ ...QUICK_ASK_NATIVE_BUILD, logLevel: "warning" });
   } catch (err) {
     console.warn("⚠️  Quick Ask native host build failed (Quick Ask can't read selections):", err);
   }
   // Compiled once per run, not watched: the host loads it at start, so a change needs a restart anyway
   if (process.platform === "darwin") {
     try {
-      await compileCraftyInput(ROOT_DIR);
+      await compileQuickAskInput(ROOT_DIR);
     } catch (err) {
       console.warn("⚠️  Quick Ask native input addon build failed (no double-tap trigger; ⌃⌥Space still works):", err instanceof Error ? err.message : err);
     }
@@ -578,9 +578,9 @@ async function main(): Promise<void> {
   console.log("👀 Watching browser toolbar preload...");
 
   // 5. Quick Ask native host watcher (a change takes effect when the app restarts)
-  const craftyNativeContext = await esbuild.context({ ...CRAFTY_NATIVE_BUILD, logLevel: "info" });
-  await craftyNativeContext.watch();
-  esbuildContexts.push(craftyNativeContext);
+  const quickAskNativeContext = await esbuild.context({ ...QUICK_ASK_NATIVE_BUILD, logLevel: "info" });
+  await quickAskNativeContext.watch();
+  esbuildContexts.push(quickAskNativeContext);
   console.log("👀 Watching Quick Ask native host...");
 
   // 6. Start Electron (build already verified)

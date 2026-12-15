@@ -13,8 +13,8 @@
  */
 
 import { RPC_CHANNELS } from './types'
-import { FEATURE_FLAGS } from '@craft-agent/shared/feature-flags'
-import { APP_UPDATES_ENABLED } from '@craft-agent/shared/branding'
+import { FEATURE_FLAGS } from '@smith/shared/feature-flags'
+import { APP_UPDATES_ENABLED } from '@smith/shared/branding'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -277,7 +277,7 @@ export const ROOT_MENU = {
     type: 'action',
     id: 'quit',
     actionId: 'app.quit',
-    labelKey: 'menu.quitCraftAgents',
+    labelKey: 'menu.quitSmith',
     shortcut: 'CmdOrCtrl+Q',
     shortcutDisplayMac: '⌘Q',
     shortcutDisplayOther: 'Ctrl+Q',

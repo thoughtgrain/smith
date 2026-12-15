@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { PATTERN_ORDER, frameworkName } from './patterns'
-import type { ScanResult } from '@craft-agent/workbench/canvas'
+import type { ScanResult } from '@smith/workbench/canvas'
 import { Button } from '@/components/ui/button'
 
 export function FoundPanel({ scan, projectId }: { scan: ScanResult; projectId: string }) {

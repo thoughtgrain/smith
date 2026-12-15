@@ -1,11 +1,11 @@
 {
-  "name": "@craft-agent/server",
+  "name": "@smith/server",
   "version": "0.16.2",
   "description": "Standalone headless Smith server (Bun runtime)",
   "type": "module",
   "main": "src/index.ts",
   "bin": {
-    "craft-server": "src/index.ts"
+    "smith-server": "src/index.ts"
   },
   "files": [
     "src/"
@@ -24,10 +24,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@craft-agent/core": "workspace:*",
-    "@craft-agent/messaging-gateway": "workspace:*",
-    "@craft-agent/server-core": "workspace:*",
-    "@craft-agent/shared": "workspace:*"
+    "@smith/core": "workspace:*",
+    "@smith/messaging-gateway": "workspace:*",
+    "@smith/server-core": "workspace:*",
+    "@smith/shared": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.8.2",

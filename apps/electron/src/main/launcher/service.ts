@@ -8,7 +8,7 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { rankResults, recordPick, type LauncherItem, type LauncherRunResult, type LauncherSearch, type PickTable } from '@craft-agent/shared/launcher'
+import { rankResults, recordPick, type LauncherItem, type LauncherRunResult, type LauncherSearch, type PickTable } from '@smith/shared/launcher'
 import type { LiveItem, Provider } from './providers'
 
 const MAX_QUERY = 500

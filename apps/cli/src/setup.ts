@@ -8,7 +8,7 @@
  *   smith-cli setup status
  *
  * Where it applies the change, in order:
- *   1. --url/--token or $CRAFT_SERVER_URL: that server.
+ *   1. --url/--token or $SMITH_SERVER_URL: that server.
  *   2. The Smith app, if it's running (~/.smith/local-server.json), so its windows see the change at once.
  *   3. Otherwise a headless Smith server it starts and stops, on the same ~/.smith folder.
  *
@@ -20,7 +20,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { CONFIG_DIR } from '@smith/shared/config/paths'
 import { CliRpcClient } from './client.ts'
 import { NotRunningError, findEndpoint } from './local-endpoint.ts'
 

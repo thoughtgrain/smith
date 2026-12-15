@@ -12,8 +12,8 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, FolderGit2, FolderOpen, GitBranchPlus, Github, Lock } from 'lucide-react'
 import { toast } from 'sonner'
-import type { GitHubRepo, LocalRepo, RepoListing } from '@craft-agent/shared/protocol'
-import { Spinner } from '@craft-agent/ui'
+import type { GitHubRepo, LocalRepo, RepoListing } from '@smith/shared/protocol'
+import { Spinner } from '@smith/ui'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Input } from '@/components/ui/input'
@@ -35,9 +35,9 @@ export interface CodingWorkspacePanelProps {
   onClose: () => void
 }
 
-/** Default branch for the session's worktree: `craft/<session id>` (unique and traceable). */
+/** Default branch for the session's worktree: `smith/<session id>` (unique and traceable). */
 export function defaultWorktreeBranch(sessionId?: string): string {
-  return `craft/${(sessionId ?? 'session').replace(/[^A-Za-z0-9._-]+/g, '-')}`
+  return `smith/${(sessionId ?? 'session').replace(/[^A-Za-z0-9._-]+/g, '-')}`
 }
 
 function useRepoListing(workspaceId: string | undefined, active: boolean) {

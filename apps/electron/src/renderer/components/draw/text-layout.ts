@@ -7,7 +7,7 @@
  * - fixed: wraps at the width; the box keeps its size and the text may overflow it.
  */
 
-import { casedText, type TextNode } from '@craft-agent/draw'
+import { casedText, type TextNode } from '@smith/draw'
 
 let ctx: CanvasRenderingContext2D | null = null
 

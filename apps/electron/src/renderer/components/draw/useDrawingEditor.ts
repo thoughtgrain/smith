@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import {
   applyOps, reflow, canRedo, canUndo, commit as commitHistory, createHistory, getNode, OpError, redo as redoHistory, seal, undo as undoHistory,
   syncVariables, type Drawing, type History, type Op, type StrokeBrush, type TextNode, usedAssets,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { fittedSize } from './text-layout'
 
 export type Tool = 'select' | 'hand' | 'frame' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'polygon' | 'star' | 'pen' | 'pencil' | 'brush' | 'text'

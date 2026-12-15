@@ -16,7 +16,7 @@
 import * as React from 'react'
 import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import { sessionMetaMapAtom } from '@/atoms/sessions'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'

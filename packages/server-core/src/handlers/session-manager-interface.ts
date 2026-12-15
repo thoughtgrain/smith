@@ -6,11 +6,11 @@
  * satisfy it at runtime.
  */
 
-import type { Workspace, WorkspaceInfo, ActiveSessionInfo } from '@craft-agent/core/types'
-import type { StoredAttachment, AnnotationV1 } from '@craft-agent/core/types'
-import type { PermissionMode } from '@craft-agent/shared/agent/mode-types'
-import type { ThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
-import type { AuthResult } from '@craft-agent/shared/agent'
+import type { Workspace, WorkspaceInfo, ActiveSessionInfo } from '@smith/core/types'
+import type { StoredAttachment, AnnotationV1 } from '@smith/core/types'
+import type { PermissionMode } from '@smith/shared/agent/mode-types'
+import type { ThinkingLevel } from '@smith/shared/agent/thinking-levels'
+import type { AuthResult } from '@smith/shared/agent'
 import type {
   Session,
   SessionStatus,
@@ -28,8 +28,8 @@ import type {
   PrMonitorState,
   ProjectMoveResult,
   SessionProjectState,
-} from '@craft-agent/shared/protocol'
-import type { SessionBundle, DispatchMode } from '@craft-agent/shared/sessions'
+} from '@smith/shared/protocol'
+import type { SessionBundle, DispatchMode } from '@smith/shared/sessions'
 import type { EventSink } from '../transport'
 
 /**
@@ -274,7 +274,7 @@ export interface ISessionManager {
   exportRemoteSessionTransfer(
     sessionId: string,
     workspaceId: string,
-  ): Promise<import('@craft-agent/shared/protocol').RemoteSessionTransferPayload | null>
+  ): Promise<import('@smith/shared/protocol').RemoteSessionTransferPayload | null>
 
   /**
    * Import a session bundle into a target workspace.
@@ -292,8 +292,8 @@ export interface ISessionManager {
    */
   importRemoteSessionTransfer(
     workspaceId: string,
-    payload: import('@craft-agent/shared/protocol').RemoteSessionTransferPayload,
-  ): Promise<import('@craft-agent/shared/protocol').ImportRemoteSessionTransferResult>
+    payload: import('@smith/shared/protocol').RemoteSessionTransferPayload,
+  ): Promise<import('@smith/shared/protocol').ImportRemoteSessionTransferResult>
 
   // ---------------------------------------------------------------------------
   // Utilities

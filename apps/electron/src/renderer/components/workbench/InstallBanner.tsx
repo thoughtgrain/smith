@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import { Button } from '@/components/ui/button'
 
 export function InstallBanner({ projectId, onInstalled }: { projectId: string; onInstalled: () => void }) {

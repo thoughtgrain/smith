@@ -13,7 +13,7 @@ import {
   type Drawing, type DrawNode, type FrameNode, type LinearPaint, type MeshPaint, type RadialPaint, type Radius, type SolidPaint, type TextNode,
   textDecorationValue, textOffsetY,
   fillMarkup, outlineOpen, type Paint,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { layoutText } from './text-layout'
 
 export interface RenderContext {

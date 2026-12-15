@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FeatureModuleId, SmithModulesState } from '@craft-agent/shared/config/smith-modules'
+import type { FeatureModuleId, SmithModulesState } from '@smith/shared/config/smith-modules'
 import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { notifySmithModulesChanged } from '@/hooks/useSmithModules'
 import { routes } from '@/lib/navigate'

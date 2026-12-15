@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 import {
   clampTo, constraintsOf, getNode, hasLimits, inFlow, H_CONSTRAINTS, V_CONSTRAINTS,
   type Constraints, type DrawNode, type HConstraint, type SizeLimits, type VConstraint,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import type { DrawingEditor } from './useDrawingEditor'
 import { NumberField, Row, Section, sizeOps } from './DrawInspector'

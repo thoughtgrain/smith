@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:te
 import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import * as backend from '@craft-agent/shared/agent/backend'
-import { resolveBackendContext } from '@craft-agent/shared/agent/backend'
-import { loadWorkspaceConfig } from '@craft-agent/shared/workspaces'
+import * as backend from '@smith/shared/agent/backend'
+import { resolveBackendContext } from '@smith/shared/agent/backend'
+import { loadWorkspaceConfig } from '@smith/shared/workspaces'
 import { SessionManager, createManagedSession } from './SessionManager.ts'
 import { buildRestartRequiredSignature } from './runtime-config.ts'
 

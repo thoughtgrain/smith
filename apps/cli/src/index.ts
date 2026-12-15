@@ -9,7 +9,7 @@
 
 import { resolve } from 'path'
 import { CliRpcClient } from './client.ts'
-import { DEFAULT_PORT, NodBridge, craftConnector, startNodBridge } from './nod-bridge.ts'
+import { DEFAULT_PORT, NodBridge, smithConnector, startNodBridge } from './nod-bridge.ts'
 
 // ---------------------------------------------------------------------------
 // Arg parsing
@@ -153,9 +153,9 @@ export function parseArgs(argv: string[]): CliArgs {
   }
 
   // Env var fallbacks
-  if (!url) url = process.env.CRAFT_SERVER_URL ?? ''
-  if (!token) token = process.env.CRAFT_SERVER_TOKEN ?? ''
-  if (!tlsCa) tlsCa = process.env.CRAFT_TLS_CA
+  if (!url) url = process.env.SMITH_SERVER_URL ?? ''
+  if (!token) token = process.env.SMITH_SERVER_TOKEN ?? ''
+  if (!tlsCa) tlsCa = process.env.SMITH_TLS_CA
   if (!provider) provider = process.env.LLM_PROVIDER ?? ''
   if (!model) model = process.env.LLM_MODEL ?? ''
   if (!apiKey) apiKey = process.env.LLM_API_KEY ?? ''
@@ -722,7 +722,7 @@ async function cmdRun(args: CliArgs): Promise<void> {
     const session = (await client.invoke('sessions:create', workspaceId, {
       permissionMode: args.mode || 'allow-all',
       enabledSourceSlugs: args.sources.length > 0 ? args.sources : undefined,
-      // `craft run` cannot answer permission prompts (sendAndStream ignores them).
+      // `smith-cli run` cannot answer permission prompts (sendAndStream ignores them).
       unattended: true,
       // Only when asked: omitting it lets the workspace default apply
       ...(args.coding ? { codingMode: true } : {}),
@@ -1088,7 +1088,7 @@ export function getValidateSteps(): ValidateStep[] {
         // Auto-bootstrap a temp workspace for CI environments
         const { mkdtemp } = await import('fs/promises')
         const { tmpdir } = await import('os')
-        const tmpDir = await mkdtemp(`${tmpdir()}/craft-validate-`)
+        const tmpDir = await mkdtemp(`${tmpdir()}/smith-validate-`)
         const ws = (await client.invoke('workspaces:create', tmpDir, 'validate-workspace')) as { id: string }
         ctx.workspaceId = ws.id
         ctx.workspaceRootPath = tmpDir
@@ -1365,7 +1365,7 @@ export function getValidateSteps(): ValidateStep[] {
           sourceSlugs: enableSlugs,
         })
         return await waitForSendEvents(client, ctx.createdSessionId,
-          `[source:craft-public] List the documents under the "CraftAgents E2E Test" folder inside the "CraftAgents" folder. Just list their names.`,
+          `[source:craft-public] List the documents under the "Smith E2E Test" folder inside the "Smith" folder. Just list their names.`,
           180_000, false, undefined, ctx.onEvent)
       },
     },
@@ -1927,8 +1927,8 @@ function printHelp(): void {
 Usage: smith-cli [options] <command> [args...]
 
 Connection:
-  --url <ws[s]://...>    Server URL (default: $CRAFT_SERVER_URL)
-  --token <secret>       Auth token (default: $CRAFT_SERVER_TOKEN)
+  --url <ws[s]://...>    Server URL (default: $SMITH_SERVER_URL)
+  --token <secret>       Auth token (default: $SMITH_SERVER_TOKEN)
   --workspace <id>       Workspace ID (auto-detected if omitted)
   --timeout <ms>         Request timeout (default: 10000)
   --tls-ca <path>        Custom CA cert for self-signed TLS
@@ -2017,7 +2017,7 @@ async function cmdNodBridge(args: CliArgs): Promise<void> {
     process.exit(1)
   }
   const token = process.env.NOD_BRIDGE_TOKEN ?? ''
-  const bridge = new NodBridge(craftConnector(args.url, args.token || undefined, args.workspace))
+  const bridge = new NodBridge(smithConnector(args.url, args.token || undefined, args.workspace))
   try {
     const { url, stop } = startNodBridge({ port, token, bridge })
     out(`Smith is available to Nod at ${url}. In Nod: Apps > Connect MCP, this address, and $NOD_BRIDGE_TOKEN as the access token.`, false)
@@ -2082,7 +2082,7 @@ export async function main(argv: string[] = process.argv): Promise<void> {
 
   // All other commands need a server URL
   if (!args.url) {
-    err('No server URL. Use --url <ws://...> or set $CRAFT_SERVER_URL')
+    err('No server URL. Use --url <ws://...> or set $SMITH_SERVER_URL')
     process.exit(1)
   }
 

@@ -9,8 +9,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import { brushedStroke, networkFromSubpaths, type StrokeBrush } from '@craft-agent/draw'
+import { Glyph } from '@smith/ui'
+import { brushedStroke, networkFromSubpaths, type StrokeBrush } from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { cn } from '@/lib/utils'

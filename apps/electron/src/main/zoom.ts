@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain, type WebContents } from 'electron'
-import { getPersistedDefaultZoomLevel, setPersistedDefaultZoomLevel } from '@craft-agent/shared/config'
+import { getPersistedDefaultZoomLevel, setPersistedDefaultZoomLevel } from '@smith/shared/config'
 import { normalizeZoomLevel } from '../shared/zoom'
 
 /**

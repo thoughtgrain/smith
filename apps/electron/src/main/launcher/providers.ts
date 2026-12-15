@@ -12,7 +12,7 @@ import path from 'node:path'
 import {
   evaluate, formatNumber, matchScore, plainNumber,
   type LauncherAction, type LauncherItem, type LauncherKind, type LauncherRunResult,
-} from '@craft-agent/shared/launcher'
+} from '@smith/shared/launcher'
 
 export interface LauncherHost {
   home: string

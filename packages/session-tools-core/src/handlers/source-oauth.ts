@@ -22,7 +22,7 @@ import { successResponse, errorResponse } from '../response.ts';
 import { generateRequestId } from '../source-helpers.ts';
 import { basename } from 'node:path';
 
-/** How a Microsoft source chooses its scopes (MICROSOFT_SCOPES_RULE in @craft-agent/shared). */
+/** How a Microsoft source chooses its scopes (MICROSOFT_SCOPES_RULE in @smith/shared). */
 const MICROSOFT_SCOPES_RULE = `Set microsoftService (${new Intl.ListFormat('en', { type: 'disjunction' })
   .format(MICROSOFT_SERVICES.map(service => `'${service}'`))}) or microsoftScopes in api config.`;
 

@@ -22,7 +22,7 @@ export interface SmithPrivacy {
   piAttribution?: boolean;
   /** The Pi SDK refreshing its model catalogs from pi.dev (PI_OFFLINE off). */
   piModelCatalog?: boolean;
-  /** Publishing pages to upstream's Pages Worker (CRAFT_FEATURE_PAGES_SHARING still wins when set). */
+  /** Publishing pages to upstream's Pages Worker (SMITH_FEATURE_PAGES_SHARING still wins when set). */
   pageSharing?: boolean;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
 import type { HandlerFn, RequestContext, RpcServer } from '../../transport/types'
 import type { HandlerDeps } from '../handler-deps'
 import { registerSessionsHandlers } from './sessions'
@@ -42,11 +42,11 @@ function harness() {
 describe('sessions:create', () => {
   it('announces the session to every client of the workspace but the one that created it', async () => {
     const { call, calls } = harness()
-    const session = await call(RPC_CHANNELS.sessions.CREATE, { clientId: 'crafty' }, 'ws', { labels: ['crafty'] })
+    const session = await call(RPC_CHANNELS.sessions.CREATE, { clientId: 'quickAsk' }, 'ws', { labels: ['quickAsk'] })
     expect(session).toMatchObject({ id: 'new-session' })
     expect(calls).toEqual([
-      { method: 'createSession', args: ['ws', { labels: ['crafty'] }, { emitCreatedEvent: false }] },
-      { method: 'notifySessionCreated', args: ['ws', 'new-session', { exclude: 'crafty' }] },
+      { method: 'createSession', args: ['ws', { labels: ['quickAsk'] }, { emitCreatedEvent: false }] },
+      { method: 'notifySessionCreated', args: ['ws', 'new-session', { exclude: 'quickAsk' }] },
     ])
   })
 })

@@ -36,13 +36,13 @@ import {
 import { useMenuComponents } from '@/components/ui/menu-context'
 import { getStateColor, getStateIcon, type SessionStatusId } from '@/config/session-status-config'
 import type { SessionStatus } from '@/config/session-status-config'
-import type { LabelConfig } from '@craft-agent/shared/labels'
+import type { LabelConfig } from '@smith/shared/labels'
 import { LabelMenuItems, StatusMenuItems, ShareMenuItems } from './SessionMenuParts'
 import { getFileManagerName } from '@/lib/platform'
 import type { SessionMeta } from '@/atoms/sessions'
 import { getSessionStatus, hasUnreadMeta, hasMessagesMeta } from '@/utils/session'
 import { MessagingSessionMenuItem } from '@/components/messaging/MessagingSessionMenuItem'
-import { SendCraftyHereMenuItem } from '@/components/crafty/SendCraftyHereMenuItem'
+import { SendQuickAskHereMenuItem } from '@/components/quick-ask/SendQuickAskHereMenuItem'
 import { useSessionMenuActions } from '@/hooks/useSessionMenuActions'
 
 import { ProjectMenuItems, type SessionMenuProjectOption } from './ProjectMenuItems'
@@ -152,7 +152,7 @@ export function SessionMenu({
       <MessagingSessionMenuItem sessionId={sessionId} />
 
       {/* Quick Ask (macOS, when switched on): its questions land in this session */}
-      <SendCraftyHereMenuItem sessionId={sessionId} workspaceId={item.workspaceId} isArchived={isArchived} />
+      <SendQuickAskHereMenuItem sessionId={sessionId} workspaceId={item.workspaceId} isArchived={isArchived} />
 
       <Separator />
 

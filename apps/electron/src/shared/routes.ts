@@ -16,7 +16,7 @@
  */
 
 import type { SettingsSubpage } from './settings-registry'
-import type { PermissionMode } from '@craft-agent/shared/agent/mode-types'
+import type { PermissionMode } from '@smith/shared/agent/mode-types'
 import type { WritingNavigationState, WritingSection } from './types'
 import { buildWritingRoute } from './writing-route'
 import type { DrawNavigationState, FeedNavigationState, FeedSection, ShoppingNavigationState, WorkbenchNavigationState } from './types'

@@ -7,7 +7,7 @@
  *   the active workspace (local or remote). Workspace switches swap the
  *   workspace client transparently.
  *
- * Thin-client mode (CRAFT_SERVER_URL):
+ * Thin-client mode (SMITH_SERVER_URL):
  *   Creates a single WsRpcClient connected to the remote server.
  *   All channels go to the remote server.
  *
@@ -33,8 +33,8 @@ import {
   type SourceOAuthArgs,
   type SourceOAuthResult,
 } from '../transport/source-oauth'
-import { createCallbackServer } from '@craft-agent/shared/auth/callback-server'
-import { CHATGPT_OAUTH_CONFIG } from '@craft-agent/shared/auth/chatgpt-oauth-config'
+import { createCallbackServer } from '@smith/shared/auth/callback-server'
+import { CHATGPT_OAUTH_CONFIG } from '@smith/shared/auth/chatgpt-oauth-config'
 import {
   CLIENT_OPEN_EXTERNAL,
   CLIENT_OPEN_PATH,
@@ -43,12 +43,12 @@ import {
   CLIENT_OPEN_FILE_DIALOG,
   CLIENT_BROWSER_INVOKE,
   LOCAL_CLIENT_CAPABILITIES,
-} from '@craft-agent/server-core/transport'
-import type { ConfirmDialogSpec, FileDialogSpec, BrowserCapabilityRequest } from '@craft-agent/server-core/transport'
-import type { RpcClient } from '@craft-agent/server-core/transport'
-import type { RemoteServerConfig } from '@craft-agent/core/types'
+} from '@smith/server-core/transport'
+import type { ConfirmDialogSpec, FileDialogSpec, BrowserCapabilityRequest } from '@smith/server-core/transport'
+import type { RpcClient } from '@smith/server-core/transport'
+import type { RemoteServerConfig } from '@smith/core/types'
 import type { ElectronAPI, WindowAppearance } from '../shared/types'
-import type { CraftyApi, CraftyTargetState } from '../shared/crafty'
+import type { QuickAskApi, QuickAskTargetState } from '../shared/quick-ask'
 import { APP_IDENTITY_CHANNELS, APP_NAME_ARG, type AppIdentityApi, type AppIdentityState } from '../shared/app-identity'
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ interface TransportClient extends RpcClient {
 // ---------------------------------------------------------------------------
 
 const webContentsId: number = ipcRenderer.sendSync('__get-web-contents-id')
-const isClientOnly = !!process.env.CRAFT_SERVER_URL
+const isClientOnly = !!process.env.SMITH_SERVER_URL
 
 let client: TransportClient
 
@@ -76,8 +76,8 @@ if (isClientOnly) {
   // Single WsRpcClient connected directly to the remote server.
   // No local server, no routing — all channels go to remote.
 
-  const wsUrl = process.env.CRAFT_SERVER_URL!
-  const wsToken = process.env.CRAFT_SERVER_TOKEN ?? ''
+  const wsUrl = process.env.SMITH_SERVER_URL!
+  const wsToken = process.env.SMITH_SERVER_TOKEN ?? ''
 
   // Block unencrypted ws:// to non-localhost servers — tokens would be sent in cleartext
   const parsed = new URL(wsUrl)
@@ -86,12 +86,12 @@ if (isClientOnly) {
     throw new Error(
       `Refusing to connect to remote server over unencrypted ws://. ` +
       `Use wss:// (TLS) for non-localhost connections. ` +
-      `Set CRAFT_RPC_TLS_CERT/KEY on the server to enable TLS.`
+      `Set SMITH_RPC_TLS_CERT/KEY on the server to enable TLS.`
     )
   }
 
   // Workspace ID is optional — if missing, renderer shows a workspace picker
-  const workspaceId = process.env.CRAFT_WORKSPACE_ID || ipcRenderer.sendSync('__get-workspace-id') || undefined
+  const workspaceId = process.env.SMITH_WORKSPACE_ID || ipcRenderer.sendSync('__get-workspace-id') || undefined
 
   const wsClient = new WsRpcClient(wsUrl, {
     token: wsToken,
@@ -471,40 +471,40 @@ function safeDecode(value: string): string | undefined {
 }
 // Quick Ask (macOS): direct IPC to the main-process controller, never to a remote server.
 // The window-only calls are refused by main for any window but the Quick Ask window.
-const crafty: CraftyApi = {
-  getStatus: () => ipcRenderer.invoke('crafty:getStatus'),
-  setEnabled: (enabled) => ipcRenderer.invoke('crafty:setEnabled', enabled),
-  openPermissionSettings: (kind) => ipcRenderer.invoke('crafty:openPermissionSettings', kind),
-  requestAccessibility: () => ipcRenderer.invoke('crafty:requestAccessibility'),
-  nextEvent: () => ipcRenderer.invoke('crafty:nextEvent'),
-  cursor: () => ipcRenderer.invoke('crafty:cursor'),
-  setInteractive: (interactive) => ipcRenderer.invoke('crafty:setInteractive', interactive),
-  focusPanel: (invocationId) => ipcRenderer.invoke('crafty:focusPanel', invocationId),
-  hide: (reason) => ipcRenderer.invoke('crafty:hide', reason),
-  setFollow: (strategy) => ipcRenderer.invoke('crafty:setFollow', strategy),
-  setTarget: (target) => ipcRenderer.invoke('crafty:setTarget', target),
+const quickAsk: QuickAskApi = {
+  getStatus: () => ipcRenderer.invoke('quickAsk:getStatus'),
+  setEnabled: (enabled) => ipcRenderer.invoke('quickAsk:setEnabled', enabled),
+  openPermissionSettings: (kind) => ipcRenderer.invoke('quickAsk:openPermissionSettings', kind),
+  requestAccessibility: () => ipcRenderer.invoke('quickAsk:requestAccessibility'),
+  nextEvent: () => ipcRenderer.invoke('quickAsk:nextEvent'),
+  cursor: () => ipcRenderer.invoke('quickAsk:cursor'),
+  setInteractive: (interactive) => ipcRenderer.invoke('quickAsk:setInteractive', interactive),
+  focusPanel: (invocationId) => ipcRenderer.invoke('quickAsk:focusPanel', invocationId),
+  hide: (reason) => ipcRenderer.invoke('quickAsk:hide', reason),
+  setFollow: (strategy) => ipcRenderer.invoke('quickAsk:setFollow', strategy),
+  setTarget: (target) => ipcRenderer.invoke('quickAsk:setTarget', target),
   onTargetChanged: (callback) => {
-    const handler = (_event: unknown, state: CraftyTargetState) => callback(state)
-    ipcRenderer.on('crafty:targetChanged', handler)
-    return () => { ipcRenderer.removeListener('crafty:targetChanged', handler) }
+    const handler = (_event: unknown, state: QuickAskTargetState) => callback(state)
+    ipcRenderer.on('quickAsk:targetChanged', handler)
+    return () => { ipcRenderer.removeListener('quickAsk:targetChanged', handler) }
   },
-  createSession: (invocationId, model) => ipcRenderer.invoke('crafty:createSession', invocationId, model),
-  listSessions: (invocationId) => ipcRenderer.invoke('crafty:listSessions', invocationId),
-  insert: (request) => ipcRenderer.invoke('crafty:insert', request),
-  captureRegion: (invocationId) => ipcRenderer.invoke('crafty:captureRegion', invocationId),
-  useRecentScreenshot: (invocationId) => ipcRenderer.invoke('crafty:useRecentScreenshot', invocationId),
-  openInCraft: (workspaceId, sessionId) => ipcRenderer.invoke('crafty:openInCraft', workspaceId, sessionId),
-  openCraft: (invocationId) => ipcRenderer.invoke('crafty:openCraft', invocationId),
-  metric: (metric) => ipcRenderer.invoke('crafty:metric', metric),
-  setDoubleTap: (value) => ipcRenderer.invoke('crafty:setDoubleTap', value),
-  setOpenWith: (value) => ipcRenderer.invoke('crafty:setOpenWith', value),
-  warp: (invocationId, point) => ipcRenderer.invoke('crafty:warp', invocationId, point),
-  resignKey: (invocationId) => ipcRenderer.invoke('crafty:resignKey', invocationId),
-  transform: (request) => ipcRenderer.invoke('crafty:transform', request),
-  launcherSearch: (query) => ipcRenderer.invoke('crafty:launcherSearch', query),
-  launcherRun: (itemId, actionId) => ipcRenderer.invoke('crafty:launcherRun', itemId, actionId),
+  createSession: (invocationId, model) => ipcRenderer.invoke('quickAsk:createSession', invocationId, model),
+  listSessions: (invocationId) => ipcRenderer.invoke('quickAsk:listSessions', invocationId),
+  insert: (request) => ipcRenderer.invoke('quickAsk:insert', request),
+  captureRegion: (invocationId) => ipcRenderer.invoke('quickAsk:captureRegion', invocationId),
+  useRecentScreenshot: (invocationId) => ipcRenderer.invoke('quickAsk:useRecentScreenshot', invocationId),
+  openInSmith: (workspaceId, sessionId) => ipcRenderer.invoke('quickAsk:openInSmith', workspaceId, sessionId),
+  openSmith: (invocationId) => ipcRenderer.invoke('quickAsk:openSmith', invocationId),
+  metric: (metric) => ipcRenderer.invoke('quickAsk:metric', metric),
+  setDoubleTap: (value) => ipcRenderer.invoke('quickAsk:setDoubleTap', value),
+  setOpenWith: (value) => ipcRenderer.invoke('quickAsk:setOpenWith', value),
+  warp: (invocationId, point) => ipcRenderer.invoke('quickAsk:warp', invocationId, point),
+  resignKey: (invocationId) => ipcRenderer.invoke('quickAsk:resignKey', invocationId),
+  transform: (request) => ipcRenderer.invoke('quickAsk:transform', request),
+  launcherSearch: (query) => ipcRenderer.invoke('quickAsk:launcherSearch', query),
+  launcherRun: (itemId, actionId) => ipcRenderer.invoke('quickAsk:launcherRun', itemId, actionId),
 }
-;(api as ElectronAPI).crafty = crafty
+;(api as ElectronAPI).quickAsk = quickAsk
 ;(api as ElectronAPI).invokeOnServer = (url: string, token: string, channel: string, ...args: any[]) =>
   ipcRenderer.invoke('server:invokeOnServer', url, token, channel, ...args)
 ;(api as ElectronAPI).transferSessionToWorkspace = (sessionId: string, targetWorkspaceId: string, sessionIndex?: number, sessionCount?: number) =>
@@ -518,13 +518,13 @@ const crafty: CraftyApi = {
 // System warnings — expose env-based flags set during main process startup
 // (preload-only: reads env var directly, no IPC round-trip needed)
 ;(api as ElectronAPI).getSystemWarnings = async () => ({
-  vcredistMissing: process.env.CRAFT_VCREDIST_MISSING === '1',
-  downloadUrl: process.env.CRAFT_VCREDIST_URL,
+  vcredistMissing: process.env.SMITH_VCREDIST_MISSING === '1',
+  downloadUrl: process.env.SMITH_VCREDIST_URL,
 })
 
 // Native window material, passed by the main process as a launch argument (window-manager.ts).
 // Read synchronously so the first paint already knows whether the canvas may be translucent.
-const WINDOW_VIBRANCY_ARG = '--craft-window-vibrancy='
+const WINDOW_VIBRANCY_ARG = '--smith-window-vibrancy='
 ;(api as ElectronAPI).getWindowVibrancy = () => {
   const value = process.argv.find(arg => arg.startsWith(WINDOW_VIBRANCY_ARG))?.slice(WINDOW_VIBRANCY_ARG.length)
   return value === 'glass' || value === 'under-window' || value === 'mica' ? value : null
@@ -533,7 +533,7 @@ const WINDOW_VIBRANCY_ARG = '--craft-window-vibrancy='
 // macOS display settings for the renderer's glass surfaces (main/window-glass.ts): a launch argument
 // for the first paint, then a push on every change. The strings mirror window-glass.ts; the
 // preload can't import main-process modules.
-const WINDOW_APPEARANCE_ARG = '--craft-window-appearance='
+const WINDOW_APPEARANCE_ARG = '--smith-window-appearance='
 const WINDOW_APPEARANCE_CHANNEL = 'window:appearance'
 ;(api as ElectronAPI).getWindowAppearance = () => {
   const value = process.argv.find(arg => arg.startsWith(WINDOW_APPEARANCE_ARG))?.slice(WINDOW_APPEARANCE_ARG.length)

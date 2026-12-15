@@ -9,10 +9,10 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <meta name="theme-color" content="#1F1F24" />
   <script>
-    // Follow the app's theme mode (stored by the app as craft-theme) or the system setting.
+    // Follow the app's theme mode (stored by the app as smith-theme) or the system setting.
     (function () {
       try {
-        var stored = JSON.parse(localStorage.getItem('craft-theme') || 'null');
+        var stored = JSON.parse(localStorage.getItem('smith-theme') || 'null');
         var mode = stored && stored.mode;
         var dark = mode === 'dark' || ((!mode || mode === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.classList.add('dark');
@@ -35,7 +35,7 @@
         id="password"
         name="password"
         type="password"
-        placeholder="Enter CRAFT_SERVER_TOKEN"
+        placeholder="Enter SMITH_SERVER_TOKEN"
         autocomplete="current-password"
         autofocus
         required

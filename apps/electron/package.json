@@ -1,5 +1,5 @@
 {
-  "name": "@craft-agent/electron",
+  "name": "@smith/electron",
   "version": "0.16.2",
   "description": "Electron desktop app for Smith",
   "main": "dist/main.cjs",
@@ -36,13 +36,13 @@
     "contrast:writing": "node scripts/contrast/audit.cjs"
   },
   "dependencies": {
-    "@craft-agent/core": "workspace:*",
-    "@craft-agent/messaging-gateway": "workspace:*",
-    "@craft-agent/server-core": "workspace:*",
-    "@craft-agent/draw": "workspace:*",
-    "@craft-agent/shared": "workspace:*",
-    "@craft-agent/ui": "workspace:*",
-    "@craft-agent/workbench": "workspace:*",
+    "@smith/core": "workspace:*",
+    "@smith/messaging-gateway": "workspace:*",
+    "@smith/server-core": "workspace:*",
+    "@smith/draw": "workspace:*",
+    "@smith/shared": "workspace:*",
+    "@smith/ui": "workspace:*",
+    "@smith/workbench": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",

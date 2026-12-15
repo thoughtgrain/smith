@@ -3,7 +3,7 @@
  *
  * Smith writes its loopback address and token to ~/.smith/local-server.json (0600) while
  * it runs, so the terminal connects without server mode and nothing goes over the network.
- * --url/--token or $CRAFT_SERVER_URL/$CRAFT_SERVER_TOKEN override it, for a headless server.
+ * --url/--token or $SMITH_SERVER_URL/$SMITH_SERVER_TOKEN override it, for a headless server.
  */
 
 import { CliRpcClient } from '../../cli/src/client.ts'

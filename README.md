@@ -41,14 +41,14 @@ Upstream runs Claude through Anthropic's Claude Agent SDK, which runs a ~210 MB 
 - **The binary is left out of builds** unless I pass `--with-claude` (`smith-mac-setup.sh --with-claude`, `build-dmg.sh --with-claude`, or `SMITH_WITH_CLAUDE=1`). The SDK's JavaScript core ships either way, because the source tools use its helpers; it does nothing on its own. Settings says when the module is on but the build can't start it.
 - **Local first.** Onboarding opens on **Local model**, which has its own keyless setup (`local_model`). `smith-cli run` uses the default connection unless I pass `--base-url` or `--provider`, and the model pickers and task board show the models my connections offer rather than falling back to a built-in Claude list.
 
-How an upstream release handles this is in [docs/rebrand.md](docs/rebrand.md#taking-a-new-upstream-release).
+Smith doesn't take upstream releases any more (see [docs/rebrand.md](docs/rebrand.md#december-2026-smith-on-its-own)), so these switches are simply how Smith works now, not gates to re-check after a merge.
 
 ### Turned off
 
 Craft Agents talks to Craft's servers for a few things. Smith doesn't:
 
 - **Updates.** There's no update feed. The app never checks, so an update can't replace my build with Craft's, and it shows no update controls: no Check for Updates in the app menu, the debug menu or Settings → App (`APP_UPDATES_ENABLED` in `packages/shared/src/branding.ts`).
-- **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`CRAFT_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
+- **Page sharing and session sharing.** Both uploaded to Craft's servers. Page sharing is off by default (`SMITH_FEATURE_PAGES_SHARING=1` turns it back on), and session sharing says it's off.
 - **Help links** go to this repo instead of Craft's site.
 
 Running Smith needs nothing from Craft's servers: models, sessions and local sources (oMLX, Hindsight, REA, folders) never touch them.
@@ -64,7 +64,7 @@ Besides the models and sources I set up, here's everything Smith could send off 
 | Source sign-ins (OAuth) | Every desktop sign-in went through Craft's relay at `thecraftagents.com/auth/callback` | Switch (Sign-in relay), off: straight to a callback server on this Mac. The relay is still used for the Web UI or a source that sets `"oauthRelay": true`; Slack needs upstream's Slack relay and app |
 | Pi SDK attribution | Tags OpenRouter, NVIDIA and Cloudflare requests as `pi` | Switch, off (`PI_TELEMETRY=0`). Applies to new chats |
 | Pi model catalog | Refreshes model catalogs from `pi.dev` | Switch, off (`PI_OFFLINE=1`). Applies to new chats |
-| Page sharing | Uploads pages to Craft's Pages Worker | Switch, off. `CRAFT_FEATURE_PAGES_SHARING` still overrides it either way |
+| Page sharing | Uploads pages to Craft's Pages Worker | Switch, off. `SMITH_FEATURE_PAGES_SHARING` still overrides it either way |
 | Claude Agent SDK (`claude` program) | Runs for Claude sign-ins and reports telemetry, errors and update checks to Anthropic | Settings → AI → Claude sign-in, off. When on, those reports are switched off and only the chats go to Anthropic. Builds leave the program out unless asked |
 | Update checks | Craft's update feed | Off: no feed (nothing to switch on) |
 | Session sharing | Uploads to Craft's servers | Off: Smith has no session viewer |
@@ -77,7 +77,7 @@ Google, Microsoft and Slack sources need OAuth client IDs, which Craft's officia
 
 ### Renamed
 
-The name, bundle ID (`com.thoughtgrain.smith`), data folder (`~/.smith`), link scheme (`smith://`), icon and text are all Smith's. The internal code names (`@craft-agent/*` packages, `CraftAgent` classes) stay as they are, so upstream updates don't collide with thousands of renamed imports. A script makes the rename and can run again on any newer upstream release: see [How Craft Agents becomes Smith](docs/rebrand.md).
+The name, bundle ID (`com.thoughtgrain.smith`), data folder (`~/.smith`), link scheme (`smith://`), icon and text are all Smith's. Since December 2026 the internal names are Smith's too: the `@smith/*` packages, `SMITH_*` environment variables, `SmithAgent` and Quick Ask's own names in the code. I'd kept Craft's internal names while I was still merging upstream releases; once I stopped, there was no reason to keep them. Both renames were scripts, and [How Craft Agents becomes Smith](docs/rebrand.md) covers them.
 
 ## Installing on a Mac
 

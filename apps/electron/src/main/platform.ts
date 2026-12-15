@@ -7,7 +7,7 @@
 
 import type { PlatformServices } from '../runtime/platform'
 import { createOnDeviceModel } from './on-device-model'
-import { ensureDecodableImage } from '@craft-agent/server-core/services'
+import { ensureDecodableImage } from '@smith/server-core/services'
 
 export interface ElectronPlatformOptions {
   app: Electron.App

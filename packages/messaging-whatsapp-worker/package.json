@@ -1,5 +1,5 @@
 {
-  "name": "@craft-agent/messaging-whatsapp-worker",
+  "name": "@smith/messaging-whatsapp-worker",
   "version": "0.16.2",
   "license": "Apache-2.0",
   "description": "WhatsApp worker subprocess for Smith (Baileys-based, unofficial API)",

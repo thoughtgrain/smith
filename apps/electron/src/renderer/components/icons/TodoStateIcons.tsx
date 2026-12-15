@@ -2,7 +2,7 @@
  * The to-do state icons, drawn from the Lookout library's status family (was hand-drawn SVGs).
  * The names stay so the status registry and its callers don't change.
  */
-import { glyphIcon } from '@craft-agent/ui'
+import { glyphIcon } from '@smith/ui'
 
 export const CircleDashed = glyphIcon('circle-dashed', 'CircleDashed')
 export const CalendarClock = glyphIcon('scheduled', 'CalendarClock')

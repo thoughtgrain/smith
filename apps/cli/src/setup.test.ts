@@ -58,7 +58,7 @@ describe('parseSetupArgs', () => {
 describe('smith-cli setup, end to end', () => {
   it('adds a model server and sources, and is safe to run again', async () => {
     const configDir = mkdtempSync(join(tmpdir(), 'smith-setup-'))
-    const env = { ...process.env, CRAFT_CONFIG_DIR: configDir, CRAFT_SERVER_URL: '', CRAFT_SERVER_TOKEN: '' }
+    const env = { ...process.env, SMITH_CONFIG_DIR: configDir, SMITH_SERVER_URL: '', SMITH_SERVER_TOKEN: '' }
     const cli = async (...words: string[]) => {
       const proc = Bun.spawn(['bun', 'run', join(import.meta.dir, 'index.ts'), 'setup', ...words], { env, stdout: 'pipe', stderr: 'pipe' })
       const [out, errText, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])

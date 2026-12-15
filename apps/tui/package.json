@@ -1,5 +1,5 @@
 {
-  "name": "@craft-agent/tui",
+  "name": "@smith/tui",
   "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "smith: Smith in the terminal, on the same sessions, models and approvals as the app",
@@ -14,8 +14,8 @@
     "test": "bun test src/"
   },
   "dependencies": {
-    "@craft-agent/shared": "workspace:*",
-    "@craft-agent/cli": "workspace:*",
+    "@smith/shared": "workspace:*",
+    "@smith/cli": "workspace:*",
     "ink": "5.2.1",
     "react": "18.3.1"
   },

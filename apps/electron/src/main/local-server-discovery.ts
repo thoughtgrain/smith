@@ -10,7 +10,7 @@
 
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { CONFIG_DIR } from '@smith/shared/config/paths'
 
 export const LOCAL_SERVER_FILE = 'local-server.json'
 

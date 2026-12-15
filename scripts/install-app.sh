@@ -316,7 +316,7 @@ else
 
     # New paths
     APP_DIR="$HOME/.smith/app"
-    WRAPPER_PATH="$INSTALL_DIR/craft-agents"
+    WRAPPER_PATH="$INSTALL_DIR/smith-agents"
     APPIMAGE_INSTALL_PATH="$APP_DIR/Smith-x64.AppImage"
 
     # Kill the app if it's running
@@ -389,7 +389,7 @@ WRAPPER_EOF
     printf "%b\n" "  AppImage: ${BOLD}$APPIMAGE_INSTALL_PATH${NC}"
     printf "%b\n" "  Launcher: ${BOLD}$WRAPPER_PATH${NC}"
     echo ""
-    printf "%b\n" "  Run with: ${BOLD}craft-agents${NC}"
+    printf "%b\n" "  Run with: ${BOLD}smith-agents${NC}"
     echo ""
     printf "%b\n" "  Add to PATH if needed:"
     printf "%b\n" "    ${BOLD}echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.bashrc${NC}"

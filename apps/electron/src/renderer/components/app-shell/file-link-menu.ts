@@ -3,7 +3,7 @@
  * action it offers for a file, and the file name + folder its header shows.
  */
 
-import type { FileLinkClick } from '@craft-agent/ui'
+import type { FileLinkClick } from '@smith/ui'
 
 /** The open file-link menu: the file it offers choices for, and the link box it opens next to. */
 export interface FileLinkMenuState {

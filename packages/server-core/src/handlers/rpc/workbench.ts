@@ -1,7 +1,7 @@
 /**
  * Workbench over RPC (`workbench:*`, docs/workbench/plan.md). Everything is on this machine:
  * projects are folders I opened, kept in Smith's config folder (`workbench/projects.json`), and the
- * canvas reads and writes their files through the code bridge (`@craft-agent/workbench`).
+ * canvas reads and writes their files through the code bridge (`@smith/workbench`).
  *
  * - Every file path is confined to its project's root, and only JSX and TSX files open.
  * - Opening a folder only reads it. Nothing in the folder changes until I edit on the canvas.
@@ -12,16 +12,16 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { CONFIG_DIR } from '@craft-agent/shared/config'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { CONFIG_DIR } from '@smith/shared/config'
 import {
   ProjectRegistry, findComponent, type ComponentDefinition, createProject, installDependencies, packageManager, NEW_PROJECT_PAGE, type InstallResult, SidecarError, openDocument, projectId, scanProject, stylingFromScan, type WorkbenchOp,
   type CanvasDocument, type PatchOp, type ProjectRecord, type ScanResult,
   type WorkbenchProject, type WorkbenchProjectListing, type WorkbenchWriteResult,
-} from '@craft-agent/workbench'
-import { TurnStore } from '@craft-agent/workbench/agent'
-import { Jj } from '@craft-agent/workbench/history'
-import type { RpcServer } from '@craft-agent/server-core/transport'
+} from '@smith/workbench'
+import { TurnStore } from '@smith/workbench/agent'
+import { Jj } from '@smith/workbench/history'
+import type { RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 import { CONFIG_ENV, createWorkbenchAgent, type WorkbenchAgentEnv } from './workbench-agent'
 import { createWorkbenchBrowser } from './workbench-browser'

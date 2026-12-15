@@ -16,7 +16,7 @@ import type { PrAutoMergeChange, PrNavEntry, PrWatch } from '@/hooks/usePrWatch'
 const MINUTE = 60_000
 const now = Date.now()
 
-const REPO = 'https://github.com/craft-ai-agents/craft-agents'
+const REPO = 'https://github.com/craft-ai-agents/smith-agents'
 
 const passingChecks: PrCheck[] = [
   { name: 'typecheck:all', status: 'success', url: `${REPO}/actions/runs/1` },

@@ -29,12 +29,12 @@ import {
   type FileOpenHandler,
   type TurnAsset,
   RunCommandProvider,
-} from "@craft-agent/ui"
+} from "@smith/ui"
 import { useFocusZone } from "@/hooks/keyboard"
 import { useTheme } from "@/hooks/useTheme"
 import type { Session, Message, FileAttachment, StoredAttachment, PermissionRequest, CredentialRequest, CredentialResponse, LoadedSource, LoadedSkill } from "../../../shared/types"
-import type { PermissionMode } from "@craft-agent/shared/agent/modes"
-import type { ThinkingLevel } from "@craft-agent/shared/agent/thinking-levels"
+import type { PermissionMode } from "@smith/shared/agent/modes"
+import type { ThinkingLevel } from "@smith/shared/agent/thinking-levels"
 import {
   TurnCard,
   groupMessagesByTurn,
@@ -51,13 +51,13 @@ import {
   type UserTurn,
   type SystemTurn,
   type AuthRequestTurn,
-} from "@craft-agent/ui"
+} from "@smith/ui"
 import { MemoizedAuthRequestCard } from "@/components/chat/AuthRequestCard"
 import { ChatInputZone, type StructuredInputState, type StructuredResponse, type PermissionResponse, type AdminApprovalResponse } from "./input"
 import type { RichTextInputHandle } from "@/components/ui/rich-text-input"
 import { useBackgroundTasks } from "@/hooks/useBackgroundTasks"
 import type { BackgroundTask } from "@/atoms/sessions"
-import type { BackgroundTaskOutput } from "@craft-agent/shared/protocol"
+import type { BackgroundTaskOutput } from "@smith/shared/protocol"
 import { agentDocument } from "./BackgroundTaskChip"
 import { runCommandMessage } from "@/lib/run-command-message"
 import { useTurnCardExpansion } from "@/hooks/useTurnCardExpansion"
@@ -212,7 +212,7 @@ interface ChatDisplayProps {
   skills?: LoadedSkill[]
   // Label selection (for the composer's # menu; the chips themselves live in the chat header)
   /** Available label configs (tree) for the label menu */
-  labels?: import('@craft-agent/shared/labels').LabelConfig[]
+  labels?: import('@smith/shared/labels').LabelConfig[]
   /** Callback when labels change */
   onLabelsChange?: (labels: string[]) => void
   /** Workspace ID for loading skill icons */
@@ -1194,7 +1194,7 @@ export const ChatDisplay = React.forwardRef<ChatDisplayHandle, ChatDisplayProps>
 
     // Mimic pressing Send in the input after Save completes.
     window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('craft:submit-input', {
+      window.dispatchEvent(new CustomEvent('smith:submit-input', {
         detail: { sessionId: session.id },
       }))
     }, 0)
@@ -1687,7 +1687,7 @@ export const ChatDisplay = React.forwardRef<ChatDisplayHandle, ChatDisplayProps>
                           const planMessage = session?.messages.findLast(m => m.role === 'plan')
                           const planPath = planMessage?.planPath
 
-                          window.dispatchEvent(new CustomEvent('craft:approve-plan', {
+                          window.dispatchEvent(new CustomEvent('smith:approve-plan', {
                             detail: {
                               sessionId: session?.id,
                               planPath,
@@ -1700,7 +1700,7 @@ export const ChatDisplay = React.forwardRef<ChatDisplayHandle, ChatDisplayProps>
                           const planMessage = session?.messages.findLast(m => m.role === 'plan')
                           const planPath = planMessage?.planPath
 
-                          window.dispatchEvent(new CustomEvent('craft:approve-plan-with-compact', {
+                          window.dispatchEvent(new CustomEvent('smith:approve-plan-with-compact', {
                             detail: {
                               sessionId: session?.id,
                               planPath,

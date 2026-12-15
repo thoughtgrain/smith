@@ -13,7 +13,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 

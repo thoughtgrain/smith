@@ -1,13 +1,13 @@
 /**
  * Finding the Smith app on this Mac. While Smith runs it writes its loopback address and token to
  * ~/.smith/local-server.json (0600, local-server-discovery.ts), so local tools connect without
- * server mode and nothing goes over the network. --url/--token or $CRAFT_SERVER_URL/$CRAFT_SERVER_TOKEN
+ * server mode and nothing goes over the network. --url/--token or $SMITH_SERVER_URL/$SMITH_SERVER_TOKEN
  * override it, for a headless server. Used by `smith` (the terminal app) and `smith-cli setup`.
  */
 
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { CONFIG_DIR } from '@craft-agent/shared/config/paths'
+import { CONFIG_DIR } from '@smith/shared/config/paths'
 
 export interface Endpoint {
   url: string
@@ -21,7 +21,7 @@ export class NotRunningError extends Error {}
 export function findEndpoint(opts: { url?: string; token?: string; configDir?: string; env?: NodeJS.ProcessEnv }): Endpoint {
   const env = opts.env ?? process.env
   if (opts.url) return { url: opts.url, token: opts.token, source: 'flags' }
-  if (env.CRAFT_SERVER_URL) return { url: env.CRAFT_SERVER_URL, token: env.CRAFT_SERVER_TOKEN, source: 'environment' }
+  if (env.SMITH_SERVER_URL) return { url: env.SMITH_SERVER_URL, token: env.SMITH_SERVER_TOKEN, source: 'environment' }
 
   const path = join(opts.configDir ?? CONFIG_DIR, 'local-server.json')
   let info: { url?: string; token?: string; pid?: number }

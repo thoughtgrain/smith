@@ -6,9 +6,9 @@ import { Sun, Moon, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 /**
- * CraftAgentLogo - The Smith "C" logo
+ * SmithAgentLogo - The Smith "C" logo
  */
-function CraftAgentLogo({ className }: { className?: string }) {
+function SmithAgentLogo({ className }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -44,7 +44,7 @@ export function Header({ hasSession, sessionTitle, isDark, onToggleTheme, onClea
         className="hover:opacity-80 transition-opacity"
         title="Smith"
       >
-        <CraftAgentLogo className="w-6 h-6 text-[#9570BE]" />
+        <SmithAgentLogo className="w-6 h-6 text-[#9570BE]" />
       </a>
 
       {/* Session title - centered */}

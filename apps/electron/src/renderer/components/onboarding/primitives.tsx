@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 import { Button, type ButtonProps } from "@/components/ui/button"
-import { Spinner } from "@craft-agent/ui"
+import { Spinner } from "@smith/ui"
 
 /* =============================================================================
    ONBOARDING PRIMITIVES
@@ -19,7 +19,7 @@ import { Spinner } from "@craft-agent/ui"
 export type StepIconVariant = 'primary' | 'success' | 'error' | 'loading' | 'none'
 
 interface StepIconProps {
-  /** The icon to display (a glyph from @craft-agent/ui/glyphs, or an SVG) */
+  /** The icon to display (a glyph from @smith/ui/glyphs, or an SVG) */
   children: React.ReactNode
   /** Visual variant - affects icon color */
   variant?: StepIconVariant

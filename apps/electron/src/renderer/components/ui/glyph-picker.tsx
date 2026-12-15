@@ -15,8 +15,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph, GLYPH_NAMES, type GlyphName } from '@craft-agent/ui'
-import { glyphNameFromIcon } from '@craft-agent/shared/utils/icon-constants'
+import { Glyph, GLYPH_NAMES, type GlyphName } from '@smith/ui'
+import { glyphNameFromIcon } from '@smith/shared/utils/icon-constants'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 

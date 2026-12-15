@@ -44,7 +44,7 @@ let permissionsInitialized = false;
 /**
  * Get the app-level permissions directory.
  * Default permissions are stored at <CONFIG_DIR>/permissions/
- * Resolves the directory on every call so tests can override via CRAFT_CONFIG_DIR.
+ * Resolves the directory on every call so tests can override via SMITH_CONFIG_DIR.
  */
 export function getAppPermissionsDir(): string {
   return join(resolveConfigDir(), 'permissions');
@@ -378,7 +378,7 @@ function compileBlockedCommandHint(hint: BlockedCommandHintRule): CompiledBlocke
 }
 
 function shouldCompileBashPattern(pattern: string): boolean {
-  if (!FEATURE_FLAGS.craftAgentsCli && pattern.startsWith('^smith-agent\\s')) {
+  if (!FEATURE_FLAGS.smithAgentsCli && pattern.startsWith('^smith-agent\\s')) {
     return false;
   }
   return true;

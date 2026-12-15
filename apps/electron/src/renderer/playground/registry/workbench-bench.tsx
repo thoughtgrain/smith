@@ -14,7 +14,7 @@
 
 import * as React from 'react'
 import type { ComponentEntry } from './types'
-import { flattenLayers, type CanvasFrame, type IRNode } from '@craft-agent/workbench/canvas'
+import { flattenLayers, type CanvasFrame, type IRNode } from '@smith/workbench/canvas'
 import { Canvas } from '@/components/workbench/Canvas'
 
 const COLUMNS = 20

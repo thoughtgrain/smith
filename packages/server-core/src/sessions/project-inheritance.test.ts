@@ -12,14 +12,14 @@ it('creates spawned chats in the current parent project unless a different proje
     const result = Bun.spawnSync([process.execPath, '-e', `
       import assert from 'node:assert/strict'
       import { join } from 'node:path'
-      import { addWorkspace, saveConfig } from '@craft-agent/shared/config'
-      import { createProject, deleteProject } from '@craft-agent/shared/projects'
-      import { loadSession } from '@craft-agent/shared/sessions'
+      import { addWorkspace, saveConfig } from '@smith/shared/config'
+      import { createProject, deleteProject } from '@smith/shared/projects'
+      import { loadSession } from '@smith/shared/sessions'
       import { SessionManager } from './packages/server-core/src/sessions/SessionManager.ts'
       import { spawnedSessionOptions } from './packages/server-core/src/sessions/spawn-options.ts'
 
       saveConfig({ workspaces: [], activeWorkspaceId: null, activeSessionId: null })
-      const workspace = addWorkspace({ name: 'Test', rootPath: join(process.env.CRAFT_CONFIG_DIR, 'workspace') })
+      const workspace = addWorkspace({ name: 'Test', rootPath: join(process.env.SMITH_CONFIG_DIR, 'workspace') })
       const app = createProject(workspace.rootPath, { name: 'App' })
       const docs = createProject(workspace.rootPath, { name: 'Docs' })
       const later = createProject(workspace.rootPath, { name: 'Later' })
@@ -65,7 +65,7 @@ it('creates spawned chats in the current parent project unless a different proje
       await sm.flushAllSessions()
     `], {
       cwd: fileURLToPath(new URL('../../../../', import.meta.url)),
-      env: { ...process.env, CRAFT_CONFIG_DIR: configDir },
+      env: { ...process.env, SMITH_CONFIG_DIR: configDir },
       stdout: 'pipe',
       stderr: 'pipe',
     })

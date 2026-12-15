@@ -3,7 +3,7 @@
  * Kept out of the component so the rules read in one place.
  */
 
-import { getNode, getPage, hitTest, isContainer, type Drawing, type Vec } from '@craft-agent/draw'
+import { getNode, getPage, hitTest, isContainer, type Drawing, type Vec } from '@smith/draw'
 import type { Viewport } from './useDrawingEditor'
 
 export function toPage(v: Viewport, screen: Vec): Vec {
@@ -53,7 +53,7 @@ export function firstChild(doc: Drawing, id: string): string | undefined {
 }
 
 export type HandleHit =
-  | { kind: 'resize'; handle: import('@craft-agent/draw').Handle }
+  | { kind: 'resize'; handle: import('@smith/draw').Handle }
   | { kind: 'rotate'; corner: Vec }
 
 /** Handle positions on a box's corners (screen space), in the order nw, ne, se, sw */

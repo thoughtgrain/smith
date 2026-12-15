@@ -17,7 +17,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import { cn } from '@/lib/utils'
 import {
   anchorFor,
@@ -26,8 +26,8 @@ import {
   type MarginMessage,
   type MarginSidecar,
   type MarginThread,
-} from '@craft-agent/shared/writing/sidecar-types'
-import type { MarginTurnRequest, MarginTurnResult } from '@craft-agent/shared/writing/margin'
+} from '@smith/shared/writing/sidecar-types'
+import type { MarginTurnRequest, MarginTurnResult } from '@smith/shared/writing/margin'
 import type { WritingEditorHandle } from './WritingEditor'
 import type { Proposal } from './proposals'
 import type { ThreadRange } from './threads'

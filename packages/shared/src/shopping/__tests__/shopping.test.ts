@@ -11,13 +11,13 @@ import { freeze, parseShoppingData, priceChange, productId } from '../data.ts'
 import { freezePicker, listShopping, recheckAction, unfreezeWatch } from '../pages.ts'
 import { SHOPPING_KEY } from '../types.ts'
 
-const SAVED_IS_PACKAGED = process.env.CRAFT_IS_PACKAGED
+const SAVED_IS_PACKAGED = process.env.SMITH_IS_PACKAGED
 beforeAll(() => {
-  process.env.CRAFT_IS_PACKAGED = '0'
+  process.env.SMITH_IS_PACKAGED = '0'
 })
 afterAll(() => {
-  if (SAVED_IS_PACKAGED === undefined) delete process.env.CRAFT_IS_PACKAGED
-  else process.env.CRAFT_IS_PACKAGED = SAVED_IS_PACKAGED
+  if (SAVED_IS_PACKAGED === undefined) delete process.env.SMITH_IS_PACKAGED
+  else process.env.SMITH_IS_PACKAGED = SAVED_IS_PACKAGED
 })
 
 const ld = (o: unknown) => `<html><head><script type="application/ld+json">${JSON.stringify(o)}</script></head><body>$9.99 was $19.99</body></html>`

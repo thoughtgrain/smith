@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { AlertCircle } from 'lucide-react'
-import type { FileLinkClick } from '@craft-agent/ui'
+import type { FileLinkClick } from '@smith/ui'
 import { ChatDisplay, type ChatDisplayHandle } from '@/components/app-shell/ChatDisplay'
 import { PanelHeader } from '@/components/app-shell/PanelHeader'
 import { ChatHeader } from '@/components/app-shell/chat-header/ChatHeader'
@@ -237,8 +237,8 @@ const ChatPage = React.memo(function ChatPage({ sessionId }: ChatPageProps) {
         inputValueRef.current = nextText
       }
     }
-    window.addEventListener('craft:restore-input', handler)
-    return () => window.removeEventListener('craft:restore-input', handler)
+    window.addEventListener('smith:restore-input', handler)
+    return () => window.removeEventListener('smith:restore-input', handler)
   }, [sessionId])
 
   const handleInputChange = React.useCallback((value: string) => {

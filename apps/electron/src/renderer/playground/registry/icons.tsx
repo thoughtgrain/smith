@@ -1,16 +1,16 @@
 import type { ComponentEntry } from './types'
-import { CraftAgentsLogo } from '@/components/icons/CraftAgentsLogo'
-import { CraftAgentsSymbol } from '@/components/icons/CraftAgentsSymbol'
+import { SmithLogo } from '@/components/icons/SmithLogo'
+import { SmithSymbol } from '@/components/icons/SmithSymbol'
 import { PanelLeftRounded } from '@/components/icons/PanelLeftRounded'
 import { SquarePenRounded } from '@/components/icons/SquarePenRounded'
 
 export const iconComponents: ComponentEntry[] = [
   {
-    id: 'craft-agents-logo',
-    name: 'CraftAgentsLogo',
+    id: 'smith-agents-logo',
+    name: 'SmithLogo',
     category: 'Icons',
     description: 'Full Smith branding logo with text',
-    component: CraftAgentsLogo,
+    component: SmithLogo,
     props: [
       {
         name: 'className',
@@ -26,11 +26,11 @@ export const iconComponents: ComponentEntry[] = [
     ],
   },
   {
-    id: 'craft-agents-symbol',
-    name: 'CraftAgentsSymbol',
+    id: 'smith-agents-symbol',
+    name: 'SmithSymbol',
     category: 'Icons',
     description: 'Smith "E" pixel art symbol icon (brand color: #9570BE)',
-    component: CraftAgentsSymbol,
+    component: SmithSymbol,
     props: [
       {
         name: 'className',

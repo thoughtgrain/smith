@@ -2,12 +2,12 @@ import { resolve } from 'path'
 import { join } from 'path'
 import { homedir } from 'os'
 import { execSync } from 'child_process'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWorkspaceByNameOrId, getGitBashPath, setGitBashPath, clearGitBashPath } from '@craft-agent/shared/config'
-import { classifyExternalUrl, formatBlockedUrlError } from '@craft-agent/shared/utils/url-safety'
-import { isUsableGitBashPath, validateGitBashPath } from '@craft-agent/server-core/services'
-import { validateFilePath, getWorkspaceAllowedDirs } from '@craft-agent/server-core/handlers'
-import type { RpcServer } from '@craft-agent/server-core/transport'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { getWorkspaceByNameOrId, getGitBashPath, setGitBashPath, clearGitBashPath } from '@smith/shared/config'
+import { classifyExternalUrl, formatBlockedUrlError } from '@smith/shared/utils/url-safety'
+import { isUsableGitBashPath, validateGitBashPath } from '@smith/server-core/services'
+import { validateFilePath, getWorkspaceAllowedDirs } from '@smith/server-core/handlers'
+import type { RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 import { runGit } from '../../services/git'
 import {
@@ -15,7 +15,7 @@ import {
   requestClientOpenPath,
   requestClientShowInFolder,
   requestClientOpenFileDialog,
-} from '@craft-agent/server-core/transport'
+} from '@smith/server-core/transport'
 
 export const CORE_HANDLED_CHANNELS = [
   RPC_CHANNELS.theme.GET_SYSTEM_PREFERENCE,
@@ -68,7 +68,7 @@ function collectDeepLinkParams(parsed: URL, pathId?: string): Record<string, str
   return Object.keys(params).length > 0 ? params : undefined
 }
 
-function parseInternalCraftAgentsDeepLink(parsed: URL): ParsedInternalDeepLink | null {
+function parseInternalSmithDeepLink(parsed: URL): ParsedInternalDeepLink | null {
   if (parsed.protocol !== 'smith:') return null
 
   const host = parsed.hostname
@@ -172,13 +172,13 @@ export function registerSystemCoreHandlers(server: RpcServer, deps: HandlerDeps)
   // Release notes
   server.handle(RPC_CHANNELS.releaseNotes.GET, async () => {
     // Smith: Smith's own notes first, then upstream's (release-notes/smith.ts)
-    const { getWhatsNewPage } = require('@craft-agent/shared/release-notes/smith') as typeof import('@craft-agent/shared/release-notes/smith')
+    const { getWhatsNewPage } = require('@smith/shared/release-notes/smith') as typeof import('@smith/shared/release-notes/smith')
     return getWhatsNewPage()
   })
 
   server.handle(RPC_CHANNELS.releaseNotes.GET_LATEST_VERSION, async () => {
     // Smith: changes when either Smith or upstream has a new note, for the sidebar's unseen dot
-    const { getWhatsNewKey } = require('@craft-agent/shared/release-notes/smith') as typeof import('@craft-agent/shared/release-notes/smith')
+    const { getWhatsNewKey } = require('@smith/shared/release-notes/smith') as typeof import('@smith/shared/release-notes/smith')
     return getWhatsNewKey()
   })
 
@@ -283,7 +283,7 @@ export function registerSystemCoreHandlers(server: RpcServer, deps: HandlerDeps)
       const parsed = new URL(url)
 
       if (classification.kind === 'internal-deeplink') {
-        const deepLink = parseInternalCraftAgentsDeepLink(parsed)
+        const deepLink = parseInternalSmithDeepLink(parsed)
 
         if (deepLink?.handledNoop) {
           deps.platform.logger.info('[OPEN_URL] Ignoring auth-callback deep link in OPEN_URL handler')

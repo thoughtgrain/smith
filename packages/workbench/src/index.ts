@@ -1,7 +1,7 @@
 /**
  * Workbench's code bridge (docs/workbench/plan.md): the design IR, the React/JSX adapter, the
  * styling adapters (plain CSS and Tailwind), layer anchors, project scanning and canvas documents. Runs on the server side.
- * The renderer imports `@craft-agent/workbench/canvas`, which is pure.
+ * The renderer imports `@smith/workbench/canvas`, which is pure.
  */
 
 export * from './ir/types'

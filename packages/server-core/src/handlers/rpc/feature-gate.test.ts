@@ -24,7 +24,7 @@ describe('featureServer', () => {
       m.setSmithModules({ feed: true });
       const on = await call();
       console.log(JSON.stringify({ off, on }));
-    `], { env: { ...process.env, CRAFT_CONFIG_DIR: dir, SMITH_MODULES: '' }, stdout: 'pipe', stderr: 'pipe' })
+    `], { env: { ...process.env, SMITH_CONFIG_DIR: dir, SMITH_MODULES: '' }, stdout: 'pipe', stderr: 'pipe' })
     if (result.exitCode !== 0) throw new Error(result.stderr.toString())
     const lines = result.stdout.toString().trim().split('\n')
     expect(JSON.parse(lines[lines.length - 1]!)).toEqual({

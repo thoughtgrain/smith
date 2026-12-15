@@ -1,5 +1,5 @@
 import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
-import { getMcpBaseUrl, discoverOAuthMetadata, prepareMcpOAuth, exchangeMcpOAuth, canonicalResourceIdentifier, CraftOAuth } from '../oauth';
+import { getMcpBaseUrl, discoverOAuthMetadata, prepareMcpOAuth, exchangeMcpOAuth, canonicalResourceIdentifier, SmithOAuth } from '../oauth';
 
 // ============================================================
 // Unit tests for internal helpers exported only for testing
@@ -1535,7 +1535,7 @@ describe('invalid_target fallback on the token step', () => {
       return Promise.resolve(new Response('Not Found', { status: 404 }));
     });
 
-    const oauth = new CraftOAuth({ mcpUrl: 'https://legacy.example.com/mcp' } as any, { onStatus: () => {} } as any);
+    const oauth = new SmithOAuth({ mcpUrl: 'https://legacy.example.com/mcp' } as any, { onStatus: () => {} } as any);
     const tokens = await oauth.refreshAccessToken('refresh-1', 'smith-agent');
 
     expect(tokens.accessToken).toBe('refreshed-token');

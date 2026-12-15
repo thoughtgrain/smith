@@ -41,7 +41,7 @@ function generateState(): string {
   return randomBytes(16).toString('hex');
 }
 
-export class CraftOAuth {
+export class SmithOAuth {
   private config: OAuthConfig;
   private server: Server | null = null;
   private callbacks: OAuthCallbacks;
@@ -467,7 +467,7 @@ export class CraftOAuth {
 
 /**
  * Register an MCP OAuth client dynamically.
- * Extracted from CraftOAuth.registerClient for reuse in prepareMcpOAuth.
+ * Extracted from SmithOAuth.registerClient for reuse in prepareMcpOAuth.
  */
 class McpClientRegistrationError extends Error {
   status?: number;

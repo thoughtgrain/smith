@@ -19,18 +19,18 @@
  *
  * The published copy is the page's index.html with a bridge shim injected as its
  * first script. On claude.ai there is no Smith host to answer the
- * `craft-pages/v1` bridge, so the shim plays that role: it answers `ready` with
+ * `smith-pages/v1` bridge, so the shim plays that role: it answers `ready` with
  * the page's `init` (the current data snapshot, no grants), declines source
  * actions like Smith's public share does, and opens links in a new tab.
  *
- * Node-only (SDK + fs): import from '@craft-agent/shared/pages/claude-artifact',
+ * Node-only (SDK + fs): import from '@smith/shared/pages/claude-artifact',
  * never from the pages barrel the renderer uses.
  */
 import { query as sdkQuery, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import type { PageClaudeArtifactInfo, PageConfig, PageKind } from '@craft-agent/core';
+import type { PageClaudeArtifactInfo, PageConfig, PageKind } from '@smith/core';
 import { CLAUDE_AUTH_ENV_KEYS, getDefaultOptions } from '../agent/options.ts';
 import { isAdaptiveThinkingAlwaysOnModel } from '../config/models.ts';
 import {
@@ -83,9 +83,9 @@ export function buildClaudeArtifactHtml(
   page: { slug: string; kind: PageKind },
   snapshot: unknown,
 ): string {
-  const shim = `<script data-craft-artifact-bridge>
+  const shim = `<script data-smith-artifact-bridge>
 (function () {
-  var P = 'craft-pages/v1';
+  var P = 'smith-pages/v1';
   var INIT = { page: ${scriptSafeJson({ slug: page.slug, kind: page.kind })}, nonce: 'claude-artifact', snapshot: ${scriptSafeJson(snapshot ?? null)}, grants: [] };
   function deliver(type, payload) {
     window.dispatchEvent(new MessageEvent('message', { data: { protocol: P, type: type, payload: payload } }));
@@ -388,7 +388,7 @@ export async function publishPageAsClaudeArtifact(options: PublishPageAsClaudeAr
     );
   }
 
-  const dir = mkdtempSync(join(tmpdir(), 'craft-claude-artifact-'));
+  const dir = mkdtempSync(join(tmpdir(), 'smith-claude-artifact-'));
   try {
     // The basename is the artifact's last-resort title.
     const filePath = join(dir, `${config.slug}.html`);

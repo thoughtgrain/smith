@@ -4,7 +4,7 @@
  * them through `notifySmithModulesChanged`.
  */
 import { useEffect, useState } from 'react'
-import type { SmithModules, SmithModulesState } from '@craft-agent/shared/config/smith-modules'
+import type { SmithModules, SmithModulesState } from '@smith/shared/config/smith-modules'
 
 type Modules = Required<SmithModules>
 

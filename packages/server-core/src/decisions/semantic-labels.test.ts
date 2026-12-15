@@ -2,14 +2,14 @@ import { describe, it, expect, beforeEach, afterEach } from 'bun:test'
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { LabelConfig } from '@craft-agent/shared/labels'
+import type { LabelConfig } from '@smith/shared/labels'
 import {
   DecisionRecorder,
   SystemOneClient,
   normalizeDecisionLayerSettings,
   resolveDecisionEndpoint,
   type DecisionClientResolution,
-} from '@craft-agent/shared/decisions'
+} from '@smith/shared/decisions'
 import { evaluateSemanticLabelsForMessage, hasSemanticAutoLabelRules } from './semantic-labels'
 
 const LABELS: LabelConfig[] = [

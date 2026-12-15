@@ -9,11 +9,11 @@ import {
   loadSession,
   writeSessionJsonl,
   type StoredSession,
-} from '@craft-agent/shared/sessions'
-import { getProjectPath, saveProjectConfig } from '@craft-agent/shared/projects'
-import { RPC_CHANNELS, type ProjectMoveEntry, type SessionEvent } from '@craft-agent/shared/protocol'
-import { storedToMessage, type StoredMessage } from '@craft-agent/core/types'
-import type { HandlerFn, RpcServer } from '@craft-agent/server-core/transport'
+} from '@smith/shared/sessions'
+import { getProjectPath, saveProjectConfig } from '@smith/shared/projects'
+import { RPC_CHANNELS, type ProjectMoveEntry, type SessionEvent } from '@smith/shared/protocol'
+import { storedToMessage, type StoredMessage } from '@smith/core/types'
+import type { HandlerFn, RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handlers/handler-deps'
 import { registerSessionsHandlers } from '../handlers/rpc/sessions'
 import { SessionManager, createManagedSession } from './SessionManager.ts'

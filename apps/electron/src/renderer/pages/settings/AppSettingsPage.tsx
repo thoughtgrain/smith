@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { routes } from '@/lib/navigate'
-import { Spinner } from '@craft-agent/ui'
+import { Spinner } from '@smith/ui'
 import type { DetailsPageMeta } from '@/lib/navigation-registry'
 import type { NetworkProxySettings } from '../../../shared/types'
 
@@ -31,8 +31,8 @@ import {
   SettingsInput,
 } from '@/components/settings'
 import { useUpdateChecker } from '@/hooks/useUpdateChecker'
-import { CraftySettingsSection } from './CraftySettingsSection'
-import { APP_UPDATES_ENABLED } from '@craft-agent/shared/branding'
+import { QuickAskSettingsSection } from './QuickAskSettingsSection'
+import { APP_UPDATES_ENABLED } from '@smith/shared/branding'
 
 export const meta: DetailsPageMeta = {
   navigator: 'settings',
@@ -230,7 +230,7 @@ export default function AppSettingsPage() {
       </SettingsCard>
 
       {/* Quick Ask (spike): macOS desktop only, renders nothing elsewhere */}
-      <CraftySettingsSection />
+      <QuickAskSettingsSection />
 
       {/* Network */}
       <SettingsSection title={t("settings.network.title")}>

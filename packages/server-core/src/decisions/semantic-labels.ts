@@ -8,9 +8,9 @@
  * recorded with feature `semantic_labels`; every failure yields no matches.
  */
 
-import type { DecisionResult } from '@craft-agent/shared/decisions'
-import { LabelEntrySet, foldsValueCase, type LabelConfig } from '@craft-agent/shared/labels'
-import { collectSemanticAutoLabelRules, evaluateSemanticAutoLabels, semanticRuleEntry, type AutoLabelMatch } from '@craft-agent/shared/labels/auto'
+import type { DecisionResult } from '@smith/shared/decisions'
+import { LabelEntrySet, foldsValueCase, type LabelConfig } from '@smith/shared/labels'
+import { collectSemanticAutoLabelRules, evaluateSemanticAutoLabels, semanticRuleEntry, type AutoLabelMatch } from '@smith/shared/labels/auto'
 import { openDecisionPoint, recordDecisionOutcome, type DecisionPointDeps } from './decision-point'
 
 export interface SemanticLabelsDeps extends DecisionPointDeps {

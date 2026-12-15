@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AppWindow, ArrowUpRight, Copy, Eye, FolderOpen, Globe } from 'lucide-react'
-import { classifyFile } from '@craft-agent/ui'
+import { classifyFile } from '@smith/ui'
 import {
   DropdownMenu,
   DropdownMenuTrigger,

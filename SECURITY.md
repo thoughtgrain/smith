@@ -26,7 +26,7 @@ Include the following information:
 
 This policy applies to:
 - The Smith desktop application
-- The `@craft-agent/*` npm packages
+- The `@smith/*` npm packages
 - Official Smith repositories
 
 ### Out of Scope

@@ -35,9 +35,9 @@ describe('buildOAuthDeeplinkUrl', () => {
   it('uses custom deeplink scheme for multi-instance', () => {
     const ctx: OAuthSessionContext = {
       sessionId: 'test-session',
-      deeplinkScheme: 'craftagents1',
+      deeplinkScheme: 'smith1',
     };
-    expect(buildOAuthDeeplinkUrl(ctx)).toBe('craftagents1://allSessions/session/test-session');
+    expect(buildOAuthDeeplinkUrl(ctx)).toBe('smith1://allSessions/session/test-session');
   });
 
   // Edge cases for session IDs with special characters
@@ -85,8 +85,8 @@ describe('buildOAuthDeeplinkUrl', () => {
   it('constructs correct URL format for instance 2', () => {
     const ctx: OAuthSessionContext = {
       sessionId: '260111-bold-moon',
-      deeplinkScheme: 'craftagents2',
+      deeplinkScheme: 'smith2',
     };
-    expect(buildOAuthDeeplinkUrl(ctx)).toBe('craftagents2://allSessions/session/260111-bold-moon');
+    expect(buildOAuthDeeplinkUrl(ctx)).toBe('smith2://allSessions/session/260111-bold-moon');
   });
 });

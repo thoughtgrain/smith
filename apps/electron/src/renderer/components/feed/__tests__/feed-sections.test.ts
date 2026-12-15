@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test'
-import type { FeedRow } from '@craft-agent/shared/feed/types'
+import type { FeedRow } from '@smith/shared/feed/types'
 import { groupByDay, patternWords, stepRow, visibleOrder } from '../feed-sections'
 import { keepVanished } from '../useFeed'
 

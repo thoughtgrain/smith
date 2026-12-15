@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { autoLayoutFor, FRAME_TAGS, getNode, TEXT_TAGS, type AutoLayout, type DrawNode, type FrameNode, type GridCell, type GridTrack, type Sizing, type TextNode } from '@craft-agent/draw'
+import { autoLayoutFor, FRAME_TAGS, getNode, TEXT_TAGS, type AutoLayout, type DrawNode, type FrameNode, type GridCell, type GridTrack, type Sizing, type TextNode } from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'

@@ -29,7 +29,7 @@ export type GoogleService = 'gmail' | 'calendar' | 'drive' | 'docs' | 'sheets' |
 export type SlackService = 'messaging' | 'channels' | 'users' | 'files' | 'full';
 
 /**
- * Microsoft services with predefined scopes (MICROSOFT_SERVICE_SCOPES in @craft-agent/shared).
+ * Microsoft services with predefined scopes (MICROSOFT_SERVICE_SCOPES in @smith/shared).
  * Note: 'microsoft-calendar' is used to distinguish from Google calendar
  */
 export const MICROSOFT_SERVICES = ['outlook', 'microsoft-calendar', 'onedrive', 'teams', 'sharepoint'] as const;

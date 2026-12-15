@@ -12,7 +12,7 @@
 import * as React from 'react'
 import type {
   ArticleResult, DeviceRating, FeedChangedEvent, FeedList, FeedOverview, FeedRow, FeedTopicDetail,
-} from '@craft-agent/shared/feed/types'
+} from '@smith/shared/feed/types'
 import type { FeedSection } from '../../../shared/types'
 
 /** While Feed is open it refreshes this often; the server skips a refresh that's sooner */

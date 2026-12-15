@@ -50,7 +50,7 @@ describe('lockHolderMatchesLock (#978)', () => {
   })
 
   describe('legacy locks without execName', () => {
-    it('falls back to the craft-substring heuristic on the command line', () => {
+    it('falls back to the smith-substring heuristic on the command line', () => {
       expect(lockHolderMatchesLock(lockWith(undefined), null, '/Applications/Smith.app/Contents/MacOS/Smith')).toBe(true)
       expect(lockHolderMatchesLock(lockWith(undefined), null, '/usr/libexec/swcd')).toBe(false)
     })

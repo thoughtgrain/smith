@@ -17,7 +17,7 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { classifyFile, type FileLinkClick, type FilePreviewType } from '@craft-agent/ui'
+import { classifyFile, type FileLinkClick, type FilePreviewType } from '@smith/ui'
 import { getLanguageFromPath } from '@/lib/file-utils'
 import { routeFileOpen, type FileLinkMenuState } from '@/components/app-shell/file-link-menu'
 

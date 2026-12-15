@@ -1,12 +1,12 @@
 import * as React from 'react'
 import { useTranslation } from "react-i18next"
 import { toast } from 'sonner'
-import { checkAttachmentSizes, DEFAULT_MAX_MESSAGE_BYTES, formatAttachmentBytes, type AttachmentSizeInput, type AttachmentSizeProblem } from '@craft-agent/shared/protocol'
+import { checkAttachmentSizes, DEFAULT_MAX_MESSAGE_BYTES, formatAttachmentBytes, type AttachmentSizeInput, type AttachmentSizeProblem } from '@smith/shared/protocol'
 import {
   Paperclip,
   ChevronUp,
 } from 'lucide-react'
-import { Icon_Home, consoleSnippetCommand } from '@craft-agent/ui'
+import { Icon_Home, consoleSnippetCommand } from '@smith/ui'
 
 import { IconButton } from '@/components/ui/button'
 import {
@@ -24,7 +24,7 @@ import {
   InlineLabelMenu,
   useInlineLabelMenu,
 } from '@/components/ui/label-menu'
-import type { LabelConfig } from '@craft-agent/shared/labels'
+import type { LabelConfig } from '@smith/shared/labels'
 import { parseMentions } from '@/lib/mentions'
 import { RichTextInput, type RichTextInputHandle } from '@/components/ui/rich-text-input'
 import { useInputAvailableHeight } from '@/hooks/useInputAvailableHeight'
@@ -46,9 +46,9 @@ import { EditPopover, getEditConfig } from '@/components/ui/EditPopover'
 import { CompactWorkingDirectorySelector } from '@/components/ui/CompactWorkingDirectorySelector'
 import { FreeFormInputContextBadge } from './FreeFormInputContextBadge'
 import type { FileAttachment, LoadedSource, LoadedSkill } from '../../../../shared/types'
-import { isPermissionMode, planExecutionMode, type PermissionMode } from '@craft-agent/shared/agent/modes'
+import { isPermissionMode, planExecutionMode, type PermissionMode } from '@smith/shared/agent/modes'
 import { useAvailablePermissionModes } from '@/hooks/useAvailablePermissionModes'
-import type { ThinkingLevel } from '@craft-agent/shared/agent/thinking-levels'
+import type { ThinkingLevel } from '@smith/shared/agent/thinking-levels'
 import { useEscapeInterrupt } from '@/context/EscapeInterruptContext'
 import { hasOpenOverlay } from '@/lib/overlay-detection'
 import { ToolbarStatusSlot } from './ToolbarStatusSlot'
@@ -66,7 +66,7 @@ import { useModelPickerState } from './useModelPickerState'
 import { useModelVisionToggle } from './useModelVisionToggle'
 import { ComposerSourcesChip } from './ComposerSourcesChip'
 import { ComposerCodingChip } from './ComposerCodingChip'
-import { CraftyComposerChip } from '@/components/crafty/CraftyComposerChip'
+import { QuickAskComposerChip } from '@/components/quick-ask/QuickAskComposerChip'
 import { useDirectoryPicker } from '@/hooks/useDirectoryPicker'
 import { ServerDirectoryBrowser } from '@/components/ServerDirectoryBrowser'
 import { ComposerModelMenu } from './ComposerModelMenu'
@@ -582,8 +582,8 @@ export function FreeFormInput({
       }, 0)
     }
 
-    window.addEventListener('craft:insert-text', handleInsertText as EventListener)
-    return () => window.removeEventListener('craft:insert-text', handleInsertText as EventListener)
+    window.addEventListener('smith:insert-text', handleInsertText as EventListener)
+    return () => window.removeEventListener('smith:insert-text', handleInsertText as EventListener)
   }, [sessionId, isFocusedPanel, syncToParent, richInputRef])
 
   const clearInputDraft = React.useCallback(() => {
@@ -634,8 +634,8 @@ export function FreeFormInput({
       onSubmit(text, undefined)
     }
 
-    window.addEventListener('craft:approve-plan', handleApprovePlan as EventListener)
-    return () => window.removeEventListener('craft:approve-plan', handleApprovePlan as EventListener)
+    window.addEventListener('smith:approve-plan', handleApprovePlan as EventListener)
+    return () => window.removeEventListener('smith:approve-plan', handleApprovePlan as EventListener)
   }, [sessionId, permissionMode, previousPermissionMode, onPermissionModeChange, onSubmit, consumeInputDraftSnapshot])
 
   // Live completion and reload recovery share one persisted-state dispatcher.
@@ -668,10 +668,10 @@ export function FreeFormInput({
       if ((event as CustomEvent<{ sessionId?: string }>).detail?.sessionId === sessionId) request()
     }
     requestPendingPlanRef.current = request
-    window.addEventListener('craft:compaction-complete', handleCompactionComplete)
+    window.addEventListener('smith:compaction-complete', handleCompactionComplete)
     request()
     return () => {
-      window.removeEventListener('craft:compaction-complete', handleCompactionComplete)
+      window.removeEventListener('smith:compaction-complete', handleCompactionComplete)
       if (requestPendingPlanRef.current === request) requestPendingPlanRef.current = null
       dispatcher.dispose()
     }
@@ -707,8 +707,8 @@ export function FreeFormInput({
         preparing = false
       }
     }
-    window.addEventListener('craft:approve-plan-with-compact', handleApprovePlanWithCompact as unknown as EventListener)
-    return () => window.removeEventListener('craft:approve-plan-with-compact', handleApprovePlanWithCompact as unknown as EventListener)
+    window.addEventListener('smith:approve-plan-with-compact', handleApprovePlanWithCompact as unknown as EventListener)
+    return () => window.removeEventListener('smith:approve-plan-with-compact', handleApprovePlanWithCompact as unknown as EventListener)
   }, [sessionId, isFocusedPanel, permissionMode, previousPermissionMode, onPermissionModeChange, onSubmit, consumeInputDraftSnapshot])
 
   // Listen for craft:focus-input events (restore focus after popover/dropdown closes)
@@ -733,8 +733,8 @@ export function FreeFormInput({
       }
     }
 
-    window.addEventListener('craft:focus-input', handleFocusInput)
-    return () => window.removeEventListener('craft:focus-input', handleFocusInput)
+    window.addEventListener('smith:focus-input', handleFocusInput)
+    return () => window.removeEventListener('smith:focus-input', handleFocusInput)
   }, [sessionId, isFocusedPanel, richInputRef])
 
   // Recover queued focus requests after session switch/mount races.
@@ -806,8 +806,8 @@ export function FreeFormInput({
       richInputRef.current?.focus()
     }
 
-    window.addEventListener('craft:paste-files', handlePasteFiles as unknown as EventListener)
-    return () => window.removeEventListener('craft:paste-files', handlePasteFiles as unknown as EventListener)
+    window.addEventListener('smith:paste-files', handlePasteFiles as unknown as EventListener)
+    return () => window.removeEventListener('smith:paste-files', handlePasteFiles as unknown as EventListener)
   }, [disabled, sessionId, isFocusedPanel, richInputRef, refuseOversizedAttachment])
 
   // Build active commands list for slash command menu
@@ -1225,8 +1225,8 @@ export function FreeFormInput({
       submitMessage()
     }
 
-    window.addEventListener('craft:submit-input', handleSubmitInput as EventListener)
-    return () => window.removeEventListener('craft:submit-input', handleSubmitInput as EventListener)
+    window.addEventListener('smith:submit-input', handleSubmitInput as EventListener)
+    return () => window.removeEventListener('smith:submit-input', handleSubmitInput as EventListener)
   }, [sessionId, isFocusedPanel, submitMessage])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -1753,7 +1753,7 @@ export function FreeFormInput({
           )}
 
           {/* Quick Ask chip — only in the session Quick Ask sends to (macOS) */}
-          <CraftyComposerChip sessionId={sessionId} workspaceId={workspaceId} />
+          <QuickAskComposerChip sessionId={sessionId} workspaceId={workspaceId} />
           </div>
 
           {/* Spacer — doubles as a tap / hover target while the input is

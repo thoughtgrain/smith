@@ -7,7 +7,7 @@ import { getProxyEnvVars } from "../config/proxy-env.ts";
 import { getGitBashPath } from "../config/storage.ts";
 import { assertClaudeModuleEnabled } from '../config/smith-modules.ts';
 
-declare const CRAFT_AGENT_CLI_VERSION: string | undefined;
+declare const SMITH_AGENT_CLI_VERSION: string | undefined;
 
 let customPathToClaudeCodeExecutable: string | null = null;
 let claudeConfigChecked = false;
@@ -227,7 +227,7 @@ export function buildClaudeSubprocessEnv(
         ...getProxyEnvVars(),
         ...envOverrides,
         // Propagate debug mode from argv flag OR existing env var
-        CRAFT_DEBUG: (process.argv.includes('--debug') || process.env.CRAFT_DEBUG === '1') ? '1' : '0',
+        SMITH_DEBUG: (process.argv.includes('--debug') || process.env.SMITH_DEBUG === '1') ? '1' : '0',
     };
     if (connectionEnv) {
         for (const key of CLAUDE_AUTH_ENV_KEYS) delete env[key];
@@ -324,8 +324,8 @@ export function getDefaultOptions(envOverrides?: Record<string, string>, connect
 
     // Standalone CLI distribution (`scripts/install.sh`) lays the per-version
     // SDK out at ~/.local/share/craft/versions/<version>/claude-agent-sdk/<binary>
-    if (typeof CRAFT_AGENT_CLI_VERSION !== 'undefined' && CRAFT_AGENT_CLI_VERSION != null) {
-        const baseDir = join(homedir(), '.local', 'share', 'craft', 'versions', CRAFT_AGENT_CLI_VERSION);
+    if (typeof SMITH_AGENT_CLI_VERSION !== 'undefined' && SMITH_AGENT_CLI_VERSION != null) {
+        const baseDir = join(homedir(), '.local', 'share', 'craft', 'versions', SMITH_AGENT_CLI_VERSION);
         return {
             pathToClaudeCodeExecutable: join(baseDir, 'claude-agent-sdk', nativeBinaryName()),
             env,

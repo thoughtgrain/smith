@@ -3,8 +3,8 @@
  * and the navigator's empty states. Labels are i18n keys (resolved where they render, never here).
  */
 
-import type { GlyphName } from '@craft-agent/ui'
-import type { WritingEntry } from '@craft-agent/shared/writing/types'
+import type { GlyphName } from '@smith/ui'
+import type { WritingEntry } from '@smith/shared/writing/types'
 import { WRITING_SECTIONS, type WritingSection } from '../../../shared/types'
 
 export interface WritingSectionInfo {

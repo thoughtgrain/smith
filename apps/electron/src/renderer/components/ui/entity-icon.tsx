@@ -16,9 +16,9 @@
 import * as React from 'react'
 import { CrossfadeAvatar } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
-import { Glyph, isGlyphName } from '@craft-agent/ui'
-import type { ResolvedEntityIcon, IconSize } from '@craft-agent/shared/icons'
-import { ICON_SIZE_CLASSES, ICON_EMOJI_SIZES } from '@craft-agent/shared/icons'
+import { Glyph, isGlyphName } from '@smith/ui'
+import type { ResolvedEntityIcon, IconSize } from '@smith/shared/icons'
+import { ICON_SIZE_CLASSES, ICON_EMOJI_SIZES } from '@smith/shared/icons'
 
 /**
  * Any React component that accepts className prop.

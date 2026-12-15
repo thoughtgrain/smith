@@ -19,7 +19,7 @@ import {
   ToggleRight,
   UserCircle,
 } from 'lucide-react'
-import { glyphIcon } from '@craft-agent/ui'
+import { glyphIcon } from '@smith/ui'
 import type { SettingsSubpage } from '../../../shared/types'
 
 type IconProps = { className?: string }

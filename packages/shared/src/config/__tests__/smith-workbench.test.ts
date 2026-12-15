@@ -23,7 +23,7 @@ function run(script: string, workbench?: object): any {
   const result = Bun.spawnSync([process.execPath, '--eval', `
     const wb = await import(${src('config/smith-workbench.ts')});
     ${script}
-  `], { env: { ...process.env, CRAFT_CONFIG_DIR: dir }, stdout: 'pipe', stderr: 'pipe' });
+  `], { env: { ...process.env, SMITH_CONFIG_DIR: dir }, stdout: 'pipe', stderr: 'pipe' });
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());
   const lines = result.stdout.toString().trim().split('\n');
   return JSON.parse(lines[lines.length - 1]!);

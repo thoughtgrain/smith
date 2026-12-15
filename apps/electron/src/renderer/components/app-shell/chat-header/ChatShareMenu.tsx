@@ -5,7 +5,7 @@
 
 import { useTranslation } from 'react-i18next'
 import { Copy, Globe, Info, Link2Off, RefreshCw } from 'lucide-react'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import {
   DropdownMenu,
   DropdownMenuTrigger,

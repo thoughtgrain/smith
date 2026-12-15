@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import type { WritingEntry } from '@craft-agent/shared/writing/types'
+import type { WritingEntry } from '@smith/shared/writing/types'
 import { draftsForDay, entriesForSection, folderName, writingSectionInfo } from '../sections'
 
 const now = new Date(2026, 10, 25, 15, 0)

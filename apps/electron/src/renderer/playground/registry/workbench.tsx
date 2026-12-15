@@ -11,7 +11,7 @@ import type { ComponentEntry } from './types'
 import { ActionRegistryProvider } from '@/actions/registry'
 import { WorkbenchPage } from '@/components/workbench/WorkbenchPage'
 import type { WorkbenchNavigationState } from '../../../shared/types'
-import type { AskScope, WorkbenchOp, WorkbenchTurn, WorkbenchWriteResult } from '@craft-agent/workbench/canvas'
+import type { AskScope, WorkbenchOp, WorkbenchTurn, WorkbenchWriteResult } from '@smith/workbench/canvas'
 import { DOCUMENTS, PROJECT } from './workbench-fixture.generated'
 
 /** A turn the agent finished: two files changed, one check with a problem it introduced */

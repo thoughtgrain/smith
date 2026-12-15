@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { NOD_PREFIX, NodBridge, bridgeHandler, formatSession, startNodBridge, type CraftRpc } from './nod-bridge.ts'
+import { NOD_PREFIX, NodBridge, bridgeHandler, formatSession, startNodBridge, type SmithRpc } from './nod-bridge.ts'
 
 /** A stand-in for Smith's server: two sessions, one of them Nod's, and replies on demand. */
 function fakeCraft(opts: { reply?: string; finish?: 'complete' | 'error' | 'never' } = {}) {
@@ -16,7 +16,7 @@ function fakeCraft(opts: { reply?: string; finish?: 'complete' | 'error' | 'neve
   const listeners = new Set<(...a: unknown[]) => void>()
   const calls: Array<[string, unknown[]]> = []
   let next = 0
-  const rpc: CraftRpc = {
+  const rpc: SmithRpc = {
     on: (_ch, cb) => { listeners.add(cb); return () => listeners.delete(cb) },
     invoke: async (channel, ...args) => {
       calls.push([channel, args])

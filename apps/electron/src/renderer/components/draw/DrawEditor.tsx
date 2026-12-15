@@ -14,11 +14,11 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph, type GlyphName } from '@craft-agent/ui'
+import { Glyph, type GlyphName } from '@smith/ui'
 import {
   applyOps, autoLayoutFor, copyLayers, deleteLayers, duplicate, frameAround, getNode, getPage, group, make, pasteClip, reorder, topmostOf, ungroup,
   type Clip, type Drawing, type Order,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'

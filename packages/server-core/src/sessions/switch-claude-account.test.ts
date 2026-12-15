@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import * as storage from '@craft-agent/shared/config/storage'
-import type { LlmConnection, Workspace } from '@craft-agent/shared/config'
-import { loadSession } from '@craft-agent/shared/sessions'
+import * as storage from '@smith/shared/config/storage'
+import type { LlmConnection, Workspace } from '@smith/shared/config'
+import { loadSession } from '@smith/shared/sessions'
 import { createManagedSession, SessionManager } from './SessionManager'
 
 type ManagedSession = ReturnType<typeof createManagedSession>

@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { ProjectRegistry } from '@craft-agent/workbench'
-import { TurnStore, type WorkbenchAskResult, type WorkbenchTurn } from '@craft-agent/workbench/agent'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { ProjectRegistry } from '@smith/workbench'
+import { TurnStore, type WorkbenchAskResult, type WorkbenchTurn } from '@smith/workbench/agent'
 import { registerWorkbenchHandlers, type WorkbenchProject, type WorkbenchWriteResult } from './workbench'
 
 const TAILWIND = path.resolve(import.meta.dir, '../../../../../node_modules/tailwindcss')

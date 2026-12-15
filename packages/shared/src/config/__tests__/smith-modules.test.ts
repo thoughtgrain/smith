@@ -20,7 +20,7 @@ function run(script: string, env: Record<string, string> = {}): { out: unknown; 
     storage.ensureConfigDir();
     ${script}
   `], {
-    env: { ...process.env, CRAFT_CONFIG_DIR: dir, SMITH_MODULES: '', ...env },
+    env: { ...process.env, SMITH_CONFIG_DIR: dir, SMITH_MODULES: '', ...env },
     stdout: 'pipe',
     stderr: 'pipe',
   });

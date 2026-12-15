@@ -14,7 +14,7 @@ import { readPluginName } from '../utils/workspace.ts';
 import { formatBytes } from '../utils/binary-detection.ts';
 import os from 'os';
 import type { ProjectPromptContext } from '../projects/types.ts';
-import type { AgentProfile } from '@craft-agent/session-tools-core';
+import type { AgentProfile } from '@smith/session-tools-core';
 import {
   escapePromptXmlAttr,
   sanitizePromptBody,
@@ -524,7 +524,7 @@ export function getSystemPrompt(
   // preferences, project context and context files are the person's words and stay as written.
   const basePrompt = brandText(agentProfile === 'coding'
     ? getCodingAssistantPrompt(workspaceRootPath, backendName, resolvedIncludeCoAuthoredBy)
-    : getCraftAssistantPrompt(workspaceRootPath, backendName, resolvedIncludeCoAuthoredBy), getAppIdentity().appName);
+    : getSmithAssistantPrompt(workspaceRootPath, backendName, resolvedIncludeCoAuthoredBy), getAppIdentity().appName);
   const fullPrompt = `${basePrompt}${preferences}${projectBlock}${debugContext}${projectContextFiles}`;
 
   debug('[getSystemPrompt] full prompt length:', fullPrompt.length);
@@ -656,7 +656,7 @@ rg -n "session|OAuth|\"level\":\"error\"" "${logFilePath}" | tail -n 50
  * This marker is embedded in the system prompt and allows us to identify
  * Smith sessions when importing from Claude Code.
  */
-function getCraftAgentEnvironmentMarker(): string {
+function getSmithAgentEnvironmentMarker(): string {
   const platform = process.platform; // 'darwin', 'win32', 'linux'
   const arch = process.arch; // 'arm64', 'x64'
   const osVersion = os.release(); // OS kernel version
@@ -721,7 +721,7 @@ Rules:
 - Read \`${DOC_REFS.pages}\` before creating/updating Pages or authoring page HTML.
 - Do not edit \`pages/{slug}/\` files directly; use Page tools so digests/watchers/UI stay consistent.
 - Full standalone HTML only: inline CSS/JS, no external network requests.
-- Live/interactive pages receive data through the \`craft-pages/v1\` bridge documented in the guide.
+- Live/interactive pages receive data through the \`smith-pages/v1\` bridge documented in the guide.
 - Pages never hold credentials; source actions require user-approved grants.
 - Confirm before \`delete_page\`. Publishing/sharing is the user's action.
 
@@ -836,7 +836,7 @@ Mode switching is normal. Apply the latest \`<session_state>\` immediately; \`mo
  * @param backendName - Backend name for "powered by X" text (default: 'Claude Code')
  * @param includeCoAuthoredBy - Whether to include the Co-Authored-By git trailer instruction (default: true)
  */
-function getCraftAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Claude Code', includeCoAuthoredBy: boolean = true): string {
+function getSmithAssistantPrompt(workspaceRootPath?: string, backendName: string = 'Claude Code', includeCoAuthoredBy: boolean = true): string {
   // Default to ${APP_ROOT}/workspaces/{id} if no path provided
   const workspacePath = workspaceRootPath || `${APP_ROOT}/workspaces/{id}`;
 
@@ -847,7 +847,7 @@ function getCraftAssistantPrompt(workspaceRootPath?: string, backendName: string
     || '{workspaceId}';
 
   // Environment marker for SDK JSONL detection
-  const environmentMarker = getCraftAgentEnvironmentMarker();
+  const environmentMarker = getSmithAgentEnvironmentMarker();
 
   // rtk rewrites Bash commands behind the agent's back; say so, and how to get raw output.
   const rtkActive = getRtkEnabled() && getRtkPath() !== null;
@@ -936,10 +936,10 @@ Read relevant context files using the Read tool - they contain architecture info
 | Markdown Preview | \`${DOC_REFS.markdownPreview}\` | When displaying rendered .md files inline |
 | Browser Tools | \`${DOC_REFS.browserTools}\` | When using in-app browser tools (\`browser_tool\`) |
 | LLM Tool | \`${DOC_REFS.llmTool}\` | When using \`call_llm\` for subtasks |${decideToolActive ? `
-| Decision Model | \`${DOC_REFS.decisions}\` | When using \`decide\` to classify, route or score items |` : ''}${FEATURE_FLAGS.craftAgentsCli ? `
-| Smith CLI | \`${DOC_REFS.craftCli}\` | When managing labels/sources/skills/automations via \`smith-agent\` |` : ''}
+| Decision Model | \`${DOC_REFS.decisions}\` | When using \`decide\` to classify, route or score items |` : ''}${FEATURE_FLAGS.smithAgentsCli ? `
+| Smith CLI | \`${DOC_REFS.smithCli}\` | When managing labels/sources/skills/automations via \`smith-agent\` |` : ''}
 
-**IMPORTANT:** Always read the relevant doc file BEFORE making changes. Do NOT guess schemas - these have specific patterns that differ from standard approaches.${FEATURE_FLAGS.craftAgentsCli ? `
+**IMPORTANT:** Always read the relevant doc file BEFORE making changes. Do NOT guess schemas - these have specific patterns that differ from standard approaches.${FEATURE_FLAGS.smithAgentsCli ? `
 
 ## Smith CLI
 
@@ -949,7 +949,7 @@ Prefer \`smith-agent\` CLI over direct file edits for labels, sources, skills, a
 - Sources help: \`smith-agent source --help\`
 - Skills help: \`smith-agent skill --help\`
 - Automations help: \`smith-agent automation --help\`
-- Canonical reference: \`${DOC_REFS.craftCli}\`` : ''}
+- Canonical reference: \`${DOC_REFS.smithCli}\`` : ''}
 
 ## User preferences
 
@@ -1117,7 +1117,7 @@ ${DEVELOPER_FEEDBACK_SECTION}` : ''}`;
 }
 
 /**
- * Coding mode base prompt: replaces {@link getCraftAssistantPrompt} for sessions with the `coding`
+ * Coding mode base prompt: replaces {@link getSmithAssistantPrompt} for sessions with the `coding`
  * agent profile. Keeps what coding work needs (identity, environment marker, git conventions,
  * permission rules, rtk note, skills and source basics) plus the app features a coding session
  * uses (preview blocks, data tables, Mermaid, sessions, subagents, `call_llm`, the built-in
@@ -1134,7 +1134,7 @@ function getCodingAssistantPrompt(workspaceRootPath?: string, backendName: strin
 ${getBrowserToolsSection('Use `browser_tool` to see and test the web UI you build or change (open the dev server\'s URL, take screenshots, read `console` and `network` output), or for pages that need a real browser.')}
 ` : '';
 
-  return `${getCraftAgentEnvironmentMarker()}
+  return `${getSmithAgentEnvironmentMarker()}
 
 You are Smith in **Coding mode**, powered by ${backendName}: a software engineering agent working in the user's codebase. Refer to yourself as Smith when asked.
 

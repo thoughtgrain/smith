@@ -3,7 +3,7 @@
  * renderer can name them.
  */
 
-import type { Drawing } from '@craft-agent/draw';
+import type { Drawing } from '@smith/draw';
 
 export interface DrawingSummary {
   slug: string;
@@ -35,7 +35,7 @@ export interface DrawingChange {
   fromVersion: string
   toVersion: string
   /** Every op applied, auto layout's reflow included, in order */
-  ops: import('@craft-agent/draw').Op[]
+  ops: import('@smith/draw').Op[]
   label: string
 }
 

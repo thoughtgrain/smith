@@ -5,7 +5,7 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 
 // MultiSelectPanel pulls in modules bun can't load as they are: pdfjs's worker through
-// @craft-agent/ui (Vite's `?url` import) and the theme context through the label menus (Vite's
+// @smith/ui (Vite's `?url` import) and the theme context through the label menus (Vite's
 // `import.meta.glob`). Mock them, then import the panel.
 mock.module('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({ default: '' }))
 mock.module('pdfjs-dist', () => ({ GlobalWorkerOptions: { workerSrc: '' }, getDocument: () => ({}) }))

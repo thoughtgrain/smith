@@ -2,17 +2,17 @@
  * Shopping over RPC (`shopping:*`, docs/shopping/plan.md), behind the `shopping` feature module.
  *
  * Pickers and watches are pages, so this file mostly resolves the workspace and calls
- * @craft-agent/shared/shopping; page changes reach the view through `pages:changed` like any
+ * @smith/shared/shopping; page changes reach the view through `pages:changed` like any
  * other page write. Work that can outlast an RPC call (a price check, an outfit maker task, a
  * publish) runs in the background: the call returns at once and the end is pushed, as
  * `pages:changed` for a check and `shopping:job` for the rest.
  */
 
 import { randomUUID } from 'node:crypto'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWorkspaceByNameOrId } from '@craft-agent/shared/config'
-import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
-import type { QuinceTask, ShoppingJobEvent, WatchSchedule } from '@craft-agent/shared/shopping/types'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { getWorkspaceByNameOrId } from '@smith/shared/config'
+import { pushTyped, type RpcServer } from '@smith/server-core/transport'
+import type { QuinceTask, ShoppingJobEvent, WatchSchedule } from '@smith/shared/shopping/types'
 import type { HandlerDeps } from '../handler-deps'
 
 export const HANDLED_CHANNELS = [
@@ -32,7 +32,7 @@ const TASKS: readonly QuinceTask[] = ['install', 'test', 'sync', 'sync-write', '
 
 export function registerShoppingHandlers(server: RpcServer, deps: HandlerDeps): void {
   const log = deps.platform.logger
-  const lib = () => import('@craft-agent/shared/shopping')
+  const lib = () => import('@smith/shared/shopping')
   /** Checks and jobs running now, so a second click doesn't start the same work twice */
   const running = new Set<string>()
 
@@ -84,7 +84,7 @@ export function registerShoppingHandlers(server: RpcServer, deps: HandlerDeps): 
     running.add(key)
     void (async () => {
       try {
-        const { buildScriptEnv, executeScriptAction } = await import('@craft-agent/shared/automations')
+        const { buildScriptEnv, executeScriptAction } = await import('@smith/shared/automations')
         const env = buildScriptEnv('SchedulerTick', { workspaceId, timestamp: Date.now() }, { workspaceRootPath: root, page: slug })
         const result = await executeScriptAction(action, { workspaceRootPath: root, env })
         if (!result.success) log.warn(`[shopping] price check for ${slug} failed: ${result.stderr.slice(0, 500)}`)

@@ -1,5 +1,5 @@
 {
-  "name": "@craft-agent/server-core",
+  "name": "@smith/server-core",
   "version": "0.16.2",
   "license": "Apache-2.0",
   "description": "Reusable headless server infrastructure for Smith",
@@ -25,14 +25,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@craft-agent/core": "workspace:*",
-    "@craft-agent/shared": "workspace:*",
+    "@smith/core": "workspace:*",
+    "@smith/shared": "workspace:*",
     "heic-convert": "^2.1.0",
     "jose": "^6.0.0",
     "ws": "^8.19.0",
     "sharp": "0.34.5",
     "@earendil-works/pi-ai": "1.6.1",
-    "@craft-agent/workbench": "workspace:*"
+    "@smith/workbench": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.8.2",

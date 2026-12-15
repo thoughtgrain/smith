@@ -1,5 +1,5 @@
 /**
- * Component exports for @craft-agent/viewer
+ * Component exports for @smith/viewer
  */
 
 export { SessionUpload } from './SessionUpload'

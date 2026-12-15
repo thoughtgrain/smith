@@ -5,7 +5,7 @@
  * loaded once at startup (renderer main.tsx) and replaced whenever the Privacy page saves.
  * Until the server answers, every switch counts as off.
  */
-import type { SmithPrivacy } from '@craft-agent/shared/config/smith-privacy'
+import type { SmithPrivacy } from '@smith/shared/config/smith-privacy'
 
 type Privacy = Required<SmithPrivacy>
 

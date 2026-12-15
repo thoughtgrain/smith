@@ -63,7 +63,7 @@ describe('brandText', () => {
 /** CONFIG_DIR is read at module load, so each case runs in a subprocess with its own folder. */
 function runIn(configDir: string, script: string): string {
   const result = Bun.spawnSync([process.execPath, '--eval', script], {
-    env: { ...process.env, CRAFT_CONFIG_DIR: configDir },
+    env: { ...process.env, SMITH_CONFIG_DIR: configDir },
     stdout: 'pipe',
     stderr: 'pipe',
   });

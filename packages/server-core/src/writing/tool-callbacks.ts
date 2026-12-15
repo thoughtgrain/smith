@@ -4,7 +4,7 @@
  *
  * Drafts live in one library folder on this machine (Settings, default ~/Knowledge/Writing), not in
  * the workspace, so every call reads the root fresh: a root changed in Settings applies at once.
- * All file work goes through @craft-agent/shared/writing (path safety, atomic writes, the words
+ * All file work goes through @smith/shared/writing (path safety, atomic writes, the words
  * log), the same code the Writing view's RPC uses. The view's watcher picks the change up.
  *
  * A draft a session creates gets a `session: <id>` front matter line, so the Writing view can link
@@ -12,7 +12,7 @@
  */
 
 import { resolve } from 'node:path'
-import type { WritingToolCallbacks, WritingToolEntry, WritingToolFile } from '@craft-agent/session-tools-core'
+import type { WritingToolCallbacks, WritingToolEntry, WritingToolFile } from '@smith/session-tools-core'
 
 export interface WritingToolCallbacksDeps {
   /** The chat these tools act for; stamped on the drafts it creates */
@@ -25,11 +25,11 @@ export interface WritingToolCallbacksDeps {
 export const WRITING_TOOL_LIST_LIMIT = 200
 
 export function buildWritingToolCallbacks(deps: WritingToolCallbacksDeps): WritingToolCallbacks {
-  const lib = () => import('@craft-agent/shared/writing')
+  const lib = () => import('@smith/shared/writing')
 
   async function root(): Promise<string> {
     if (deps.root) return resolve(await deps.root())
-    const [{ DEFAULT_WRITING_LIBRARY }, { getWritingLibraryPath }] = await Promise.all([lib(), import('@craft-agent/shared/config')])
+    const [{ DEFAULT_WRITING_LIBRARY }, { getWritingLibraryPath }] = await Promise.all([lib(), import('@smith/shared/config')])
     return resolve(getWritingLibraryPath() ?? DEFAULT_WRITING_LIBRARY)
   }
 

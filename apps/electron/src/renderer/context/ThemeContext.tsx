@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react'
-import { MotionPreferenceProvider, isMotionPreference, type MotionPreference } from '@craft-agent/ui/motion'
+import { MotionPreferenceProvider, isMotionPreference, type MotionPreference } from '@smith/ui/motion'
 import * as storage from '@/lib/local-storage'
 import {
   resolveTheme,
@@ -387,7 +387,7 @@ export function ThemeProvider({
 
   // Inject CSS variables
   useEffect(() => {
-    const styleId = 'craft-theme-overrides'
+    const styleId = 'smith-theme-overrides'
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null
 
     if (!styleEl) {

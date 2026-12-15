@@ -16,30 +16,30 @@
  *
  * Pure (no Pi imports) so the Pi subprocess and renderer-safe code can use it.
  */
-const CRAFT_TO_PI_PROVIDER_ID: Readonly<Record<string, string>> = {
+const SMITH_TO_PI_PROVIDER_ID: Readonly<Record<string, string>> = {
   'azure-openai-responses': 'azure',
 };
 
-const PI_TO_CRAFT_PROVIDER_ID: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(CRAFT_TO_PI_PROVIDER_ID).map(([craftId, piId]) => [piId, craftId]),
+const PI_TO_SMITH_PROVIDER_ID: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(SMITH_TO_PI_PROVIDER_ID).map(([smithId, piId]) => [piId, smithId]),
 );
 
 /** Smith presets for a regional API of a Pi SDK provider: its models at the region's base URL. */
-const CRAFT_REGIONAL_PROVIDERS: Readonly<Record<string, { piProviderId: string; baseUrl: string }>> = {
+const SMITH_REGIONAL_PROVIDERS: Readonly<Record<string, { piProviderId: string; baseUrl: string }>> = {
   'openai-eu': { piProviderId: 'openai', baseUrl: 'https://eu.api.openai.com/v1' },
   'openai-us': { piProviderId: 'openai', baseUrl: 'https://us.api.openai.com/v1' },
 };
 
 /** The Pi SDK provider id for a provider id Smith stores. */
-export function toPiProviderId(craftProviderId: string): string {
-  return CRAFT_TO_PI_PROVIDER_ID[craftProviderId]
-    ?? CRAFT_REGIONAL_PROVIDERS[craftProviderId]?.piProviderId
-    ?? craftProviderId;
+export function toPiProviderId(smithProviderId: string): string {
+  return SMITH_TO_PI_PROVIDER_ID[smithProviderId]
+    ?? SMITH_REGIONAL_PROVIDERS[smithProviderId]?.piProviderId
+    ?? smithProviderId;
 }
 
 /** The provider id Smith stores for a Pi SDK provider id. */
 export function fromPiProviderId(piProviderId: string): string {
-  return PI_TO_CRAFT_PROVIDER_ID[piProviderId] ?? piProviderId;
+  return PI_TO_SMITH_PROVIDER_ID[piProviderId] ?? piProviderId;
 }
 
 /**
@@ -47,6 +47,6 @@ export function fromPiProviderId(piProviderId: string): string {
  * belong to that API), or undefined for any other provider id. Fixed per preset, never the
  * connection's stored base URL.
  */
-export function regionalProviderBaseUrl(craftProviderId: string | undefined): string | undefined {
-  return craftProviderId ? CRAFT_REGIONAL_PROVIDERS[craftProviderId]?.baseUrl : undefined;
+export function regionalProviderBaseUrl(smithProviderId: string | undefined): string | undefined {
+  return smithProviderId ? SMITH_REGIONAL_PROVIDERS[smithProviderId]?.baseUrl : undefined;
 }

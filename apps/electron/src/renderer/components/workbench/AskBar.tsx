@@ -9,8 +9,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import { layerName, type AskScope, type IRNode, type WorkbenchAskResult } from '@craft-agent/workbench/canvas'
+import { Glyph } from '@smith/ui'
+import { layerName, type AskScope, type IRNode, type WorkbenchAskResult } from '@smith/workbench/canvas'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { routes } from '@/lib/navigate'
 import { Button } from '@/components/ui/button'

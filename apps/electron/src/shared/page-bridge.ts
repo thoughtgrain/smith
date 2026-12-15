@@ -14,7 +14,7 @@
  *      and the server-side PageActionBroker re-validates the lease, nonce,
  *      replay cache, and grant independently.
  *
- * Message flow (all envelopes carry `protocol: 'craft-pages/v1'`):
+ * Message flow (all envelopes carry `protocol: 'smith-pages/v1'`):
  *
  *   host → page
  *     init          { page: {slug, kind}, nonce, snapshot, grants }  on load / 'ready'
@@ -53,16 +53,16 @@ import type {
   PageActionResult,
   PageDataSnapshot,
   PageKind,
-} from '@craft-agent/shared/pages/types'
-import { hasPathTraversal } from '@craft-agent/shared/pages/types'
+} from '@smith/shared/pages/types'
+import { hasPathTraversal } from '@smith/shared/pages/types'
 import {
   PAGE_SMITH_DATASETS,
   PAGE_SMITH_PROJECT_DATASETS,
   type PageSmithDataset,
   type PageSmithOpenTarget,
-} from '@craft-agent/shared/pages/smith-data'
+} from '@smith/shared/pages/smith-data'
 
-export const PAGE_BRIDGE_PROTOCOL = 'craft-pages/v1'
+export const PAGE_BRIDGE_PROTOCOL = 'smith-pages/v1'
 
 // Bounded inputs: anything larger is dropped before further processing.
 const MAX_MESSAGE_JSON_CHARS = 256 * 1024

@@ -1,12 +1,12 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import { FadingText } from '@/components/ui/fading-text'
 import { SkillAvatar } from '@/components/ui/skill-avatar'
 import { SourceAvatar } from '@/components/ui/source-avatar'
 import type { LoadedSkill, LoadedSource, FileSearchResult } from '../../../shared/types'
-import { AGENTS_PLUGIN_NAME } from '@craft-agent/shared/skills/types'
+import { AGENTS_PLUGIN_NAME } from '@smith/shared/skills/types'
 import {
   INLINE_MENU_ITEM,
   INLINE_MENU_ITEM_SELECTED,

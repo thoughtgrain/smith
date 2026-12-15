@@ -1,13 +1,13 @@
 /**
  * Draw over RPC (`draw:*`, docs/draw/plan.md). Drawings are folders in the
- * workspace; all file work is in @craft-agent/shared/drawings, so this file
+ * workspace; all file work is in @smith/shared/drawings, so this file
  * resolves the workspace, turns storage errors into readable ones and tells
  * the workspace's windows when the list changed.
  */
 
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWorkspaceByNameOrId } from '@craft-agent/shared/config'
-import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { getWorkspaceByNameOrId } from '@smith/shared/config'
+import { pushTyped, type RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 
 export const HANDLED_CHANNELS = [
@@ -32,7 +32,7 @@ export function registerDrawHandlers(server: RpcServer, deps: HandlerDeps): void
     return workspace.rootPath
   }
 
-  const lib = () => import('@craft-agent/shared/drawings')
+  const lib = () => import('@smith/shared/drawings')
 
   async function changed(workspaceId: string, root: string, slug?: string): Promise<void> {
     try {
@@ -97,7 +97,7 @@ export function registerDrawHandlers(server: RpcServer, deps: HandlerDeps): void
 
   // Thumbnails are rebuilt only when the drawing file changed (its size and mtime); the library
   // asks for every tile each time it opens, and most drawings haven't moved since last time.
-  const thumbnails = new Map<string, { stamp: string; thumb: import('@craft-agent/shared/drawings').DrawingThumbnail }>()
+  const thumbnails = new Map<string, { stamp: string; thumb: import('@smith/shared/drawings').DrawingThumbnail }>()
   server.handle(RPC_CHANNELS.draw.THUMBNAIL, async (_ctx, workspaceId: string, slug: string) => {
     const root = rootOf(workspaceId)
     const { drawingThumbnail, drawingFileStamp } = await lib()
@@ -129,12 +129,12 @@ export function registerDrawAskHandler(server: RpcServer, deps: HandlerDeps): vo
     if (ask) pushTyped(server, RPC_CHANNELS.draw.ASK_DONE, { to: 'workspace', workspaceId: ask.workspaceId }, { ...ask, sessionId })
   })
 
-  server.handle(RPC_CHANNELS.draw.ASK, async (_ctx, workspaceId: string, slug: string, req: import('@craft-agent/shared/drawings/types').DrawAskRequest) => {
+  server.handle(RPC_CHANNELS.draw.ASK, async (_ctx, workspaceId: string, slug: string, req: import('@smith/shared/drawings/types').DrawAskRequest) => {
     if (!sessions) throw new Error('Chats aren\'t available here')
     if (!req || typeof req.text !== 'string' || !req.text.trim()) throw new Error('Say what to make or change')
     const workspace = getWorkspaceByNameOrId(workspaceId)
     if (!workspace) throw new Error(`Workspace not found: ${workspaceId}`)
-    const [{ loadDrawing, buildDrawAskMessage }, { outline }] = await Promise.all([import('@craft-agent/shared/drawings'), import('@craft-agent/draw')])
+    const [{ loadDrawing, buildDrawAskMessage }, { outline }] = await Promise.all([import('@smith/shared/drawings'), import('@smith/draw')])
     const { drawing } = loadDrawing(workspace.rootPath, slug)
     const selection = Array.isArray(req.selection) ? req.selection.filter((id: string) => typeof id === 'string' && drawing.nodes[id]).slice(0, 50) : []
     const shown = selection.length

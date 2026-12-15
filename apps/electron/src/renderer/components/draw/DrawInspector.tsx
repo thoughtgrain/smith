@@ -10,13 +10,13 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Glyph } from '@craft-agent/ui'
+import { Glyph } from '@smith/ui'
 import {
   align, checkDrawing, distribute, getNode, getPage, isLargeText, moveBy, resizeSelection, rotateBy, topmostOf, unionBounds,
   worldMatrix as worldMatrixOf,
   VERTICAL_ALIGNS,
   type Alignment, type DrawNode, type Op, type SolidPaint, type Stroke, type TextCase, type TextNode,
-} from '@craft-agent/draw'
+} from '@smith/draw'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { Input } from '@/components/ui/input'

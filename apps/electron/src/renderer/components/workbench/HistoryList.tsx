@@ -8,8 +8,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Glyph } from '@craft-agent/ui'
-import { layerName, type IRNode, type ResolvedAnchor, type WorkbenchTurn } from '@craft-agent/workbench/canvas'
+import { Glyph } from '@smith/ui'
+import { layerName, type IRNode, type ResolvedAnchor, type WorkbenchTurn } from '@smith/workbench/canvas'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 

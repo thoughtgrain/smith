@@ -9,7 +9,7 @@
  * are minimal by design.
  */
 
-import type { BrowserSecurityChallenge } from '@craft-agent/shared/protocol'
+import type { BrowserSecurityChallenge } from '@smith/shared/protocol'
 
 export type { BrowserSecurityChallenge }
 

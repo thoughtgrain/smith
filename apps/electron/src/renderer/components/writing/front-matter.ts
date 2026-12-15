@@ -24,7 +24,7 @@
 import { EditorSelection, EditorState, Prec, StateField, type Extension, type Text } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view'
 import i18n from 'i18next'
-import { glyphSvg } from '@craft-agent/ui/glyph'
+import { glyphSvg } from '@smith/ui/glyph'
 
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?=\r?\n|$)/
 /** Only the start of the file is read: front matter longer than this isn't front matter */

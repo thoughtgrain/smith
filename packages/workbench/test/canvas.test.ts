@@ -24,7 +24,7 @@ describe('canvas protocol', () => {
 
   test('refuses the wrong nonce, protocol, or an empty nonce', () => {
     expect(parseFrameMessage(layout([]), 'b'.repeat(32))).toBeNull()
-    expect(parseFrameMessage({ ...layout([]), protocol: 'craft-pages/v1' }, NONCE)).toBeNull()
+    expect(parseFrameMessage({ ...layout([]), protocol: 'smith-pages/v1' }, NONCE)).toBeNull()
     expect(parseFrameMessage({ ...layout([]), nonce: '' }, '')).toBeNull()
   })
 

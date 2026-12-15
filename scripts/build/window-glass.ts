@@ -3,7 +3,7 @@
  * `apps/electron/dist/native/window-glass.node`, shipped with the rest of `dist/`. macOS only;
  * needs the Xcode Command Line Tools.
  *
- * Built the same way as crafty-input.node: plain clang against the N-API headers, universal,
+ * Built the same way as quick-ask-input.node: plain clang against the N-API headers, universal,
  * macOS 12 minimum. NSGlassEffectView is looked up at runtime, so any SDK works.
  *
  * Optional in both dev and build: without it, windows keep the NSVisualEffectView vibrancy they

@@ -1,6 +1,6 @@
 /**
  * The ask bar's turns and the edit model's writes, as the `workbench:*` channels send them.
- * Types only, so the renderer can import them through `@craft-agent/workbench/canvas`.
+ * Types only, so the renderer can import them through `@smith/workbench/canvas`.
  */
 
 import type { Fingerprint } from '../anchors/fingerprint'

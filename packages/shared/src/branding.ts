@@ -3,7 +3,7 @@
  * Used by OAuth callback pages
  */
 
-export const CRAFT_LOGO = [
+export const SMITH_LOGO = [
   ' ████████ ███    ███ ████ ██████████ ███   ███',
   '████      ████  ████ ████    ████    ███   ███',
   ' ███████  ██████████ ████    ████    █████████',
@@ -12,7 +12,7 @@ export const CRAFT_LOGO = [
 ] as const;
 
 /** Logo as a single string for HTML templates */
-export const CRAFT_LOGO_HTML = CRAFT_LOGO.map((line) => line.trimEnd()).join('\n');
+export const SMITH_LOGO_HTML = SMITH_LOGO.map((line) => line.trimEnd()).join('\n');
 
 /** Session viewer base URL (upstream's; Smith doesn't share sessions, see SESSION_SHARING_ENABLED) */
 export const VIEWER_URL = 'https://thecraftagents.com';

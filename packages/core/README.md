@@ -1,4 +1,4 @@
-# @craft-agent/core
+# @smith/core
 
 Shared TypeScript types and utilities for Smith applications.
 
@@ -6,14 +6,14 @@ Shared TypeScript types and utilities for Smith applications.
 
 ```bash
 # In a workspace package
-bun add @craft-agent/core
+bun add @smith/core
 ```
 
 Or add to `package.json`:
 ```json
 {
   "dependencies": {
-    "@craft-agent/core": "workspace:*"
+    "@smith/core": "workspace:*"
   }
 }
 ```
@@ -28,10 +28,10 @@ import type {
   Message,
   TokenUsage,
   AgentEvent,
-} from '@craft-agent/core';
+} from '@smith/core';
 
 // Import utilities
-import { generateMessageId, debug } from '@craft-agent/core';
+import { generateMessageId, debug } from '@smith/core';
 ```
 
 ## Exported Types

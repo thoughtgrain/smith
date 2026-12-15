@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SmithPrivacy, SmithPrivacyId, SmithPrivacyState } from '@craft-agent/shared/config/smith-privacy'
+import type { SmithPrivacy, SmithPrivacyId, SmithPrivacyState } from '@smith/shared/config/smith-privacy'
 import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { routes } from '@/lib/navigate'
 import { setRendererPrivacy } from '@/lib/privacy-state'

@@ -9,8 +9,8 @@
 
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight } from '@craft-agent/ui/glyphs'
-import { ancestors, layerName, layerText, visibleLayers, type Layer } from '@craft-agent/workbench/canvas'
+import { ChevronRight } from '@smith/ui/glyphs'
+import { ancestors, layerName, layerText, visibleLayers, type Layer } from '@smith/workbench/canvas'
 import { cn } from '@/lib/utils'
 
 interface Props {

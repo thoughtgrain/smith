@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { MAX_PROJECT_MOVE_SESSIONS, type ProjectMoveEntry } from '@craft-agent/shared/protocol'
+import { MAX_PROJECT_MOVE_SESSIONS, type ProjectMoveEntry } from '@smith/shared/protocol'
 import {
   createKeyedBatcher,
   moveSessionsToProject,

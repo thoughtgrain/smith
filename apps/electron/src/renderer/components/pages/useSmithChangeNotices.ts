@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef } from 'react'
-import type { PageSmithDataset } from '@craft-agent/shared/pages/smith-data'
+import type { PageSmithDataset } from '@smith/shared/pages/smith-data'
 import { buildPageSmithChangedMessage, type PageGrantSummary } from '../../../shared/page-bridge'
 
 const SETTLE_MS = 1500

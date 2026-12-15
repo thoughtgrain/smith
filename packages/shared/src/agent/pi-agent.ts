@@ -15,7 +15,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface, type Interface as ReadlineInterface } from 'node:readline';
-import type { AgentEvent } from '@craft-agent/core/types';
+import type { AgentEvent } from '@smith/core/types';
 import type { FileAttachment } from '../utils/files.ts';
 import { getProxyEnvVars } from '../config/proxy-env.ts';
 import { withStartupManagedAuthEnv } from '../config/llm-connections.ts';
@@ -76,7 +76,7 @@ import {
   SESSION_BACKEND_TOOL_NAMES,
   SESSION_TOOL_REGISTRY,
   type ToolResult as SessionToolResult,
-} from '@craft-agent/session-tools-core';
+} from '@smith/session-tools-core';
 import { createClaudeContext, type SessionToolContext } from './claude-context.ts';
 import { getPermissionModeDiagnostics } from './mode-manager.ts';
 
@@ -178,9 +178,9 @@ export function buildPiSubprocessEnv(input: {
     ...input.envOverrides,
     ...input.awsEnv,
     // Pass session dir for cross-process toolMetadataStore
-    ...(input.sessionDir ? { CRAFT_SESSION_DIR: input.sessionDir } : {}),
+    ...(input.sessionDir ? { SMITH_SESSION_DIR: input.sessionDir } : {}),
     // Propagate debug mode
-    CRAFT_DEBUG: (process.argv.includes('--debug') || process.env.CRAFT_DEBUG === '1') ? '1' : '0',
+    SMITH_DEBUG: (process.argv.includes('--debug') || process.env.SMITH_DEBUG === '1') ? '1' : '0',
     // Smith: Settings → Privacy (both off by default). PI_TELEMETRY=0 drops the Pi SDK's
     // attribution headers (it tags OpenRouter, NVIDIA and Cloudflare requests as coming from pi),
     // and PI_OFFLINE stops it refreshing model catalogs from pi.dev; provider model lists come from
@@ -298,7 +298,7 @@ export class PiAgent extends BaseAgent {
     this.promptDriftNotified = false;
   }
 
-  // Ring buffer of recent subprocess stderr. Always on (independent of CRAFT_DEBUG)
+  // Ring buffer of recent subprocess stderr. Always on (independent of SMITH_DEBUG)
   // so that connection-test and other failures can surface what the subprocess
   // actually said, instead of a bare "timed out" with no context.
   private stderrBuffer: string[] = [];
@@ -577,7 +577,7 @@ export class PiAgent extends BaseAgent {
 
     // Always capture stderr into a bounded ring buffer so callers (e.g. the
     // connection-test timeout path in factory.ts) can surface it on failure.
-    // Keep the CRAFT_DEBUG-gated log for interactive dev work.
+    // Keep the SMITH_DEBUG-gated log for interactive dev work.
     child.stderr?.on('data', (data: Buffer) => {
       const text = data.toString();
       this.recordStderr(text);
@@ -1241,7 +1241,7 @@ export class PiAgent extends BaseAgent {
       }
     }
 
-    // Adapt event to CraftAgentEvents
+    // Adapt event to SmithAgentEvents
     // The event adapter expects typed PiAgentEvent/AgentSessionEvent objects,
     // but since we're receiving plain JSON, we cast through unknown.
     for (const agentEvent of this.adapter.adaptEvent(adaptedEvent as any)) {
@@ -1615,7 +1615,7 @@ export class PiAgent extends BaseAgent {
 
   /**
    * Execute a session-scoped tool by name.
-   * Uses the canonical registry from @craft-agent/session-tools-core.
+   * Uses the canonical registry from @smith/session-tools-core.
    */
   private async executeSessionTool(
     toolName: string,

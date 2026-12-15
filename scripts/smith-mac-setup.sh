@@ -64,7 +64,7 @@ WARNINGS=()
 # A fresh build carries the built ones, so this puts the choice back with the same script the
 # app uses. The app checks at launch too, but then the menu bar only follows a second relaunch.
 apply_app_identity() {
-  local target="$1" config_dir="${CRAFT_CONFIG_DIR:-$HOME/.smith}"
+  local target="$1" config_dir="${SMITH_CONFIG_DIR:-$HOME/.smith}"
   local prefs="$config_dir/preferences.json"
   local assets="$target/Contents/Resources/app/dist/resources/app-icons"
   [[ -f "$prefs" && -x /usr/bin/osascript ]] || return 0
@@ -210,7 +210,7 @@ write_launcher smith-cli apps/cli/src/index.ts
 OLD_BIN="$HOME/.local/bin/craft"
 if [[ -f "$OLD_BIN" ]] && grep -q "Written by smith-mac-setup.sh" "$OLD_BIN" 2>/dev/null; then
   if (( DRY_RUN )); then info "would move the old $OLD_BIN launcher to the Trash"
-  else mv "$OLD_BIN" "$HOME/.Trash/craft-launcher-$(date +%Y%m%d-%H%M%S)"; ok "Moved the old craft launcher to the Trash"; fi
+  else mv "$OLD_BIN" "$HOME/.Trash/smith-launcher-$(date +%Y%m%d-%H%M%S)"; ok "Moved the old craft launcher to the Trash"; fi
 fi
 info "In a project folder, run smith while Smith is open; smith-cli setup status shows what's configured."
 

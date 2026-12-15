@@ -16,12 +16,12 @@ import { join, resolve } from 'node:path'
 import { homedir } from 'node:os'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
-import { getWritingLibraryPath } from '@craft-agent/shared/config'
+import { RPC_CHANNELS } from '@smith/shared/protocol'
+import { getWritingLibraryPath } from '@smith/shared/config'
 import type {
   ArticleResult, DeviceRating, FeedList, FeedOverview, FeedRating, FeedRow, FeedSection, FeedTopicDetail, RateResult, SaveResult,
-} from '@craft-agent/shared/feed/types'
-import { pushTyped, type RpcServer } from '@craft-agent/server-core/transport'
+} from '@smith/shared/feed/types'
+import { pushTyped, type RpcServer } from '@smith/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 import { createLocalModel } from './local-model'
 
@@ -54,7 +54,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
   const model = createLocalModel(deps)
 
   async function lib() {
-    return import('@craft-agent/shared/feed')
+    return import('@smith/shared/feed')
   }
 
   /** Everything Feed shows, read fresh */
@@ -94,7 +94,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
 
   // One write at a time, so two quick marks never lose each other
   let stateChain: Promise<unknown> = Promise.resolve()
-  function withState<T>(fn: (state: import('@craft-agent/shared/feed').FeedState) => T | Promise<T>): Promise<T> {
+  function withState<T>(fn: (state: import('@smith/shared/feed').FeedState) => T | Promise<T>): Promise<T> {
     const run = stateChain.then(async () => {
       const f = await lib()
       const state = await f.readState()
@@ -184,7 +184,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
   }
 
   /** The model writes a query, Feed searches, the model judges; the rating gains a pattern */
-  async function findPattern(row: FeedRow, rating: DeviceRating, items: import('@craft-agent/shared/feed/types').ScoutItem[], rows: FeedRow[]): Promise<void> {
+  async function findPattern(row: FeedRow, rating: DeviceRating, items: import('@smith/shared/feed/types').ScoutItem[], rows: FeedRow[]): Promise<void> {
     const f = await lib()
     const asked = await model.ask(f.buildQueryPrompt(undefined, row, rating.why), 'feed-query', 'feedQuery')
     const query = f.parseQuery(asked?.text)
@@ -252,7 +252,7 @@ export function registerFeedHandlers(server: RpcServer, deps: HandlerDeps): void
     const markdown = f.draftFromRow(row, article, words)
     try {
       if (target === 'draft') {
-        const w = await import('@craft-agent/shared/writing')
+        const w = await import('@smith/shared/writing')
         const root = resolve(getWritingLibraryPath() ?? w.DEFAULT_WRITING_LIBRARY)
         await w.ensureLibrary(root)
         const path = await w.createWritingDraft(root, row.title, '', new Date(), markdown)

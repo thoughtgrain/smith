@@ -5,9 +5,9 @@
 
 import * as React from 'react'
 import type { ComponentEntry } from './types'
-import { Glyph, isGlyphName } from '@craft-agent/ui'
+import { Glyph, isGlyphName } from '@smith/ui'
 import { GlyphPicker } from '@/components/ui/glyph-picker'
-import { glyphNameFromIcon } from '@craft-agent/shared/utils/icon-constants'
+import { glyphNameFromIcon } from '@smith/shared/utils/icon-constants'
 
 function GlyphPickerDemo({ initial = 'glyph:mail' }: { initial?: string }) {
   const [icon, setIcon] = React.useState<string | undefined>(initial || undefined)

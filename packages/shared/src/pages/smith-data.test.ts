@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import type { PageActionGrant, PageActionRequest, PageConfig, PageRenderLease } from '@craft-agent/core';
+import type { PageActionGrant, PageActionRequest, PageConfig, PageRenderLease } from '@smith/core';
 import { PageActionBroker, type PageActionExecutors } from './action-bridge.ts';
 import { effectiveSmithQuery, PAGE_SMITH_MAX_LIMIT } from './smith-data.ts';
 import { PageActionGrantSchema } from './validation.ts';
