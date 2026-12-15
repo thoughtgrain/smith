@@ -11,6 +11,9 @@
 
 export type TodoSource = 'reminders' | 'smith'
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+
 export interface TodoDue {
   /** Local date, yyyy-mm-dd */
   date: string
@@ -29,7 +32,121 @@ export interface TodoList {
   source: TodoSource
 }
 
-export interface Todo {
+/**
+ * What a task carries beyond what Reminders can hold: a checklist, tags, its Smith project, a
+ * deadline apart from when you'll do it, Someday, This Evening, repeating, and its place in the
+ * order. Smith keeps these next to the tasks for both sources (todos/extras.ts), keyed by todoKey,
+ * like the links to chats.
+ *
+ * `due` is when you'll do it (Things' "When"); `deadline` is when it has to be done by.
+ */
+export interface TodoExtras {
+  checklist?: TodoChecklistItem[]
+  /** Lower-case words without the #, e.g. 'home' */
+  tags?: string[]
+  /** A Smith project's slug */
+  project?: string
+  /** yyyy-mm-dd */
+  deadline?: string
+  /** Put away for later: kept out of Today, Upcoming and Anytime until it gets a date */
+  someday?: boolean
+  /** Today, in the evening part */
+  evening?: boolean
+  repeat?: TodoRepeat
+  /** Place in a hand-made order (drag to reorder); lower comes first */
+  rank?: number
+}
+
+export interface TodoChecklistItem {
+  id: string
+  title: string
+  done: boolean
+}
+
+export type TodoRepeatUnit = 'day' | 'week' | 'month' | 'year'
+
+/** Every `every` `unit`s, counted from the task's date (or the day it was done, without one) */
+export interface TodoRepeat {
+  every: number
+  unit: TodoRepeatUnit
+}
+
+/** A change to the extras: a field set to null is cleared */
+export type TodoExtrasPatch = { [K in keyof TodoExtras]?: TodoExtras[K] | null }
+
+export const TODO_EXTRA_KEYS = ['checklist', 'tags', 'project', 'deadline', 'someday', 'evening', 'repeat', 'rank'] as const satisfies readonly (keyof TodoExtras)[]
+
+export const TODO_TAG_MAX = 40
+export const TODO_TAGS_MAX = 20
+export const TODO_CHECKLIST_MAX = 100
+
+/** A tag as stored: lower case, no #, letters, digits, - and _ only */
+export function cleanTag(raw: string): string {
+  return raw.replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, TODO_TAG_MAX)
+}
+
+const REPEAT_UNITS: readonly TodoRepeatUnit[] = ['day', 'week', 'month', 'year']
+
+/**
+ * Checks one extras patch from untrusted input. Unknown keys and bad values are dropped; null
+ * stays null (clear that field). Throws nothing.
+ */
+export function cleanTodoExtrasPatch(raw: unknown): TodoExtrasPatch {
+  const i = (raw ?? {}) as Record<string, unknown>
+  const out: TodoExtrasPatch = {}
+  if (i.checklist === null) out.checklist = null
+  else if (Array.isArray(i.checklist)) {
+    out.checklist = i.checklist.slice(0, TODO_CHECKLIST_MAX).flatMap((c): TodoChecklistItem[] => {
+      const v = c as Partial<TodoChecklistItem>
+      if (typeof v?.id !== 'string' || !v.id || v.id.length > 64 || typeof v.title !== 'string') return []
+      return [{ id: v.id, title: v.title.replace(/\s+/g, ' ').trim().slice(0, TODO_TITLE_MAX), done: v.done === true }]
+    })
+  }
+  if (i.tags === null) out.tags = null
+  else if (Array.isArray(i.tags)) {
+    out.tags = [...new Set(i.tags.filter((x): x is string => typeof x === 'string').map(cleanTag).filter(Boolean))].slice(0, TODO_TAGS_MAX)
+  }
+  if (i.project === null) out.project = null
+  else if (typeof i.project === 'string' && /^[a-z0-9][a-z0-9-]{0,99}$/.test(i.project)) out.project = i.project
+  if (i.deadline === null) out.deadline = null
+  else if (typeof i.deadline === 'string' && DATE.test(i.deadline)) out.deadline = i.deadline
+  if (i.someday === null || typeof i.someday === 'boolean') out.someday = i.someday
+  if (i.evening === null || typeof i.evening === 'boolean') out.evening = i.evening
+  if (i.repeat === null) out.repeat = null
+  else if (i.repeat && typeof i.repeat === 'object') {
+    const v = i.repeat as Partial<TodoRepeat>
+    if (REPEAT_UNITS.includes(v.unit as TodoRepeatUnit) && Number.isInteger(v.every) && v.every! >= 1 && v.every! <= 365) {
+      out.repeat = { every: v.every!, unit: v.unit! }
+    }
+  }
+  if (i.rank === null) out.rank = null
+  else if (typeof i.rank === 'number' && Number.isFinite(i.rank)) out.rank = i.rank
+  return out
+}
+
+/** Splits a patch (or a new task) into what the task's own source stores and the extras Smith keeps. */
+export function splitTodoExtras<T extends object>(input: T): { core: Omit<T, keyof TodoExtras>; extras: TodoExtrasPatch } {
+  const core: Record<string, unknown> = {}
+  const extras: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(input)) {
+    if ((TODO_EXTRA_KEYS as readonly string[]).includes(k)) extras[k] = v
+    else core[k] = v
+  }
+  return { core: core as Omit<T, keyof TodoExtras>, extras: cleanTodoExtrasPatch(extras) }
+}
+
+/** Applies an extras patch: null clears a field; empty lists and false flags aren't kept. */
+export function applyTodoExtrasPatch(current: TodoExtras, patch: TodoExtrasPatch): TodoExtras {
+  const next: Record<string, unknown> = { ...current }
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue
+    if (v === null || v === false || (Array.isArray(v) && v.length === 0)) delete next[k]
+    else next[k] = v
+  }
+  return next as TodoExtras
+}
+
+export interface Todo extends TodoExtras {
   id: string
   listId: string
   title: string
@@ -91,7 +208,7 @@ export interface TodosState {
   lists: TodoList[]
 }
 
-export interface NewTodo {
+export interface NewTodo extends TodoExtrasPatch {
   title: string
   listId?: string
   notes?: string
@@ -99,7 +216,7 @@ export interface NewTodo {
   priority?: TodoPriority
 }
 
-export interface TodoPatch {
+export interface TodoPatch extends TodoExtrasPatch {
   title?: string
   notes?: string | null
   due?: TodoDue | null
@@ -110,8 +227,6 @@ export interface TodoPatch {
 export const TODO_TITLE_MAX = 500
 export const TODO_NOTES_MAX = 4000
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export function isTodoDue(value: unknown): value is TodoDue {
   if (!value || typeof value !== 'object') return false

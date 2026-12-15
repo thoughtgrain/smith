@@ -91,6 +91,7 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
   RPC_CHANNELS.todos.DELETE,
   RPC_CHANNELS.todos.LINK,
   RPC_CHANNELS.todos.FOR_SESSION,
+  RPC_CHANNELS.todos.REORDER,
   // fitness — the iPhone Shortcut's files arrive in this Mac's iCloud Drive
   RPC_CHANNELS.fitness.GET,
   RPC_CHANNELS.fitness.SET_FOLDER,

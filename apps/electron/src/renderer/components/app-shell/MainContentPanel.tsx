@@ -60,7 +60,7 @@ import { WorkbenchPage } from '../workbench/WorkbenchPage'
 import { DrawPage } from '../draw/DrawPage'
 import { ShoppingPage } from '../shopping/ShoppingPage'
 import { HomePage } from '../home/HomePage'
-import { TodoDetail } from '../todos/TodoDetail'
+import { TasksPage } from '../todos/TasksPage'
 import type { ExecutionEntry } from '../automations/types'
 import { automationsAtom } from '@/atoms/automations'
 import { SendResourceToWorkspaceDialog, type SendResourceType } from './SendResourceToWorkspaceDialog'
@@ -443,13 +443,11 @@ export function MainContentPanel({
     )
   }
 
-  // Tasks - the open task, or what to pick (the task list is the navigator)
+  // Tasks - full width: the view's tasks, one of them open in place
   if (isTodosNavigation(navState)) {
     return wrapWithStoplight(
       <Panel variant="grow" className={className}>
-        {navState.details
-          ? <TodoDetail key={navState.details.key} todoKey={navState.details.key} view={navState.view} />
-          : <DetailEmptyState message={t("todos.selectTask")} />}
+        <TasksPage view={navState.view} openKey={navState.details?.key ?? null} />
       </Panel>
     )
   }

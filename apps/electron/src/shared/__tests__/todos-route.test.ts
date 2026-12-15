@@ -27,7 +27,7 @@ describe('Tasks routes', () => {
   })
 
   it('refuses malformed routes', () => {
-    expect(parseTodosRoute('todos/someday')).toBeNull()
+    expect(parseTodosRoute('todos/nodate')).toBeNull()
     expect(parseTodosRoute('todos/task/other%3Ax')).toBeNull()
     expect(parseTodosRoute('todos/task/%E0%A4%A')).toBeNull()
     expect(parseTodosRoute('todos/task')).toBeNull()

@@ -15,11 +15,16 @@ import {
   updateLocalTodo,
 } from '@smith/shared/todos/local-store'
 import { addTodoLink, readTodoLinks, removeTodoLinks, todoKeysForSession } from '@smith/shared/todos/links'
+import { patchTodoExtras, readTodoExtras, removeTodoExtras, setTodoRanks } from '@smith/shared/todos/extras'
+import { addDays, daysBetween, localDateKey, nextRepeatDate } from '@smith/shared/todos/schedule'
 import {
   TODO_NOTES_MAX,
   TODO_TITLE_MAX,
   isTodoDue,
+  splitTodoExtras,
   todoKey,
+  type TodoExtras,
+  type TodoExtrasPatch,
   type NewTodo,
   type RemindersAccess,
   type Todo,
@@ -94,15 +99,29 @@ export interface TodosService {
   link(ref: { id: string; source: TodoSource }, sessionId: string): Promise<void>
   /** Open tasks tied to a chat */
   forSession(sessionId: string): Promise<Todo[]>
+  /** A hand-made order: each key gets its place as its rank */
+  reorder(keys: string[]): void
 }
 
-/** Puts each task's chat links on it. */
-function withChats(todos: Todo[]): Todo[] {
+/** Puts each task's extras (todos/extras.ts) and chat links on it. */
+function decorate(todos: Todo[]): Todo[] {
   const links = readTodoLinks()
+  const extras = readTodoExtras()
   return todos.map(t => {
-    const chats = links[todoKey(t)]
-    return chats ? { ...t, chats } : t
+    const key = todoKey(t)
+    const chats = links[key]
+    return { ...t, ...extras[key], ...(chats ? { chats } : {}) }
   })
+}
+
+/**
+ * Keeps When, Someday and This Evening consistent, the way Things does: a date takes a task out of
+ * Someday, Someday takes its date away, and only a task for today can be in the evening.
+ */
+function reconcile(core: TodoPatch, extras: TodoExtrasPatch): void {
+  if (core.due) extras.someday = null
+  if (extras.someday === true) { core.due = null; extras.evening = null }
+  if (core.due === null) extras.evening = null
 }
 
 export function createTodosService(reminders: RemindersBridge | undefined, log?: { warn(...args: unknown[]): void }): TodosService {
@@ -162,36 +181,59 @@ export function createTodosService(reminders: RemindersBridge | undefined, log?:
       const settings = getTodosSettings()
       if (await usingReminders(settings)) {
         if (settings.lists.length === 0) return []
-        return withChats((await reminders!.items(settings.lists, { includeCompleted })).map(fromReminder))
+        return decorate((await reminders!.items(settings.lists, { includeCompleted })).map(fromReminder))
       }
-      return withChats(listLocalTodos({ includeCompleted }))
+      return decorate(listLocalTodos({ includeCompleted }))
     },
 
     async add(input, opts) {
-      const added = await addTodo(input)
-      if (!opts?.fromSession) return added
-      const link = { sessionId: opts.fromSession, kind: 'from' as const, at: Date.now() }
-      addTodoLink(todoKey(added), link)
-      return { ...added, chats: [link] }
+      const { core, extras } = splitTodoExtras((input ?? {}) as Record<string, unknown>)
+      const corePatch = core as TodoPatch
+      reconcile(corePatch, extras)
+      const added = await addTodo(core)
+      const key = todoKey(added)
+      const kept = patchTodoExtras(key, extras)
+      if (opts?.fromSession) addTodoLink(key, { sessionId: opts.fromSession, kind: 'from', at: Date.now() })
+      return decorate([added])[0] ?? { ...added, ...kept }
     },
 
     async update(ref, patch) {
-      const clean = cleanTodoPatch(patch)
-      const updated = ref.source === 'reminders'
-        ? fromReminder(await (await needReminders()).update({ id: ref.id, ...clean }))
-        : updateLocalTodo(ref.id, clean)
-      return withChats([updated])[0]!
+      const { core, extras } = splitTodoExtras((patch ?? {}) as Record<string, unknown>)
+      const clean = cleanTodoPatch(core)
+      reconcile(clean, extras)
+      const key = todoKey(ref)
+
+      let updated: Todo
+      if (Object.keys(clean).length > 0) {
+        updated = ref.source === 'reminders'
+          ? fromReminder(await (await needReminders()).update({ id: ref.id, ...clean }))
+          : updateLocalTodo(ref.id, clean)
+      } else {
+        const found = (await service.list({ includeCompleted: true })).find(t => t.id === ref.id && t.source === ref.source)
+        if (!found) throw new Error('That task isn’t on your list any more')
+        updated = found
+      }
+      const after = patchTodoExtras(key, extras)
+
+      // A repeating task comes back on its next date when it's done
+      if (clean.completed === true && after.repeat) await addNextRepeat(updated, after)
+      return decorate([updated])[0]!
     },
 
     async remove(ref) {
       if (ref.source === 'reminders') await (await needReminders()).remove(ref.id)
       else deleteLocalTodo(ref.id)
       removeTodoLinks(todoKey(ref))
+      removeTodoExtras(todoKey(ref))
     },
 
     async link(ref, sessionId) {
       if (!ref.id || !sessionId) throw new Error('Which task and chat?')
       addTodoLink(todoKey(ref), { sessionId, kind: 'started', at: Date.now() })
+    },
+
+    reorder(keys) {
+      setTodoRanks(keys)
     },
 
     async forSession(sessionId) {
@@ -201,6 +243,33 @@ export function createTodosService(reminders: RemindersBridge | undefined, log?:
     },
   }
   return service
+
+  /** The next one of a repeating task: same title, notes, tags and project, a fresh checklist */
+  async function addNextRepeat(done: Todo, extras: TodoExtras): Promise<void> {
+    const today = localDateKey()
+    const from = done.due?.date ?? today
+    const date = nextRepeatDate(from, extras.repeat!, today)
+    try {
+      const next = await addTodo({
+        title: done.title,
+        listId: done.listId,
+        ...(done.notes ? { notes: done.notes } : {}),
+        due: { date, ...(done.due?.time ? { time: done.due.time } : {}) },
+        priority: done.priority,
+      })
+      patchTodoExtras(todoKey(next), {
+        repeat: extras.repeat,
+        ...(extras.tags ? { tags: extras.tags } : {}),
+        ...(extras.project ? { project: extras.project } : {}),
+        ...(extras.checklist ? { checklist: extras.checklist.map(c => ({ ...c, done: false })) } : {}),
+        ...(extras.deadline ? { deadline: addDays(extras.deadline, daysBetween(from, date)) } : {}),
+      })
+      // The done one stops repeating, so ticking it off and on again doesn't make another
+      patchTodoExtras(todoKey(done), { repeat: null })
+    } catch (err) {
+      log?.warn('[todos] could not add the next repeat:', err)
+    }
+  }
 
   async function addTodo(input: unknown): Promise<Todo> {
     const todo = cleanNewTodo(input)

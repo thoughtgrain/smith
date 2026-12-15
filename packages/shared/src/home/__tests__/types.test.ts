@@ -65,3 +65,13 @@ describe('pickHomePicture', () => {
     expect(pickHomePicture(['a.jpg'], { change: 'open', current, today: '2026-12-15', next: true })).toBe('a.jpg')
   })
 })
+
+describe('pickHomePicture stay', () => {
+  it('keeps the picture showing in every change mode', () => {
+    const current = { key: 'b', pickedOn: '2026-01-01' }
+    for (const change of ['open', 'daily', 'manual'] as const) {
+      expect(pickHomePicture(['a', 'b', 'c'], { change, current, today: '2026-02-02', stay: true })).toBe('b')
+    }
+    expect(pickHomePicture(['a', 'b'], { change: 'open', current, today: '2026-02-02', stay: true, next: true })).not.toBe('b')
+  })
+})

@@ -415,6 +415,7 @@ const EXPECTED_CHANNELS: string[] = [
   'todos:forSession',
   'todos:link',
   'todos:list',
+  'todos:reorder',
   'todos:requestAccess',
   'todos:setSettings',
   'todos:state',

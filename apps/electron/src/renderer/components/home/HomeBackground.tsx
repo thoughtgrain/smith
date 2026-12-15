@@ -23,7 +23,9 @@ export interface HomeBackgroundState {
   busy: boolean
 }
 
-export function useHomeBackground(): HomeBackgroundState {
+/** `stay`: show the picture Home is showing without moving on to another (Tasks uses it as its wallpaper) */
+export function useHomeBackground(opts?: { stay?: boolean }): HomeBackgroundState {
+  const stay = opts?.stay === true
   const [settings, setSettings] = React.useState<HomeSettings | null>(null)
   const [background, setBackground] = React.useState<HomeBackground | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -33,7 +35,7 @@ export function useHomeBackground(): HomeBackgroundState {
     try {
       const [s, bg] = await Promise.all([
         window.electronAPI.getHomeSettings(),
-        window.electronAPI.getHomeBackground(next ? { next: true } : undefined),
+        window.electronAPI.getHomeBackground(next ? { next: true } : stay ? { stay: true } : undefined),
       ])
       setSettings(s)
       rememberHomeOnLaunch(s.openOnLaunch)
@@ -48,7 +50,7 @@ export function useHomeBackground(): HomeBackgroundState {
     } finally {
       setBusy(false)
     }
-  }, [])
+  }, [stay])
 
   React.useEffect(() => {
     void load(false)

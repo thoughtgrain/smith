@@ -107,17 +107,18 @@ export function registerHomeHandlers(server: RpcServer, deps: HandlerDeps): void
     return next
   })
 
-  server.handle(RPC_CHANNELS.home.BACKGROUND, async (_ctx, opts?: { next?: boolean }): Promise<HomeBackground> => {
+  server.handle(RPC_CHANNELS.home.BACKGROUND, async (_ctx, opts?: { next?: boolean; stay?: boolean }): Promise<HomeBackground> => {
     const { background } = getHomeSettings()
     const next = opts?.next === true
+    const stay = !next && opts?.stay === true
     const current = getHomeCurrentPicture()
 
     if (background.source === 'none') return { source: 'none' }
 
     if (background.source === 'unsplash') {
       const keys = UNSPLASH_PHOTOS.map((id) => `unsplash:${id}`)
-      const key = pickHomePicture(keys, { change: background.change, current, today: today(), next })!
-      if (key !== current?.key || current.pickedOn !== today()) setHomeCurrentPicture({ key, pickedOn: today() })
+      const key = pickHomePicture(keys, { change: background.change, current, today: today(), next, stay })!
+      if (key !== current?.key || (!stay && current.pickedOn !== today())) setHomeCurrentPicture({ key, pickedOn: today() })
       return { source: 'unsplash', photoId: key.slice('unsplash:'.length) }
     }
 
@@ -129,11 +130,11 @@ export function registerHomeHandlers(server: RpcServer, deps: HandlerDeps): void
     // Try up to three pictures: a file that can't be read is skipped, not shown as an error.
     let names = listing.names
     for (let attempt = 0; attempt < 3 && names.length > 0; attempt++) {
-      const name = pickHomePicture(names, { change: background.change, current, today: today(), next: next || attempt > 0 })!
+      const name = pickHomePicture(names, { change: background.change, current, today: today(), next: next || attempt > 0, stay: stay && attempt === 0 })!
       try {
         const dataUrl = await scaledPicture(deps, join(listing.folder, name), SCREEN_EDGE, 82)
         if (dataUrl) {
-          if (name !== current?.key || current.pickedOn !== today()) setHomeCurrentPicture({ key: name, pickedOn: today() })
+          if (name !== current?.key || (!stay && current.pickedOn !== today())) setHomeCurrentPicture({ key: name, pickedOn: today() })
           return { source: 'folder', dataUrl, name, count: listing.names.length }
         }
       } catch (error) {

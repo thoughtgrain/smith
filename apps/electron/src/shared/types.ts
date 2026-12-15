@@ -582,7 +582,7 @@ export interface ElectronAPI {
   getHomeSettings(): Promise<import('@smith/shared/home/types').HomeSettings>
   setHomeSettings(patch: { openOnLaunch?: boolean; dailyQuestion?: boolean; background?: Partial<import('@smith/shared/home/types').HomeBackgroundSettings> }): Promise<import('@smith/shared/home/types').HomeSettings>
   /** The background to show; `next` moves to another picture ("Show another"). */
-  getHomeBackground(opts?: { next?: boolean }): Promise<import('@smith/shared/home/types').HomeBackground>
+  getHomeBackground(opts?: { next?: boolean; stay?: boolean }): Promise<import('@smith/shared/home/types').HomeBackground>
   /** The chosen folder's picture count and a few small previews (Settings › Home). */
   getHomeFolderSummary(): Promise<import('@smith/shared/home/types').HomeFolderSummary | null>
   // The daily question on Home (learning/types.ts); days are the window's local yyyy-mm-dd
@@ -605,6 +605,8 @@ export interface ElectronAPI {
   linkTodoToSession(ref: { id: string; source: import('@smith/shared/todos/types').TodoSource }, sessionId: string): Promise<void>
   /** Open tasks tied to a chat */
   todosForSession(sessionId: string): Promise<import('@smith/shared/todos/types').Todo[]>
+  /** Puts tasks in this order (their todoKeys, first to last) */
+  reorderTodos(keys: string[]): Promise<void>
   // Fitness on Home: day files an iPhone Shortcut saves to iCloud Drive (fitness/types.ts)
   getFitness(): Promise<import('@smith/shared/fitness/types').FitnessData>
   /** null goes back to iCloud Drive › Smith › Health */
@@ -1297,7 +1299,7 @@ export interface HomeNavigationState {
 }
 
 /** One part of Tasks, picked under Tasks in the sidebar (no view = every open task) */
-export type TodosView = 'today' | 'upcoming' | 'nodate' | 'done'
+export type TodosView = 'today' | 'upcoming' | 'anytime' | 'someday' | 'done'
 
 /**
  * Tasks navigation state: your own to-dos (todos/types.ts), a list and details like Sessions.

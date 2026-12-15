@@ -6,7 +6,7 @@
 import { randomUUID } from 'crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { CONFIG_DIR } from '../config/paths.ts'
+import { resolveConfigDir } from '../config/paths.ts'
 import { loadStoredConfig, saveConfig } from '../config/storage.ts'
 import {
   SMITH_INBOX_ID,
@@ -25,7 +25,7 @@ const KEEP_DONE_MS = 90 * 24 * 60 * 60 * 1000
 export const SMITH_INBOX: TodoList = { id: SMITH_INBOX_ID, title: 'Tasks', source: 'smith' }
 
 function file(): string {
-  return join(CONFIG_DIR, 'todos', 'todos.json')
+  return join(resolveConfigDir(), 'todos', 'todos.json')
 }
 
 function read(): Todo[] {
@@ -39,7 +39,7 @@ function read(): Todo[] {
 }
 
 function write(todos: Todo[]): void {
-  mkdirSync(join(CONFIG_DIR, 'todos'), { recursive: true })
+  mkdirSync(join(resolveConfigDir(), 'todos'), { recursive: true })
   const now = Date.now()
   const kept = todos.filter(t => !t.completed || !t.completedAt || now - t.completedAt < KEEP_DONE_MS)
   const tmp = `${file()}.${process.pid}.tmp`

@@ -4,7 +4,6 @@ import { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import { useAtomValue, useStore } from "jotai"
 import { motion, AnimatePresence } from "motion/react"
 import { ChatDoneWatcher } from "@/components/todos/ChatDoneWatcher"
-import { TodosListPanel, TODOS_FOCUS_ADD_EVENT } from "@/components/todos/TodosListPanel"
 import { useTodos } from "@/components/todos/useTodos"
 import { todoCounts } from "@/components/todos/todo-groups"
 import {
@@ -376,7 +375,7 @@ function AppShellContent({
   // Pages behaves the same way: both the library grid and an open page render
   // full-width in the content area — there is no pages navigator list. So does Workbench,
   // which lays out its own layers, canvas and inspector (docs/workbench/plan.md).
-  const isPagesView = isHomeNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
+  const isPagesView = isHomeNavigation(navState) || isTodosNavigation(navState) || isPagesNavigation(navState) || isWorkbenchNavigation(navState) || isDrawNavigation(navState) || isShoppingNavigation(navState)
 
   // Derive source filter from navigation state (only when in sources navigator)
   const sourceFilter: SourceFilter | null = isSourcesNavigation(navState) ? navState.filter ?? null : null
@@ -1963,7 +1962,7 @@ function AppShellContent({
         const own = { id, type: 'nav' as const, action }
         // Tasks' parts (Today, Coming up, No date, Done) are stops too while it's unfolded
         if (id === 'nav:todos' && isExpanded('nav:todos')) {
-          return [own, ...(['today', 'upcoming', 'nodate', 'done'] as const).map(view => ({
+          return [own, ...(['today', 'upcoming', 'anytime', 'someday', 'done'] as const).map(view => ({
             id: `nav:todos:${view}`, type: 'nav' as const, action: () => navigate(routes.view.todos({ view })),
           }))]
         }
@@ -2449,8 +2448,9 @@ function AppShellContent({
       items: ([
         { view: 'today', icon: <Glyph name="today" className="h-3.5 w-3.5" /> },
         { view: 'upcoming', icon: <Glyph name="calendar" className="h-3.5 w-3.5" /> },
-        { view: 'nodate', icon: <Glyph name="checklist" className="h-3.5 w-3.5" /> },
-        { view: 'done', icon: <Glyph name="check" className="h-3.5 w-3.5" /> },
+        { view: 'anytime', icon: <Glyph name="layers" className="h-3.5 w-3.5" /> },
+        { view: 'someday', icon: <Glyph name="archive" className="h-3.5 w-3.5" /> },
+        { view: 'done', icon: <Glyph name="check-circle" className="h-3.5 w-3.5" /> },
       ] as const).map(({ view, icon }) => ({
         id: `nav:todos:${view}`,
         title: t(`todos.view.${view}`),
@@ -2810,14 +2810,6 @@ function AppShellContent({
                       {...getEditConfig('automation-config', activeWorkspace.rootPath)}
                     />
                   )}
-                  {/* New task: focuses the add field at the top of the task list */}
-                  {isTodosNavigation(navState) && (
-                    <HeaderIconButton
-                      icon={<Plus className="h-4 w-4" />}
-                      tooltip={t("todos.newTask")}
-                      onClick={() => window.dispatchEvent(new Event(TODOS_FOCUS_ADD_EVENT))}
-                    />
-                  )}
                   {/* Add Project button (only for projects mode) */}
                   {isProjectsNavigation(navState) && activeWorkspace && (
                     <HeaderIconButton
@@ -2863,10 +2855,6 @@ function AppShellContent({
                 onJumpToSessions={handleJumpToProjectSessions}
                 selectedProjectSlug={isProjectsNavigation(navState) ? navState.details?.projectSlug ?? null : null}
               />
-            )}
-            {isTodosNavigation(navState) && (
-              /* Tasks: the task list, by when each is due */
-              <TodosListPanel view={navState.view} selectedKey={navState.details?.key ?? null} />
             )}
             {isWritingNavigation(navState) && (
               /* Writing: the month or a list of drafts */

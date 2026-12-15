@@ -3,7 +3,7 @@
  * keys all agree. Tasks is a list and details view like Sessions:
  *
  *   todos                                  every open task, by when it's due
- *   todos/<view>                           one part: today | upcoming | nodate | done
+ *   todos/<view>                           one part: today | upcoming | anytime | someday | done (Logbook)
  *   todos/task/<key>                       a task open on the right
  *   todos/<view>/task/<key>                the same inside one part
  *
@@ -13,7 +13,7 @@
 
 import type { TodosNavigationState, TodosView } from './types'
 
-export const TODOS_VIEWS = ['today', 'upcoming', 'nodate', 'done'] as const satisfies readonly TodosView[]
+export const TODOS_VIEWS = ['today', 'upcoming', 'anytime', 'someday', 'done'] as const satisfies readonly TodosView[]
 
 type State = Pick<TodosNavigationState, 'view' | 'details'>
 

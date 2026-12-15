@@ -8,7 +8,7 @@
  */
 
 import * as React from 'react'
-import type { NewTodo, Todo, TodoPatch, TodosState } from '@smith/shared/todos/types'
+import { todoKey, type NewTodo, type Todo, type TodoPatch, type TodosState } from '@smith/shared/todos/types'
 
 const RELOAD_MS = 60_000
 
@@ -77,20 +77,14 @@ export function useTodos() {
 
   const update = React.useCallback(async (todo: Todo, patch: TodoPatch) => {
     const before = snapshot.todos
-    const optimistic: Todo = {
-      ...todo,
-      ...(patch.title !== undefined ? { title: patch.title } : {}),
-      ...(patch.completed !== undefined ? { completed: patch.completed, ...(patch.completed ? { completedAt: Date.now() } : {}) } : {}),
-      ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
-      ...(typeof patch.notes === 'string' ? { notes: patch.notes } : {}),
-    }
-    if (patch.notes === null) delete optimistic.notes
-    if (patch.due === null) delete optimistic.due
-    else if (patch.due) optimistic.due = patch.due
-    set({ todos: before.map(t => (t.id === todo.id ? optimistic : t)) })
+    const optimistic = applyPatch(todo, patch)
+    const key = todoKey(todo)
+    set({ todos: before.map(t => (todoKey(t) === key ? optimistic : t)) })
     try {
       const saved = await window.electronAPI.updateTodo({ id: todo.id, source: todo.source }, patch)
-      set({ todos: snapshot.todos.map(t => (t.id === todo.id ? saved : t)) })
+      set({ todos: snapshot.todos.map(t => (todoKey(t) === key ? saved : t)) })
+      // A repeating task done just now has a next one on the server
+      if (patch.completed === true && todo.repeat) void reloadTodos()
     } catch (err) {
       set({ todos: before })
       throw err
@@ -99,9 +93,22 @@ export function useTodos() {
 
   const remove = React.useCallback(async (todo: Todo) => {
     const before = snapshot.todos
-    set({ todos: before.filter(t => t.id !== todo.id) })
+    set({ todos: before.filter(t => todoKey(t) !== todoKey(todo)) })
     try {
       await window.electronAPI.deleteTodo({ id: todo.id, source: todo.source })
+    } catch (err) {
+      set({ todos: before })
+      throw err
+    }
+  }, [])
+
+  /** A hand-made order for these tasks (drag to reorder), first to last */
+  const reorder = React.useCallback(async (ordered: Todo[]) => {
+    const before = snapshot.todos
+    const rank = new Map(ordered.map((t, i) => [todoKey(t), i]))
+    set({ todos: before.map(t => (rank.has(todoKey(t)) ? { ...t, rank: rank.get(todoKey(t)) } : t)) })
+    try {
+      await window.electronAPI.reorderTodos(ordered.map(todoKey))
     } catch (err) {
       set({ todos: before })
       throw err
@@ -113,7 +120,22 @@ export function useTodos() {
     void reloadTodos()
   }, [])
 
-  return { ...snap, add, update, remove, setState, reload: reloadTodos }
+  return { ...snap, add, update, remove, reorder, setState, reload: reloadTodos }
+}
+
+/** A patch applied on screen before the server answers, with the same When/Someday rules it uses */
+export function applyPatch(todo: Todo, patch: TodoPatch): Todo {
+  const next: Record<string, unknown> = { ...todo }
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue
+    if (v === null || v === false && k !== 'completed') delete next[k]
+    else next[k] = v
+  }
+  if (patch.completed === true) next.completedAt = Date.now()
+  if (patch.due) delete next.someday
+  if (patch.someday === true) { delete next.due; delete next.evening }
+  if (patch.due === null) delete next.evening
+  return next as unknown as Todo
 }
 
 /** The local day as yyyy-mm-dd, for grouping by due date. */

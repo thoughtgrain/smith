@@ -328,6 +328,8 @@ export const RPC_CHANNELS = {
     LINK: 'todos:link',
     /** Open tasks tied to a chat */
     FOR_SESSION: 'todos:forSession',
+    /** Put tasks in a hand-made order (drag to reorder): keys in the new order */
+    REORDER: 'todos:reorder',
   },
   // Smith: Fitness on Home, from an iPhone Shortcut's files in iCloud Drive (fitness/types.ts)
   fitness: {

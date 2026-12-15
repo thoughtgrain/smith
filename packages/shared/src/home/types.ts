@@ -110,7 +110,8 @@ export function normalizeHomeSettings(stored: StoredHomeSettings | null | undefi
  */
 export function pickHomePicture(
   keys: readonly string[],
-  opts: { change: HomeBackgroundChange; current?: { key: string; pickedOn: string } | null; today: string; next?: boolean; random?: () => number },
+  /** `stay`: keep the picture showing whatever the change setting (Tasks shows Home's picture without moving it on) */
+  opts: { change: HomeBackgroundChange; current?: { key: string; pickedOn: string } | null; today: string; next?: boolean; stay?: boolean; random?: () => number },
 ): string | null {
   if (keys.length === 0) return null
   const random = opts.random ?? Math.random
@@ -118,7 +119,7 @@ export function pickHomePicture(
   const keep =
     !opts.next &&
     current !== null &&
-    (opts.change === 'manual' || (opts.change === 'daily' && current.pickedOn === opts.today))
+    (opts.stay === true || opts.change === 'manual' || (opts.change === 'daily' && current.pickedOn === opts.today))
   if (keep) return current.key
   const pool = current && keys.length > 1 ? keys.filter((k) => k !== current.key) : keys
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))] ?? null
