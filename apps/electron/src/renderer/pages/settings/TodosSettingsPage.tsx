@@ -74,7 +74,8 @@ export default function TodosSettingsPage() {
         </SettingsRadioGroup>
       </SettingsSection>
 
-      {settings.source === 'reminders' && <SetupNotice state={state} compact />}
+      {state.access === 'unsupported' && <p className="text-label text-secondary">{t('todos.setup.unsupported')}</p>}
+      {settings.source === 'reminders' && state.access !== 'unsupported' && <SetupNotice state={state} compact />}
 
       {settings.source === 'reminders' && state.access === 'granted' && (
         <SettingsSection title={t('settings.todos.lists')} description={t('settings.todos.listsDesc')}>

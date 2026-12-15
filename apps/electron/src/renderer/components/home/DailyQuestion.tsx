@@ -16,6 +16,7 @@ import { localDay } from '@smith/shared/learning/week'
 import { cn } from '@/lib/utils'
 import { routes } from '@/lib/navigate'
 import { useNavigation } from '@/contexts/NavigationContext'
+import { Glyph } from '@smith/ui'
 
 /** While the local model writes the question, Home asks again this often, this many times. */
 const POLL_MS = 15_000
@@ -28,12 +29,42 @@ const primary = cn(pill, 'bg-accent-solid text-on-accent')
 const choice = cn(pill, 'border border-[color-mix(in_oklab,var(--foreground)_18%,transparent)] bg-background/60 text-foreground hover:bg-background')
 const quiet = 'rounded-sm text-label font-medium text-secondary underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-focus'
 
-/** The ticket: a dated stub, a perforation with two notches, and the body. */
-function Ticket({ label, stubTop, stubBig, headingId, children }: { label: string; stubTop: string; stubBig: string; headingId: string; children: React.ReactNode }) {
+/** Whether the check-in is open; it starts as a small tag so Home opens calm. */
+const OpenContext = React.createContext<{ open: boolean; setOpen(open: boolean): void }>({ open: false, setOpen: () => {} })
+
+/**
+ * Closed: a small tag ("Check-in · one question about …") that opens it. Open: the ticket, a dated
+ * stub, a perforation with two notches, and the body, with a way to fold it back to the tag.
+ */
+function Ticket({ label, tag, stubTop, stubBig, headingId, children }: { label: string; tag: string; stubTop: string; stubBig: string; headingId: string; children: React.ReactNode }) {
+  const { t } = useTranslation()
+  const { open, setOpen } = React.useContext(OpenContext)
+  const bodyId = React.useId()
+
+  if (!open) {
+    return (
+      <div>
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-controls={bodyId}
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full py-1 pl-1.5 pr-3.5 text-label text-foreground shadow-elev-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          style={{ background: 'color-mix(in oklab, var(--background) 90%, #e7c98f 10%)' }}
+        >
+          <span className="rounded-full bg-foreground/[0.07] px-2 py-0.5 text-label-sm font-semibold text-foreground">{label}</span>
+          <span className="truncate">{tag}</span>
+          <Glyph name="chevron-down" className="size-3 shrink-0 text-secondary" />
+        </button>
+      </div>
+    )
+  }
+
   const notch = (y: string) => `radial-gradient(circle 9px at ${STUB}px ${y}, transparent 8.5px, #000 9.5px)`
   const mask = `${notch('0')}, ${notch('100%')}`
   return (
     <section
+      id={bodyId}
       aria-labelledby={headingId}
       className="relative flex min-h-[132px] overflow-hidden rounded-2xl shadow-elev-2"
       style={{
@@ -51,11 +82,20 @@ function Ticket({ label, stubTop, stubBig, headingId, children }: { label: strin
       </div>
       <div aria-hidden className="my-3 w-0 border-l-2 border-dashed border-[color-mix(in_oklab,var(--foreground)_22%,transparent)]" />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 px-5 py-4">{children}</div>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        aria-label={t('home.checkIn.fold')}
+        title={t('home.checkIn.fold')}
+        className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-secondary outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <Glyph name="chevron-down" className="size-3.5 rotate-180" />
+      </button>
     </section>
   )
 }
 
-export function CheckIn() {
+function CheckInInner() {
   const { t, i18n } = useTranslation()
   const { navigate } = useNavigation()
   const day = React.useMemo(() => localDay(new Date()), [])
@@ -140,6 +180,7 @@ export function CheckIn() {
     return (
       <Ticket
         label={t('home.checkIn.label')}
+        tag={t('home.checkIn.tagLookBack')}
         stubTop={new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: 'short' }).format(monday)}
         stubBig={String(monday.getDate())}
         headingId={headingId}
@@ -166,6 +207,11 @@ export function CheckIn() {
   }
 
   const chatRoute = routes.view.allSessions(question.moment.sessionId)
+  const tag = question.lesson?.status === 'saved' || saved
+    ? t('home.checkIn.tagSaved')
+    : question.lesson?.status === 'proposed'
+      ? t('home.checkIn.tagLesson')
+      : t('home.checkIn.tagQuestion', { name: question.moment.sessionName })
   const openChat = (
     <a href={`#${chatRoute}`} onClick={e => { e.preventDefault(); navigate(chatRoute) }} className={quiet}>
       {t('home.question.openChat', { name: question.moment.sessionName })}
@@ -174,7 +220,7 @@ export function CheckIn() {
 
   if (saved || question.lesson?.status === 'saved') {
     return (
-      <Ticket label={t('home.checkIn.label')} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
+      <Ticket label={t('home.checkIn.label')} tag={tag} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
         <h2 id={headingId} className="font-serif text-title text-foreground">{t('home.question.savedTitle')}</h2>
         <p role="status" className="text-copy text-foreground">“{question.lesson?.text}”</p>
         <p className="text-label text-secondary">
@@ -187,7 +233,7 @@ export function CheckIn() {
   // Answered: the drafted lesson, to keep, edit or throw away
   if (question.status === 'answered' && question.lesson?.status === 'proposed') {
     return (
-      <Ticket label={t('home.checkIn.label')} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
+      <Ticket label={t('home.checkIn.label')} tag={tag} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
         <h2 id={headingId} className="font-serif text-title text-foreground">{t('home.question.lessonTitle')}</h2>
         <label htmlFor={lessonId} className="sr-only">{t('home.question.lessonLabel')}</label>
         <textarea
@@ -226,7 +272,7 @@ export function CheckIn() {
   }
 
   return (
-    <Ticket label={t('home.checkIn.label')} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
+    <Ticket label={t('home.checkIn.label')} tag={tag} stubTop={weekday} stubBig={dayNumber} headingId={headingId}>
       <h2 id={headingId} className="sr-only">{t('home.question.title')}</h2>
       <p className="font-serif text-title text-foreground text-pretty">{question.question}</p>
       {!writing ? (
@@ -259,5 +305,15 @@ export function CheckIn() {
         }}>{t('home.checkIn.notToday')}</button>
       </div>
     </Ticket>
+  )
+}
+
+export function CheckIn() {
+  const [open, setOpen] = React.useState(false)
+  const value = React.useMemo(() => ({ open, setOpen }), [open])
+  return (
+    <OpenContext.Provider value={value}>
+      <CheckInInner />
+    </OpenContext.Provider>
   )
 }
