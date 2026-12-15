@@ -1,8 +1,10 @@
 /**
- * Home: the welcome screen Smith opens on. Kept a starting point rather than a dashboard: a
- * greeting, the day's check-in when there is one, a box to start a chat, one line of what's going
- * on (each piece opens its detail on request), and the last few things to pick up again, over a
- * background picture (Settings › Home). Full width, like Draw.
+ * Home: the welcome screen Smith opens on. A starting point, not a dashboard: one question in the
+ * middle of the picture ("What should we work on?"), the chat box under it with a few starts it
+ * has learnt from you (start-suggestions.ts) and today's tasks, then one row of quiet pills for
+ * what's going on and what to pick up again, each opening below on request. The day's check-in
+ * is a small tag above, and the picture's controls sit in the corner. Glass surfaces stay at 90%
+ * so text on them keeps AA over any picture.
  */
 
 import * as React from 'react'
@@ -20,8 +22,12 @@ import { CheckIn } from './DailyQuestion'
 import { TasksPanel } from './TasksPanel'
 import { FitnessPanel, useFitness } from './FitnessPanel'
 import { todayKey, useTodos } from '@/components/todos/useTodos'
-import { agoParts, dayPart, type AttentionKind } from './home-attention'
-import { useHomeData, useMinuteClock, type AttentionRow, type RecentItem } from './useHomeData'
+import { useStartChat } from '@/components/todos/todo-hooks'
+import { useAtomValue } from 'jotai'
+import { projectsAtom } from '@/atoms/projects'
+import { agoParts, type AttentionKind } from './home-attention'
+import { rankStarts, type StartKind } from './start-suggestions'
+import { useHomeData, useMinuteClock, type AttentionRow, type HomeData, type RecentItem } from './useHomeData'
 
 const ATTENTION_SHOWN = 5
 
@@ -31,54 +37,52 @@ export function HomePage() {
   const data = useHomeData(now)
   const bg = useHomeBackground()
   const onPicture = bg.hasPicture
-  const date = new Date(now)
-  const locale = i18n.resolvedLanguage
+  const inputId = React.useId()
 
-  const panel = onPicture
-    ? 'rounded-2xl bg-background/90 shadow-elev-2 backdrop-blur-xl'
-    : 'rounded-2xl bg-raised shadow-elev-1'
+  // Glass on the picture: blurred and saturated, with a light inner edge; 90% keeps text at AA
+  const glass = onPicture
+    ? 'bg-background/90 shadow-elev-2 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-inset ring-[color-mix(in_oklab,var(--background)_55%,transparent)]'
+    : 'bg-raised shadow-elev-1'
 
   return (
     <div className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
       <HomeBackdrop background={bg.background} dim={bg.settings?.background.dim ?? 35} />
       <div className="relative h-full overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col gap-5 px-6 pb-8 pt-[8vh] sm:px-10">
-          {/* White on a picture: it sits on the backdrop's dark floor, not on a theme surface */}
-          {/* eslint-disable-next-line smith-styles/no-raw-palette-colors */}
-          <header className={cn(onPicture ? 'text-white' : 'text-foreground')}>
+        <div className="flex min-h-full flex-col items-center px-6 pb-20 pt-[14vh] sm:px-10">
+          <div className="flex w-full max-w-[640px] flex-col items-center gap-4">
+            <CheckIn />
+            {/* White on a picture: it sits on the backdrop's dark floor, not on a theme surface */}
             {/* eslint-disable-next-line smith-styles/no-raw-palette-colors */}
-            <p className={cn('text-label', onPicture ? 'text-white' : 'text-secondary')}>
-              {new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(date)}
-            </p>
-            <h1 className="mt-1 font-serif text-[clamp(2.5rem,5vw,4rem)] leading-none tracking-[-0.01em]">
-              {t(`home.greeting.${dayPart(date)}`)}
-            </h1>
-          </header>
+            <header className={cn('flex flex-col items-center gap-1 text-center', onPicture ? 'text-white' : 'text-foreground')}>
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em]">
+                <label htmlFor={inputId}>{t('home.ask.title')}</label>
+              </h1>
+              {/* eslint-disable-next-line smith-styles/no-raw-palette-colors */}
+              <p className={cn('text-label', onPicture ? 'text-white' : 'text-secondary')}>
+                {new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(now))}
+              </p>
+            </header>
 
-          <CheckIn />
+            <Composer className={cn('w-full rounded-2xl', glass)} inputId={inputId} data={data} now={now} />
 
-          <Composer className={panel} />
-
-          <Glance className={panel} data={data} now={now} />
-
-          <ContinueList className={panel} items={data.recent} now={now} />
-
-          <div className="mt-auto">
-            <BackgroundFooter state={bg} />
+            <Glance glass={glass} data={data} now={now} />
           </div>
         </div>
       </div>
+      <PictureControls state={bg} glass={glass} />
     </div>
   )
 }
 
-function Composer({ className }: { className: string }) {
+function Composer({ className, inputId, data, now }: { className: string; inputId: string; data: HomeData; now: number }) {
   const { t } = useTranslation()
   const { navigate } = useNavigation()
   const { activeWorkspaceId } = useAppShellContext()
   const modules = useSmithModules()
+  const projects = useAtomValue(projectsAtom)
+  const { todos } = useTodos()
+  const startChat = useStartChat()
   const [text, setText] = React.useState('')
-  const inputId = React.useId()
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -115,37 +119,62 @@ function Composer({ className }: { className: string }) {
     }
   }
 
-  const chip = 'inline-flex h-9 items-center gap-1.5 rounded-full border border-subtle bg-background/70 px-3.5 text-label text-foreground transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  // Learnt starts (what you usually make, at this time of day), then up to two of today's tasks
+  const available: StartKind[] = ['page', ...(modules.writing ? ['draft' as const] : []), ...(modules.draw ? ['drawing' as const] : []), ...(projects.length ? ['project' as const] : [])]
+  const projectStarts = data.starts.filter(e => e.kind !== 'project' || projects.some(p => p.config.id === e.project))
+  const today = todayKey(new Date(now))
+  const dueTasks = todos
+    .filter(x => !x.completed && ((x.due && x.due.date <= today) || (x.deadline && x.deadline <= today)) && !x.chats?.some(c => c.kind === 'started'))
+    .slice(0, 2)
+  // Four at most, so the row stays one calm line: tasks first, then what you usually start
+  const starts = rankStarts(projectStarts, now, { available, max: 4 - dueTasks.length })
+
+  const chip = 'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-fill-hover px-3 text-label text-foreground outline-none transition-colors hover:bg-fill-pressed focus-visible:ring-2 focus-visible:ring-focus'
 
   return (
-    <form onSubmit={submit} className={cn(className, 'flex flex-col gap-2 p-4')}>
-      <label htmlFor={inputId} className="px-1.5 text-label font-semibold text-foreground">{t('home.ask.label')}</label>
-      <input
-        id={inputId}
-        type="text"
-        value={text}
-        onChange={e => setText(e.target.value)}
-        placeholder={t('home.ask.placeholder')}
-        autoComplete="off"
-        className="h-11 rounded-t-lg border-b border-control bg-transparent px-1.5 text-title text-foreground placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {modules.writing && (
-          <button type="button" className={chip} onClick={newDraft}><Glyph name="pen" className="size-3.5" />{t('home.new.draft')}</button>
-        )}
-        {modules.draw && (
-          <button type="button" className={chip} onClick={newDrawing}><Glyph name="pen-nib" className="size-3.5" />{t('home.new.drawing')}</button>
-        )}
-        <button type="button" className={chip} onClick={newPage}><PanelsTopLeft className="size-3.5" strokeWidth={1.75} />{t('home.new.page')}</button>
+    <form onSubmit={submit} className={cn(className, 'flex flex-col gap-3 p-3 pl-4')}>
+      <div className="flex items-center gap-2">
+        <input
+          id={inputId}
+          type="text"
+          value={text}
+          onChange={e => setText(e.target.value)}
+          placeholder={t('home.ask.placeholder')}
+          autoComplete="off"
+          className="h-11 min-w-0 flex-1 rounded-t-md border-b border-control bg-transparent px-1 text-copy-lg text-foreground placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        />
         <button
           type="submit"
           disabled={!text.trim()}
           aria-label={t('home.ask.send')}
           title={t('home.ask.send')}
-          className="ml-auto grid size-10 place-items-center rounded-full bg-accent-solid text-on-accent transition-opacity disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-solid text-on-accent transition-opacity disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         >
           <Glyph name="arrow-up" className="size-4" />
         </button>
+      </div>
+      <div role="group" aria-label={t('home.start.label')} className="flex flex-wrap items-center gap-1.5">
+        {dueTasks.map(todo => (
+          <button key={`${todo.source}:${todo.id}`} type="button" className={chip} onClick={() => startChat(todo)}>
+            <Glyph name="checklist" aria-hidden className="size-3.5 shrink-0 text-accent" />
+            <span className="truncate">{t('home.start.task', { title: todo.title })}</span>
+          </button>
+        ))}
+        {starts.map(s => {
+          if (s.kind === 'project') {
+            const project = projects.find(p => p.config.id === s.project)
+            if (!project) return null
+            return (
+              <button key={`p:${s.project}`} type="button" className={chip} onClick={() => navigate(routes.action.newSession({ project: project.config.id }))}>
+                <Glyph name="folder" aria-hidden className="size-3.5 shrink-0" />
+                <span className="truncate">{t('home.start.inProject', { name: project.config.name })}</span>
+              </button>
+            )
+          }
+          if (s.kind === 'draft') return <button key="draft" type="button" className={chip} onClick={newDraft}><Glyph name="pen" aria-hidden className="size-3.5" />{t('home.new.draft')}</button>
+          if (s.kind === 'drawing') return <button key="drawing" type="button" className={chip} onClick={newDrawing}><Glyph name="pen-nib" aria-hidden className="size-3.5" />{t('home.new.drawing')}</button>
+          return <button key="page" type="button" className={chip} onClick={newPage}><PanelsTopLeft aria-hidden className="size-3.5" strokeWidth={1.75} />{t('home.new.page')}</button>
+        })}
       </div>
     </form>
   )
@@ -217,14 +246,14 @@ function AttentionPanel({ className, rows, now }: { className: string; rows: Att
   )
 }
 
-type GlanceKey = 'attention' | 'tasks' | 'fitness'
+type GlanceKey = 'attention' | 'tasks' | 'fitness' | 'continue'
 
 /**
- * One quiet line of what's going on: what needs you, tasks due, yesterday's steps, unread Feed.
- * Each piece opens its detail right below (or goes to its view), one at a time, so Home stays a
- * starting point rather than a dashboard. Pieces with nothing to say are left out.
+ * One row of quiet pills: what needs you, tasks due, steps, unread Feed, and what to pick up
+ * again. Each opens its detail below (or goes to its view), one at a time. Pills with nothing to
+ * say are left out.
  */
-function Glance({ className, data, now }: { className: string; data: ReturnType<typeof useHomeData>; now: number }) {
+function Glance({ glass, data, now }: { glass: string; data: HomeData; now: number }) {
   const { t, i18n } = useTranslation()
   const { navigate } = useNavigation()
   const { state: todoState, todos } = useTodos()
@@ -238,66 +267,58 @@ function Glance({ className, data, now }: { className: string; data: ReturnType<
   const openTasks = todos.filter(x => !x.completed).length
   const lastDay = fitness?.days[fitness.days.length - 1]
 
-  type Item = { key: string; label: string; expands?: GlanceKey; go?: () => void }
+  type Item = { key: string; label: string; glyph: Parameters<typeof Glyph>[0]['name']; expands?: GlanceKey; go?: () => void }
   const items: Item[] = []
-  items.push({
-    key: 'attention',
-    label: data.attention.length ? t('home.glance.attention', { count: data.attention.length }) : t('home.glance.attentionNone'),
-    ...(data.attention.length ? { expands: 'attention' as const } : {}),
-  })
-  if (todoState) {
-    items.push({
-      key: 'tasks',
-      label: due ? t('home.glance.tasksDue', { count: due }) : openTasks ? t('home.glance.tasksOpen', { count: openTasks }) : t('home.glance.tasksNone'),
-      expands: 'tasks',
-    })
+  if (data.attention.length) items.push({ key: 'attention', glyph: 'hand', label: t('home.glance.attention', { count: data.attention.length }), expands: 'attention' })
+  if (todoState && openTasks) {
+    items.push({ key: 'tasks', glyph: 'checklist', label: due ? t('home.glance.tasksDue', { count: due }) : t('home.glance.tasksOpen', { count: openTasks }), expands: 'tasks' })
   }
   // Steps only while they're fresh: today's file, or last night's
   const yesterday = todayKey(new Date(now - 86_400_000))
   if (lastDay?.steps !== undefined && (lastDay.date === today || lastDay.date === yesterday)) {
     const steps = lastDay.steps.toLocaleString(locale)
-    items.push({ key: 'fitness', label: lastDay.date === today ? t('home.glance.stepsToday', { steps }) : t('home.glance.steps', { steps }), expands: 'fitness' })
+    items.push({ key: 'fitness', glyph: 'heart', label: lastDay.date === today ? t('home.glance.stepsToday', { steps }) : t('home.glance.steps', { steps }), expands: 'fitness' })
   }
-  if (data.feedUnread) {
-    items.push({ key: 'feed', label: t('home.glance.feed', { count: data.feedUnread }), go: () => navigate(routes.view.feed()) })
-  }
+  if (data.feedUnread) items.push({ key: 'feed', glyph: 'feed', label: t('home.glance.feed', { count: data.feedUnread }), go: () => navigate(routes.view.feed()) })
+  if (data.recent.length) items.push({ key: 'continue', glyph: 'history', label: t('home.continue.title'), expands: 'continue' })
+  if (items.length === 0) return null
 
-  const chip = 'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-label text-foreground outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-focus'
+  const pill = cn('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus', glass)
 
   return (
-    <section aria-label={t('home.glance.label')} className={cn(className, 'flex flex-col px-3 py-2')}>
-      <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
-        {items.map((item, i) => (
-          <li key={item.key} className="flex items-center">
-            {i > 0 && <span aria-hidden className="mx-1 text-secondary">·</span>}
+    <section aria-label={t('home.glance.label')} className="flex w-full flex-col items-center gap-3">
+      <ul className="flex flex-wrap items-center justify-center gap-2">
+        {items.map(item => (
+          <li key={item.key}>
             {item.expands ? (
               <button
                 type="button"
-                className={cn(chip, open === item.expands && 'bg-foreground/[0.06]')}
+                className={cn(pill, open === item.expands && 'ring-2 ring-inset ring-[var(--border-control)]')}
                 aria-expanded={open === item.expands}
                 aria-controls={detailId}
                 onClick={() => setOpen(cur => (cur === item.expands ? null : item.expands!))}
               >
+                <Glyph name={item.glyph} aria-hidden className="size-3.5 text-secondary" />
                 {item.label}
-                <Glyph name="chevron-down" className={cn('size-3 text-secondary transition-transform', open === item.expands && 'rotate-180')} />
+                <Glyph name="chevron-down" aria-hidden className={cn('size-3 text-secondary transition-transform', open === item.expands && 'rotate-180')} />
               </button>
-            ) : item.go ? (
-              <button type="button" className={chip} onClick={item.go}>{item.label}</button>
             ) : (
-              <span className="px-3 text-label text-secondary">{item.label}</span>
+              <button type="button" className={pill} onClick={item.go}>
+                <Glyph name={item.glyph} aria-hidden className="size-3.5 text-secondary" />{item.label}
+              </button>
             )}
           </li>
         ))}
       </ul>
-      <div id={detailId}>
-        {open === 'attention' && <AttentionPanel className="px-2 pb-1" rows={data.attention} now={now} />}
-        {open === 'tasks' && <TasksPanel className="px-2 pb-1" />}
-        {open === 'fitness' && <FitnessPanel className="px-2 pb-1" data={fitness} />}
+      <div id={detailId} className="w-full empty:hidden">
+        {open === 'attention' && <AttentionPanel className={cn('rounded-2xl', glass)} rows={data.attention} now={now} />}
+        {open === 'tasks' && <TasksPanel className={cn('rounded-2xl p-4', glass)} />}
+        {open === 'fitness' && <FitnessPanel className={cn('rounded-2xl p-4', glass)} data={fitness} />}
+        {open === 'continue' && <ContinueList className={cn('rounded-2xl', glass)} items={data.recent} now={now} />}
       </div>
     </section>
   )
 }
-
 const RECENT_MARK: Record<RecentItem['kind'], React.ReactNode> = {
   chat: <Glyph name="chat" className="size-4" />,
   draft: <Glyph name="pen" className="size-4" />,
@@ -346,7 +367,8 @@ function ContinueList({ className, items, now }: { className: string; items: Rec
   )
 }
 
-function BackgroundFooter({ state }: { state: ReturnType<typeof useHomeBackground> }) {
+/** The picture's controls, small in the corner: where it's from, another one, and its settings */
+function PictureControls({ state, glass }: { state: ReturnType<typeof useHomeBackground>; glass: string }) {
   const { t } = useTranslation()
   const { navigate } = useNavigation()
   const bg = state.background
@@ -355,27 +377,19 @@ function BackgroundFooter({ state }: { state: ReturnType<typeof useHomeBackgroun
   const credit =
     bg.source === 'unsplash' ? t('home.background.fromUnsplash')
     : 'problem' in bg ? t(`home.background.problem.${bg.problem}`)
-    : t('home.background.fromFolder', { name: bg.name })
+    : bg.name
+  const icon = 'grid size-8 place-items-center rounded-full text-foreground outline-none hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60'
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <p className="rounded-full bg-background/90 px-3 py-1.5 text-label text-foreground shadow-elev-1 backdrop-blur-xl">{credit}</p>
-      {!('problem' in bg) ? (
-        <button
-          type="button"
-          onClick={state.showAnother}
-          disabled={state.busy}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-background/90 px-3.5 text-label font-medium text-foreground shadow-elev-1 backdrop-blur-xl outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
-        >
-          <Glyph name="image" className="size-3.5" />{t('home.background.showAnother')}
+    <div className={cn('absolute bottom-4 right-4 flex items-center gap-1 rounded-full p-1', glass)}>
+      <p className="max-w-[16rem] truncate px-2.5 text-label-sm text-secondary" title={credit}>{credit}</p>
+      {!('problem' in bg) && (
+        <button type="button" onClick={state.showAnother} disabled={state.busy} className={icon} aria-label={t('home.background.showAnother')} title={t('home.background.showAnother')}>
+          <Glyph name="image" aria-hidden className="size-4" />
         </button>
-      ) : null}
-      <button
-        type="button"
-        onClick={() => navigate(routes.view.settings('home'))}
-        className="inline-flex h-9 items-center rounded-full bg-background/90 px-3.5 text-label font-medium text-foreground shadow-elev-1 backdrop-blur-xl outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-focus"
-      >
-        {t('home.background.settings')}
+      )}
+      <button type="button" onClick={() => navigate(routes.view.settings('home'))} className={icon} aria-label={t('home.background.settings')} title={t('home.background.settings')}>
+        <Glyph name="settings" aria-hidden className="size-4" />
       </button>
     </div>
   )

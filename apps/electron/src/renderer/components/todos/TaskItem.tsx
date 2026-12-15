@@ -60,7 +60,7 @@ function Checkbox({ checked, onChange, label, priority, size = 'row' }: { checke
           'peer cursor-pointer appearance-none border-[1.5px] bg-background outline-none transition-colors duration-150',
           'focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1',
           'checked:border-accent-solid checked:bg-accent-solid',
-          size === 'row' ? 'size-[18px] rounded-[5px]' : 'size-4 rounded-full',
+          size === 'row' ? 'size-[18px] rounded-full' : 'size-4 rounded-full',
           priority && !checked ? 'border-destructive' : 'border-control hover:border-foreground',
         )}
       />
@@ -128,7 +128,8 @@ export function TaskItem({ todo, open, onOpen, onClose, dayShown, showProject, o
 
   return (
     <li
-      className="group relative"
+      // A hairline between rows that starts at the text, like a native list
+      className="group relative after:pointer-events-none after:absolute after:bottom-0 after:left-10 after:right-2 after:h-px after:bg-separator last:after:hidden"
       draggable={!!drag}
       onDragStart={drag?.onDragStart}
       onDragOver={drag?.onDragOver}

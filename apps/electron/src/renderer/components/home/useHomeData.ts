@@ -17,6 +17,7 @@ import { useFeedOverview } from '@/components/feed/useFeed'
 import { computeNextRuns } from '@/components/automations/utils'
 import { getSessionTitle } from '@/utils/session'
 import { collectAttention, wordsToday, type AttentionItem } from './home-attention'
+import type { StartEvent } from './start-suggestions'
 
 export type RecentKind = 'chat' | 'draft' | 'drawing' | 'page'
 
@@ -41,6 +42,8 @@ export interface HomeData {
   wordsToday: number | null
   nextAutomation: { name: string; at: Date } | null
   recent: RecentItem[]
+  /** What you've started and when, for the suggestions under the chat box (start-suggestions.ts) */
+  starts: StartEvent[]
 }
 
 const RECENT_COUNT = 4
@@ -155,7 +158,22 @@ export function useHomeData(now: number): HomeData {
     return picked.sort((a, b) => b.at - a.at)
   }, [sessions, library, drawings, pages, activeWorkspaceId])
 
+  const starts = React.useMemo<StartEvent[]>(() => {
+    const out: StartEvent[] = []
+    for (const meta of sessions.values()) {
+      if (activeWorkspaceId && meta.workspaceId !== activeWorkspaceId) continue
+      if (meta.hidden || meta.parentSessionId || !meta.projectId) continue
+      const at = meta.createdAt ?? meta.lastMessageAt
+      if (at) out.push({ kind: 'project', project: meta.projectId, at })
+    }
+    for (const e of library?.entries ?? []) if (!e.day) out.push({ kind: 'draft', at: e.createdAt ?? e.modifiedAt })
+    for (const d of drawings) { const at = Date.parse(d.updatedAt); if (Number.isFinite(at)) out.push({ kind: 'drawing', at }) }
+    for (const p of pages) out.push({ kind: 'page', at: p.config.createdAt ?? p.config.updatedAt })
+    return out
+  }, [sessions, library, drawings, pages, activeWorkspaceId])
+
   return {
+    starts,
     attention,
     feedUnread: modules.feed && overview ? overview.counts.unread : null,
     wordsToday: modules.writing && library ? wordsToday(library.log, new Date(now)) : null,

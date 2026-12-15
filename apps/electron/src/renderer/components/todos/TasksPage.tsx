@@ -24,7 +24,7 @@ import { SetupNotice } from './SetupNotice'
 import { TaskItem, useRepeatLabel } from './TaskItem'
 import { useDueLabel } from './TodoParts'
 import { useShownLists } from './todo-hooks'
-import { defaultsForView, todoSections, weekStrip, type TodoSection } from './todo-groups'
+import { defaultsForView, todoCounts, todoSections, weekStrip, type TodoSection } from './todo-groups'
 import { todayKey, useTodos } from './useTodos'
 
 const VIEW_ICON: Record<'all' | TodosView, { glyph: 'checklist' | 'today' | 'calendar' | 'layers' | 'archive' | 'check-circle'; tone: string }> = {
@@ -75,6 +75,9 @@ export function TasksPage({ view, openKey }: { view?: TodosView; openKey: string
     }
   }
 
+  // The same number the sidebar shows (Logbook: what's listed)
+  const counts = todoCounts(todos)
+  const shownCount = tag ? sections.reduce((n, s) => n + s.items.length, 0) : view === 'done' ? sections.reduce((n, s) => n + s.items.length, 0) : counts[view ?? 'all']
   const empty = loaded && ready && !error && sections.every(s => s.kind === 'part' || s.items.length === 0)
   const icon = VIEW_ICON[view ?? 'all']
 
@@ -86,7 +89,11 @@ export function TasksPage({ view, openKey }: { view?: TodosView; openKey: string
           <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em] text-foreground">
             {view ? t(`todos.view.${view}`) : t('todos.view.all')}
           </h1>
+          {/* The count, large and light, like Reminders */}
+          <span className="ml-auto text-[28px] font-light tabular-nums text-tertiary" aria-label={t('todos.inView', { count: shownCount })}>{shownCount}</span>
         </header>
+
+        {!view && loaded && <ViewTiles todos={todos} />}
 
         {state && <SetupNotice state={state} />}
         {error && <p role="alert" className="rounded-md bg-destructive-tint px-3 py-2 text-label text-destructive">{error}</p>}
@@ -127,6 +134,35 @@ export function TasksPage({ view, openKey }: { view?: TodosView; openKey: string
         <p role="status" className="sr-only">{status}</p>
       </div>
     </div>
+  )
+}
+
+/** The views as tiles with their counts, like Reminders' smart lists, on the page for every task */
+function ViewTiles({ todos }: { todos: Todo[] }) {
+  const { t } = useTranslation()
+  const { navigate } = useNavigation()
+  const counts = todoCounts(todos)
+  return (
+    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+      {(['today', 'upcoming', 'anytime', 'someday', 'done'] as const).map(view => {
+        const icon = VIEW_ICON[view]
+        return (
+          <li key={view}>
+            <button
+              type="button"
+              onClick={() => navigate(routes.view.todos({ view }))}
+              className="flex w-full flex-col gap-2 rounded-xl bg-raised p-3 text-left shadow-elev-1 outline-none transition-shadow hover:shadow-elev-2 focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              <span className="flex items-center justify-between">
+                <span className="grid size-7 place-items-center rounded-full bg-fill-hover"><Glyph name={icon.glyph} aria-hidden className={cn('size-4', icon.tone)} /></span>
+                <span className="text-title font-semibold tabular-nums text-foreground">{counts[view]}</span>
+              </span>
+              <span className="text-label font-medium text-secondary">{t(`todos.view.${view}`)}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
