@@ -26,6 +26,7 @@ import { useDueLabel } from './TodoParts'
 import { useShownLists } from './todo-hooks'
 import { defaultsForView, todoCounts, todoSections, weekStrip, type TodoSection } from './todo-groups'
 import { todayKey, useTodos } from './useTodos'
+import { MapListSwitch, TaskMap, useAllTasksMode } from './TaskMap'
 
 const VIEW_ICON: Record<'all' | TodosView, { glyph: 'checklist' | 'today' | 'calendar' | 'layers' | 'archive' | 'check-circle'; tone: string }> = {
   all: { glyph: 'checklist', tone: 'text-accent' },
@@ -37,6 +38,13 @@ const VIEW_ICON: Record<'all' | TodosView, { glyph: 'checklist' | 'today' | 'cal
 }
 
 export function TasksPage({ view, openKey }: { view?: TodosView; openKey: string | null }) {
+  const [mode, setMode] = useAllTasksMode()
+  // All tasks opens on the map (TaskMap); the list is one switch away
+  if (!view && mode === 'map') return <TaskMap openKey={openKey} mode={mode} onMode={setMode} />
+  return <TasksList view={view} openKey={openKey} mode={mode} onMode={setMode} />
+}
+
+function TasksList({ view, openKey, mode, onMode }: { view?: TodosView; openKey: string | null; mode: 'map' | 'list'; onMode: (m: 'map' | 'list') => void }) {
   const { t } = useTranslation()
   const { state, todos, loaded, error, reorder } = useTodos()
   const { navigate } = useNavigation()
@@ -91,6 +99,7 @@ export function TasksPage({ view, openKey }: { view?: TodosView; openKey: string
           </h1>
           {/* The count, large and light, like Reminders */}
           <span className="ml-auto text-[28px] font-light tabular-nums text-tertiary" aria-label={t('todos.inView', { count: shownCount })}>{shownCount}</span>
+          {!view && <MapListSwitch mode={mode} onChange={onMode} />}
         </header>
 
         {!view && loaded && <ViewTiles todos={todos} />}

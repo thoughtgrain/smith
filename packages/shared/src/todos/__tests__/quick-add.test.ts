@@ -24,6 +24,12 @@ describe('parseQuickAdd', () => {
     expect(p('Trip in 2 weeks').due).toEqual({ date: '2026-12-29' })
   })
 
+  it('reads "!" as mattering more, and leaves "!" inside a word alone', () => {
+    expect(p('Book the campsite ! fri')).toMatchObject({ title: 'Book the campsite', important: true, due: { date: '2026-12-18' } })
+    expect(p('!important renew passport')).toMatchObject({ title: 'renew passport', important: true })
+    expect(p('Say hi!').important).toBeUndefined()
+  })
+
   it('reads a deadline apart from the day', () => {
     expect(p('Draft the talk tomorrow due fri')).toMatchObject({ title: 'Draft the talk', due: { date: '2026-12-16' }, deadline: '2026-12-18' })
   })

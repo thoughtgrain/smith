@@ -41,7 +41,7 @@ describe('isTodoDue / normalizeTodosSettings', () => {
     expect(isTodoDue(null)).toBe(false)
   })
   it('fills gaps and drops junk', () => {
-    expect(normalizeTodosSettings(undefined)).toEqual({ source: 'smith', lists: [], defaultList: null })
-    expect(normalizeTodosSettings({ source: 'reminders', lists: ['a', 'a', '' as string, 3 as unknown as string], defaultList: '' })).toEqual({ source: 'reminders', lists: ['a'], defaultList: null })
+    expect(normalizeTodosSettings(undefined)).toEqual({ source: 'smith', lists: [], defaultList: null, pictureBehind: false, allTasksAs: 'map' })
+    expect(normalizeTodosSettings({ source: 'reminders', lists: ['a', 'a', '' as string, 3 as unknown as string], defaultList: '' })).toEqual({ source: 'reminders', lists: ['a'], defaultList: null, pictureBehind: false, allTasksAs: 'map' })
   })
 })

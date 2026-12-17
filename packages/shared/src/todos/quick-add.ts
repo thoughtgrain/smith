@@ -10,6 +10,7 @@
  * - a deadline: "due fri", "by dec 20", "deadline 12/20"
  * - tags: "#home"; a project: "@trail-app" (matched against the projects passed in)
  * - repeats: "every day|week|month|year", "every 2 weeks", "every monday", "daily", "weekly"…
+ * - how much it matters: "!" (or "!!", "!important") marks it as mattering more (high priority)
  */
 
 import { addDays, addMonths } from './schedule.ts'
@@ -24,6 +25,8 @@ export interface QuickAddResult {
   tags: string[]
   project?: string
   repeat?: TodoRepeat
+  /** "!": it matters more (saved as high priority) */
+  important?: boolean
 }
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -129,6 +132,9 @@ export function parseQuickAdd(text: string, opts: { today: string; projects?: { 
     if (hit && !out.project) { out.project = hit.slug; return true }
     return false
   })
+
+  // "!" on its own: it matters more
+  take(/\s(!{1,3}|!important)(?=\s)/i, () => { out.important = true; return true })
 
   // Repeats: "every 2 weeks", "every monday", "weekly"
   take(new RegExp(`\\s(?:every (\\d{1,3}) (day|week|month|year)s?|every (day|week|month|year)|every (other) (day|week|month|year)|every ${WEEKDAY}|(daily|weekly|monthly|yearly))(?=\\s)`, 'i'), m => {

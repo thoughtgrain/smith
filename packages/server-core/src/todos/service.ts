@@ -173,6 +173,8 @@ export function createTodosService(reminders: RemindersBridge | undefined, log?:
       if (p.source === 'reminders' || p.source === 'smith') safe.source = p.source
       if (Array.isArray(p.lists)) safe.lists = p.lists.filter((x): x is string => typeof x === 'string').slice(0, 100)
       if (p.defaultList === null || typeof p.defaultList === 'string') safe.defaultList = p.defaultList as string | null
+      if (typeof p.pictureBehind === 'boolean') safe.pictureBehind = p.pictureBehind
+      if (p.allTasksAs === 'map' || p.allTasksAs === 'list') safe.allTasksAs = p.allTasksAs
       if (!setTodosSettings(safe)) throw new Error('Could not save the Tasks settings: config.json could not be loaded')
       return state()
     },

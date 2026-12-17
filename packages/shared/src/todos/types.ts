@@ -185,9 +185,13 @@ export interface TodosSettings {
   lists: string[]
   /** Where new tasks go (a Reminders list id, or 'inbox' for Smith's own list) */
   defaultList: string | null
+  /** Show Home's picture behind the Tasks map, with the panels frosted over it */
+  pictureBehind: boolean
+  /** How the page for all tasks shows them: the map (when × how much it matters) or the list */
+  allTasksAs: 'map' | 'list'
 }
 
-export const TODOS_DEFAULTS: TodosSettings = { source: 'smith', lists: [], defaultList: null }
+export const TODOS_DEFAULTS: TodosSettings = { source: 'smith', lists: [], defaultList: null, pictureBehind: false, allTasksAs: 'map' }
 
 /** Smith's own list */
 export const SMITH_INBOX_ID = 'inbox'
@@ -239,6 +243,8 @@ export function normalizeTodosSettings(raw: Partial<TodosSettings> | null | unde
     source: raw?.source === 'reminders' ? 'reminders' : 'smith',
     lists: Array.isArray(raw?.lists) ? [...new Set(raw!.lists.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length < 300))] : [],
     defaultList: typeof raw?.defaultList === 'string' && raw.defaultList ? raw.defaultList : null,
+    pictureBehind: raw?.pictureBehind === true,
+    allTasksAs: raw?.allTasksAs === 'list' ? 'list' : 'map',
   }
 }
 

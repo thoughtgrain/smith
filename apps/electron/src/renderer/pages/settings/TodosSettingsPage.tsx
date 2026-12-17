@@ -14,7 +14,7 @@ import type { TodosSettings, TodosState } from '@smith/shared/todos/types'
 import { HeaderMenu } from '@/components/ui/HeaderMenu'
 import { routes } from '@/lib/navigate'
 import type { DetailsPageMeta } from '@/lib/navigation-registry'
-import { SettingsCard, SettingsMenuSelectRow, SettingsPage, SettingsRadioCard, SettingsRadioGroup, SettingsSection } from '@/components/settings'
+import { SettingsCard, SettingsMenuSelectRow, SettingsPage, SettingsRadioCard, SettingsRadioGroup, SettingsSection, SettingsToggle } from '@/components/settings'
 import { SetupNotice } from '@/components/todos/SetupNotice'
 import { useTodos } from '@/components/todos/useTodos'
 
@@ -103,6 +103,18 @@ export default function TodosSettingsPage() {
           </SettingsCard>
         </SettingsSection>
       )}
+
+      <SettingsSection title={t('settings.todos.look')}>
+        <SettingsCard>
+          <SettingsToggle
+            inCard
+            label={t('settings.todos.pictureBehind')}
+            description={t('settings.todos.pictureBehindDesc')}
+            checked={settings.pictureBehind}
+            onCheckedChange={checked => void save({ pictureBehind: checked })}
+          />
+        </SettingsCard>
+      </SettingsSection>
     </SettingsPage>
   )
 }
